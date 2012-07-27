@@ -1,0 +1,7 @@
+#PBS -l elapstim_req=00:10:00
+#PBS -l memsz_job=20gb
+#PBS -j o
+set +evx
+cd $HOME/tmp
+~mrgu556/opa/opa9/NEMO3.3/rebuild/rebuild -o OCGT0.rst.oce.P19590101.nc OCGT0.rst_*.oce.P19590101.nc
+/usr/local/bin/ja

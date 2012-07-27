@@ -1,0 +1,6 @@
+This directory holds some files handled by MTOOL which are
+specific of CNRM-CM implementations at MF , CHMI and IDRIS computing centers
+and allow to adapt the CNRM-CM scripts to these centers
+
+Some of these files (the one that exists only for vargas) are actually
+not that specific to CNRM-CM and could end in the default MTOOL set of files

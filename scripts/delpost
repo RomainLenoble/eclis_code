@@ -1,0 +1,2 @@
+#!/bin/ksh
+$(dirname $0)/cm_files --action=delete --dirs=ATMOUTARCH,SFXOUTARCH $1

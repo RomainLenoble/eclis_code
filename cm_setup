@@ -1,0 +1,88 @@
+# All lines that are needed to run CNRM-CM experiments
+# and that should be sourced in your .profile
+#set -x
+
+# Setting CM home directory from the directory of this 
+# file (works both for bash and ksh)
+if [ -z "$BASH_VERSION" ] ; then # assume we are in ksh
+    # sur tori en ksh(88), ca ne marche pas (sauf frontale). Voir ksh93...
+    # export CM=$(cd $(dirname ${.sh.file}) ; pwd)
+
+    # export CM=/cnrm/gc/mrgu/mrgu548/cnrm-cm/V5.4
+    export CM=/homegpfs/rech/jvg/rjvg003/cnrm-cm/V5.5
+else # we are with bash
+    [[ $0 = *cm_setup ]] && echo -e "$0\cm_setup must be sourced">&2 && exit 1
+    export CM=$(cd $(dirname $BASH_ARGV); pwd) 
+fi
+ 
+# Default value for a variable driving MTOOL include filenames choice
+export MTOOL_NODE=$(uname -n)  
+[ -z $WORKDIR ] && export WORKDIR=~/tmp
+# Relan is used for CM jobs loops
+export CM_RELAN=$CM/Ext_tools/relances_v03e_ss # Version of relan adequate for CM
+    
+if [ $(uname -n) = tori  -o $(uname -n) = yuki  ]   ; then 
+    export MTOOL_ROOT=/cnrm/gp/mrpm/mrpm631/public/mtool-1.0.1 # a version of Mtool adequate for CNRM-CM
+    export MTOOL_HOST=$(uname -n)
+    export PATH=/cnrm/gp/mrpm/mrpm631/public/bin:$PATH
+    alias qs='qrun --self' 
+    export CM_ARCHIVE=cougar                      # machine used for archiving model outputs
+else # The current machine has a full CM package, with mtool sources
+    export MTOOL_ROOT=$(ls -d $CM/Ext_tools/mtool-* | tail -n 1) # Version of Mtool adequate for CNRM-CM
+    if [[ $(uname -n) = vargas* ]] ; then 
+	export CM_ARCHIVE=gaya                        # machine used for archiving model outputs
+	export MTOOL_HOST=vargas                      # nom générique des noeuds vargas, pour mtool
+        # Mtool must know how to submit jobs on $MTOOL_HOST
+	export CM_SUBMIT_METHOD="--submitcmd=llsubmit --submitmethod=loadl" 
+	module load python                            # For use of 'cm_files' script
+	alias qs='llq -u $USER'                       # shotrcut for listing pending jobs
+    else # Assuming this is a machine for testing scripts
+	export CM_ARCHIVE=$(uname -n)                 # machine used for archiving model outputs
+	export MTOOL_HOST=unix
+        # Mtool must know how to submit fake jobs 
+	export CM_SUBMIT_METHOD="--submitcmd=cat --submitmethod=nohup" # dummy submit method
+    fi
+    export CM_SUBMIT_METHOD=$CM_SUBMIT_METHOD" --host=$MTOOL_HOST" # 
+    export FTDIR=$WORKDIR/ftdir; mkdir -p $FTDIR  # CNRM-CM needs a semi-permanent location
+fi
+
+export MTOOLDIR=$FTDIR/mtool                  # Mtool stores jobs steps there 
+export CM_MTOOL=$CM/mtoolrc                   # Mtool config files for CNRM-CM
+# Mtool writes its counters there, and may read there user specific definitions :
+export MTOOL_RC=$MTOOLDIR ; mkdir -p ${MTOOL_RC}/sto 
+# Mtool seeks CM-relevant definitions there :
+export MTOOL_INCPATH=$CM_MTOOL:$CM_MTOOL/include:$CM_MTOOL/include/ksh:.:$MTOOL_INCPATH 
+# Mtool do use ~/tmp. If must create it, actually put it on WORKDIR
+[ ! -d $HOME/tmp ] && mkdir -p $WORKDIR/tmp && ln -s $WORKDIR/tmp $HOME
+
+export PATH=$MTOOL_ROOT/bin:$PATH
+export PATH=.:$CM/scripts:$CM_RELAN:$PATH
+
+#
+#
+# Usefull aliases and functions (not necessary)
+#
+# To go to the EXPID "relance" directory
+#  cde <EXPID>
+# you can also reach experiment done by someone else if adding a 2nd argument 
+#  cde <EXPID> <USER>
+# But the latter does not work if your shell is bash
+cde () { 
+    ENAM=$1 ;
+    if [ $# -eq 2 ] ; then UHOME=~$2 ; else UHOME=$HOME ; fi
+    RELDIR=$(grep ^$ENAM= ${UHOME}/.relances/relanrc | awk ' BEGIN {FS="="} {print $2} ' ) ;
+    RELDIR=${RELDIR:-${UHOME}/relances/$ENAM} ;
+    if  [ -d $RELDIR ]  ; then cd $RELDIR
+    else echo "\nExperiment $ENAM not found for user $(basename ${UHOME})\n"; fi
+}
+# 
+# To go to the last mtool directory of your experiment 
+#  cds <EXPID>
+# You can also follow the link 'steps' from the experiment 'relance' directory
+function cds { cd $FTDIR/mtool/depot/; cd $(ls | grep $1 |tail -1) ;  }
+
+
+# Next lines allow emacs to fontify this file according to shell syntax
+# Local Variables:
+# mode:shell-script
+# End:

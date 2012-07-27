@@ -1,0 +1,29 @@
+2012-04-17  stephane  <stephane@portbale-stephane>
+
+	* run_functions.sh : ajout de la fonction check_forcing_file
+
+	* Les binaires flio_rbld, datres, post_river sont désormais des
+	liens vers ../../bin
+
+2012-04-03  SENESI Stephane  <senesi@lxaster7>
+
+	* run_functions.sh : ajout de YYYYMMDD_plus_MM, et EFPUT supprime
+	les fichiers transférés si son 2° arg vaut 0
+
+2012-02-24  SENESI Stephane  <senesi@lxaster7>
+
+	* rebuild_nemo_outputs.sh: ajout de ce script d'assemable des
+	sorties Nemo des différenst procs (ne fait rien s'il n'y a rien à
+	faire
+
+	* update_namios.sh: ajour de ce script
+
+	* update_namcpl.sh: gestion de l'update quand pas d'IOS
+
+	* run_functions.sh (EFPUT) : ajout d'une option d'effacement des fochiers
+	après transfert
+
+2011-07-19  SENESI Stephane  <senesi@lxudc14>
+
+	* datres.job: script pour lancer un job qui execute datres
+

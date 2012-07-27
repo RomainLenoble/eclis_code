@@ -1,0 +1,59 @@
+#!/bin/sh
+
+# creation dun executable qui permet de modifier la date d un restart et de la fixer a la date donneer dans bidon_datres
+set -ex
+
+cat <<EOF> SM.f
+      PROGRAM INI
+C
+      CHARACTER CLLEC*16,CFNISH*16
+      INTEGER IDATEF(11)
+      IHOUR=12
+      ILAG=0
+      CLLEC='CADRE LECTURE   '
+      CFNISH='Restart'
+      IUNTIN=2
+C
+      OPEN(1,FILE='bidon_datres')    
+      READ(1,*) IYEAR,IMONT,IDAY
+C
+      CALL FAITOU(IREP,IUNTIN,.TRUE.,CFNISH,'OLD',.TRUE.,
+     S    .TRUE.,1,1,0,CLLEC)
+      CALL FADIES(IREP,IUNTIN,IDATEF)
+      write(6,'(''AVANT'')')
+      write(6,*)IDATEF
+      IDATEF(1)=IYEAR
+      IDATEF(2)=IMONT
+      IDATEF(3)=IDAY
+      IDATEF(4)=IHOUR
+      IDATEF(7)=ILAG
+      write(6,'(''APRES'')')
+      write(6,*)IDATEF
+      CALL FANDAR(IREP,IUNTIN,IDATEF)
+      CALL FAIRME(IREP,IUNTIN,'OLD')
+C
+      STOP
+      END
+EOF
+#
+XRD=/cnrm/gc/mrga/mrga589/public/lib/libfa.a
+#
+# Fortran compiler
+export FRT_NAME="sxf90"
+
+# include files
+export INC="-I. -I/SX/usr/include"
+
+export LOADER=sxf90
+export OPTSLDR="-float0 -Wl \"-h muldefs\" "
+
+export OPTF="-Ep -float0 \
+-Wf\"-O nooverlap -pvctl loopcnt=1000000 -P l -L map\""
+
+export OPTF="$OPTF -Chopt"
+
+$FRT_NAME -c $OPTF  SM.f
+$LOADER $OPTSLDR -o datres SM.o $XRD 
+
+rm SM.f SM.o i.SM.L
+

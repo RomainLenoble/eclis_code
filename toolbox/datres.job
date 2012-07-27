@@ -1,0 +1,37 @@
+#!/bin/ksh
+
+ficin=$1 # absolute path !
+ficout=$2 # absolute path ! Can be the same as ficin
+date=$3 # will be read with Fortran READ(1,*) IYEAR,IMONT,IDAY,IHOUR. Use double quotes to encompass strings set
+
+[ ! -f $1 ] && echo "File $1 doesn't exist" >&2 && exit
+datres=$(dirname $0)/datres
+cat <<EOF > job
+#PBS -N job_datres
+#PBS -l memsz_job=70gb
+#PBS -l elapstim_req=00:05:00
+#PBS -l cpunum_job=1
+#PBS -q vector
+#PBS -b 1
+#PBS -j o 
+set -x
+export F_RECLUNIT=BYTE   # size of records in BYTE (and not in WORD)
+export F_SETBUF=10240    # unformatted I/O optimisation
+export F_FTRACE=yes
+export F_FILEINF=yes     # or detail  # I/O measurement
+export MPIPROGINF=DETAIL
+export MPISEPSELECT=0
+export MPISEND=ON
+MPIEXPORT="F_RECLUNIT,F_SETBUF,F_FTRACE,F_FILEINF,MPIPROGINF,MPISEPSELECT,MPISEND"
+export MPIEXPORT
+
+cp $ficin Restart
+echo $date > bidon_datres
+$datres 
+mv Restart $ficout
+EOF
+
+qsub job
+
+
+

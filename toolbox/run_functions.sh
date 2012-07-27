@@ -1,0 +1,597 @@
+#!/bin/ksh
+#
+# Library of small functions used in script to run the model
+#
+# Functions defined here  RECUP, TOPUT, EFPUT, EFGET, RENUMBER and YEAR_EFF, DEL_OLDER, NBDAY_MONTH
+#  set_coupling_period_in_namcouple, set_lag_in_namcouple, change_var_in_namelist, get_timestep, MPO
+#  change_string_ocenam, change_date_sfx
+#
+#  09/2007 : A. Voldoire
+#  08/2009 : S. Senesi
+#  10/2010 : S. Senesi (allow for site tuning via $FTPUT and $FTGET)
+#  02/2011 : S.Senesi : introduce function ON2DATE ("output number to date")
+#                       and function COMBINE (to copy some Surfex diag fields in 
+#                       Arpege restarts)
+#  08/2011 : A. Voldoire : correct bug in change_var_in_namelist 
+#
+
+
+# ===============================================================
+# -- To retrieve non local files from $ARCHIVE
+#  Test before if the file is not already on the local file system
+#
+  RECUP () {
+# ===== RECUP basename target_dir source_dir command_file [new_basename]
+   if [ $# -gt 4 ] ; then
+     filenew=$5
+   else
+     filenew=$1
+   fi
+
+   if [ ! -s $2/$filenew ] ; then
+     echo $3/$1 $2/$filenew >> $4
+   fi ; 
+}
+# ===============================================================
+# --  As TOPUT but indicate directly the complete path of the archive file
+#
+  RECUPD () {
+# ======
+   filearch=$1
+   dirarch=$( dirname $filearch )
+   filenamearch=$( basename $filearch )
+   RECUP $filenamearch $2 $dirarch $3 $4
+   }
+#
+# ===============================================================
+# -- Retrieve a series of files (commands written in a file)
+#
+  EFGET () {
+# =====
+   if [ -s $1 ] ; then
+     get_sets 
+     set +e
+     $FTGET<$1
+     rr=$?
+     [ $rr -ne 0 ] && ERROR
+     rm $1
+     set $eset
+   fi ; 
+}
+#
+# ===============================================================
+#  -- TOPUT : To move output files and prepare ftput files
+#
+  TOPUT () {
+# ===== TOPUT command file tmpdir targetdir cmd_file [ newname ]
+   if [ $# -gt 5 ] ; then
+     filenew=$6
+   else
+     filenew=$2
+   fi
+   $1 $2 $3/$filenew
+   echo $3/$filenew $4/$filenew >> $5 ; 
+}
+#
+# ===============================================================
+# -- As EFGET for storing files on cougar - also erases local files if requested
+#
+  EFPUT () {
+# =====
+   if [ -s $1 ] ; then
+     get_sets
+     set +e
+     set -x
+     $FTPUT<$1
+     rr=$?
+     [ $rr -eq 0 ] && [ ${2:-no} == yes ] && \
+	 while read local remote ; do rm $local ; done < $1
+     [ $rr -ne 0 ] && ERROR
+     rm -f $1
+     set $eset
+     set $xset
+   fi ; }
+#
+# ===============================================================
+# -- RENUMBER : To rename output arpege files 
+#
+  RENUMBER () {
+# ========
+    if [ $1 -ge 1 ] ; then
+       NBFILE=$(( $2 / $1 ))
+       NBFILEPERDAY=$(( ${NBFILE} / $3 ))
+       NBFILECUM=$(( $4 * ${NBFILEPERDAY} ))
+       IFL=0
+       until [ $IFL -ge ${NBFILE} ] ; do
+         IFL=$(( $IFL + 1 ))
+         NBFILECUM=$(( ${NBFILECUM} + 1 ))
+         IECH=$( printf "%04d" $(( $1 * $IFL )) )
+         mv $5+$IECH $6${NBFILECUM}
+       done
+    fi ; }
+#
+# ===============================================================
+# -- RENUMBER : To rename output arpege files according to the date
+#    01/2009 : modified to use SUBS
+  REDATEOLD() {
+# ========
+    PATTERN=$1
+    PATTERNOUT=$2
+    STEP_DUR=$3 # length of the time interval between to ouptputs, in the unit
+                # used for numbering the files (usually the model time step)
+    DUR=$4      # total duration for the run, in the same unit
+    NBJOUR=$5   # number of days of the run
+    MIN=${10}
+    HEURE=$9
+    JOUR=$8
+    MOIS=$7
+    ANNEE=$6
+    NBFILE=$(( DUR / STEP_DUR ))
+    STEP_DUR_MIN=$(( NBJOUR * 24 * 60 / NBFILE ))
+    IFL=0
+    until [ $IFL -ge ${NBFILE} ] ; do
+      IFL=$(( IFL + 1 ))
+      IECH=$( printf "%04d" $(( STEP_DUR * IFL )) )
+      MINTOT=$(( MIN + STEP_DUR_MIN ))
+      STEP_DUR_HEURE=$(( MINTOT / 60 ))
+      MIN=$( printf "%02d" $(( MINTOT - STEP_DUR_HEURE * 60 )) )
+      HEURETOT=$(( HEURE + STEP_DUR_HEURE ))
+      STEP_DUR_JOUR=$(( HEURETOT / 24 ))
+      HEURE=$( printf "%02d" $(( HEURETOT - STEP_DUR_JOUR * 24 )) )
+      JOURTOT=$(( JOUR + STEP_DUR_JOUR ))
+      NBJOURMOIS=$( MONTH_LENGTH ANNEE MOIS )
+      STEP_DUR_MOIS=$(( JOURTOT / ( NBJOURMOIS + 1 ) ))
+      JOUR=$( printf "%02d" $(( JOURTOT - STEP_DUR_MOIS * NBJOURMOIS )) )
+      MOISTOT=$(( MOIS + STEP_DUR_MOIS ))
+      STEP_DUR_ANNEE=$(( MOISTOT / 13 ))
+      MOIS=$( printf "%02d" $(( MOISTOT - STEP_DUR_ANNEE * 12 )) )
+      ANNEE=$( printf "%04d" $(( ANNEE + STEP_DUR_ANNEE)) )
+      mv $( SUBS $PATTERN +IECH +${IECH} ) $( SUBS ${PATTERNOUT} DDDD $ANNEE$MOIS$JOUR$HEURE$MIN )
+    done ; }
+#
+#
+# ===============================================================
+# -- ON2DATE : Converts an "Arpege output number" for a run starting at a given date
+# to corresponding date (YYYYMMJJHHMM). Applicable either to POST files or Restart files
+# assuming that the right time interval is provided (in minutes)
+  ON2DATE() {
+# ========
+    STEPN=$1 # Output number
+    STEP_DUR_MIN=$2 # Interval between to ouptuts, in minutes 
+    ANNEE=$3   # Starting date 
+    MOIS=$4
+    JOUR=$5
+    HEURE=$6
+    MIN=$7
+
+    MINTOT=$(( MIN + STEP_DUR_MIN * STEPN ))
+    STEP_DUR_HEURE=$(( MINTOT / 60 ))
+    MIN=$( printf "%02d" $(( MINTOT - STEP_DUR_HEURE * 60 )) )
+    HEURETOT=$(( HEURE + STEP_DUR_HEURE ))
+    STEP_DUR_JOUR=$(( HEURETOT / 24 ))
+    HEURE=$( printf "%02d" $(( HEURETOT - STEP_DUR_JOUR * 24 )) )
+    JOURTOT=$(( JOUR + STEP_DUR_JOUR ))
+    NBJOURMOIS=$( MONTH_LENGTH ANNEE MOIS )
+    STEP_DUR_MOIS=$(( JOURTOT / ( NBJOURMOIS + 1 ) ))
+    JOUR=$( printf "%02d" $(( JOURTOT - STEP_DUR_MOIS * NBJOURMOIS )) )
+    MOISTOT=$(( MOIS + STEP_DUR_MOIS ))
+    STEP_DUR_ANNEE=$(( MOISTOT / 13 ))
+    MOIS=$( printf "%02d" $(( MOISTOT - STEP_DUR_ANNEE * 12 )) )
+    ANNEE=$( printf "%04d" $(( ANNEE + STEP_DUR_ANNEE)) )
+    echo $ANNEE$MOIS$JOUR$HEURE$MIN 
+}
+#
+#
+# ===============================================================
+# -- REDATE : To rename arpege or surfex output files according to the date
+#    Will not process output number 0 (which actually is an input)
+#    01/2009 : modified to use SUBS
+#    02/2011 : modified to use ON2DATE
+  REDATE() {
+# ========
+    PATTERN=$1
+    PATTERNOUT=$2
+    STEP_DUR=$3 # length of the time interval between to ouptputs, in the unit
+                # used for numbering the files 
+    DUR=$4      # total duration for the run, in the same unit
+    NBJOUR=$5   # number of days of the run
+    MIN=${10}
+    HEURE=$9
+    JOUR=$8
+    MOIS=$7
+    ANNEE=$6
+    NBFILE=$(( DUR / STEP_DUR ))
+    STEP_DUR_MIN=$(( NBJOUR * 24 * 60 / NBFILE ))
+    IFL=0
+    until [ $IFL -ge ${NBFILE} ] ; do
+      IFL=$(( IFL + 1 ))
+      IECH=$( printf "%04d" $(( STEP_DUR * IFL )) )
+      DATE=$(ON2DATE $IFL $STEP_DUR_MIN $ANNEE $MOIS $JOUR $HEURE $MIN )
+      mv $( SUBS $PATTERN +IECH +${IECH} ) $( SUBS ${PATTERNOUT} DDDD $DATE)
+    done ; }
+#
+#
+# ===============================================================
+# -- COMBINE : To re-combine a series of Arpege restart files with a series of 
+#    SUrfex diagnostic files. Arpege restart filenames are changed from Arpege 
+#    convention and Arpege numbering scheme to another convention based on a 
+#    pattern and the date. Surfex diag files are supposed to already match 
+#    a similar scheme (with date in the name)
+#    The series of files is defined from time 0 of a run (so, the initial restart)
+#    up to the last time of the run (restart for next run)
+#    For compatibility with REDATE, which moves the restart files, the arpege restart 
+#    files are deleted after being input-ed to the combiner 
+  COMBINE() {
+# ========
+    OPERATOR=$1      # recombination operation
+    PATTERN_ARP=$2     # Pattern for Arpege file in input - should include "+IECH"
+    PATTERN_ARP_OUT=$3 # Pattern for naming Arpege file in output - should include "DDDD"
+    PATTERN_SFX=$4     # Pattern for Surfex file - should include "DDDD"
+    STEP_DUR=$5 # length of the time interval between to ouptputs, in the unit
+                # used for numbering the files (can receive NFRHIS, for instance)
+    DUR=$6      # total duration for the run, in the same unit. Must be larger than STEP_DUR. NSTOP
+    NBJOUR=$7   # number of days of the run
+    ANNEE=$8
+    MOIS=$9
+    JOUR=${10}
+    HEURE=${11}
+    MIN=${12}
+
+    NBSTEPS=$(( DUR / STEP_DUR ))
+    NBFILE=$(( NBSTEPS + 1 ))
+    STEP_DUR_MIN=$(( NBJOUR * 24 * 60 / NBSTEPS ))
+    echo $NBJOUR days are divided in $(( NBFILE - 1)) steps of length $STEP_DUR_MIN minutes
+    IFL=0
+    until [ $IFL -ge ${NBFILE} ] ; do
+      IECH=$( printf "%04d" $(( STEP_DUR * IFL )) )
+      DATE=$(ON2DATE $IFL $STEP_DUR_MIN $ANNEE $MOIS $JOUR $HEURE $MIN )
+      ARP_RES_FILE=$( SUBS $PATTERN_ARP +IECH +${IECH} ) 
+      SFX_DIAG_FILE=$( SUBS ${PATTERN_SFX} +IECH +${IECH} ) 
+      # First arpege restart do not need to be updated
+      [ $IFL -ne 0 ] && $OPERATOR $SFX_DIAG_FILE $ARP_RES_FILE 
+      mv $ARP_RES_FILE $( SUBS ${PATTERN_ARP_OUT} DDDD $DATE)
+      IFL=$(( IFL + 1 ))
+    done ; }
+#
+#
+# ===============================================================
+#  DEL_OLDER : delete in a recursive way files older than NN minutes 
+#            from the specified directory
+  DEL_OLDER () {
+# ===========
+set -eu
+REP=$1
+NN=${2:-10000}
+if [ ${REP} != "" ] ; then
+  cd ${REP} || exit
+  find . -type f -cmin +${NN} -print > delete_files
+  for file in $(cat delete_files) ; do
+    rm $file
+  done
+  rm delete_files 
+fi ; }
+#
+# ===============================================================
+# -- Provide the actual year to use for a forcing
+#       given the current year of the run
+#     TYPE should be of the form : 
+#         SCEN_YYY1_YYY2  if the forcing evolves between year YYY1 and YYY2
+#         SCED_YYY1_YYY2  if the forcing evolves every decade between year YYY1 and YYY2
+#                         ! identical to SCEN but take the nearest decade 
+#      or YYY1            if the forcing is constant over the simulation
+#
+  YEAR_EFF () {
+# ========
+  YEAR=$1
+  TYPE=$2
+  TYPE_CHP1=$( echo $TYPE  | cut -b 1-4 )
+  # Defaut
+  YYYY=$TYPE
+  # Otherwise
+  case ${TYPE_CHP1} in
+     "SCEN"|"SCED")
+        yydeb=$( echo $TYPE  | cut -b 6-9 )
+        yyfin=$( echo $TYPE  | cut -b 11-14 )
+        if [ $YEAR -gt ${yydeb} ] ; then
+          if [ $YEAR -lt ${yyfin} ] ; then
+            YYYY=$YEAR
+          else
+            YYYY=$yyfin
+          fi
+        else
+          YYYY=$yydeb
+        fi  ;;
+     "SCEC")
+        yydeb=$( echo $TYPE  | cut -b 6-9 )
+        yyfin=$( echo $TYPE  | cut -b 11-14 )
+        if [ $YEAR -ge ${yydeb} ] ; then
+          if [ $YEAR -le ${yyfin} ] ; then
+            YYYY=$YEAR
+          else
+            YYYY="CLIM"
+          fi
+        else
+          YYYY="CLIM"
+        fi  ;;
+  esac
+  if [ ${TYPE_CHP1} = "SCED" ] ; then
+     YYYY=$(((YYYY+5)/10*10))
+  fi
+  echo $YYYY ; }
+
+# ===============================================================
+# -- Substitute pattern with newstring in the string name
+#      could be easily done in bash by ${name/$pattern /$newstring}
+  SUBS () {
+# =========
+  name=$1
+  pattern=$2
+  newstring=$3
+  echo $( echo $name | sed -e s/$pattern/$newstring/g ) ; }
+  
+# ===============================================================
+# -- Replace strings YYYY and MM in a given string
+#     could be easily done in bash by ${file/YYYY/$year}
+  NAME () {
+# ========
+  file=$1
+  year=$2
+  month=$3
+  echo $( echo $file | sed -e s/YYYY/$year/g -e s/MM/$month/g ) ; }
+
+# ===============================================================
+# -- Replace strings YYYY and MM in a given string (the file forcing name)
+#     YEAR_EFF and NAME done together
+#     TYPE should be of the form : 
+#         SCEN_YYY1_YYY2  if the forcing evolves between year YYY1 and YYY2
+#         SCED_YYY1_YYY2  if the forcing evolves every decade between year YYY1 and YYY2
+#                         ! identical to SCEN but take the nearest decade 
+#      or YYY1            if the forcing is constant over the simulation
+  FORCING () {
+# ========
+  FILE=$1
+  YEAR=$2
+  MONTH=$3
+  TYPE=$4
+  YYYY=$( YEAR_EFF $YEAR $TYPE )
+  FILOUT=$( NAME $FILE $YYYY $MONTH )
+  echo $FILOUT ; }
+
+# ===============================================================
+# -- Number of days in the current month 
+#     deals correctly with bissextile years
+#    leap = 1  --> gregorian calendar
+#         = 0  --> 365d/year calendar
+MONTH_LENGTH () {
+# ========
+  year=$1
+  month=$2
+  leap=${3:-1}
+  set -A month_ann 31 28 31 30 31 30 31 31 30 31 30 31
+  set -A month_bis 31 29 31 30 31 30 31 31 30 31 30 31
+  reste=$(( $year % 4 ))
+  reste100=$(( $year % 100 ))
+  reste400=$(( $year % 400 ))
+  if [ $reste -eq 0 ] ; then
+     if [ $reste100 -ne 0 ] ; then
+        biss=1
+     else
+        if [ $reste400 -ne 0 ] ; then
+           biss=0
+        else 
+           biss=1
+        fi
+     fi
+  else
+     biss=0
+  fi
+  if [ $biss -eq 0 -o $leap -eq 0 ] ; then
+     nday=${month_ann[$((month-1))]}
+  else 
+     nday=${month_bis[$((month-1))]}
+  fi 
+  echo $nday ; } 
+# ===============================================================
+# -- Number of days in the current monthstarting from day
+#    leap = 1  --> gregorian calendar
+#         = 0  --> 365d/year calendar
+NBDAY_MONTH () {
+# ========
+  year=$1
+  month=$2
+  day=$3
+  leap=${4:-1}
+  nday=$( MONTH_LENGTH $year $month $leap )
+  echo $((nday  - $day + 1)); }
+#
+# ===============================================================
+# -- Change a variable value in the nemo namelist
+change_string_ocenam () {
+# =============
+FILE_NAME=$1
+VAR_A_MODIFIER=$2
+NEW_VALUE=$3
+#
+sed "s/^\( *   * *${VAR_A_MODIFIER} *=\)\(.*\)$/\1 ${NEW_VALUE}/" ${FILE_NAME} > cc1
+mv cc1 ${FILE_NAME}
+}
+#
+# ===============================================================
+# -- Change the date and time in a surfex text restart file
+change_date_sfx () {
+# =============
+FILE=$1
+YEAR=$2
+MONTH=$3
+DAY=$4
+HOUR=${5:-12}
+
+change_entry () {
+awk -v type="$1" -v pattern="$2" -v value="$3" -v record=$4 \
+            'BEGIN {found=0 } \
+             {if ($1 != "#" && found == record ) { printf(" %s\n",value) ; found=0 } \
+              else printf("%s\n",$0) ;
+              if ($1 == type && $2 == pattern) {found=1} \
+              else 
+                if ( found > 0 && $1 != "#" ) {found+=1} \
+              ; \
+              }' ${FILE} > entry.tmp
+   mv entry.tmp ${FILE} ; }
+
+change_entry "&FULL" "DTCUR%TDATE" "$YEAR $MONTH $DAY" 2
+change_entry "&FULL" "DTCUR%TIME" "$((HOUR*3600))" 2
+}
+
+
+get_timestep () { 
+##################################
+# Gets the model time step value from any model namelist
+model=$1; 
+namlist=$2; 
+case $model in
+    arpege) grep "TSTEP="    $namlist | sed -e 's/[\\.\\,]//g' -e 's/TSTEP=//' ;;
+    gelato) grep "^ *dtt *=" $namlist | sed -e 's/\( *dtt *= *\)\([0-9]*\)\(.*\)/\2/g' ;;
+    trip)   grep "^ *rdt *=" $namlist | sed -e 's/\( *rdt *= *\)\([0-9]*\)\(.*\)/\2/g' ;;
+    nemo3.1) grep "^ *rdt *=" $namlist | sed -e 's/\( *rdt *= *\)\([0-9]*\)\(.*\)/\2/g' ;;
+    nemo3.2|nemo) grep "^ *rn_rdt *=" $namlist | sed -e 's/\( *rn_rdt *= *\)\([0-9]*\)\(.*\)/\2/g' ;;
+esac
+}
+
+change_var_in_namelist () {
+###################
+
+# changes the value of a variable in a namelist, deducing namelist syntax
+# from model name
+# To be improved : automatic identification of model after namelist content
+namlist=$1
+var=$2
+val=$3
+model=${4:-generic}
+
+case $model in
+    generic|gelato)  
+       awk -v var=$var -v val=$val ' 
+         { if ($0 ~ "^ *"var" *= *" ) printf( " %s=%s\n",var,val); else print }
+     ' $namlist > $$.namlist 
+       mv $$.namlist $namlist ;;
+    arpege|trip) 
+       change_var_in_namelist $namlist $var $val"," generic ;;
+    nemo)   
+       change_string_ocenam $namlist $var ${val} ;;
+    oasis)   # assumes that the variable keyword appears single on a line with $ prefix
+    # and that the value stand on the next (non-comment) line
+       awk -v var=$var -v val=$val ' BEGIN  {ok=0  ; pr=0} 
+       { if (ok == 1 && pr == 0 && $1 != "#" ) {pr=1 ; printf("   %s\n",val)}
+        else { 
+           printf("%s\n",$0) ; 
+           if ($1 == "$"var ) {ok=1} } ; } 
+        ' $namlist > $$.namlist 
+       mv $$.namlist $namlist ;;
+esac
+}
+
+
+set_lag_in_namcouple () {
+#########################
+
+# Modifies the lag value for a given model in the namcouple file,
+
+# For all line pairs with a given restart file name RFN (such as
+# "atm.nc") at a given location on first line and the "LAG=" keyword
+# at another given location on any following line, this following line
+# is replaced by its two first fields followed by "LAG=+$LAG".
+
+NAMCOUPLE=$1
+LAG=$2 # value of LAG to insert (without sign) e.g 1800 (seconds)
+RFN=$3 # Restart file name on first line e.g "atm.nc"
+RFNPOS=6 # Restart file name field number
+LAGKW="LAG=" #Keyword for the lag field
+LAGKWPOS=3  # lag keyword field number
+
+awk -v lag=$LAG -v rfn=$RFN -v rfnpos=$RFNPOS -v lagkw=$LAGKW -v lagkwpos=$LAGKWPOS '
+  BEGIN {match_found = 0; len=length(lagkw) }
+  {
+    if ( $rfnpos == rfn ) { match_found=1 ; print $0 }
+    else if (match_found == 1) # A match has not yet lead to a subsitution
+            if (substr($lagkwpos,1,len) != lagkw) 
+                print $0 # The current line doesn t show the keyword
+            else { #substitution has to occur 
+               printf "%s %s %s%s", $1, $2, "LAG=+", lag ;
+               i=4 ;
+               while(i<=NF) { printf " %s", $i ; i+=1 }
+               printf "\n" ;
+               match_found=0; # re-init 
+               }
+         else # No match is pending
+              print $0 # Print other lines without changes
+  }
+' $1 > $$.tmpnamc
+mv $$.tmpnamc $1 
+}
+
+
+set_coupling_period_in_namcouple () {
+######################################
+namcouple=$1 ;shift
+period=$1 ; shift
+cplres=$*
+for res in $cplres
+do
+  awk -v rfn=$res -v period=$period '
+    {if ($6 == rfn) print $1,$2,$3,period,$5,$6,$7; else print $0}
+    ' $namcouple > $$.tmpnam
+  mv $$.tmpnam $namcouple
+done
+}
+
+YYYYMMDD_plus_MM () {
+# Adds a number of months to a date YYYYMMD or YYYYMM. 
+# Do not check for month length (i.e. can provide a result such as feb 31st)
+# Assume that shift is more than -13 and less than +13 months
+typeset YYYYMMDD=$1
+typeset YYYY
+typeset  MM
+typeset DD
+ADD=$2
+#YYYY=${YYYYMMDD:0:4} ; MM=${YYYYMMDD:4:2} ; DD=${YYYYMMDD:6:2} 
+YYYY=$(echo $YYYYMMDD| cut -c 1-4)  MM=$(echo $YYYYMMDD|cut -c 5-6) ; DD=$(echo $YYYYMMDD| cut -c 7-8) 
+MM=$(( MM + ADD ))
+[ $MM -gt 12 ] && MM=$(( MM - 12 )) && YYYY=$(( YYYY + 1 ))
+[ $MM -lt 0  ] && MM=$(( MM + 12 )) && YYYY=$(( YYYY - 1 ))
+if [ "$DD" ] ; then printf "%04d%02d%02d\n" $YYYY $MM $DD
+else printf "%04d%02d\n" $YYYY $MM ; fi
+}
+
+check_forcing_file () {
+# Checks that for FILE_PATTERN arg1, and DATE_SCENARIO arg2, a forcing file exists for DATE
+# arg3 (YYYYMM or YYYYMMDD), and is compatible with GEOMetry
+# arg4. Returns 0 if OK. Otherwise, returns 1 and print a message 
+# Warn : compatibility with Geometry not yet implemented
+typeset PAT=$1
+typeset SCEN=$2
+typeset DATE=$3
+typeset GEOM=$4
+typeset file
+typeset YYYY=$(echo $DATE | cut -c 1-4)
+typeset MM=$(echo $DATE | cut -c 5-6)
+file=$(FORCING $PAT $YYYY $MM $SCEN)
+if [ ! -r $file ] ; then 
+    echo "Issue accessing forcing file $file for pattern $PAT, scenario $SCEN and date $DATE" 
+    return 1
+else
+    # Should check file size vs geometry 
+    return 0
+fi
+}
+
+get_sets () { 
+# Memorisation de la valeur des set -x et set -v dans deux variables
+[[ $- = *v* ]] && vset="-v" || vset=+v
+[[ $- = *x* ]] && xset="-x" || xset=+x 
+[[ $- = *e* ]] && eset="-x" || eset=+x 
+}
+
+restore_sets () { 
+# En pratique, ca ne change rien dans l'env de l'appellant. Donc, faire la meme chose directement
+set $vset $xset $eset
+}

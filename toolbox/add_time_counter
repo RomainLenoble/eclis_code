@@ -1,0 +1,3 @@
+#!/usr/bin/env ksh
+file=$1
+LD_LIBRARY_PATH=/usr/local/libNECcomp /cnrm/gc/mrgu/mrgu556/public/bin/nco-3.9.4/bin/ncrename -v t_ave_01month,time_counter $file

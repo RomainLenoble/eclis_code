@@ -1,0 +1,68 @@
+2012-04-29  stephane  <stephane@portbale-stephane>
+
+	* script_force.4.7 : ajout de la séquence fetch_loop
+
+2012-04-03  SENESI Stephane  <senesi@lxaster7>
+
+	* script_force.4.5 :  traitement des commandes utilisateur,
+	- nettoyage du rép des rép de  restarts par mtool clean descendu d'un niveau
+	pour éviter que les rép vides (atm, sfx ...) soit supprimés.
+	- lecture de CM dans fichier .conf et execution de $CM/cm_setup 
+
+	* instexp_force.2.7: traitement des commandes utilisateur,
+	analyse du shell qui source, sourcage du cm_setup correspondant aux
+	script d'install (du répertoire parent), stockage en fichier .conf
+	de la valeur de CM et des readlink sur tool, script, installer
+	Ajout de lignes pour qu'Emacs passe en script-mode (pour les
+	couleurs!)
+	Suppression de la séquence utilisant une organisation "standard"
+	des sorties pour trouver les restarts par l'expé et la date de
+	réf.
+	Ajout de commentaires dans PATRON_his et avec fonction add_param
+	Rappel (modif faite avant) : l'installer doit être sourcé.
+	
+2012-03-01  stephane  <stephane@portbale-stephane>
+
+	* delexp.2, delpost.2: nouvelles versions appelant cm_files
+
+2012-02-26  Stéphane Sénési  <stephane@stephane-vaio>
+
+	* script_couple.4.5 : les sorties Nemo 1d passent par add_time_counter 
+
+2012-02-24  SENESI Stephane  <senesi@lxaster7>
+
+	* script_couple.4.5 : modifs pour l'IDRIS : 
+	
+	  - utilisation de fichiers de configuration mtool pour gérer les
+	profils des jobs, pour re-définir les fonctions ftget/ftput, la
+	fonction de gestion d'erreur du job vectoriel, et les variables
+	d'environnement spécifiques du système (ex : MPI_EXPORT, qui
+	véhicule des variables d'exécution Fortran). Pour cela,
+	introduction d'un répertoire (mtoolrc) de fichiers mtool
+	spécifiques du site ou communs à CNRM-CM sur tous les sites. Ce
+	répertoire est utilisé, via la variable MTOOL_INC (ou l'ordre
+	compte). De plus, mtool écrit des compteurs dans un répertoirec MTOOL_RC/sto, qui doit être proprtiété de l'utilistaeur. Tout ça est traité dans cnrm-cmrc
+	
+	 - gestion de l'absence d'un IOS server (via le nombre de procs
+	demandés), avec gestion du rebuild des outputs de Nemo (via un
+	script de la toolbox)
+	
+	 - nettoyage au fil de l'eau de ceux des restarts qui ne sont pas
+	nécessaires pour sauvegarde ou run suivant, pour économiser de
+	l'espace disque (car le FTDIR de CNRM-CM est installé sur espace
+	utilisateur, à l'IDRIS); l'effetd e bord est que l'on ne peut pas
+	relancer une expé à n'importe quel début de mois, mais seulement à
+	une date pour laquelle les restarts ont été archivés
+
+	- mise en place dans le répertoire de relance de liens symboliques :
+	'step' pour atteindre le repertoire mtool traçant les étapes du
+	job, 'rundir' pour atteindre le répertoire d'exécution du modèle
+	si KEEPTMP=1,  'ftdir' pour atteindre le répertoire de stockage
+	des sorties de l'expé sur FTDIR
+
+	* instexp_couple: replace sourcing of site_tuning by sourcing
+	relevant mtool include file, for  re-defining ftget/ftput in
+	necessary; alos : allows for default values for
+	- script : $(dirname $0)/script_couple
+	- TOOL :   $(dirname $0)/../toolbox
+

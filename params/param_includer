@@ -1,0 +1,21 @@
+# This is an example for fully defining an experiment as a clone of
+# another one, with only a few changes. USING THIS FEATURES ASSUMES
+# THAT THE INCLUDED PARAMETER FILES COMPLIES WITH A FEW
+# CONSTRAINTS : see file 'param_included'
+
+# You must define the experiment ID and its group before including the
+# other experiment's param_ file
+EXPID=includer
+GROUP=TEST/
+
+# Including the other experiment param_ file is done by sourcing it. 
+. mrgu548/cnrm-cm/V5.4/params/param_included
+
+# The changes are specified by setting the relevant paemeters
+ATMNAMREF=some_modified_Arpege_namelist
+TITRE="Based on experiment included, but NAMARP changed"
+
+# Mind to change value of RUNMAIL if the sourced file is not yours
+
+. $INSTALLER
+

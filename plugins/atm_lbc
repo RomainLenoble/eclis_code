@@ -1,0 +1,79 @@
+# -*- mode:shell-script -*-
+" This file is a plugin for CNRM-CM, which implements the provision of evolving 
+lateral boundary conditions to the simulation run.
+You can either use an organisation of such LBC data which follows the rules implemented 
+below for deducing tar file name and location (and also how to list files out after 
+un-taring); or you can provide explicitly a value for parameters ATMLBCIDR, ATMLBCTAR and 
+ALMLBCLS 
+"
+# xxx Verifier si job MAD12 prévu pour un seul mois
+# xxx important que ARpege s'appelle 'aladin' ?
+
+###################################################
+[ PLUGIN_INSTALL ]
+
+# Variables which setting by the plugin user is mandatory 
+#--------------------------------------------------------
+# -Name of the Forcing experiment is mandatory only if the other parameters are not all set
+[ -z $ATMLBC ] && ( [ -z $ATMLBCDIR ] || [ -z $ATMLBCTAR ] || [ -z $ATMLBCLS ]) && \
+    echo "For the atm_pos plugin, ATMLBC must be set to a forcing experiment ID " && err=1
+
+# Variables which setting by the plugin user is optional 
+#--------------------------------------------------------
+#-Directory where the LBC files are kept
+ATMLBCDIR=${ATMLBCDIR:-/gmgec_eac/mrga/mrga589/nec/ifs/restart/CORDEX/${ATMLBC}}
+
+# Pattern for the name of LBC tar files
+ATMLBCTAR=${ATMLBCTAR:-RE${GEOM}${ATMLBC}DDDD.tar}
+
+# String for listing (with ls) the relevant files out of a tar file content
+ATMLBCLS=${ATMLBCLS:-"${GEOM}${ATMLBC}LBC*"}
+
+# Prefix expected by the atmospheric model for LBC files
+ATMLBCFILE=${ATMLBCFILE:-ELSCF0123ALBC}
+
+cat <<EOF >> $RELEXP/$EXPID.conf 
+
+# Variables used by plugin atm_lbc
+ATMLBCDIR=$ATMLBCDIR
+ATMLBCTAR=$ATMLBCTAR
+ATMLBCLS="$ATMLBCLS"
+ATMLBCFILE=$ATMLBCFILE
+EOF
+
+###################################################
+[ PLUGIN_FETCH_LOOP1 ]
+( 
+    # fetch nudging dataset and mask 
+    mkdir -p ATMLBC${YEAR}${MONTH} 
+    RECUP  ${ATMLBCTAR/DDDD/${YEAR}${MONTH}} ATMLBC${YEAR}${MONTH} ${ATMLBCDIR} ftres LBC.tar
+)
+###################################################
+[ PLUGIN_FETCH_LOOP2 ]
+( 
+    cd $FTEXP/ATMLBC${YEAR}${MONTH} 
+    # de-tar nudging dataset
+    tar xvf LBC.tar ; /bin/rm LBC.tar  ; 
+    # Renaming ATMLBC files for Aladin
+    typeset -Z3 stamp=0
+    for i in $(ls $ATMLBCLS); do 
+	mv $i $ATMLBCFILE${stamp} ; stamp=$((stamp+1))
+    done
+    touch ${ATMLBCFILE}*
+)
+###################################################
+[ PLUGIN_COMPUTE_BEFORE ]
+(
+    # cleaning
+    rm ${ATMLBCFILE}*
+    # Getting LBC from FTDIR and cleaning there
+    mv ${FTEXP}/ATMLBC${YEAR}${MONTH}/${ATMLBCFILE}* .
+    rm -fR ${FTEXP}/ATMLBC${YEAR}${MONTH}
+    # Initial LBC is set equals to initial state (?)
+    cp $ATMRESIN ${ATMLBCFILE}000
+)
+###################################################
+[ PLUGIN_COMPUTE_END ]
+
+rm ${ATMLBCFILE}*
+

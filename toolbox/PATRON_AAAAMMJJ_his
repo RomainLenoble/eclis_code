@@ -1,0 +1,20 @@
+EXPE 
+MSGE 
+###############################################################
+# DACT is the last date for which a job has been launched
+DACT 0
+# DAFC is the last date for which a job terminated successfully
+DAFC 0
+# DATF is last date you want to process (usually last day of a month)
+DATF
+###############################################################
+VARI ND_NPASS=6
+# PROO is the script which creates and submit the multi-step jobs 
+PROO 
+# VERS is the version of relance functions
+VERS
+# INFD lists job start dates
+INFD
+# INFA lists job end dates and job durations
+INFA
+MODA AAAAMMJJ

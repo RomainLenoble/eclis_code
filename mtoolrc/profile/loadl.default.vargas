@@ -1,0 +1,6 @@
+#@ job_name = [this:jobname]
+#@ shell = /usr/bin/ksh
+#@ job_type = serial
+#@ output = [this:output]
+#@ error = [this:output]
+#@ queue

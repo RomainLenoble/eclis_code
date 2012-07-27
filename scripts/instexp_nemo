@@ -1,0 +1,494 @@
+# -*- mode:shell-script -*-
+# Installing a CNRM-CM coupled model experiment
+# Author : Aurore Voldoire CNRM/GMGEC/ASTER
+#      02/2010 : modified Surfex restart "out" name following the creation of a 'true' restart file 
+#                distinct from the last output file
+#      03/2010 (SS) : copy namelists and param_MNEMO file to cougar. 
+#        use EXPID in defining outputs and restarts path, and propose a structure for that in example parameter file
+#        use EXPID for setting full RELDIR 
+#        Introduce ICERESARCH and ICEOUTARCH (which may be set to the same value as oce dirs)
+
+
+# Main steps :
+#   - sourcing the experiment parameters from file quoted as single argument
+#   - setting normalized filenames for namelists, listings, and 
+#     restart inputs and outputs 
+#   - creating the directories relevant for experiment outputs, and 
+#     restart copies,on the archive machine
+#   - fetching namelists and modifying it for EXPID
+#   - fetching restarts and copying them on the archive machine
+#   - creating the re-launch history file 
+#   - saving experiment configuration ${EXPID}.conf for reference 
+#   - storing plugins and executing their PLUGIN_[PRE]INSTALL parts
+
+# Identifying the current file, which should have been sourced
+if [ -z "$BASH_VERSION" ] ; then # assume we are in ksh
+    export INSTALLER=${.sh.file}
+    echo INST=$INSTALLER
+else
+    [[ $0 != *param_* ]] && \
+	echo -e "$0\nThe installer must be sourced from a 'param_' file">&2 && \
+	return 1
+    INSTALLER=$BASH_ARGV 
+    param_file=$(cd $(dirname $0);pwd)/$(basename $0) 
+fi
+# Setting up CM general environment
+CM=${SETCM:-$(readlink -f $(dirname $INSTALLER)/..)}
+. $CM/cm_setup
+. $CM_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}tx
+ARCHIVE=${ARCHIVE_FOR_TESTING:-$ARCHIVE}
+script=$(readlink -f ${script:-$CM/scripts/script_nemo})
+TOOL=$(readlink -f ${TOOL:-$CM/toolbox})
+INSTALLER=$(readlink -f $INSTALLER)
+echo -e  "Installing experiment $EXPID in group $GROUP, using :"
+echo -e  "\tCM version : $CM \n\tinstaller  : $INSTALLER "
+echo -e "\trun script : $script \n\ttoolbox    : $TOOL"
+
+RELDIR=${RELDIR:-$HOME/relances}
+# -- relaunch directory 
+RELEXP=$RELDIR
+# Checking that necessary variables are defined and scripts are executables
+# Here, only strictly necessary variables are checked
+err=0
+if [ -z $TOOL  ] ; then
+    echo "TOOL variable must be set to a valid toolbox directory" && err=1
+else
+    [ ! -x $TOOL/cree_arbo.sh ] && echo "$TOOL must host an executable cree_arbo.sh script"&& err=1
+    [ ! -x $TOOL/run_functions.sh ] && echo "$TOOL must host an executable run_functions.sh script"&& err=1
+    [ ! -x $TOOL/update_namoce.nemo.sh ] && echo "$TOOL must host an executable update_namoce.nemo.sh script"&& err=1
+    [ ! -x $TOOL/update_namios.sh ] && echo "$TOOL must host an executable update_namios.sh script"&& err=1
+fi
+[ -z $script ] && echo "script variable ($script) must be set to a valid simulation script. Check your setting or source cm_setup "  && err=1
+[ -z $INIDATE ] && echo "INIDATE variable must be set to simulation first date (YYYMMDD)" && err=1
+[ -z $ENDDATE ] && echo "ENDDATE variable must be set to simulation last date (YYYMMDD)" && err=1 
+
+[ -z $OCENAMREF ] && echo "OCENAMREF variable must be set to the ocean model namelist filename" && err=1 
+[ -z $OCEOUTARCH ] && echo "OCEOUTARCH variable must be set to a relative directory which will host the ocean model diagnostics" && err=1
+[ -z $OCERESARCH ] && echo "OCERESARCH variable must be set to a relative directory which will host the ocean model restart files" && err=1
+[ -z $OCEEXE ] || [ ! -x $OCEEXE ]&& echo "OCEEXE variable must be set to an executable ocean model program"  && err=1
+if [ -z $IOSEXE ] ; then 
+    NPROC_IOS=0 #&& echo "IOSERVER not used"  
+else
+    NPROC_IOS=${NPROC_IOS:-1}
+    [ ! -x $IOSEXE ] && echo "IOSERVER ($IOSEXE) must be set executable" && err=1
+    [ -z $IOSNAMREF ]  && echo "IOSNAMREF should be specified "  && err=1
+fi
+[ -z $DATA_OCE ] && echo "$DATA_OCE variable must be set the ocean model data directory "  && err=1
+[ -z $IOXNAMREF ] && echo "IOXNAMREF variable must be set to the ocean IO server namelist filename" && err=1
+
+[ -z $MACH_RESTART ] && echo "MACH_RESTART variable must be set to the machine from which restart files are to be fetched" && err=1 
+[ -z $MACH_NAMELIST ] && echo "MACH_NAMELIST variable must be set to the machine from which namelist files are to be fetched" && err=1 
+
+# Other checks for Surfex are deferred to the stage where LMSE value is known (from arpege namelist)
+[ $err -eq 1 ] && return 1
+
+#
+if [ -d ${RELEXP} ] ; then
+    echo " "
+    echo "This experiment already exists, do you really want to reinstall "
+    echo "its environment? y/n"
+    echo " "
+    read rep
+    if [ ! $rep == 'y' ] ; then
+	return 0
+    fi 
+fi
+#
+#
+echo " ****** Creating the re-launch directory $RELEXP and history file, and updating the relanrc file ******"
+#
+#
+mkdir -p $HOME/.relances
+touch $HOME/.relances/relanrc
+mkdir -p $RELEXP
+LPREP_RELANRC=$( awk -v nom=${EXPID} 'BEGIN {FS="=" ; ok=0} { if($1 == nom) ok=1 } END{printf("%d",ok)}' $HOME/.relances/relanrc )
+if [ $LPREP_RELANRC -eq 1 ] ; then
+    sed /^${EXPID}=/d $HOME/.relances/relanrc > tmp_relanrc
+    mv tmp_relanrc $HOME/.relances/relanrc
+fi
+echo ${EXPID}=${RELEXP} >> $HOME/.relances/relanrc
+
+#
+plugins_dir=$RELEXP/plugins ; rm -fR $plugins_dir 
+if [ ! -z $PLUGINS ] ; then 
+#
+#
+    echo " ****** Processing plugins file  ******"
+#
+#
+    echo "PLUGINS=$PLUGINS" >> ${RELEXP}/${EXPID}.conf
+    mkdir -p $plugins_dir 
+    prefix="PLUGIN_"
+    sections="PREINSTALL INSTALL FETCH FETCH_LOOP FETCH_LOOP1 FETCH_LOOP2 COMPUTE_INIT COMPUTE_BEFORE COMPUTE_AFTER COMPUTE_END PUT_LOOP PUT "
+    for section in $sections ; do cat /dev/null > $plugins_dir/$section ; done
+    for file in $PLUGINS ; do 
+    # Finding the plugins file, searching also in param_ file dir and $CM/plugins
+	eval file=$file
+	if [ -f $loc/$file ] ; then commands=$loc/$file ; 
+	elif [ -f $CM/plugins/$file ] ; then commands=$CM/plugins/$file ; 
+	elif [ -f $file ] ; then commands=$file 
+	else echo "Plugin file $file not found" >> $$.diag && err=1 ; fi
+	if [ "$commands" ] ; then 
+            # Splitting the command file sections 
+	    awk -v outdir=$plugins_dir -v sections="$sections" -v filen=$file -v prefix=$prefix '
+             { if (match($0,"^ *\\[ *"prefix"([^ ]*) *\\].*",a) != 0) 
+                 { section=a[1]; inheader=1 ; 
+                   if (match(sections,".*\\y"section"\\y.*")==0) 
+                       print "!!!! Warn : Incorrect section "prefix""section" in plugin file "filen" !!!!" 
+                   else print "#-*- mode:shell-script -*-" >> outdir"/"section }
+               else inheader=0;
+               if (section != "" && inheader==0)  print $0 >> outdir"/"section }
+            ' $commands
+	fi
+    done
+    # Sourcing the plugins pre-installation commands
+    [ -f $plugins_dir/PREINSTALL ] && . $plugins_dir/PREINSTALL 
+fi
+###########################################################
+# Setting default values that can have been set by plugins 
+# and checking corresponding variables
+LICE=${LICE:-1}
+if [ $LICE -eq 1 ] ; then 
+    [ -z $ICENAMREF ] && echo "ICENAMREF variable must be set to the sea-ice model namelist filename" && err=1 
+    LICEREST=${LICEREST:-1}
+    [ $LICEREST -eq 1 ] && [ -z $ICEREST ] && \
+	echo "ICEREST variable must be set to an ice model restart filename" && err=1 
+    [ -z $ICERESARCH ] && echo "ICERESARCH variable must be set to a relative directory which will host the ice model restart files" && err=1
+    LICEOUT=${LICEOUT:-1}
+    [ ! -z $LICEOUT ] && [ -z $ICEOUTARCH ] && \
+	echo "ICEOUTARCH variable must be set to a relative directory which will host the ice model diagnostics" && err=1
+else
+    LICEREST=0 ; LICEOUT=0
+fi
+
+
+############################################################
+# Setting the filename pattern for various files involved (to be
+# updated according to each model expectations / assumptions)
+
+# Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
+OCERESGEN=${OCERESGEN:-$EXPID.rst.oce.PDDDD.nc}
+[ $LICE -eq 1 ] && ICERESGEN=${ICERESGEN:-$EXPID.rst.ice.PDDDD}
+
+# Names of namelists as expected by models
+IOSNAM=${IOSNAM:-xmlio_server.def}
+OCENAM=${OCENAM:-namelist}
+[ $LICE -eq 1 ] && ICENAM=${ICENAM:-gltpar}
+IOXNAM=${IOXNAM:-iodef.xml}
+
+# Names of restart inputs as expected by models
+OCERESIN=${OCERESIN:-restart.nc}
+ICERESIN=${ICERESIN:-restart.glt}
+
+# Names of output restart as printed by models
+OCERESOUT=${OCERESOUT:-${EXPID}_DDDD_restartNUMPROC.nc}
+ICERESOUT=${ICERESOUT:-restart.glt.out}
+
+# Names of output listings produced by models
+OCELISTOUT=${OCELISTOUT:-ocean.output}
+ICELISTOUT=${ICELISTOUT:-gltout}
+
+# Setting values to default if not set by param_ file
+STORE_LOC=${STORE_LOC:-$FTDIR}
+SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
+RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12}
+
+##
+# Sourcing the tool functions 
+. $TOOL/run_functions.sh
+#
+loc=`pwd`
+WRK=$HOME/tmp/cm.$$ ; mkdir $WRK
+( 
+    cd $WRK
+    err=0
+    echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" > $$.diag
+    echo "Summary of problems :" >> $$.diag
+
+# next function adds a VARI line in file $1, as "VARI export $2=$3", after all VARI lines (or at the end if none)
+    function add_param {
+	his=$1 ; 
+	comment="" ; [ ! -z "$4" ] && comment="# $4\n"
+	awk -v nomvar=$2 -v val=$3 -v comment="$comment" '
+    BEGIN {varivu=0 ; done=0} 
+          {
+            if ( $1 == "VARI" )  { varivu=1 } 
+            else 
+               if (varivu == 1 && done==0 ) 
+                {printf("%sVARI export %s=%s\n",comment,nomvar,val) ; done=1} ; 
+            printf("%s\n",$0) 
+          } 
+    END   {if (done == 0) { printf("%sVARI export %s=%s\n",comment,nomvar,val) } }'\
+  $his > tmp_his ;
+	mv tmp_his $his ;}
+## Creating re-launch history file 
+#
+    echo "# -*- mode: shell-script -*-" > EEE_his
+    sed -e s!^MNMO.*!MNMO\ ${EXPID}!  \
+	-e s!^EXPE.*!EXPE\ "${TITRE}"! \
+	-e s!^PROO.*!PROO\ ${script}!g \
+	-e s!^DACT.*!DACT\ $((INIDATE-1))!g \
+	-e s!^DAFC.*!DAFC\ $((INIDATE-1))!g \
+	-e s!^DATF.*!DATF\ ${ENDDATE}! \
+	-e s!^VERS.*!VERS\ ${RELVERS:-$CM_RELAN}!g \
+	${TOOL}/PATRON_AAAAMMJJ_his >> EEE_his
+#
+    add_param EEE_his NMONTH    ${NMONTH:-12} "# number of month processed per job" 
+    add_param EEE_his NN       ${NN:-1}
+    add_param EEE_his NNP      ${NNP:-4}
+    add_param EEE_his ELAPSFRONT ${ELAPSFRONT:-01:00:00}
+    add_param EEE_his ELAPS     ${ELAPS:-04:00:00}
+    add_param EEE_his MEMFRONT  ${MEMFRONT:-100Mb}
+    add_param EEE_his MEM       ${MEM:-10gb}
+    add_param EEE_his STACK     ${STACK:-0.5gb}
+    add_param EEE_his QUEUE     ${QUEUE:-vector}
+    add_param EEE_his NPROC_OCE ${NPROC_OCE:-1}
+    add_param EEE_his NPROC_IOS ${NPROC_IOS:-0}
+    add_param EEE_his NMONTH    ${NMONTH:-12}
+    add_param EEE_his NEXTEXP   ${NEXTEXP}
+#
+    mv EEE_his ${RELEXP}/${EXPID}_his
+
+#
+    SAVE_LISTING=${SAVE_LISTING:-no}
+    if [ $SAVE_LISTING != 'no' ] ; then
+	DIR_LISTING=${DIR_LISTING:-${RELEXP}/listings}
+	mkdir -p $DIR_LISTING
+    fi
+#
+#
+#
+    echo " ****** Fetching namelists ******"
+#
+#
+
+    case ${MACH_NAMELIST:-`uname -n`} in
+	`uname -n`) ACT="cp"  ;;
+        $ARCHIVE) ACT=""  ;;
+       *) ACT="rcp"; machn="$MACH_NAMELIST:" ;;
+    esac
+    echo "$ACT $machn$OCENAMREF $RELEXP/$OCENAM" >> getnam
+    [ $IOSNAMREF ] && echo "$ACT $machn$IOSNAMREF $RELEXP/$IOSNAM" >> getnam
+    [ $LICE -eq 1 ] && echo "$ACT $machn$ICENAMREF $RELEXP/$ICENAM" >> getnam
+    echo "$ACT $machn$IOXNAMREF $RELEXP/$IOXNAM" >> getnam
+    case ${MACH_NAMELIST:-$(uname -n)} in
+	$(uname -n)) chmod +x getnam && ./getnam ;;
+	$ARCHIVE) tget < getnam ; break ;;
+	*) chmod +x getnam && ./getnam ;;
+    esac
+    rm -f getnam
+    change_var_in_namelist $RELEXP/$OCENAM cexper \"$EXPID\" nemo
+    change_var_in_namelist $RELEXP/$OCENAM cn_exp \"$EXPID\" nemo
+#
+#
+    echo " ****** Creating output and restart directories on the archive machine ******"
+#
+#
+    rm -f cmd_mkdir
+    $TOOL/cree_arbo.sh ${OCEOUTARCH} cmd_mkdir
+    $TOOL/cree_arbo.sh ${OCERESARCH} cmd_mkdir
+    [ $LICEOUT == 1 ] && $TOOL/cree_arbo.sh ${ICEOUTARCH} cmd_mkdir
+    [ $LICE -eq 1 ] && $TOOL/cree_arbo.sh ${ICERESARCH} cmd_mkdir
+#
+    $FTP $ARCHIVE < cmd_mkdir > $$.outftp
+    if [ ${rep:-n} == 'y' ] ; then # this is a re-install, don't show warnings on dir creation
+	grep -v "Create directory operation failed." $$.outftp
+    else
+	cat $$.outftp
+    fi
+    rm $$.outftp cmd_mkdir
+    
+    FTEXP=${STORE_LOC}/${EXPID}
+#
+    echo " ****** Creating directories needed on FTEXP ******"
+#
+    RESTART=$FTEXP/restart
+    mkdir -p $RESTART/oce && rm -f $RESTART/oce/* 
+    mkdir -p $RESTART/ice && rm -f $RESTART/ice/* 
+#
+#
+#
+    echo " ****** Retrieving restarts ******"
+#
+#
+    case $MACH_RESTART in
+	`uname -n`) ACT="cp"  ;;
+         $ARCHIVE)     ACT=""  ;;
+         *) ACT="rcp"; machr="$MACH_RESTART:" ;;
+    esac
+    LOCEREST=${LOCEREST:-1}
+    if [ $LOCEREST -eq 1 ] || [ $LICEREST -eq 1 ] ; then 
+	if [ $LOCEREST -eq 1 ] ; then
+	    OCERESGEN2=$( SUBS $OCERESGEN NUMPROC "") 
+	    echo "$ACT $machr$OCEREST   $RESTART/oce/$( SUBS $OCERESGEN2 DDDD ${INIDATE})" >> getrest
+	fi
+	if [ $LICEREST -eq 1 ] ; then
+	    echo "$ACT $machr$ICEREST     $RESTART/ice/$( SUBS $ICERESGEN DDDD ${INIDATE})"    >> getrest
+	fi
+	case $MACH_RESTART in
+	    $(uname -n)) chmod +x getrest && ./getrest > $$.ftgetout ;;
+	    $ARCHIVE) $FTGET < getrest > $$.ftgetout ;;
+	    *) chmod +x getrest && ./getrest > $$.ftgetout ;;
+	esac
+	[ $LOCEREST -eq 1 ] && [ ! -f  $RESTART/oce/$( SUBS $(SUBS $OCERESGEN NUMPROC "") DDDD ${INIDATE}) ] && \
+	    err=1 && echo "    oceanic restart $machr$OCEREST" >> $$.diag
+	[ $LICEREST -eq 1 ] && [ ! -f  $RESTART/ice/$( SUBS $ICERESGEN DDDD ${INIDATE}) ] && \
+	    err=1 && echo "    sea-ice restart $machr$ICEREST" >> $$.diag 
+	grep -v "Debut de la demande" $$.ftgetout | grep -v "File send OK" | grep -v "transfer Ok" | grep -v "MB/s"
+	rm getrest $$.ftgetout || :
+        #
+	echo " ****** Copying restart files on archive machine ******"
+        #
+	if [ $LOCEREST -eq 1 ] ; then
+	    OCERESGEN2=$( SUBS $OCERESGEN NUMPROC "") 
+	    echo "$RESTART/oce/$( SUBS $OCERESGEN2 DDDD ${INIDATE}) $OCERESARCH/$( SUBS $OCERESGEN2 DDDD ${INIDATE})" >> putrest
+	fi
+	if [ $LICEREST -eq 1 ] ; then
+	    echo "$RESTART/ice/$( SUBS $ICERESGEN DDDD ${INIDATE}) $ICERESARCH/$( SUBS $ICERESGEN DDDD ${INIDATE})" >> putrest
+	fi
+	$FTPUT < putrest > $$.outftput
+        # Displaying ftput results while discarding informationnal warnings
+	grep -v "successful" $$.outftput | grep -v "Debut de la demande:" | grep -v "transfer Ok" | grep -v "MB/s"
+	rm -f $$.outftput putrest 
+    fi
+    #
+    #
+    echo " ****** Copying namelists and param_ files on archive machine ******"
+    # IF ATMARCH, etc are not defined, use ATMRESARCH instead
+    OCEARCH=${OCEARCH:-$OCERESARCH}
+    [ $LICE -eq 1 ] && ICEARCH=${ICEARCH:-$ICERESARCH}
+    EXPARCHDIR=${EXPARCHDIR:-$OCERESARCH}
+    #
+    echo " $RELEXP/$OCENAM $OCEARCH/namelist.oce" >> putnam
+    [ $LICE -eq 1 ] && echo " $RELEXP/$ICENAM $ICEARCH/namelist.ice" >> putnam
+    echo " $RELEXP/$IOXNAM $OCEARCH/namelist.iox" >> putnam
+# Add previous working directory in front of parameter file path if it is a relative one
+    [ ! -z $param_file ] && echo " ${param_file}   $EXPARCHDIR/param_$EXPID" >> putnam
+    $FTPUT < putnam | grep -v "successful" | grep -v "Debut de la demande:"  | grep -v "transfer Ok." | grep -v "MB/s"
+#
+#
+#
+    echo " ****** Writing experiment configuration file ${EXPID}.conf for reference ******"
+#
+#
+    cat << EOF > ${RELEXP}/${EXPID}.conf
+CM=$CM
+INSTALLER=$INSTALLER
+SCRIPT=$script
+HOM_TOOL=$TOOL
+MTOOL_ROOT=$MTOOL_ROOT
+RUNMAIL=$RUNMAIL
+LICE=$LICE
+INIDATE=$INIDATE
+INITIME=${INITIME:-0}
+OCEEXE=$OCEEXE
+IOSEXE=$IOSEXE
+OCENAM=$OCENAM
+IOSNAM=$IOSNAM
+IOXNAM=$IOXNAM
+ICENAM=$ICENAM
+LOCEREST=$LOCEREST
+LICEREST=$LICEREST
+OCERESGEN=$OCERESGEN
+ICERESGEN=$ICERESGEN
+SAVE_RESTART_PER=${SAVE_RESTART_PER}
+SAVE_LISTING=$SAVE_LISTING
+DIR_LISTING=$DIR_LISTING
+RESTART=$RESTART
+FTEXP=$FTEXP
+DATA_OCE=$DATA_OCE
+OCEOUTARCH=${OCEOUTARCH}
+ICEOUTARCH=${ICEOUTARCH}
+OCERESARCH=${OCERESARCH}
+ICERESARCH=${ICERESARCH}
+KEEPTMP=${KEEPTMP:-0}
+LICEOUT=$LICEOUT
+LOCEOUT=${LOCEOUT:-1}
+OCERESIN=$OCERESIN
+ICERESIN=$ICERESIN
+# Names of output restart as printed by models
+OCERESOUT=$OCERESOUT
+ICERESOUT=$ICERESOUT
+# Names of output listings produced by models
+OCELISTOUT=${OCELISTOUT}
+ICELISTOUT=${ICELISTOUT}
+# Names of forcing files
+FORU10=${FORU10:-u10_core_yYYYY.nc}
+FORV10=${FORV10:-v10_core_yYYYY.nc}
+FORQ2M=${FORQ2M:-q2_core_yYYYY.nc}
+FORT2M=${FORT2M:-t2_core_yYYYY.nc}
+FORPCP=${FORPCP:-precip_core_yYYYY.nc}
+FORSNW=${FORSNW:-snow_core_yYYYY.nc}
+FORLWR=${FORLWR:-radlw_core_yYYYY.nc}
+FORSWR=${FORSWR:-radsw_core_yYYYY.nc}
+FORSLP=${FORSLP:-mslp_core_yYYYY.nc}
+FORCSW=${FORCSW:-cosw_core_yYYYY.nc}
+FORCLW=${FORCLW:-colw_core_yYYYY.nc}
+FORRNF=${FORRNF:-runoff_1m_yYYYY.nc}
+FORU10GEN=${FORU10GEN}
+FORV10GEN=${FORV10GEN}
+FORQ2MGEN=${FORQ2MGEN}
+FORT2MGEN=${FORT2MGEN}
+FORPCPGEN=${FORPCPGEN}
+FORSNWGEN=${FORSNWGEN}
+FORLWRGEN=${FORLWRGEN}
+FORSWRGEN=${FORSWRGEN}
+FORSLPGEN=${FORSLPGEN}
+FORCSWGEN=${FORCSWGEN}
+FORCLWGEN=${FORCLWGEN}
+FORRNFGEN=${FORRNFGEN}
+YEAR_U10=${YEAR_U10:-SCEN_1958_2004}
+YEAR_V10=${YEAR_V10:-SCEN_1958_2004}
+YEAR_Q2M=${YEAR_Q2M:-SCEN_1958_2004}
+YEAR_T2M=${YEAR_T2M:-SCEN_1958_2004}
+YEAR_PCP=${YEAR_PCP:-SCEC_1979_2004}
+YEAR_SNW=${YEAR_SNW:-SCEC_1979_2004}
+YEAR_LWR=${YEAR_LWR:-SCEC_1984_2004}
+YEAR_SWR=${YEAR_SWR:-SCEC_1984_2004}
+YEAR_SLP=${YEAR_SLP:-SCEN_1984_2004}
+YEAR_CSW=${YEAR_CSW:-SCEC_1860_1860}
+YEAR_CLW=${YEAR_CLW:-SCEC_1860_1860}
+YEAR_RNF=${YEAR_RNF:-SCEN_1958_2004}
+# Directory where forcings they are stored locally 
+FORCING=${FORCING:-$FTDIR/$EXPID/FORCAGE}
+LDAMP=${LDAMP:-0}
+EOF
+    if [ $LDAMP ] ; then
+	NUDARCH=${NUDARCH:-/exterieurs/cgie/cgie003/REANALYSIS/NEMOVAR1}
+	cat << EOF >> ${RELEXP}/${EXPID}.conf
+NUDSOGEN=${NUDSOGEN:-$NUDARCH/NEMOVAR1_1m_vosaline_YYY1_YYY2.nc}
+NUDTOGEN=${NUDTOGEN:-$NUDARCH/NEMOVAR1_1m_votemper_YYY1_YYY2.nc}
+NUDSOSGEN=${NUDSOSGEN:-$NUDARCH/NEMOVAR1_1m_sss_YYY1_YYY2.nc}
+NUDTOSGEN=${NUDTOSGEN:-$NUDARCH/NEMOVAR1_1m_sst_YYY1_YYY2.nc}
+NUDSO=${NUDSO:-data_1m_salinity_nomask.nc}
+NUDTO=${NUDTO:-data_1m_potential_temperature_nomask.nc}
+NUDSOS=${NUDSOS:-sss_1m.nc}
+NUDTOS=${NUDTOS:-sst_1m.nc}
+# Local temporary archive for nudging files
+FTNUD=${FTNUD:-$FTDIR/$EXPID/NUDG}
+EOF
+    fi
+#
+    echo " ****** Sourcing the plugins INSTALL commands ******"
+# 
+    [ -f $plugins_dir/INSTALL ] && . $plugins_dir/INSTALL 
+#
+    if [ $err -ne 0 ] ; then 
+	echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" >> $$.diag
+	cat $$.diag 
+	return 1
+    else
+	echo -e "\nExperiment $EXPID is now installed in $RELEXP"
+	echo -e "Do you want to launch it (y/n) ?\n"
+	read rep
+	if [ $rep == 'y' ] ; then relan $EXPID
+	else
+	    [ -z $(which relan 2>/dev/null) ] && REL=$CM_RELAN/
+	    echo -e "\nFor launching the experiment later, type : \n${REL}relan $EXPID\n"
+	fi 
+    fi
+    rm -f $$.diag 
+    )
+rm -fR $WRK
+return 0
+    

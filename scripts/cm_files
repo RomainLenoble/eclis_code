@@ -1,0 +1,239 @@
+#!/usr/bin/env python
+# Version .1 : use CM_ARCHIVE for archive machine name
+import os, string, sys, os.path, shutil, re, time
+# import uuid : pas dispo sur tori; il faut version 2.5
+from optparse import OptionParser
+
+description="""
+Migrate or delete files related to a CNRM-CM5 experiment
+
+   cm_files [options] EXPE   
+   EXPE : name of the experiment
+
+   By default, migrate all files related to this experiment to archive media.
+   The optional arguments allow to migrate/delete a restricted list of files
+   The EXPE.conf file is copied in ~/.exp_conf/ if action is delete and
+      -r, -l, or -f are provided (otherwise, it is left unchanged and 
+      the 'relance' directory is not deleted)
+   For details on archive media, see :
+     http://intradsi/IMG/doc/DocUtilisateurMediasArchives.doc
+   If action is not 'delete' You will get a migrate report by mail if your 
+      EXPE.conf file includes a 'RUNMAIL' line
+"""
+
+parser = OptionParser(description, version="1.0")
+# On donne la description 
+parser.set_usage("%%prog [-h]\n%s" % description)
+
+if len(sys.argv) <= 1 :
+    print "Must specify an experiment. Try option -h for help"
+    sys.exit()
+
+parser.add_option("-a", "--action", type='choice', choices=['VersMediaLent','VersMediaRapide', 'ChargeEnEspaceRapide', 'LibereEspaceRapide' , 'delete'],
+                  help=": either 'VersMediaLent' (default) or 'VersMediaRapide' or 'ChargeEnEspaceRapide' or 'LibereEspaceRapide' or 'delete'",
+                  action="store", default='VersMediaLent')
+parser.add_option("-r", "--realm",
+                  help="A, I, O, L, R or C : process only files from one realm (if realms are not mixed in directories)", action="store")
+parser.add_option("-l", "--dirs",
+                  help=": comma separated list of directory names to process, for instance : OCERESARCH, ATMRESARCH (mind the case where realms are mixed in directories)",
+                  action="store" )
+parser.add_option("-f", "--freq",
+                  help="left unchanged one out of n restarts files starting with first one - 1 means keep all restart files",
+                  action="store", type='int', default=0)
+parser.add_option("-t", "--test",
+                  help="does not do the job, but let you check the ftp directives in ./ftp.in",
+                  action="store_true" )
+parser.add_option("-c", "--copy_request",
+                  help="copy the migration request file in ~/.migrations",
+                  action="store_true" )
+(options, args) = parser.parse_args()
+if len(args) > 1 :
+    parser.print_usage()
+    sys.exit()
+EXPE = args[0]
+LISTDIR = options.dirs
+outof = options.freq
+testonly=options.test
+action=options.action
+copy_request=options.copy_request;
+
+def realm_long(char) :
+   name = dict( A='ATM', I='ICE', O='OCE', L='SFX', R='RIV', C='CPL')
+   return name[char]
+
+listrealm = None
+if options.realm is not None :
+  listrealm = map(realm_long, options.realm.split(','))
+
+partial_delete = False
+if listrealm is not None or LISTDIR is not None or outof !=0 or action != 'delete' : partial_delete = True
+
+HOME = os.environ.get('HOME')
+archive=os.getenv("CM_ARCHIVE")
+if (archive is None) :
+   print "Must set environment variable CM_ARCHIVE to the name of the archive machine"
+   sys.exit(1)
+   
+# Recherche du repertoire de relance
+f = open('%s/.relances/relanrc'%(HOME))
+lines_relan = f.readlines()
+rep_relance = None
+for ln in lines_relan :
+   lnls = ln.split()
+   if len(lnls) == 1 :
+      lnls = lnls[0].split('=')
+   if lnls[0] == EXPE : 
+      rep_relance = lnls[1]
+
+f.close()
+
+if rep_relance is None :
+   rep_relance = "%s/relances/%s"%(HOME,EXPE)
+   rep_relance_in_relanrc = False
+else :
+   rep_relance_in_relanrc = True
+
+if not os.path.exists(rep_relance) :
+   print "je ne trouve pas le repertoire de relance dans relanrc, je cherche le fichier conf en local"
+   rep_relance = '.'
+
+# Acces au fichier EXPE.conf
+file_conf = '%s/%s.conf'%(rep_relance,EXPE)
+if not os.path.exists(file_conf) :
+   sys.exit("Le fichier de conf n'existe pas, pas de nettoyage automatique possible")
+
+# Copie en bonne place
+if not os.path.lexists(HOME+'/.exp_conf') : os.mkdir(HOME+'/.exp_conf')
+shutil.copy(file_conf,HOME+'/.exp_conf')
+
+# Lecture du fichier EXPE.conf
+f = open(file_conf) ; lines = f.readlines()
+
+# Extraction des variables finissant par "ARCH" et du repertoire FTEXP
+ftexp=None
+listreparch = []
+rep_restarts = [] # Liste des noms de repertoire de fichiers restarts
+patt_restarts = dict() # Liste des formes des noms de fichiers restart
+for ln in lines :
+   lnls = ln.split()
+   if len(lnls) < 1 : pass
+   elif len(lnls) > 1 : print "erreur cas non prevu sur ligne : ",lnls
+   else : lnls = lnls[0].split('=')
+   if lnls[0][-4:] == 'ARCH' :
+     is_to_erase = True
+     if LISTDIR is not None :
+       if lnls[0] not in LISTDIR : is_to_erase = False
+     if listrealm is not None :
+        realm_found = list(lnls[0].find(realm) for realm in listrealm)
+        if max(realm_found) < 0 : is_to_erase = False
+     if is_to_erase :
+      if ( (outof != 0 ) and (lnls[0][-7:] == 'RESARCH')) :
+         # Traitement special des repertoires de restarts : pas de suppression
+         if (outof > 1) : # On ne va detailler que si tout n'est pas a garder
+            rep_restart=lnls[1]
+            if (rep_restarts.count(rep_restart)==0) : rep_restarts.append(rep_restart)
+            # Il faut connaitre la forme des noms de fichiers restarts, pour les cas de melange dans un meme rep
+            realm_name=lnls[0][0:-7]
+            for lm in lines :
+               # On rebalaye de fichier conf pour chercher les lignes RESGEN
+               if re.match("^"+realm_name+'.*RESGEN',lm ) :
+                  lin=lm.split()
+                  patt=re.sub("DDDD","[0-9]{8}",lin[0].split('=')[1])
+                  if (patt_restarts.has_key(rep_restart)) : patt_restarts[rep_restart].append(patt)
+                  else : patt_restarts[rep_restart]=[patt]
+      else :
+         listreparch.append(lnls[1])
+   if lnls[0] == 'FTEXP' : ftexp = lnls[1]
+   if lnls[0] == 'RUNMAIL' : mail = lnls[1]
+f.close()
+#for r in rep_restarts : print "rep_rest=",r," rests= ", patt_restarts[r]
+
+# On commence par lister et filtrer les fichiers restarts a detruire
+lrestarts=[]
+if ( outof > 1 ) :
+   for r in rep_restarts :
+      # Ecriture d'un fichier de commandes ftp pour listage des fichiers restart
+      fic_cmd = 'list_restart' ; fic_result = 'restarts'
+      o = open(fic_cmd,'w')
+      o.write('prompt off\n')
+      o.write('ls ' + r + '\n')
+      o.close() ; os.system("ftp %s < %s > %s"%(archive,fic_cmd,fic_result)) ;
+      os.remove(fic_cmd)
+      # Lecture du resultat
+      g=open(fic_result) ; restarts=g.readlines() ; g.close() ; os.remove(fic_result)
+      # Ajout dans la liste des fichiers a detruire de tous les restarts sauf 1 tous les outof
+      for patt in patt_restarts[r] :
+         n=-1
+         for l in restarts :
+            # On ne va travailler que les fichiers correspondants a une forme de nom de fichier restart
+            if (re.match(".*"+patt,l) >= 0 ) :
+               n=n+1 
+               if ( n % outof != 0) : 
+                  words=l.split() ; lastword=words[len(words)-1] ; lrestarts.append(r+'/'+lastword)
+
+
+# Recherche du repertoire racine commun a ces variables
+racine = os.path.commonprefix(listreparch)
+# Calcul des niveaux de repertoires a considerer
+rcsplit = racine.split('/')
+for elt in rcsplit :
+    if len(elt) <= 0 : rcsplit.remove(elt)
+niveau_racine = len(rcsplit)
+rep_to_erase = []
+if len(listreparch)>0 : 
+   niveau_max = max(list(len(elt.split('/')) for elt in listreparch ))
+   # Liste des repertoires a traiter (inclut les peres dans le cas 'delete')
+   if (action != 'delete'): dernier_niveau=niveau_max
+   else :                   dernier_niveau=niveau_racine
+   for n in range(niveau_max, dernier_niveau-1,-1) :
+     for rep in listreparch :
+        elt = string.join(rep.split('/')[:n],'/')
+        if elt not in rep_to_erase :
+                rep_to_erase.append(elt)
+
+# Ecriture d'un fichier de commandes ftp pour les actions 
+fic_cmd = 'ftp.in'
+o = open(fic_cmd,'w')
+
+if action == 'delete' : o.write("prompt off\n")
+else :
+    if mail is not None : o.write('#MAIL=%s\n'%mail)
+    o.write('#RECURSIF=1\n')
+
+for rep in rep_to_erase :
+    if action == 'delete' :
+        o.write('mdel %s/\n'%(rep))
+        o.write('del %s\n'%(rep))
+        o.write('rmdir %s\n'%(rep))
+    else :
+        o.write('%s\n'%(rep))
+for r in lrestarts :
+    if action == 'delete' : o.write('del '+ r + '\n')
+    else : o.write( r + '\n')
+o.close()
+
+os.system("ftp %s < %s"%(archive,fic_cmd))
+os.remove(fic_cmd)
+
+# Dans le cas d'un nettoyage partiel, on ne nettoie pas le fichier de relance et le fichier .conf
+if partial_delete : sys.exit()
+
+# Nettoyage du fichier relanrc si besoin
+if rep_relance_in_relanrc == True :
+   f = open('%s/.relances/relanrc'%(HOME),'w')
+   for ln in lines_relan :
+     lnls = ln.split()
+     if len(lnls) > 1 : print "erreur cas non prevu (%s)"%ln
+     else : lnls = lnls[0].split('=')
+     if lnls[0] != EXPE : f.write(ln)
+f.close()
+
+# Nettoyage du repertoire de relance et du FTDIR si effacement total 
+if ((rep_relance is not None) and (rep_relance != ".")) :  shutil.rmtree(rep_relance)
+if (ftexp is not None) :
+    try :
+        shutil.rmtree(ftexp)
+    except :
+        pass
+
+

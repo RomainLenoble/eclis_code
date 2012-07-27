@@ -1,0 +1,13 @@
+# Some house keeping is necessary at IDRIS, where the TMP_LOC and
+# TMP_DIR are actually on permanent file system, under user account
+# It doesn't bother to do that at MF , anyway
+
+if [ -d "$TMPDIR" ]; then
+  cd $HOME/tmp
+  \rm -rf $TMPDIR/*
+fi
+
+if [ -d "$TMP_LOC" ]; then
+  cd $HOME/tmp
+  \rm -rf $TMP_LOC/*
+fi

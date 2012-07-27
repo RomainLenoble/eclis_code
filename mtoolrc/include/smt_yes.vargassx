@@ -1,0 +1,2 @@
+# Activate Multi Simultaneous Threading
+# @ task_affinity = cpu

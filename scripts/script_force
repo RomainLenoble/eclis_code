@@ -1,0 +1,535 @@
+#!/bin/bash
+# Script for running Arpege , derived form CNRM-CM5 script, and adapted to run both on MF and IDRIS
+#
+# If elapse is written with the form : HH:MM:SS, then convert in seconds to be able to calculate elaps_warn
+read hh mm ss <<< ${ELAPS//:/ }
+if [ ! -z "${mm}" ] ; then  ELAPS=$(( 10#$hh * 3600 +  10#$mm * 60 + 10#$ss )) ; fi
+read hh mm ss <<< ${ELAPSFRONT//:/ }
+if [ ! -z "${mm}" ] ; then  ELAPSFRONT=$(( 10#$hh * 3600 +  10#$mm * 60 + 10#$ss )); fi
+
+JOB=$WORK/[MNEMO]_[AN][MOIS]
+cat >$JOB <<EOJ1
+# -*- mode: shell-script -*-
+#MTOOL autolog
+#MTOOL autoclean
+#MTOOL setconf files=targets.[this:host]
+#MTOOL set jobname=[MNEMO]_[AN][MOIS]
+#MTOOL set jobtag=[this:jobname]
+#MTOOL set nnp=$NNP
+#MTOOL set nn=${NN:-1}
+#MTOOL set nproc=$((${NN:-1}*$NNP))
+#MTOOL set elapsfront=${ELAPSFRONT}
+#MTOOL set elapsfront_warn=$((ELAPSFRONT-100))
+#MTOOL set elaps=${ELAPS}
+#MTOOL set elaps_warn=$((ELAPS-100))
+#MTOOL set memfront=${MEMFRONT}
+#MTOOL set mem=${MEM}
+#MTOOL set queue=$QUEUE
+# Specifying stack size is possible at IDRIS
+#MTOOL set stack=${STACK:-0.5gb}
+#MTOOL set fequeue=${FEQUEUE:-ft} 
+# On IBM, on may wish to activate the Simultaneous Multi Threading (with "yes") :
+#MTOOL set smt=${SMT:-no}
+#MTOOL include files=[MNEMO].conf
+#MTOOL set logtarget=[this:frontend]
+#
+NMONTH=$NMONTH
+RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12} # for upward compatibility
+NEXTEXP=${NEXTEXP:-no}
+EOJ1
+
+cat >>$JOB <<'EOJ'
+
+#MTOOL common 
+#============
+#
+#
+set -evx
+#
+# Name of the experiment:
+EXPID=[MNEMO]
+#
+NNP=[this:nnp]
+NN=[this:nn]
+#
+#- Date for this run in the integration (each run consists of a loop on NMONTH) 
+RESDATE=[DATE]
+# Last date to process in the whole experiment
+ENDDATE=[DATF]
+#
+#
+# Functions used to simplify the script
+#  RECUP, TOPUT, EFPUT, EFGET, RENUMBER and YEAR_EFF, FORCING, NBDAY_MONTH
+#  (they are in run_function.sh)
+#
+set +vx
+. $HOM_TOOL/run_functions.sh
+set -vx
+#
+YEAR=$( printf "%04d" $(( $RESDATE / 10000)) )
+MONTH=$( printf "%02d" $(( $RESDATE % 10000 / 100)) )
+DAY=$( printf "%02d" $(( $RESDATE % 100 )) )
+ENDYEAR=$( printf "%04d" $(( $ENDDATE / 10000)) )
+ENDMONTH=$( printf "%02d" $(( $ENDDATE % 10000 / 100)) )
+ENDDAY=$( printf "%02d" $(( $ENDDATE % 100 )) )
+HOUR=$(printf %02d ${INITIME})
+#
+#
+#MTOOL step id=ftget target=[this:frontend] proftag=cnrm-cm
+###########################################################################################################
+# Fetching input data using a step on the scalar machine
+###########################################################################################################
+# function ERROR and trap command allows to report execution errors 
+function ERROR {
+ set +e
+ set -x
+ ERROR_TEXT="""
+   Retrieve of input files  on [this:host] has not finished properly
+   Check if there is an error in the [RELEXP]/$EXPID*.o* file 
+   Otherwise, it could be a problem of ELAPSFRONT too small 
+   """
+ ERROR_SUBJECT="$EXPID ftget error $RESDATE on [this:host]" 
+ echo ERROR
+ [ $RUNMAIL ] && ( echo $ERROR_TEXT | mail -s "$ERROR_SUBJECT" $RUNMAIL)
+#MTOOL include files=epilog.clean.step,epilog.emergency.[this:autolog]
+ exit 0
+}
+trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
+set -e
+#MTOOL include files=cnrm-cm.ftget.toritx
+
+#
+#  Collecting the ingredients to run the model
+#
+mkdir -p $RESTART
+(cd  [DIRREL] ; 
+  rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps; 
+  rm -f ftexp ; ln -sf ${FTEXP} ftexp )
+cd $HOME/tmp
+cd ${FTEXP?}
+rm -rf !(restart)
+#
+#
+# Restart files
+RECUP $( SUBS ${ATMRESGEN} DDDD ${RESDATE}) $RESTART $ATMRESARCH ftres
+if [ $LMSE -eq 1 ] ; then
+  RECUP $( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) $RESTART ${SFXRESARCH} ftres
+  RECUP $( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) $RESTART ${SFXRESARCH} ftres
+fi
+#
+# Two loops on months for plugins 
+#
+#MTOOL include files=cnrm-cm.loop_begin 
+#MTOOL include files=FETCH_LOOP1,FETCH_LOOP
+#MTOOL include files=cnrm-cm.loop_end 
+
+#MTOOL include files=FETCH
+cd $FTEXP
+EFGET ftres
+
+#MTOOL include files=cnrm-cm.loop_begin 
+#MTOOL include files=FETCH_LOOP2
+#MTOOL include files=cnrm-cm.loop_end 
+
+#
+#MTOOL step id=compute target=[this:sxtarget] proftag=cnrm-cm
+###########################################################################################################
+# Computing step/job
+###########################################################################################################
+#MTOOL include files=cnrm-cm.ftndrhmpi.[this:sxtarget]
+export F_ERRCNT=0
+exec_error=0
+launch=0
+function collect {
+  set +vx
+  LISTINGS=""
+  [ $SAVE_LISTING = "all" -o $SAVE_LISTING = "A" ] && LISTINGS="$LISTINGS $ATMLISTOUT" 
+  [ $SAVE_LISTING = "all" -o $SAVE_LISTING = "S" ] && LISTINGS="$LISTINGS $SFXLISTOUT" 
+  for listout in $LISTINGS ; do
+     cp ${listout} $DIR_LISTING/${listout}_$1 >/dev/null 2>&1
+  done
+  for listout in ${ATMLISTOUT} ${SFXLISTOUT} ; do 
+     mv ${listout} [DIRREL]/last_${listout} >/dev/null 2>&1
+  done 
+  for namout in ${ATMNAM} ${SFXNAM} ; do
+     cp ${namout} [DIRREL]/last_${namout} >/dev/null 2>&1
+  done
+  if [  ! -f stdall.default.dump ] ; then
+    echo """
+                    ****** MODEL STOPPED ABRUPTELY ******
+    if this is not due to a "qdel" command then increase ELAPS in ${EXPID}_his
+    """ > stdall.default.dump
+  fi
+  mv stdall.default.dump [DIRREL]/last_stdall
+  set -vx
+}
+function ERROR {
+ set +e
+ set -x
+ echo ERROR
+ exec_error=1
+ if [ $launch -eq 2 ]  ; then
+   echo """ 
+   Execution error after running $YEAR$MONTH
+   Look at $MTOOL_STEP_DEPOT/step.02.out, fix the issue and relan ${EXPID}
+   """>filemssg.txt
+   [ $RUNMAIL ] && mail -s "$EXPID post-compute error $YEAR$MONTH" $RUNMAIL < filemssg.txt
+ elif [ $launch -eq 1 ]  ; then
+   collect $YYMMDATE
+   echo """ 
+   Execution error in running $YEAR$MONTH
+   Look at last_stdall in priority then all other last_*
+   and relan ${EXPID}
+   """>filemssg.txt
+   [ $RUNMAIL ] && mail -s "$EXPID compute error $YEAR$MONTH" $RUNMAIL < filemssg.txt
+ else 
+   echo """ 
+   Error in preparing execution $YEAR$MONTH
+   Look at last_upd* in priority 
+   and check the existence of forcing files
+   """>filemssg.txt
+   [ $RUNMAIL  ] && mail -s "$EXPID pre-compute error $YEAR$MONTH" $RUNMAIL < filemssg.txt
+ fi
+#MTOOL include files=epilog.clean.step
+#MTOOL broadcast id=[next:id] vars=exec_error
+#MTOOL submit step=[next:number] out=[this:depot]/step.[next:number].out
+ exit 0
+}
+trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
+#
+#
+# For efficient I/O, choose node-local file system ${TMP_LOC} if no more than one node used
+# Next include may define TMP_LOC, if necessary
+#MTOOL include files=arch.tmploc.[this:sxtarget] 
+rm -f [DIRREL]/rundir
+if [ ${KEEPTMP} -ne 0 ] ; then
+    mkdir -p $WORKDIR/CM/$EXPID
+    rm -fR $WORKDIR/CM/$EXPID/*
+    cd $WORKDIR/CM/$EXPID
+    ln -sf $(pwd) [DIRREL]/rundir
+elif [ ${NN} -le 1 ]; then
+    cd ${TMP_LOC?}
+else
+    cd ${TMPDIR?}
+fi
+#
+#     and run the model
+#
+# Namelist files
+cp [DIRREL]/$ATMNAM .
+[ $LMSE  -eq 1 ] && cp [DIRREL]/$SFXNAM .
+#
+#
+# Change the date of the restart according to RESDATE
+if [ $RESDATE -eq $INIDATE ] ; then
+   cp ${RESTART}/$( SUBS $ATMRESGEN DDDD ${RESDATE}) Restart
+   echo "$YEAR $MONTH $DAY $HOUR"  > bidon_datres
+   ${HOM_TOOL}/datres > stdo_datres.lst 2>&1 || { cat stdo_datres.lst ; ls -l ; ERROR ; }
+   mv stdo_datres.lst $FTEXP/last_stdo_datres.lst
+   mv Restart ${RESTART}/$( SUBS $ATMRESGEN DDDD ${RESDATE})
+   if [ $LMSE -eq 1 ] ; then
+     cp ${RESTART}/$( SUBS $SFXFRESGEN DDDD ${RESDATE}) Restart
+     $HOM_TOOL/datres > stdo_datres_sfx.lst 2>&1 || { cat stdo_datres_sfx.lst ; cat fort.4 ; ls -l ; ERROR ; }
+     mv stdo_datres_sfx.lst $FTEXP/last_stdo_datres_sfx.lst
+     mv Restart ${RESTART}/$( SUBS $SFXFRESGEN DDDD ${RESDATE})
+     change_date_sfx ${RESTART}/$( SUBS $SFXTRESGEN DDDD ${RESDATE}) $YEAR $MONTH $DAY $HOUR
+   fi   
+   rm bidon_datres
+fi
+cp $RESTART/$( SUBS ${ATMRESGEN} DDDD ${RESDATE}) ${ATMRESIN}
+if [ $LMSE -eq 1 ] ; then
+  cp $RESTART/$( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) ${SFXFRESIN}
+  cp $RESTART/$( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) ${SFXTRESIN}
+fi
+#
+# if SAVE_RESTART_PER = 'all' then restarts are saved every 6h 
+# if SAVE_RESTART_PER = 'm15' mid-month restart are saved 
+#  otherwise, they are saved with a periodicity of SAVE_RESTART_PER 
+WRITE_RESTART=0
+SAVE_PER=1
+if [ "$SAVE_RESTART_PER" = "all" -o "$SAVE_RESTART_PER" = "m15" ] ; then
+  SAVE_PER=1
+  WRITE_RESTART=1
+else
+  SAVE_PER=$SAVE_RESTART_PER
+  WRITE_RESTART=0
+fi
+#MTOOL include files=COMPUTE_INIT
+#
+# LOOP on NMONTH
+#
+#MTOOL include files=cnrm-cm.loop_begin 
+#
+#  rm -rf !(${ATMRESIN}|${SFXFRESIN}|${SFXTRESIN}|${ATMNAM}|${SFXNAM})
+  rm -rf $ATMRESOUT $SFXFRESOUT $SFXTRESOUT ncf927 hiwif ifs.stat 
+
+  ln -sf ${UPDCLI} updcli
+  [ ! -z "$UPDOZO" ] && ln -sf ${UPDOZO} updozo
+  ln -sf ${ATMEXE} arpege
+  # Update arpege namelist
+  #
+  YYEFF=$( YEAR_EFF $YEAR $YEAR_GHG )
+  $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY [this:nproc] \
+                               $WRITE_RESTART defvars $FORGHG $YYEFF
+  # To export variables defined in the namelist in the current environment
+  . ./defvars && rm defvars
+  #
+  cp $( FORCING $BCOND $YEAR $MONTH $YEAR_BCD ) Const.Clim
+  ln -sf $( FORCING $FORBCA $YEAR $MONTH $YEAR_BCA ) aero_bc
+  ln -sf $( FORCING $FORORA $YEAR $MONTH $YEAR_ORA ) aero_or
+  ln -sf $( FORCING $FORSDA $YEAR $MONTH $YEAR_SDA ) aero_sd
+  ln -sf $( FORCING $FORSSA $YEAR $MONTH $YEAR_SSA ) aero_ss
+  ln -sf $( FORCING $FORSUL $YEAR $MONTH $YEAR_SUL ) aero_su
+  [ ! -z "$FORVOL" ] && ln -sf $( FORCING $FORVOL $YEAR $MONTH $YEAR_VOL ) aero_vo
+  [ ! -z "$FOROZO" ] && ln -sf $( FORCING $FOROZO $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
+  ln -sf $( FORCING $FORSST $PREVYEAR $PREVMONTH $YEAR_SST ) SST_PREC
+  ln -sf $( FORCING $FORSST $NEXTYEAR $NEXTMONTH $YEAR_SST ) SST_SUIV
+  ln -sf $( FORCING $FORSST $YEAR $MONTH $YEAR_SST ) SST
+#MTOOL include files=COMPUTE_BEFORE
+  # Mise a jour de la vegetation, des aerosols, des SSTs et de l'ozone
+  echo "${YEAR}${MONTH}${DAY}${HOUR} $( NBDAY_MONTH $YEAR $MONTH $DAY) 24" > updtmp
+  ./updcli < updtmp > stdo_updcli.lst 2>&1 || { mv stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst ; ls -l ; ERROR ; }
+  mv stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst ; rm updtmp
+  if [ -x ./updozo ] ; then 
+    ./updozo > stdo_updozo.lst 2>&1 || { mv stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst ; ls -l ; ERROR ; }
+    mv stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst 
+  fi
+  cp Const.Clim Const.Clim.$MONTH
+  rm -f aero_bc aero_or aero_sd aero_ss aero_su aero_vo Const.Clim.O3 SST SST_PREV SST_SUIV
+  ls -l
+  #
+  #
+  #--------------------------------------------------------------
+  #  Running the model 
+  #--------------------------------------------------------------
+  
+  set +e
+  set -vx
+  #
+  launch=1
+  mpi_launch_single arpege [this:nproc] # This command is defined as a site-specific function in a Mtool include file
+  #xmpirun.dev -xdump -nn $NN -nnp $NNP arpege
+  [ $? -ne 0 ] && ERROR
+  #
+  launch=2
+  ls -l
+  #
+  collect $YYMMDATE
+  #
+  set -e 
+#MTOOL include files=COMPUTE_AFTER
+  #--------------------------------------------------------------
+  # Files stored on FTEXP
+  #--------------------------------------------------------------
+  # Erase input restarts from FTDIR if they are not requested as saved output 
+  # restarts or by the desired restart buffer length (short diskspace at IDRIS)
+  if [ $((10#$MONTH%SAVE_PER)) -ne 1  -a  $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -eq 0 ] ; then
+     rm -f $RESTART/atm/$( SUBS ${ATMRESGEN}    DDDD ${YEAR}${MONTH}${DAY})
+     if [ $LMSE -eq 1 ]  ; then 
+	 rm -f $RESTART/sfx/$( SUBS ${SFXFRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
+	 rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
+     fi
+  fi
+  # Save and rename final restart file for next execution 
+  ATMRES=$( SUBS ${ATMRESOUT} DDDD ${NSTEP_ATM})
+  cp ${ATMRES} ${ATMRESIN}
+  TOPUT cp ${ATMRES} $RESTART $ATMRESARCH ftputres $( SUBS ${ATMRESGEN} DDDD ${NEXTDATE})
+  if [ $LMSE -eq 1 ] ; then
+    SFXFRES=$( SUBS ${SFXFRESOUT} DDDD ${NSTEP_ATM})
+    SFXTRES=$( SUBS ${SFXTRESOUT} DDDD ${NSTEP_ATM})
+    cp ${SFXFRES} ${SFXFRESIN}
+    cp ${SFXTRES} ${SFXTRESIN}
+    TOPUT cp ${SFXFRES} $RESTART $SFXRESARCH ftputres $( SUBS ${SFXFRESGEN} DDDD ${NEXTDATE})
+    TOPUT cp ${SFXTRES} $RESTART $SFXRESARCH ftputres $( SUBS ${SFXTRESGEN} DDDD ${NEXTDATE})
+  fi
+  cp Const.Clim.$MONTH $RESTART/${EXPID}.clim.P$YEAR$MONTH
+  # Only save on cougar one out of $SAVE_PER restart files 
+  [ $((10#$MONTH%SAVE_PER)) -eq 0 ] && cat ftputres >> $FTEXP/ftputres
+  #
+  if [ $LATMOUT -eq 1 ] ; then
+    FTSAVE=${FTEXP}/tardir.${YYMMDATE}
+    mkdir -p $FTSAVE
+    cp ${ATMNAM} $FTSAVE/NAM${EXPID}${YYMMDATE}
+    #
+    # Change name and mv output PL files
+    REDATE PF0123000+IECH $FTSAVE/"PL"${EXPID}DDDD $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
+    if [ $NFRCO ] ; then
+      REDATE ICMCO0123+IECH ${FTATMOUT}/"CO"${EXPID}DDDD $NFRCO $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
+    fi
+  else
+    rm PF0123000+*
+  fi
+  # Change name and mv SURFEX output files 
+  if [ $LMSE -eq 1  ] ; then 
+     if [ $LSFXOUT -eq 1 ] ; then
+       FTSFXOUT=${FTEXP}/sfxdir.${YYMMDATE}
+       mkdir -p $FTSFXOUT
+       cp ${SFXNAM} $FTSFXOUT/NAMSFX${EXPID}${YYMMDATE}
+       cp ${SFXTRES} $FTSFXOUT/$( SUBS ${SFXTRESGEN} DDDD ${NEXTDATE}) 
+       REDATE SFX+IECH.fa  ${FTSFXOUT}/"SFX"${EXPID}DDDD.fa $NFRSFXHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 
+    else
+      rm SFX+*
+   fi
+  fi
+  #
+  FTRES=${FTEXP}/resdir.${YYMMDATE}
+  mkdir -p $FTRES
+  # If more than the last restart need to be saved, rename and store
+  if [ $WRITE_RESTART -eq 1 ] ; then
+    REDATE ICMSH0123+IECH $FTRES/$ATMRESGEN $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
+  fi
+  #
+  # End of loop on NMONTH
+  rm -f Const.Clim.$MONTH 
+#MTOOL include files=cnrm-cm.loop_end 
+
+$JOBACCT 
+#MTOOL include files=COMPUTE_END
+cd [this:depot]
+#MTOOL broadcast id=[next:id] vars=exec_error
+#
+#
+#MTOOL step id=ftput   target=[this:frontend] proftag=cnrm-cm
+###########################################################################################################
+# Step/job for saving model outputs
+###########################################################################################################
+#
+#MTOOL include files=cnrm-cm.errors
+ERROR_TEXT= echo """
+ Store of output and restart files on [this:host] has not finished properly
+ Check if there is an error in the [RELEXP]/${EXPID}_$YEAR.o* file or, if missing,  
+ in $MTOOL_STEP_DEPOT/step.03.out 
+ Otherwise, it could be a problem of ELAPSFRONT too small 
+ """
+ERROR_SUBJECT="$EXPID ftput error $YEAR$MONTH on [this:host]"
+# 
+#    Saving the results on machine $ARCHIV
+#
+#MTOOL include files=cnrm-cm.ftget.[this:frontend]
+
+cd ${FTEXP?}
+OUT_OK=1
+#MTOOL include files=cnrm-cm.loop_begin 
+  #
+  # All restarts
+  if [ $SAVE_RESTART_PER = "m15" ] ; then
+    cd resdir.$YEAR$MONTH
+    $FTPUT $( SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15${HOUR}00 ) \
+           $ATMRESARCH/$( SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15 )
+  fi
+  if [ $SAVE_RESTART_PER = "all" ] ; then
+    cd resdir.$YEAR$MONTH
+    tar cf ../RE${EXPID}${YEAR}${MONTH}.tar *
+    rm *
+    cd ..
+    $FTPUT RE${EXPID}${YEAR}${MONTH}.tar $ATMRESARCH/RE${EXPID}${YEAR}${MONTH}.tar
+    rm RE*.tar
+  fi
+  # Output files
+  if [ $LATMOUT -eq 1 ] ; then
+    if [ -d ${FTEXP}/tardir.$YEAR$MONTH ] ; then
+      cd ${FTEXP}/tardir.$YEAR$MONTH
+      tar cf POST$EXPID$YEAR$MONTH *
+      $FTPUT POST$EXPID$YEAR$MONTH ${ATMOUTARCH}/POST$EXPID$YEAR$MONTH
+    else 
+      OUT_OK=0
+    fi
+  fi
+  if [ $LMSE -eq 1 -a $LSFXOUT -eq 1 ] ; then
+    if [ -d ${FTEXP}/sfxdir.$YEAR$MONTH ] ; then
+      cd ${FTEXP}/sfxdir.$YEAR$MONTH
+      tar cf SFXPOST$EXPID$YEAR$MONTH *
+      $FTPUT SFXPOST$EXPID$YEAR$MONTH ${SFXOUTARCH}/SFXPOST$EXPID$YEAR$MONTH
+    else
+      OUT_OK=0
+    fi   
+  fi
+  # Final Restart
+  cd ${FTEXP?}
+  # Save restart files and (depending on site) remove them 
+  EFPUT ftputres  $RESTARTS_BUFFER_LENGTH
+  #
+  if [ $OUT_OK -eq 0 ] ; then
+     NEXTDAY=$DAY
+     NEXTMONTH=$MONTH
+     NEXTYEAR=$YEAR
+  fi
+  #
+#MTOOL include files=PUT_LOOP
+#MTOOL include files=cnrm-cm.loop_end 
+
+#MTOOL include files=PUT
+RESYEAR=$NEXTYEAR
+RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
+
+if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
+    # Need to clean every non-necessary restart except a desired buffer
+    # And also avoiding to erase restarts for later dates (because post-processing 
+    # may occur concurrently with the processing of the next year)
+    earliest=$(YYYYMMDD_plus_MM $RESDATE -$RESTARTS_BUFFER_LENGTH )  
+    (cd $RESTART 
+     for f in $(ls $EXPID.rst.*) 
+        do 
+          dat=$(echo $f | cut -d \. -f 4 | cut -c 2- )
+          [ $dat -lt $earliest ] && rm $f 
+          echo "$dat checked"
+        done  
+    )
+fi
+echo "Reached!"
+pwd
+
+#
+# Cleaning
+#
+rm -rf tardir.* resdir.* sfxdir.*
+#MTOOL clean path=$RESTART old=1 recurse=on
+#
+#
+# Relance
+#
+DATFC=$((RESDATE-1))
+. $CM/cm_setup  # For ensuring that lrelan is in PATH
+relan_opt=""
+if [ $RESDATE -ge $ENDDATE ] ; then
+  DATFC=$ENDDATE
+  [ $NEXTEXP != no ] && relan ${NEXTEXP}
+else
+   [ ${exec_error:-0} -eq 1 ] && relan_opt='-nogo'
+fi
+# Launch next job
+[ ${RESDATE} -gt [DATE] ] && lrelan $relan_opt [MNEMO] ${DATFC}
+#
+# cleaning RELANCES
+#
+RESTE=$((RESYEAR % 5))
+if [ $RESTE -eq 0 -o ${RESDATE} -eq [DATF] ]; then
+  if [ $((RESDATE - INIDATE)) -gt 50000 ] ; then
+   set +e
+   cd [DIRREL]
+   \rm [MNEMO]_$((RESYEAR-1))*.o* 
+   \rm [MNEMO]_$((RESYEAR-2))*.o* 
+   \rm [MNEMO]_$((RESYEAR-3))*.o* 
+   \rm [MNEMO]_$((RESYEAR-4))*.o* 
+   \rm [MNEMO]_$((RESYEAR-5))*.o* 
+  fi
+fi
+EOJ
+# Placement dans le repertoire ok pour le retour des listings
+cd [DIRREL]
+# Mise en place de l'environnement de CM pour choisir la version de mtool
+# et la méthode de submit, et mettre en place l'environnement de mtool. 
+# La version de CM est lue dans le fichier .conf. Si on ne la trouve pas, on marche à l'ancienne
+export $(grep "CM=" [MNEMO].conf)
+if [ ! -z $CM ] ; then 
+    if [ ! -d $CM ] ; then 
+	echo "The version of CM scripts used at experiment setup ($CM) is no more available !"
+	echo "You may try to set variable CM in [DIRREL]/[MENMO].conf to a compatible version" 
+	exit 1
+    fi
+    . $CM/cm_setup
+fi
+[ -d [DIRREL]/plugins ] && export MTOOL_INCPATH=[DIRREL]/plugins:$MTOOL_INCPATH 
+
+# Création et soumission des steps via mtool
+mtool_filter.pl $JOB $CM_SUBMIT_METHOD

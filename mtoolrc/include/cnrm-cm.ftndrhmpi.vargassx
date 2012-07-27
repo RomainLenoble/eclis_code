@@ -1,0 +1,44 @@
+# Setting environment variables for Arpege (Fortran, DrHook) and MPI 
+# and defining MPI functions/alias for CNRM-CM and IDRIS' IBM Power 6 Vargas
+# Note : record_length unit's default value is Byte , for XLFortran
+export XLFRTEOPTS=" buffer_size=8192000 : err_recovery=no : cpu_time_type= alltime :cnverr= no"
+
+export DR_HOOK=0
+export DR_HOOK_IGNORE_SIGNALS=-1
+export DR_HOOK_SILENT=1
+export EC_PROFILE_HEAP=0
+# Sur IBM, pas de manip spéciale pour que les execuables lances par
+# mpi connaissent les variables ci-dessus (sur NEC :  MPI_EXPORT)
+
+mpi_list () {
+# Function building the input for xmpirun launcher 
+set -x
+nb_oasis=${1:-1}
+nb_trip=${2:-1}
+> exec_list
+while read model number reste; do 
+      modnum=0 
+      while [ $modnum -lt $number ] ; do 
+	echo $model >> exec_list 
+	modnum=$(( modnum + 1 ))
+    done
+done <<EOMN
+oasis   $nb_oasis
+arpege  ${NPROC_ARP:-0}
+ocean   ${NPROC_OCE:-0}
+ionemo  ${NPROC_IOS:-0}
+trip    $nb_trip
+EOMN
+}
+
+mpi_launch () {
+set -x
+mpi_list $*
+/usr/bin/poe  -pgmmodel mpmd -cmdfile exec_list -stdoutmode ordered -infolevel 1 -corefile_format STDERR > stdall.default.dump 2>&1
+}
+
+mpi_launch_single () {
+echo $1 | /usr/bin/poe  -pgmmodel spmd -nodes [this:nproc]  > stdall.default.dump 2>&1 #-statistics print 
+}
+
+JOBACCT=""

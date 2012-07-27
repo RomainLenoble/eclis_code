@@ -1,0 +1,9 @@
+#PBS -N [this:jobname]
+#PBS -S /usr/bin/ksh
+#PBS -T mpisx                  # on utilise mpi
+#PBS -q [this:queue]           # modele
+#PBS -b [this:nn]              # nbre de noeuds
+#PBS -l cpunum_job=[this:nnp]  # nbre de procs par noeud
+#PBS -l elapstim_req="[this:elaps],[this:elaps_warn]"  # temps reel  plus marge de securite
+#PBS -l memsz_job=[this:mem]
+#PBS -j o                      # -eo

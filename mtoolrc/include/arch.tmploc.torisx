@@ -1,0 +1,5 @@
+# Setting platform-specific environment for parallel computations
+
+# On NEC systems, at MF, TMPLOC variable , which is used by CNRM-CM5
+# for IO efficiency in some circumstances, is already set to a node
+# local directory. Hence, no need to define it.
