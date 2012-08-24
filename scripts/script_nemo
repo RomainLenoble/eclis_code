@@ -1,27 +1,9 @@
 #!/bin/bash
-# Script for generating and launching a job running the Nemo using CNRM-CM framework
+# Script for running Nemo , derived form CNRM-CM5 Climate Coupled Model script
+# Must be executed by 'relan', which instantiates some values between square brackets
+# Original version by Aurore Voldoire, 
+# Changes 2009-2012 : Stéphane Sénési, Matthieu Chevallier
 
-# Release 1 15/09/09
-# History 
-#   - 26/07/10 : A.Voldoire
-#   - 24/02/11 : M.Chevallier
-#   - 25/07/11 : M.Chevallier : adapt for ocean nudging.
-#   - 11/05/12 : S.Senesi     : adapt for also other computers (vargas.idris.fr)
-#  
-# TODO list :
-# 
-# Externals used by the present script  :
-#   relan : is supposed to instatiate this script for parameters between 
-#          square brackets []. Tested with version 2.2 
-#   mtool_filter.pl : will split the job according to the included MTOOL directives, 
-#              and launch it. Required version: 0.8.4 or later 
-#
-# Externals used by the generated job :
-#   lrelan : is used to loop on batches of months
-#   run_functions :Functions used to simplify the script
-#          RECUP, TOPUT, EFPUT, EFGET, RENUMBER and YEAR_EFF, FORCING, NBDAY_MONTH
-#   update_namoce
-#
 # If elapse is written with the form : HH:MM:SS, then convert in seconds to be able to calculate elaps_warn
 read hh mm ss <<< ${ELAPS//:/ }
 if [ ! -z "${mm}" ] ; then  ELAPS=$(( 10#$hh * 3600 +  10#$mm * 60 + 10#$ss )) ; fi
@@ -71,7 +53,7 @@ set -evx
 # Name of the experiment:
 EXPID=[MNEMO]
 #
-mkdir -p $RESTART
+mkdir -p $FTEXP
 cd $FTEXP
 #
 NNP=[this:nnp]
@@ -126,11 +108,11 @@ function ERROR {
  set -x
  echo ERROR
  echo """
- Retrieve of restart and forcing files has not finished properly
- Check if there is an error in the $EXPID*.o* file 
- Otherwise, it could be a problem of ELAPSFRONT too small 
+   Retrieve of input files on [this:host] has not finished properly (see 
+  $MTOOL_STEP_DEPOT/step.[this:number].out)
+   It can also be a problem of ELAPSFRONT too small 
  """>filemssg.txt
- [ $RUNMAIL ] && mail -s "$EXPID ftget error $RESDATE" $RUNMAIL < filemssg.txt
+ [ $RUNMAIL ] && mail -s "$EXPID ftget error $RESDATE"  $RUNMAIL < filemssg.txt
 #MTOOL include files=epilog.clean.step,epilog.emergency.[this:autolog]
  exit 0
 }
@@ -140,7 +122,7 @@ trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 #  Collecting the ingredients to run the model
 #
 #
-mkdir -p $RESTART
+mkdir -p $RESTART ; (cd $RESTART ; mkdir -p oce ; [ $LICE -eq 1 ] && mkdir -p ice )
 (cd  [DIRREL] ; 
   rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps; 
   rm -f ftexp ; ln -sf ${FTEXP} ftexp )
@@ -174,80 +156,16 @@ EFGET ftres
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=FETCH_LOOP2
 #MTOOL include files=cnrm-cm.loop_end 
-
-
-if [ $LDAMP -eq 1 ] ; then
-  mkdir -p ${FTNUD}
-  IYEAR=$YEAR
-  while [ $IYEAR -le ${YEARENDLOOP} ] ; do
-    PREVYEAR=$(( IYEAR-1 ))
-    NEXTYEAR=$(( IYEAR+1 ))
-    for VARGEN in ${NUDSOGEN} ${NUDTOGEN} ${NUDTOSGEN} ${NUDSOSGEN} ; do
-      FILE=$( SUBS $( SUBS ${VARGEN} YYY2 ${IYEAR}) YYY1 ${IYEAR})
-      RECUPD $FILE $FTNUD ftnud
-      FILE=$( SUBS $( SUBS ${VARGEN} YYY2 dec${PREVYEAR}) YYY1 ${IYEAR})
-      RECUPD $FILE $FTNUD ftnud
-      FILE=$( SUBS $( SUBS ${VARGEN} YYY2 jan${NEXTYEAR}) YYY1 ${IYEAR})
-      RECUPD $FILE $FTNUD ftnud
-    done
-    IYEAR=$((IYEAR+1))
-  done
-  EFGET ftnud
-fi
 #
-# Forcing file retrieve 
+# Forcing files retrieve 
 #
-mkdir -p ${FORCING} 
+mkdir -p ${FTFORCING} 
 IYEAR=$((YEAR-1))
 while [ $IYEAR -le $((YEARENDLOOP+1)) ] ; do
-  if [ ${FORU10GEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_U10 )
-    RECUPD $( SUBS ${FORU10GEN} YYYY ${YYEFF}) $FORCING ftfor
-  fi
-  if [ ${FORV10GEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_V10 )
-    RECUPD $( SUBS ${FORV10GEN} YYYY ${YYEFF}) $FORCING ftfor
-  fi
-  if [ ${FORQ2MGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_Q2M )
-    RECUPD $( SUBS ${FORQ2MGEN} YYYY ${YYEFF}) $FORCING ftfor
-  fi
-  if [ ${FORT2MGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_T2M )
-    RECUPD $( SUBS ${FORT2MGEN} YYYY ${YYEFF}) $FORCING ftfor
-  fi
-  if [ ${FORPCPGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_PCP )
-    RECUPD $( SUBS ${FORPCPGEN} YYYY ${YYEFF}) $FORCING ftfor
-  fi
-  if [ ${FORSNWGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_SNW )
-    RECUPD $( SUBS ${FORSNWGEN} YYYY ${YYEFF}) $FORCING ftfor
-  fi
-  if [ ${FORLWRGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_LWR )
-    RECUPD $( SUBS ${FORLWRGEN} YYYY ${YYEFF}) $FORCING ftfor
-  fi
-  if [ ${FORSWRGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_SWR )
-    RECUPD $( SUBS ${FORSWRGEN} YYYY ${YYEFF}) $FORCING ftfor
-  fi
-  if [ ${FORSLPGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_SLP )
-    RECUPD $( SUBS ${FORSLPGEN} YYYY ${YYEFF}) $FORCING ftfor
-  fi
-  if [ ${FORCSWGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_CSW )
-    RECUPD $( SUBS ${FORCSWGEN} YYYY ${YYEFF}) $FORCING ftfor
-  fi
-  if [ ${FORCLWGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_CLW )
-    RECUPD $( SUBS ${FORCLWGEN} YYYY ${YYEFF}) $FORCING ftfor
-  fi
-  if [ ${FORRNFGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_RNF )
-    RECUPD $( SUBS ${FORRNFGEN} YYYY ${YYEFF}) $FORCING ftfor
-  fi
+   for forname in $OCEFORCINGS ; do 
+     eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
+     [ "$forgen" ] && RECUPD $(SUBS $forgen YYYY $(YEAR_EFF $IYEAR $foryear) ${YYEFF}) $FTFORCING ftfor
+  done
   IYEAR=$((IYEAR+1))
   EFGET ftfor
 done
@@ -375,55 +293,14 @@ ln -sf ${OCEEXE} ocean
 # Forcing files
 #
 IYEAR=$((YEAR-1))
-while [ $IYEAR -le ${YEARENDLOOP} ] ; do
-  if [ ${FORU10GEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_U10 )
-    ln -s $FORCING/$( basename $( SUBS ${FORU10GEN} YYYY ${YYEFF} )) $( SUBS ${FORU10} YYYY ${IYEAR} )
-  fi
-  if [ ${FORV10GEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_V10 )
-    ln -s $FORCING/$( basename $( SUBS ${FORV10GEN} YYYY ${YYEFF} )) $( SUBS ${FORV10} YYYY ${IYEAR} )
-  fi
-  if [ ${FORQ2MGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_Q2M )
-    ln -s $FORCING/$( basename $( SUBS ${FORQ2MGEN} YYYY ${YYEFF} )) $( SUBS ${FORQ2M} YYYY ${IYEAR} )
-  fi
-  if [ ${FORT2MGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_T2M )
-    ln -s $FORCING/$( basename $( SUBS ${FORT2MGEN} YYYY ${YYEFF} )) $( SUBS ${FORT2M} YYYY ${IYEAR} )
-  fi
-  if [ ${FORPCPGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_PCP )
-    ln -s $FORCING/$( basename $( SUBS ${FORPCPGEN} YYYY ${YYEFF} )) $( SUBS ${FORPCP} YYYY ${IYEAR} )
-  fi
-  if [ ${FORSNWGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_SNW )
-    ln -s $FORCING/$( basename $( SUBS ${FORSNWGEN} YYYY ${YYEFF} )) $( SUBS ${FORSNW} YYYY ${IYEAR} )
-  fi
-  if [ ${FORLWRGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_LWR )
-    ln -s $FORCING/$( basename $( SUBS ${FORLWRGEN} YYYY ${YYEFF} )) $( SUBS ${FORLWR} YYYY ${IYEAR} )
-  fi
-  if [ ${FORSWRGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_SWR )
-    ln -s $FORCING/$( basename $( SUBS ${FORSWRGEN} YYYY ${YYEFF} )) $( SUBS ${FORSWR} YYYY ${IYEAR} )
-  fi
-  if [ ${FORSLPGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_SLP )
-    ln -s $FORCING/$( basename $( SUBS ${FORSLPGEN} YYYY ${YYEFF} )) $( SUBS ${FORSLP} YYYY ${IYEAR} )
-  fi
-  if [ ${FORCSWGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_CSW )
-    ln -s $FORCING/$( basename $( SUBS ${FORCSWGEN} YYYY ${YYEFF} )) $( SUBS ${FORCSW} YYYY ${IYEAR} )
-  fi
-  if [ ${FORCLWGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_CLW )
-    ln -s $FORCING/$( basename $( SUBS ${FORCLWGEN} YYYY ${YYEFF} )) $( SUBS ${FORCLW} YYYY ${IYEAR} )
-  fi
-  if [ ${FORRNFGEN} ] ; then
-    YYEFF=$( YEAR_EFF $IYEAR $YEAR_RNF )
-    ln -s $FORCING/$( basename $( SUBS ${FORRNFGEN} YYYY ${YYEFF} )) $( SUBS ${FORRNF} YYYY ${IYEAR} )
-  fi
+while [ $IYEAR -le $((YEARENDLOOP+1)) ] ; do
+   for forname in $OCEFORCINGS ; do 
+     eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} for=\$FOR${forname}
+     if [ "$forgen" ] ; then 
+       YYEFF=$(YEAR_EFF $IYEAR $foryear)
+       ln -s $FTFORCING/$(basename $(SUBS $forgen YYYY ${YYEFF} )) $(SUBS $for YYYY ${IYEAR} )
+     fi
+  done
   IYEAR=$((IYEAR+1))
 done
 #
@@ -439,20 +316,6 @@ done
   . ./defvars && rm defvars
   $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS
 
-  # Files for required for the nudging of NEMO
-  if [ $LDAMP -eq 1 ] ; then
-    YEARBEFORE=$(( YEAR-1 ))
-    YEARAFTER=$(( YEAR+1 ))
-    SUFFIX=$YEAR
-    [ $MONTH -eq 01 ] && SUFFIX=dec${YEARBEFORE}
-    [ $MONTH -eq 12 ] && SUFFIX=jan${YEARAFTER}
-    rm $NUDSO $NUDTO $NUDSOS $NUDTOS
-    cp ${FTNUD}/$( basename $( SUBS $( SUBS $NUDSOGEN YYY2 ${SUFFIX}) YYY1 ${YEAR})) $NUDSO
-    cp ${FTNUD}/$( basename $( SUBS $( SUBS $NUDTOGEN YYY2 ${SUFFIX}) YYY1 ${YEAR})) $NUDTO
-    cp ${FTNUD}/$( basename $( SUBS $( SUBS $NUDSOSGEN YYY2 ${SUFFIX}) YYY1 ${YEAR})) $NUDSOS
-    cp ${FTNUD}/$( basename $( SUBS $( SUBS $NUDTOSGEN YYY2 ${SUFFIX}) YYY1 ${YEAR})) $NUDTOS
-  fi
-  #
 #MTOOL include files=COMPUTE_BEFORE
   #
   #--------------------------------------------------------------
@@ -492,15 +355,17 @@ done
   #
   # Rebuild a restart from multiple restarts
   OCERESCUR=$( SUBS ${OCERES} NUMPROC "")
-  ICERESCUR=$( SUBS ${ICERES} NUMPROC "")
+  [ $LICE -eq 1 ] && ICERESCUR=$( SUBS ${ICERES} NUMPROC "")
   if [ $TOTAL_PROC_OCE -gt 1 ] ; then
-     if [ ${ICERESCUR} != ${ICERES} ] ; then
-	$HOM_TOOL/rebuild_nemo -o tmpresice $( SUBS ${ICERES} NUMPROC "*")
-        rm -f $( SUBS ${ICERES} NUMPROC "*")
-      fi
-      # Rebuild a restart from multiple restarts
-      $HOM_TOOL/rebuild_nemo -o ${OCERESCUR} $( SUBS ${OCERES} NUMPROC "*")
-      [ -s tmpresice.nc ] && mv tmpresice.nc ${ICERESCUR}
+     # Begin withg ice restart which have a more specific pattern in filenames
+     if [ $LICE -eq 1 ] ; then 
+        if [ ${ICERESCUR} != ${ICERES} ] ; then
+	   $HOM_TOOL/rebuild_nemo -o tmpresice $( SUBS ${ICERES} NUMPROC "*")
+           rm -f $( SUBS ${ICERES} NUMPROC "*")
+        fi
+     fi
+     $HOM_TOOL/rebuild_nemo -o ${OCERESCUR} $( SUBS ${OCERES} NUMPROC "*")
+     [ -s tmpresice.nc ] && mv tmpresice.nc ${ICERESCUR}
   fi
   cp ${OCERESCUR} ${OCERESIN}
   [ $LICE -eq 1 ] &&   cp ${ICERESCUR} ${ICERESIN}
@@ -509,7 +374,7 @@ done
   #
   cat /dev/null > ftputres.${RESDATE}
   TOPUT mv ${OCERESCUR}  $RESTART/oce $OCERESARCH ftputres.${RESDATE} $( SUBS ${OCERESGEN} DDDD ${NEXTDATE})
-  TOPUT mv ${ICERESCUR}  $RESTART/ice $ICERESARCH ftputres.${RESDATE} $( SUBS ${ICERESGEN} DDDD ${NEXTDATE})
+  [ $LICE -eq 1 ] &&  TOPUT mv ${ICERESCUR}  $RESTART/ice $ICERESARCH ftputres.${RESDATE} $( SUBS ${ICERESGEN} DDDD ${NEXTDATE})
   # Only save on $ARCHIVE one out of $SAVE_PER restart files 
   [ $((10#$MONTH%SAVE_PER)) -eq 0 ] && cat ftputres.${RESDATE} >> $FTEXP/ftputres.${RESDATE}
   [ $TOTAL_PROC_OCE -gt 1 ] && rm -f $( SUBS ${OCERES} NUMPROC "*")
@@ -522,7 +387,8 @@ done
   if [ $LICEOUT -eq 1 ] ; then
     FTICEOUT=${FTEXP}/icedir.${YYMMDATE}
     mkdir -p $FTICEOUT
-    for file in 2d* 0d* ; do
+    # Next case apply only to Gelato. LIM output go with Nemo outputs (except restart)
+    for file in $(ls 2d* 0d* >/dev/null); do
       TOPUT mv $file $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RESDATE} ${file}_$YEAR$MONTH
     done
   fi
@@ -558,12 +424,16 @@ cd [this:depot]
 #
 #MTOOL include files=cnrm-cm.errors
 ERROR_TEXT= echo """
- Store of output and restart files on [this:host] has not finished properly
- Check if there is an error in the [RELEXP]/${EXPID}_$YEAR.o* file or, if missing,  
- in $MTOOL_STEP_DEPOT/step.03.out 
+ Store of output and restart files on tori has not finished properly
+ Check the error in $RELEXP/step.03.out (or ${EXPID}_$YEAR.onnnn) 
  Otherwise, it could be a problem of ELAPSFRONT too small 
+ You may thereafter resume this task by modifying and applying 
+ qsub or llsubmit to $RELEXP/step.03 
  """
 ERROR_SUBJECT="$EXPID ftput error $YEAR$MONTH on [this:host]"
+#[ $RUNMAIL ] && ( echo $ERROR_TEXT | mail -s "$ERROR_SUBJECT" $RUNMAIL)
+#trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
+set -e
 #
 # 
 #    Saving the results on machine $ARCHIV
@@ -643,7 +513,7 @@ fi
 rm -rf  ocedir.* icedir.* ftput*
 #MTOOL clean path=$RESTART/oce old=1 recurse=on
 #MTOOL clean path=$RESTART/ice old=1 recurse=on
-#
+
 #
 # Relance
 #

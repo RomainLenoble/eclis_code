@@ -1,5 +1,8 @@
 #!/bin/bash
-# Script for running Arpege , derived form CNRM-CM5 script, and adapted to run both on MF and IDRIS
+# Script for running Arpege , derived form CNRM-CM5 Climate Coupled Model script
+# Must be executed by 'relan', which instantiates some values between square brackets
+# Original version by Aurore Voldoire, 
+# Changes 2009-2012 : Stéphane Sénési
 #
 # If elapse is written with the form : HH:MM:SS, then convert in seconds to be able to calculate elaps_warn
 read hh mm ss <<< ${ELAPS//:/ }
@@ -43,11 +46,12 @@ cat >>$JOB <<'EOJ'
 #MTOOL common 
 #============
 #
-#
 set -evx
 #
 # Name of the experiment:
 EXPID=[MNEMO]
+#
+mkdir -p $FTEXP ; cd $FTEXP
 #
 NNP=[this:nnp]
 NN=[this:nn]
@@ -84,13 +88,12 @@ function ERROR {
  set +e
  set -x
  ERROR_TEXT="""
-   Retrieve of input files  on [this:host] has not finished properly
-   Check if there is an error in the [RELEXP]/$EXPID*.o* file 
-   Otherwise, it could be a problem of ELAPSFRONT too small 
-   """
- ERROR_SUBJECT="$EXPID ftget error $RESDATE on [this:host]" 
+   Retrieve of input files on [this:host] has not finished properly 
+   See $MTOOL_STEP_DEPOT/step.[this:number].out)
+   It can also be a problem of ELAPSFRONT too small 
+ """>filemssg.txt
+ [ $RUNMAIL ] && mail -s "$EXPID ftget error $RESDATE on [this:host]"  $RUNMAIL < filemssg.txt
  echo ERROR
- [ $RUNMAIL ] && ( echo $ERROR_TEXT | mail -s "$ERROR_SUBJECT" $RUNMAIL)
 #MTOOL include files=epilog.clean.step,epilog.emergency.[this:autolog]
  exit 0
 }
@@ -112,7 +115,7 @@ rm -rf !(restart)
 #
 # Restart files
 RECUP $( SUBS ${ATMRESGEN} DDDD ${RESDATE}) $RESTART $ATMRESARCH ftres
-if [ $LMSE -eq 1 ] ; then
+if [ $LLSM -eq 1 ] ; then
   RECUP $( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) $RESTART ${SFXRESARCH} ftres
   RECUP $( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) $RESTART ${SFXRESARCH} ftres
 fi
@@ -217,7 +220,7 @@ fi
 #
 # Namelist files
 cp [DIRREL]/$ATMNAM .
-[ $LMSE  -eq 1 ] && cp [DIRREL]/$SFXNAM .
+[ $LLSM  -eq 1 ] && cp [DIRREL]/$SFXNAM .
 #
 #
 # Change the date of the restart according to RESDATE
@@ -227,7 +230,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
    ${HOM_TOOL}/datres > stdo_datres.lst 2>&1 || { cat stdo_datres.lst ; ls -l ; ERROR ; }
    mv stdo_datres.lst $FTEXP/last_stdo_datres.lst
    mv Restart ${RESTART}/$( SUBS $ATMRESGEN DDDD ${RESDATE})
-   if [ $LMSE -eq 1 ] ; then
+   if [ $LLSM -eq 1 ] ; then
      cp ${RESTART}/$( SUBS $SFXFRESGEN DDDD ${RESDATE}) Restart
      $HOM_TOOL/datres > stdo_datres_sfx.lst 2>&1 || { cat stdo_datres_sfx.lst ; cat fort.4 ; ls -l ; ERROR ; }
      mv stdo_datres_sfx.lst $FTEXP/last_stdo_datres_sfx.lst
@@ -237,7 +240,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
    rm bidon_datres
 fi
 cp $RESTART/$( SUBS ${ATMRESGEN} DDDD ${RESDATE}) ${ATMRESIN}
-if [ $LMSE -eq 1 ] ; then
+if [ $LLSM -eq 1 ] ; then
   cp $RESTART/$( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) ${SFXFRESIN}
   cp $RESTART/$( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) ${SFXTRESIN}
 fi
@@ -325,7 +328,7 @@ fi
   # restarts or by the desired restart buffer length (short diskspace at IDRIS)
   if [ $((10#$MONTH%SAVE_PER)) -ne 1  -a  $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -eq 0 ] ; then
      rm -f $RESTART/atm/$( SUBS ${ATMRESGEN}    DDDD ${YEAR}${MONTH}${DAY})
-     if [ $LMSE -eq 1 ]  ; then 
+     if [ $LLSM -eq 1 ]  ; then 
 	 rm -f $RESTART/sfx/$( SUBS ${SFXFRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
 	 rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
      fi
@@ -334,7 +337,7 @@ fi
   ATMRES=$( SUBS ${ATMRESOUT} DDDD ${NSTEP_ATM})
   cp ${ATMRES} ${ATMRESIN}
   TOPUT cp ${ATMRES} $RESTART $ATMRESARCH ftputres $( SUBS ${ATMRESGEN} DDDD ${NEXTDATE})
-  if [ $LMSE -eq 1 ] ; then
+  if [ $LLSM -eq 1 ] ; then
     SFXFRES=$( SUBS ${SFXFRESOUT} DDDD ${NSTEP_ATM})
     SFXTRES=$( SUBS ${SFXTRESOUT} DDDD ${NSTEP_ATM})
     cp ${SFXFRES} ${SFXFRESIN}
@@ -360,7 +363,7 @@ fi
     rm PF0123000+*
   fi
   # Change name and mv SURFEX output files 
-  if [ $LMSE -eq 1  ] ; then 
+  if [ $LLSM -eq 1  ] ; then 
      if [ $LSFXOUT -eq 1 ] ; then
        FTSFXOUT=${FTEXP}/sfxdir.${YYMMDATE}
        mkdir -p $FTSFXOUT
@@ -394,14 +397,23 @@ cd [this:depot]
 # Step/job for saving model outputs
 ###########################################################################################################
 #
-#MTOOL include files=cnrm-cm.errors
+function ERROR {
+ trap 0
+ set +e
+ set -x
 ERROR_TEXT= echo """
  Store of output and restart files on [this:host] has not finished properly
- Check if there is an error in the [RELEXP]/${EXPID}_$YEAR.o* file or, if missing,  
- in $MTOOL_STEP_DEPOT/step.03.out 
+ Check the error in the ${EXPID}_$YEAR.o* file (or in attached step output)
  Otherwise, it could be a problem of ELAPSFRONT too small 
+ You can thereafter resume this task by 'qsub $MTOOL_STEP_DEPOT/step.[this:number]'
  """
 ERROR_SUBJECT="$EXPID ftput error $YEAR$MONTH on [this:host]"
+[ $RUNMAIL ] && ( echo $ERROR_TEXT | mail -s "$ERROR_SUBJECT" -a $MTOOL_STEP_DEPOT/step.[this:number].out $RUNMAIL)
+#MTOOL include files=epilog.clean.step,epilog.emergency.[this:autolog]
+ exit 0
+}
+trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
+set -e
 # 
 #    Saving the results on machine $ARCHIV
 #
@@ -435,7 +447,7 @@ OUT_OK=1
       OUT_OK=0
     fi
   fi
-  if [ $LMSE -eq 1 -a $LSFXOUT -eq 1 ] ; then
+  if [ $LLSM -eq 1 ] ; then if [ $LSFXOUT -eq 1 ] ; then
     if [ -d ${FTEXP}/sfxdir.$YEAR$MONTH ] ; then
       cd ${FTEXP}/sfxdir.$YEAR$MONTH
       tar cf SFXPOST$EXPID$YEAR$MONTH *
@@ -443,7 +455,7 @@ OUT_OK=1
     else
       OUT_OK=0
     fi   
-  fi
+  fi ; fi
   # Final Restart
   cd ${FTEXP?}
   # Save restart files and (depending on site) remove them 

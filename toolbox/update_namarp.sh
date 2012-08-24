@@ -46,19 +46,20 @@ sed -e "s/;.*//"  -e "/^ *$/d" \
     -e "s/NSTRIN=.*,/NSTRIN=$NPROC,/" \
     -e "s/NSTROUT=.*,/NSTROUT=1,/" \
     $Namelist > Namelist.tmp
-if [ $# -ge 9 ] ; then
+if [ $# -ge 10 ] ; then
+set -x
   namscen=${10}
   year_ghg=${11}
   grep ^$year_ghg $namscen > concent
   read yy CO2 CH4 N2O CFC11 CFC12 SOL CLX < concent
   # Write adequate namscen
-  echo  " RCCO2="$CO2"E-06," > nam_tmp
-  echo  " RCCH4="$CH4"E-09," >> nam_tmp
-  echo  " RCN2O="$N2O"E-09," >> nam_tmp
-  echo  " RCCFC11="$CFC11"E-12," >> nam_tmp
-  echo  " RCCFC12="$CFC12"E-12," >> nam_tmp
-  echo  " RCLX="$CLX"E-12," > nam_tmp2
-  echo  " RI0="$SOL"," > nam_tmp3
+  echo  " RCCO2="${CO2}"E-06," > nam_tmp
+  echo  " RCCH4="${CH4}"E-09," >> nam_tmp
+  echo  " RCN2O="${N2O}"E-09," >> nam_tmp
+  echo  " RCCFC11="${CFC11}"E-12," >> nam_tmp
+  echo  " RCCFC12="${CFC12}"E-12," >> nam_tmp
+  echo  " RCLX="${CLX}"E-12," > nam_tmp2
+  echo  " RI0="${SOL}"," > nam_tmp3
   # First delete NAMSCEN from nameliste  
   sed  -e "/RCCO2/d" -e "/RCCH4/d" -e "/RCN2O/d" -e "/RCCFC1./d" \
        -e "/&NAERAD/r nam_tmp" Namelist.tmp > Namelist.tmp2

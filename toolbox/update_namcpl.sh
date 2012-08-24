@@ -40,10 +40,12 @@ change_entry \$INIDATE $YEAR$MONTH$DAY 1 $namelist
 change_entry \$RUNTIME $RUNTIME 1 $namelist
 change_entry \$CHANNEL "${NPROC_ARP} ${NPROC_ARP}" 2 $namelist
 change_entry \$CHANNEL "${NPROC_OPA} ${NPROC_OPA}" 3 $namelist
+# Inspecting the namelist for name of Nemo (because of Nemo Med habits)
+nemo=$(grep "arpege *opa" $namelist | awk '{print $3}')
 if [ ${NPROC_IOS} -gt 0 ] ; then
    change_entry \$CHANNEL "${NPROC_IOS} 0" 4 $namelist
-   change_entry \$NBMODEL "4 arpege opa9 ionemo trip 99 99 99 99" 1 $namelist
+   change_entry \$NBMODEL "4 arpege $nemo ionemo trip 99 99 99 99" 1 $namelist
 else
    sed "/_nproc_ios_/d" $namelist > $$.tmpnam ; mv $$.tmpnam $namelist
-   change_entry \$NBMODEL "3 arpege opa9 trip 99 99 99" 1 $namelist
+   change_entry \$NBMODEL "3 arpege $nemo trip 99 99 99" 1 $namelist
 fi

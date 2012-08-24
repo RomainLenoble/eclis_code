@@ -1,3 +1,8 @@
+2012-07-30  stephane  <stephane@portbale-stephane>
+
+	* script_nemo : suppression de la gestion du nudging (reportée en plugin)
+	et ré-écriture de la gestion des forcages
+	
 2012-04-29  stephane  <stephane@portbale-stephane>
 
 	* script_force.4.7 : ajout de la séquence fetch_loop

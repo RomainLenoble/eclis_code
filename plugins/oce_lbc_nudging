@@ -1,0 +1,217 @@
+# -*- mode:shell-script -*-
+# First version : S.Senesi - August 2012
+
+"This file is the set of commands that have to be included by CNRM-CM
+in a forced Nemo or coupled experiment job in order to provide lateral
+boundary conditions to a limited area Nemo run, or to provide
+Nemo nudging/damping data for a global run. In the first case, nudging
+by the same data is also possible, depending on the Nemo namelist and 
+the relaxation coefficient field 
+
+You tell CNRM-CM to use it by adding the path for the current file to
+variable PLUGINS (in the experiment 'param_' file). It will dispatch
+these commands at various stages of the run. See CNRM-CM doc for
+details
+
+You of course have to manage providing a relevant namelist to Nemo,
+and ensure that the $DATA_OCE directory indicated in your param_file
+provides all relevant input data to Nemo (e.g. relaxation coefficients
+...)
+
+The parameters to set are :
+
+For telling where the nudging data files are  : either this set of three parameters :
+
+    OCE_NUDLBC_VARS   List of variables which are nudged/damped or provided as LBC. The 
+               most complete case would be 'SO TO SOS TOS SSH'. Defaults to the empty list
+    OCE_NUDLBC_EXP    Name of the experiment or analysis providing the nudging/LBC data; it  
+               will drive value of (OCE_NUDLBC_SOGEN). Defaults to NEMOVAR1
+    OCE_NUDLBC_DIR    Nudging/LBC data directory - same remarks - defaults to 
+               ~cgie003/REANALYSIS/$OCE_NUDLBC_EXP
+They will allow to compute the lbc/nudging data file names on the archive, assuming a 
+standard organization (described further below, under entry OCE_NUDLBC_SOGEN)
+
+Or any subset of the following parameters, providing directly the names for that data files:
+
+    OCE_NUDLBC_SOGEN   Pattern for the 3D nudging data file path for salinity. May include YYY1 for 
+               the processed year and YYY2 for dec${prevyear} or jan${nextyear}
+               In the case above, this will be  :
+                 ${OCE_NUDLBC_DIR}/${OCE_NUDLBC_EXP}_1m_vosaline_YYY1_YYY2.nc} 
+               Mandatory only if setting OCE_NUDLBC_EXP and OCE_NUDLBC_DIR does not fit the need
+    OCE_NUDLBC_TOGEN  : Same, for 3D temperature
+    OCE_NUDLBC_SOSGEN
+    OCE_NUDLBC_TOSGEN 
+    OCE_NUDLBC_SSHGEN : Same, for surface forcings
+Actually, any values set for one of these parameters will supersede the one computed with the first 
+set of 3 parameters
+
+Other parameters could/should be set :
+
+OCE_NUDLBC_ANNUAL  Nudging files can be purely annual files (put 1) , or files having december 
+               of previous year or january of next year (put 0); This drives the 
+               fetching of input data from archive machine. Defaults to 0.
+
+OCE_NUDLBC_SO, OCE_NUDLBC_TO, OCE_NUDLBC_SOS, OCE_NUDLBC_TOS, OCE_NUDLBC_SSH : Names expected by Nemo 
+               for the nudging data  file. Default values fit usual namelists for 'global Nemo'. 
+               Utlimately, this plugin will extract it automatically from this namelist 
+
+FTOCE_NUDLBC    Local temporary directory for nudging files. Defaults to $FTEXP/oce_nudlbc_data
+
+"
+
+############################################
+[ PARAM_EXAMPLE for Global uncoupled ]
+# Experiment or analysis providing the nudging data
+OCE_NUDLBC_EXP=NEMOVAR2
+# Archive directory
+OCE_NUDLBC_DIR="~cgie008/REANALYSIS2"/$OCE_NUDLBC_EXP
+
+############################################
+[ PARAM_EXAMPLE for MedCM ]
+# Pattern for the nudging data files, for salinity & temperature (3D), and SSH
+# They only include YYY1 (because they are annual files)
+OCE_NUDLBC_ARCH="LOCEAN/INI_TS/MEDATLAS-COMBINE"  
+OCE_NUDLBC_SOGEN=${OCE_NUDLBC_ARCH}/sal_atl_combine_sur_medatlasvii.MED8_1960f10.YYY1.nc 
+OCE_NUDLBC_TOGEN=${OCE_NUDLBC_ARCH}/tpot_atl_combine_sur_medatlasvii.MED8_1960f10.YYY1.nc
+
+OCE_NUDLBC_ARCH_SSH="LOCEAN/BUFFER"               
+OCE_NUDLBC_SSHGEN=${OCE_NUDLBC_ARCH_SSH}/sea_surface_height_1960-2008_mois_COMBINE_nomask.YYY1.nc
+# (No Surface forcing beyond SSH)
+
+# Nudging files are purely annual files, and prev/next year must be fetched for 
+# january and december
+OCE_NUDLBC_ANNUAL=1
+
+# The names expected by NemoMed for the nudging data (e.g. OCE_NUDLBC_SO) 
+# are set in plugin nemo_med, but can be changed here
+
+
+############################################
+[ PARAM_EXAMPLE for Nudging a global coupled run ]
+# To be completed
+
+
+############################################
+[ PLUGIN_INSTALL ]
+
+# MUST BE SET BY THE USER :
+# String with the set of variables to process       : OCE_NUDLBC_VARS
+# e.g. : OCE_NUDLBC_VARS="SO TO SSH" for NemoMed LBC data
+
+# Should be set by the user if not providing file paths explicitly
+##################################################################
+# Experiment or analysis providing the nudging data : OCE_NUDLBC_EXP 
+# Archive directory                                 : OCE_NUDLBC_DIR
+
+# Path patterns for the nudging data file, for salinity & temperature 
+# They may include YYY1 for the processed year and YYY2 for dec${prevyear} or jan${nextyear}
+OCE_NUDLBC_SOGEN=${OCE_NUDLBC_SOGEN:-${OCE_NUDLBC_DIR}/${OCE_NUDLBC_EXP}_1m_vosaline_YYY1_YYY2.nc} 
+OCE_NUDLBC_TOGEN=${OCE_NUDLBC_TOGEN:-${OCE_NUDLBC_DIR}/${OCE_NUDLBC_EXP}_1m_votemper_YYY1_YYY2.nc}
+OCE_NUDLBC_SOSGEN=${OCE_NUDLBC_SOSGEN:-${OCE_NUDLBC_DIR}/${OCE_NUDLBC_EXP}_1m_sss_YYY1_YYY2.nc}
+OCE_NUDLBC_TOSGEN=${OCE_NUDLBC_TOSGEN:-${OCE_NUDLBC_DIR}/${OCE_NUDLBC_EXP}_1m_sst_YYY1_YYY2.nc}
+OCE_NUDLBC_SSHGEN=${OCE_NUDLBC_SSHGEN:-${OCE_NUDLBC_DIR}/${OCE_NUDLBC_EXP}_1m_ssh_YYY1_YYY2.nc}
+
+# Nudging files can be purely annual files, or files having december of 
+# previous year or january of next year
+OCE_NUDLBC_ANNUAL=${OCE_NUDLBC_ANNUAL:-0}
+
+# Names expected by Nemo for the nudging data. Default values are for 'global Nemo'
+# They may include YYYY for the year (when they include the year, each do not 
+# represent more than one year, nor a 'combined' year)
+# These names maybe could be deduced from the Nemo namelist (?)
+OCE_NUDLBC_SO=${OCE_NUDLBC_SO:-data_1m_salinity_nomask.nc}
+OCE_NUDLBC_TO=${OCE_NUDLBC_TO:-data_1m_potential_temperature_nomask.nc}
+OCE_NUDLBC_SOS=${OCE_NUDLBC_SOS:-sss_1m.nc}
+OCE_NUDLBC_TOS=${OCE_NUDLBC_TOS:-sst_1m.nc}
+OCE_NUDLBC_SSH=${OCE_NUDLBC_SSH:-ssh_1m.nc}
+
+# Local temporary archive for nudging files
+FTOCE_NUDLBC=${FTOCE_NUDLBC:-$FTEXP/oce_nudlbc_data}
+
+if [ ${LCPL:-0} -eq 0 ] ; then 
+    if [[ "$OCE_NUDLBC_VARS" != *SOS* && "$OCE_NUDLBC_VARS" != *TOS* ]] ; then
+	echo "in forced mode, for non-trivial run, Nemo needs surface forcings " >> $$.diag
+	echo "so OCE_NUDLBC_VARS should include SOS and/or TOS " >> $$.diag
+	err=1
+    fi
+fi
+
+# Should check that at least the first nudging data files do exist ...
+
+cat >> $RELEXP/$EXPID.conf <<-EOF
+
+# Ocean lbc/nudging variables set by plugin oce_lbc_nudging
+OCE_NUDLBC_VARS="$OCE_NUDLBC_VARS"
+OCE_NUDLBC_SOGEN=$OCE_NUDLBC_SOGEN
+OCE_NUDLBC_TOGEN=$OCE_NUDLBC_TOGEN
+OCE_NUDLBC_SOSGEN=$OCE_NUDLBC_SOSGEN
+OCE_NUDLBC_TOSGEN=$OCE_NUDLBC_TOSGEN
+OCE_NUDLBC_SSHGEN=$OCE_NUDLBC_SSHGEN
+OCE_NUDLBC_SO=$OCE_NUDLBC_SO
+OCE_NUDLBC_TO=$OCE_NUDLBC_TO
+OCE_NUDLBC_SOS=$OCE_NUDLBC_SOS
+OCE_NUDLBC_TOS=$OCE_NUDLBC_TOS
+OCE_NUDLBC_SSH=$OCE_NUDLBC_SSH
+OCE_NUDLBC_ANNUAL=$OCE_NUDLBC_ANNUAL
+FTOCE_NUDLBC=$FTOCE_NUDLBC
+EOF
+
+############################################
+[ PLUGIN_FETCH_LOOP1 ]
+
+  mkdir -p ${FTOCE_NUDLBC}
+
+  YEARS=$YEAR ; SUFFIX=$YEAR
+  if [ $OCE_NUDLBC_ANNUAL -eq 0 ] ; then
+      # Get only one combined datafile, with nearby month
+      [ $MONTH -eq 01 ] && SUFFIX=dec$PREVYEAR
+      [ $MONTH -eq 12 ] && SUFFIX=jan$NEXTYEAR
+  else
+      # Need yearly datafiles, possibly for two years
+      [ $MONTH -eq 01 ] && YEARS=$YEARS" "$PREVYEAR
+      [ $MONTH -eq 12 ] && YEARS=$YEARS" "$NEXTYEAR
+  fi
+  # Request fetch of oce nudging data for the current YEAR_MONTH, and nearby 
+  # one if needed, but only once per file (based on Suffix)
+  for y in $YEARS ; do 
+      for VAR in $OCE_NUDLBC_VARS
+      do
+	  eval NAME=\$OCE_NUDLBC_${VAR}GEN
+	  V=$(SUBM $NAME YYY1 $y YYY2 $SUFFIX MM $MONTH)
+	  if [[ ! "$OCE_NUDLBC_G_FETCHED" == *$V* ]] ; then 
+	      RECUPD $V ${FTOCE_NUDLBC} ftres
+	      OCE_NUDLBC_G_FETCHED=$OCE_NUDLBC_G_FETCHED" "$V
+	  fi
+      done
+  done
+
+###################################################
+[ PLUGIN_COMPUTE_BEFORE ]
+
+  # Feeding files used by NEMO with Nudging data , using 'ln -s'
+  YEARS=$YEAR ; SUFFIX=$YEAR
+  if [ $OCE_NUDLBC_ANNUAL -eq 0 ] ; then
+      [ $MONTH -eq 01 ] && SUFFIX=dec$PREVYEAR
+      [ $MONTH -eq 12 ] && SUFFIX=jan$NEXTYEAR
+  else
+      [ $MONTH -eq 01 ] && YEARS=$YEARS" "$PREVYEAR
+      [ $MONTH -eq 12 ] && YEARS=$YEARS" "$NEXTYEAR
+  fi
+  for y in $YEARS ; do for VAR in $OCE_NUDLBC_VARS ; do
+     eval to=\$OCE_NUDLBC_${VAR} from=\$OCE_NUDLBC_${VAR}GEN 
+     ln -sf ${FTOCE_NUDLBC}/$(SUBM $(basename "$from") YYY1 $y YYY2 $SUFFIX MM $MONTH) \
+	 $(SUBM "$to" YYY1 $y YYY2 $SUFFIX MM $MONTH)
+  done ; done
+
+###################################################
+[ PLUGIN_COMPUTE_AFTER ]
+
+# No need to remove nudging data files because they are only symbolic links
+# (and filename is not fixed, so it is a bit complicated)
+#  rm -f $OCE_NUDLBC_SO $OCE_NUDLBC_TO $OCE_NUDLBC_SOS $OCE_NUDLBC_TOS 
+
+###################################################
+[ PLUGIN_PUT ]
+#MTOOL clean path=$FTOCE_NUDLBC old=1 recurse=on
+
+

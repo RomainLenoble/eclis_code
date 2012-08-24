@@ -12,11 +12,14 @@ while [ $IMONTH -le $NMONTH -a  ${AT_END} -eq 0 ] ;  do
   [ $YEAR -eq $ENDYEAR -a $MONTH -eq $ENDMONTH ] && AT_END=1  
   NEXTDAY=01
   NEXTMONTH=$( printf "%02d" $(( 10#$MONTH%12 + 1)) )
+
+  # NEXTYEAR/PREVYEAR are the years of next/previous MONTH
   NEXTYEAR=$YEAR
   [ $NEXTMONTH -eq 01 ] && NEXTYEAR=$( printf "%04d" $((YEAR + 1)) )
   PREVMONTH=$( printf "%02d" $(( ( 10#$MONTH + 10)%12 + 1)) )    
   PREVYEAR=$YEAR
   [ $PREVMONTH -eq 12 ] && PREVYEAR=$( printf "%04d" $((YEAR - 1)) )
+
   if [ $AT_END -eq 0 ] ; then
      NDAY=$( NBDAY_MONTH $YEAR $MONTH $DAY $SUBLEAP)
   else
@@ -26,5 +29,8 @@ while [ $IMONTH -le $NMONTH -a  ${AT_END} -eq 0 ] ;  do
        NEXTMONTH=$MONTH ; NEXTYEAR=$YEAR
      fi
   fi
+  DAYF=$( printf "%02d" $((NDAY + DAY - 1)) )
+  DATEF=$YEAR$MONTH${DAYF}
   NEXTDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
   YYMMDATE=${YEAR}${MONTH}
+

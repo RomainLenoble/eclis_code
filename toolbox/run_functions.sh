@@ -275,50 +275,49 @@ fi ; }
 # -- Provide the actual year to use for a forcing
 #       given the current year of the run
 #     TYPE should be of the form : 
-#         SCEN_YYY1_YYY2  if the forcing evolves between year YYY1 and YYY2
+#         SCEN_YYY1_YYY2  if the forcing evolves between year YYY1 and YYY2 and 
+#                         is equals to YYY1 before YYY1, and to YYY2 after YYY2
+#         SCEC_YYY1_YYY2  if the forcing evolves between year YYY1 and YYY2 and 
+#                         is equals to 'CLIM' before YYY1 and after YYY2
 #         SCED_YYY1_YYY2  if the forcing evolves every decade between year YYY1 and YYY2
 #                         ! identical to SCEN but take the nearest decade 
+#         SCYC_YYY1_YYY2  if the forcing evolves cyclically between year YYY1 and YYY2
+#                         ! in that case, environment variable INIDATE is used
 #      or YYY1            if the forcing is constant over the simulation
+# 
 #
   YEAR_EFF () {
 # ========
   YEAR=$1
   TYPE=$2
-  TYPE_CHP1=$( echo $TYPE  | cut -b 1-4 )
   # Defaut
   YYYY=$TYPE
   # Otherwise
+  TYPE_CHP1=$( echo $TYPE  | cut -b 1-4 )
+  yydeb=$( echo $TYPE  | cut -b 6-9 )
+  yyfin=$( echo $TYPE  | cut -b 11-14 )
   case ${TYPE_CHP1} in
-     "SCEN"|"SCED")
-        yydeb=$( echo $TYPE  | cut -b 6-9 )
-        yyfin=$( echo $TYPE  | cut -b 11-14 )
-        if [ $YEAR -gt ${yydeb} ] ; then
-          if [ $YEAR -lt ${yyfin} ] ; then
-            YYYY=$YEAR
-          else
-            YYYY=$yyfin
-          fi
-        else
-          YYYY=$yydeb
-        fi  ;;
-     "SCEC")
-        yydeb=$( echo $TYPE  | cut -b 6-9 )
-        yyfin=$( echo $TYPE  | cut -b 11-14 )
-        if [ $YEAR -ge ${yydeb} ] ; then
-          if [ $YEAR -le ${yyfin} ] ; then
-            YYYY=$YEAR
-          else
-            YYYY="CLIM"
-          fi
-        else
-          YYYY="CLIM"
-        fi  ;;
+      "SCEN"|"SCED")
+          if [ $YEAR -gt ${yydeb} ] ; then
+              if [ $YEAR -lt ${yyfin} ] ; then
+		  YYYY=$YEAR
+              else YYYY=$yyfin ; fi
+          else YYYY=$yydeb ; fi  
+	  [ ${TYPE_CHP1} = "SCED" ] && YYYY=$(((YYYY+5)/10*10))
+	  ;;
+      "SCEC")
+          if [ $YEAR -ge ${yydeb} -a $YEAR -le ${yyfin} ] ; then 
+              YYYY=$YEAR
+          else YYYY="CLIM" ; fi  ;;
+      "SCYC")
+	  INIYEAR=$(echo $INIDATE | cut -b 1-4)
+	  [ $YEAR -lt $INIYEAR ] && \
+	      echo "YEAR_EFF does'nt handle YEAR > INIDATE" >&2 && exit 1
+	  CYCLE=$(( yyfin - yydeb + 1 ))
+	  YYYY=$(( yydeb + ( YEAR - INIYEAR ) % CYCLE )) ;;
   esac
-  if [ ${TYPE_CHP1} = "SCED" ] ; then
-     YYYY=$(((YYYY+5)/10*10))
-  fi
   echo $YYYY ; }
-
+  
 # ===============================================================
 # -- Substitute pattern with newstring in the string name
 #      could be easily done in bash by ${name/$pattern /$newstring}
@@ -328,6 +327,20 @@ fi ; }
   pattern=$2
   newstring=$3
   echo $( echo $name | sed -e s/$pattern/$newstring/g ) ; }
+  
+# ===============================================================
+# -- Substitute patterns with new strings in the first argument string
+#    e.g $(SUBS a_YYYY_MM YYYY 1980 MM 04)
+  SUBM () {
+# =========
+  name=$1 ; shift
+  while [ $# -ge 2 ] ; do
+      pattern=$1 ; shift ; newstring=$1 ; shift
+#      name=${name/$pattern/$newstring}
+      name=$(SUBS $name $pattern $newstring)
+  done
+  echo $name
+}
   
 # ===============================================================
 # -- Replace strings YYYY and MM in a given string
@@ -544,6 +557,21 @@ do
 done
 }
 
+nemo_forcing_filename () {
+#####################################################
+# Finds in Nemo NAMELIST_FILE , and in its NAMELIST (usually namsbc), 
+# the surface forcing data filename root for a given VARIABLE
+# Actually : select column 3 on line matching sn_VARIABLE 
+# Example : "nemo_forcing_filename namelist namsbc_core tair"
+#   could return : "t2" , or "t2_core", depending on the namelist
+namfile=$1
+nam=$2
+var=$3
+echo -e "/&$nam/\n+1 ,/&/p" | ed $namfile 2>/dev/null | grep sn_$var \
+    | awk '{print $3}' | tr -d "\'," 
+}
+
+
 YYYYMMDD_plus_MM () {
 # Adds a number of months to a date YYYYMMD or YYYYMM. 
 # Do not check for month length (i.e. can provide a result such as feb 31st)
@@ -588,7 +616,7 @@ get_sets () {
 # Memorisation de la valeur des set -x et set -v dans deux variables
 [[ $- = *v* ]] && vset="-v" || vset=+v
 [[ $- = *x* ]] && xset="-x" || xset=+x 
-[[ $- = *e* ]] && eset="-x" || eset=+x 
+[[ $- = *e* ]] && eset="-e" || eset=+e 
 }
 
 restore_sets () { 

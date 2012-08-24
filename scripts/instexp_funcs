@@ -1,0 +1,523 @@
+#!/bin/bash 
+
+# To be sourced. Set of functions shared by the installation scripts
+# for coupled, atmosphere-only and ocean-only experiments
+
+# From Aurore Voldoire CNRM/GMGEC/ASTER, by S.Senesi (2009-2012)
+
+#################################################################################################
+
+instexp_banner () {
+
+echo 
+echo "********************************************************************************"
+echo " Thanks for using again CNRM-CM scripts, designed and maintained by CNRM-GAME "
+echo 
+echo " Credits to A.Braun (relan), E.Sevault (Mtool), GMGEC/ASTER (overall design  "
+echo " and development), and numerous contributors at GMGEC. "
+echo " Funding by Meteo-France, by CNRS, and by EC R&D frameworks projects "
+echo "********************************************************************************"
+echo 
+}
+
+
+#################################################################################################
+instexp_prolog () {
+
+defscript=$1 # value used for run script if none provided by the user
+param_file=$0
+[[ $0 != /* ]] && param_file=$(pwd)/$param_file
+[[ "$*" == *no_restarts* || "$*" == *nrst* ]] && do_install_restarts=0 
+# Setting up CM general environment
+CM=${SETCM:-$(readlink -f $(dirname $INSTALLER)/..)}
+. $CM/cm_setup
+. $CM_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}tx
+ARCHIVE=${ARCHIVE_FOR_TESTING:-$ARCHIVE}
+TOOL=$(readlink -f ${TOOL:-$CM/toolbox})
+script=$(readlink -f ${script:-$CM/scripts/$defscript})
+
+echo -e  "Installing experiment $EXPID in group $GROUP, using :"
+echo -e  "\tCM version : $CM \n\tinstaller  : $INSTALLER "
+echo -e "\trun script : $script \n\ttoolbox    : $TOOL"
+
+loc=$(pwd)
+RELDIR=${RELDIR:-$HOME/relances}
+# -- relaunch directory 
+RELEXP=$RELDIR
+
+#
+read LPREP_RELANRC RELAN_DIR <<< $( awk -v nom=${EXPID} '
+   BEGIN {FS="=" ; ok=0} { if($1 == nom) {ok=1 ; dir=$2} } END{printf("%d %s",ok,dir)}' $HOME/.relances/relanrc )
+if [ $LPREP_RELANRC -eq 1 ] ; then 
+    #   sed /^${EXPID}=/d $HOME/.relances/relanrc > tmp_relanrc
+    if [ $(readlink -f $RELAN_DIR) !=  $(readlink -f $RELEXP) ] ; then 
+	echo """
+        There is already such an experiment at a different place
+        ($RELAN_DIR). 
+        Delete it first (with delexp $EXPID), or choose another EXPID""" && exit 1
+    fi
+else
+    echo ${EXPID}=${RELEXP} >> $HOME/.relances/relanrc
+fi
+
+if [ -d ${RELEXP} ] ; then
+ echo " "
+ echo "This experiment already exists, do you really want to reinstall "
+ echo "its environment? y/n"
+ echo " "
+ read rep &&  [ ! "$rep" == 'y' ] && exit 0  
+fi
+#
+#
+echo """
+ ****** Creating the history file and re-launch directory 
+        ($RELEXP)"""
+#
+#
+mkdir -p $HOME/.relances
+touch $HOME/.relances/relanrc
+mkdir -p $RELEXP
+> ${RELEXP}/${EXPID}.conf
+
+err=0
+#
+}
+
+#################################################################################################
+
+instexp_process_plugins () {
+
+    # Find plugins file in various locations, split them according to sections, and 
+    # write the sections in 'section files' in [DIRREL]. Sources the PREINSTALL section file
+
+    # Uses : $CM, $PLUGINS, $RELEXP, 
+    # Sets : err
+    # Writes in : $$.diag, $RELEXP/$EXPID.conf, $RELEXP/plugins/PLUGIN_xxx
+    # 
+    #
+    echo " ****** Processing plugins file  "
+    #
+    #
+    plugins_dir=$RELEXP/plugins ; rm -fR $plugins_dir ; mkdir -p $plugins_dir 
+    prefix="PLUGIN_"
+    sections="PREINSTALL INSTALL FETCH FETCH_LOOP FETCH_LOOP1 FETCH_LOOP2 COMPUTE_INIT COMPUTE_BEFORE COMPUTE_AFTER COMPUTE_END PUT_LOOP PUT "
+    
+    for section in $sections ; do cat /dev/null > $plugins_dir/$section ; done
+    
+    for file in $PLUGINS ; do 
+    # Finding the plugins file, searching also in param_ file dir and $CM/plugins
+	eval file=$file
+	if [ -f $loc/$file ] ; then commands=$loc/$file ; 
+	elif [ -f $CM/plugins/$file ] ; then commands=$CM/plugins/$file ; 
+	elif [ -f $file ] ; then commands=$file 
+	else echo "Plugin file $file not found" >> $$.diag && err=1 ; fi
+	if [ "$commands" ] ; then 
+	    PLUGINS_EXPANDED=$PLUGINS_EXPANDED" "$commands
+            # Splitting the command file sections 
+	    awk -v outdir=$plugins_dir -v sections="$sections" -v filen=$file -v prefix=$prefix '
+             { if (match($0,"^ *\\[ *"prefix"([^ ]*) *\\].*",a) != 0) 
+                 { section=a[1]; inheader=1 ; 
+                   if (match(sections,".*\\y"section"\\y.*")==0) 
+                       print "!!!! Warn : Incorrect section "prefix""section" in plugin file "filen" !!!!" 
+                   else print "# Commands from section "section " of plugin "filen >> outdir"/"section }
+               else inheader=0;
+               if (section != "" && inheader==0)  print $0 >> outdir"/"section }
+            ' $commands
+	fi
+    done
+    echo "PLUGINS=\"$PLUGINS_EXPANDED\"" >> ${RELEXP}/${EXPID}.conf
+    # Sourcing the plugins pre-installation commands
+    [ -f $plugins_dir/PREINSTALL ] && . $plugins_dir/PREINSTALL 
+}
+
+#################################################################################################
+
+function add_param () {
+   # adds a VARI line in file $1, as "VARI export $2=$3", after all VARI lines (or at the end if none)
+   his=$1 ; 
+   comment="" ; [ ! -z "$4" ] && comment="# $4\n"
+   awk -v nomvar=$2 -v val=$3 -v comment="$comment" '
+    BEGIN {varivu=0 ; done=0} 
+          {
+            if ( $1 == "VARI" )  { varivu=1 } 
+            else 
+               if (varivu == 1 && done==0 ) 
+                {printf("%sVARI export %s=%s\n",comment,nomvar,val) ; done=1} ; 
+            printf("%s\n",$0) 
+          } 
+    END   {if (done == 0) { printf("%sVARI export %s=%s\n",comment,nomvar,val) } }'\
+  $his > tmp_his ;
+  mv tmp_his $his ;
+}
+
+#################################################################################################
+
+function create_his_file () {
+    hisfile=$1
+    > $hisfile
+    # Creating re-launch history file and populate with common params
+    #
+    sed -e s!^MNMO.*!MNMO\ ${EXPID}!  \
+	-e s!^EXPE.*!EXPE\ "${TITRE}"! \
+	-e s!^PROO.*!PROO\ ${script}!g \
+	-e s!^DACT.*!DACT\ $((INIDATE-1))!g \
+	-e s!^DAFC.*!DAFC\ $((INIDATE-1))!g \
+	-e s!^DATF.*!DATF\ ${ENDDATE}! \
+	-e s!^VERS.*!VERS\ ${RELVERS:-$CM_RELAN}!g \
+	${TOOL}/PATRON_AAAAMMJJ_his >> $hisfile
+#
+    add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job" 
+    add_param $hisfile NN       ${NN:-1} "Number of nodes (if requested by job scheduler)"
+    add_param $hisfile NNP      ${NNP:-4} "Number of processors"
+    add_param $hisfile ELAPSFRONT ${ELAPSFRONT:-01:00:00} "Elapsed time requested for scalar steps"
+    add_param $hisfile MEMFRONT  ${MEMFRONT:-100Mb} "Memory requested for scalar steps"
+    add_param $hisfile ELAPS     ${ELAPS:-04:00:00} "Elapsed time requested for vector/parallel steps"
+    add_param $hisfile MEM       ${MEM:-10gb} "Memory requested for vector/parallel steps"
+    add_param $hisfile STACK     ${STACK:-0.5gb} "Stack memory requested per process (at IDRIS)"
+    add_param $hisfile QUEUE     ${QUEUE:-vector} "Number crunching job queue (if applicable)"
+    #add_param $hisfile FEQUEUE   ${FEQUEUE:-ft}
+    add_param $hisfile ARCHIVING ${ARCHIVING:-BEFORE} \
+	"ARCHIVING = DURING allows to archive outputs during next compute phase (complicates recovering from crashes)" 
+    add_param $hisfile RESTARTS_BUFFER_LENGTH ${RESTARTS_BUFFER_LENGTH} \
+	"The 'restarts buffer' allows to recover from any month within this limit (in months):" 
+    add_param $hisfile NEXTEXP   ${NEXTEXP}
+#
+}
+
+#################################################################################################
+
+instexp_create_archive_dirs () {
+    rm -f cmd_mkdir
+    [ "${LATM:-0}" == 1 ] &&  $TOOL/cree_arbo.sh ${ATMRESARCH} cmd_mkdir
+    [ "${LATMOUT:-0}" == 1 ] && $TOOL/cree_arbo.sh ${ATMOUTARCH} cmd_mkdir
+    [ "${LLSM:-0}" == 1 -a ${LSFXOUT:-0} == 1 ] && $TOOL/cree_arbo.sh ${SFXOUTARCH} cmd_mkdir
+    [ "${LLSM:-0}" ==  1 ] && $TOOL/cree_arbo.sh ${SFXRESARCH} cmd_mkdir
+    [ "${LOCE:-0}" -eq 1 ] && $TOOL/cree_arbo.sh ${OCERESARCH} cmd_mkdir
+    [ "${LOCEOUT:-0}" == 1 ] && $TOOL/cree_arbo.sh ${OCEOUTARCH} cmd_mkdir
+    [ "${LICE:-0}" -eq 1 ] && $TOOL/cree_arbo.sh ${ICERESARCH} cmd_mkdir
+    [ "${LICEOUT:-0}" == 1 ] && $TOOL/cree_arbo.sh ${ICEOUTARCH} cmd_mkdir
+    [ "${LRIV:-0}" -eq 1 ] && $TOOL/cree_arbo.sh ${RIVRESARCH} cmd_mkdir
+    [ "${LRIVOUT:-0}" == 1 ] && $TOOL/cree_arbo.sh ${RIVOUTARCH} cmd_mkdir
+    [ "${LCPL:-0}" -eq 1 ] && $TOOL/cree_arbo.sh ${CPLRESARCH} cmd_mkdir
+    $TOOL/cree_arbo.sh ${PARAMDIRARCH} cmd_mkdir
+#
+    $FTP $ARCHIVE < cmd_mkdir > $$.outftp 2>&1
+    if [ "$rep" == 'y' -o "$rep" == 'o' ] ; then # this is a re-install, don't show warnings on dir creation
+	grep -v "Create directory operation failed." $$.outftp || :
+    else
+	cat $$.outftp | grep -v Connecting | grep -v ProFTPD |\
+        grep -v "(L|l)oggin.* in" || :
+	echo """Messages like 'Create dir failed' can happen at first install of an 
+experiment in the group of another one""" 
+    fi
+    rm -f $$.outftp cmd_mkdir
+}
+
+#################################################################################################
+
+write_conf_file_common () {
+    
+cat << EOF >> ${RELEXP}/${EXPID}.conf
+
+# Beginning of CM common parameters
+# At install, we had : 
+#   PARAM=$param_file
+#   SCRIPT=$script
+#   INSTALLER=$INSTALLER
+#   NNP=$NNP
+#   NN=$NN
+#   NPROC_ARP=$NPROC_ARP
+#   NPROC_OCE=$NPROC_OCE
+#   NPROC_IOS=$NPROC_IOS
+CM=$CM
+HOM_TOOL=$TOOL
+MTOOL_ROOT=$MTOOL_ROOT
+RELEXP=$RELEXP
+TITRE="$TITRE"
+GROUP=$GROUP
+RUNMAIL=$RUNMAIL
+INIDATE=$INIDATE
+INITIME=${INITIME:-0}
+SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
+SAVE_LISTING=$SAVE_LISTING
+DIR_LISTING=$DIR_LISTING
+RESTART=$RESTART
+FTEXP=$FTEXP
+KEEPTMP=${KEEPTMP:-0}
+LCPL=$LCPL
+LATM=$LATM
+LLSM=$LLSM
+LOCE=$LOCE
+LICE=$LICE
+LRIV=$LRIV
+LIOS=$LIOS
+GROUP=$GROUP
+EOF
+ }
+
+
+#################################################################################################
+
+write_conf_file_atm () {
+    
+cat << EOF >> ${RELEXP}/${EXPID}.conf
+
+# Atmosphere model parameters
+# At install, we had :  
+#   ATMNAMREF=$MACH_NAMELIST:$ATMNAMREF
+#   ATMREST=$MACH_RESTART:$ATMREST
+GEOM=$GEOM
+ATMEXE=$ATMEXE
+UPDCLI=$UPDCLI
+UPDOZO=$UPDOZO
+ASCEXE=${ASCEXE:-no}
+ATMNAM=$ATMNAM
+UPDNAMARP=$UPDNAMARP
+ATMRESGEN=$ATMRESGEN
+YEAR_BCD=${YEAR_BCD:-no}
+YEAR_GHG=${YEAR_GHG:-no}
+YEAR_BCA=${YEAR_BCA:-no}
+YEAR_ORA=${YEAR_ORA:-no}
+YEAR_SDA=${YEAR_SDA:-no}
+YEAR_SSA=${YEAR_SSA:-no}
+YEAR_SUL=${YEAR_SUL:-no}
+YEAR_VOL=${YEAR_VOL:-no}
+YEAR_SST=${YEAR_SST:-no}
+YEAR_OZO=${YEAR_OZO:-no}
+BCOND=$BCOND
+FORGHG=$FORGHG
+FORBCA=$FORBCA
+FORORA=$FORORA
+FORSDA=$FORSDA
+FORSSA=$FORSSA
+FORSUL=$FORSUL
+FORVOL=$FORVOL
+FOROZO=$FOROZO
+ATMOUTARCH=${ATMOUTARCH}
+ATMRESARCH=${ATMRESARCH}
+ATMRESIN=${ATMRESIN}
+ATMRESOUT=${ATMRESOUT}
+ATMLISTOUT=${ATMLISTOUT}
+LATMOUT=$LATMOUT
+EOF
+}
+
+#################################################################################################
+
+write_conf_file_lsm () {
+    
+cat << EOF >> ${RELEXP}/${EXPID}.conf
+
+# Land surface model parameters
+# At install, we had : 
+#  SFXNAMREF=$MACH_NAMELIST:$SFXNAMREF
+#  SFXREST=$MACH_RESTART:$SFXREST
+SFXNAM=$SFXNAM
+SFXFRESGEN=$SFXFRESGEN
+SFXTRESGEN=$SFXTRESGEN
+SFXOUTARCH=${SFXOUTARCH}
+SFXRESARCH=${SFXRESARCH}
+SFXFRESIN=${SFXFRESIN}
+SFXTRESIN=${SFXTRESIN}
+SFXFRESOUT=${SFXFRESOUT}
+SFXTRESOUT=${SFXTRESOUT}
+SFXLISTOUT=${SFXLISTOUT}
+LSFXOUT=$LSFXOUT
+EOF
+}
+
+#################################################################################################
+
+write_conf_file_oce () {
+    
+cat << EOF >> ${RELEXP}/${EXPID}.conf
+
+# Ocean model parameters
+OCEEXE=$OCEEXE
+# At install, we had : 
+#  OCENAMREF=$MACH_NAMELIST:$OCENAMREF
+#  OCEREST=$MACH_RESTART:$OCEREST
+LOCEREST=$LOCEREST
+OCENAM=$OCENAM
+IOXNAM=$IOXNAM
+UPDNAMOCE=$UPDNAMOCE
+OCERESGEN=$OCERESGEN
+DATA_OCE=$DATA_OCE
+OCEOUTARCH=${OCEOUTARCH}
+OCERESARCH=${OCERESARCH}
+OCERESIN=${OCERESIN}
+OCERESOUT=${OCERESOUT}
+OCELISTOUT=${OCELISTOUT}
+LOCEOUT=$LOCEOUT
+LICE=$LICE
+LICEOUT=$LICEOUT
+LICEREST=$LICEREST
+EOF
+}
+
+
+#################################################################################################
+
+write_conf_file_oce_forcing () {
+
+cat << EOF >> ${RELEXP}/${EXPID}.conf
+
+# Ocean forcing parameters
+# Directory where forcings are stored 
+FTFORCING=${FORCING:-$FTEXP/FORCAGE}
+OCEFORCINGS="$OCEFORCINGS"
+# Names of forcing files
+FORU10=$FORU10
+FORV10=$FORV10
+FORQ2M=$FORQ2M
+FORT2M=$FORT2M
+FORPCP=$FORPCP
+FORSNW=$FORSNW
+FORLWR=$FORLWR
+FORSWR=$FORSWR
+FORSLP=$FORSLP
+FORCSW=$FORCSW
+FORCLW=$FORCLW
+FORRNF=$FORRNF
+FORTDF=$FORTDF
+FORU10GEN=${FORU10GEN}
+FORV10GEN=${FORV10GEN}
+FORQ2MGEN=${FORQ2MGEN}
+FORT2MGEN=${FORT2MGEN}
+FORPCPGEN=${FORPCPGEN}
+FORSNWGEN=${FORSNWGEN}
+FORLWRGEN=${FORLWRGEN}
+FORSWRGEN=${FORSWRGEN}
+FORSLPGEN=${FORSLPGEN}
+FORCSWGEN=${FORCSWGEN}
+FORCLWGEN=${FORCLWGEN}
+FORRNFGEN=${FORRNFGEN}
+FORTDFGEN=${FORTDFGEN}
+YEAR_U10=${YEAR_U10:-SCEN_1958_2004}
+YEAR_V10=${YEAR_V10:-SCEN_1958_2004}
+YEAR_Q2M=${YEAR_Q2M:-SCEN_1958_2004}
+YEAR_T2M=${YEAR_T2M:-SCEN_1958_2004}
+YEAR_PCP=${YEAR_PCP:-SCEC_1979_2004}
+YEAR_SNW=${YEAR_SNW:-SCEC_1979_2004}
+YEAR_LWR=${YEAR_LWR:-SCEC_1984_2004}
+YEAR_SWR=${YEAR_SWR:-SCEC_1984_2004}
+YEAR_SLP=${YEAR_SLP:-SCEN_1984_2004}
+YEAR_CSW=${YEAR_CSW:-SCEC_1860_1860}
+YEAR_CLW=${YEAR_CLW:-SCEC_1860_1860}
+YEAR_RNF=${YEAR_RNF:-SCEN_1958_2004}
+YEAR_TDF=${YEAR_TDF:-SCEN_1958_2004}
+EOF
+}
+
+#################################################################################################
+
+write_conf_file_ios () {
+    
+cat << EOF >> ${RELEXP}/${EXPID}.conf
+
+# IO server parameters
+IOSEXE=$IOSEXE
+# At install, we had : 
+#  IOSNAMREF=$IOSNAMREF
+#  IOXNAMREF=$IOXNAMREF
+IOSNAM=$IOSNAM
+EOF
+}
+
+#################################################################################################
+
+write_conf_file_cpl () {
+    
+cat << EOF >> ${RELEXP}/${EXPID}.conf
+
+# Coupler parameters
+CPLEXE=$CPLEXE
+# At install, we had : 
+#  CPLNAMREF=$MACH_NAMELIST:$CPLNAMREF
+#  CPLATMRES=$MACH_RESTART:$CPLATMRES
+#  CPLOCERES=$MACH_RESTART:$CPLOCERES
+#  CPLRIVRES=$MACH_RESTART:$CPLRIVRES
+FRCPL=${FRCPL}
+CPLNAM=$CPLNAM
+CPLATMRESGEN=$CPLATMRESGEN
+CPLOCERESGEN=$CPLOCERESGEN
+CPLRIVRESGEN=$CPLRIVRESGEN
+DATA_CPL=$DATA_CPL
+CPLRESARCH=${CPLRESARCH}
+CPLATMRESIO=${CPLATMRESIO}
+CPLOCERESIO=${CPLOCERESIO}
+CPLRIVRESIO=${CPLRIVRESIO}
+CPLLISTOUT=${CPLLISTOUT}
+SAVE_CPL_FILES=${SAVE_CPL_FILES:-0}
+EOF
+}
+
+
+#################################################################################################
+
+write_conf_file_riv () {
+    
+cat << EOF >> ${RELEXP}/${EXPID}.conf
+
+# River model parameters
+RIVEXE=$RIVEXE
+# At install, we had : 
+#  RIVNAMREF=$MACH_NAMELIST:$RIVNAMREF
+#  RIVREST=$MACH_RESTART:$RIVREST
+RIVNAM=$RIVNAM
+UPDNAMTRP=$UPDNAMTRP
+RIVRESGEN=$RIVRESGEN
+DATA_RIV=$DATA_RIV
+RIVOUTARCH=${RIVOUTARCH}
+RIVRESARCH=${RIVRESARCH}
+RIVRESIN=${RIVRESIN}
+RIVRESOUT=${RIVRESOUT}
+RIVLISTOUT=${RIVLISTOUT}
+LRIVOUT=$LRIVOUT
+EOF
+}
+
+#################################################################################################
+
+write_conf_file_ice () {
+
+cat << EOF >> ${RELEXP}/${EXPID}.conf
+
+# Ice model parameters for Gelato
+# At install, we had : 
+#  ICENAMREF=$ICENAMREF
+#  ICEREST=$MACH_RESTART:$ICEREST
+ICENAM=$ICENAM
+ICERESGEN=$ICERESGEN
+ICEOUTARCH=${ICEOUTARCH}
+ICERESARCH=${ICERESARCH}
+ICERESIN=${ICERESIN}
+ICERESOUT=${ICERESOUT}
+ICELISTOUT=${ICELISTOUT}
+EOF
+}
+
+
+#################################################################################################
+
+instexp_epilog ()
+{
+#
+    if [ $err -ne 0 ] ; then 
+	echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" >> $$.diag
+	cat $$.diag ;     rm -f $$.diag 
+	return 1
+    else
+	instexp_banner
+	echo -e "Experiment $EXPID is now installed in $RELEXP"
+	echo -e "Do you want to launch it (y/n) ?\n"
+	read rep
+	if [ $rep == 'y' ] ; then relan $EXPID ; ret=$?
+	else
+	    [ -z $(which relan 2>/dev/null) ] && REL=$CM_RELAN/
+	    echo -e "\nFor launching the experiment later, type : \n${REL}relan $EXPID\n"
+	    ret=0
+	fi 
+    fi
+    rm -f $$.diag 
+}
