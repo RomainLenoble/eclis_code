@@ -495,7 +495,7 @@ pwd
 # Cleaning
 #
 rm -rf tardir.* resdir.* sfxdir.*
-#MTOOL clean path=$RESTART old=1 recurse=on
+#MTOOL clean path=$RESTART old=5 recurse=on
 #
 #
 # Relance

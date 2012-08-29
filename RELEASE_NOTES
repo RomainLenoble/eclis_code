@@ -1,3 +1,17 @@
+Version 5.6 introduces :
+	plugins debug
+	test all scripts, all plugins
+	directory testing provides examples for (working) param 
+          files on various machines (but INSTALLER path has to be 
+          changed to the directory of this file), when using it
+	can run NemoMed in coupled runs 
+	allow for no SeaIce, and for LIM SeaIce model
+	can cycle a forcing period, for spin-up experiments
+	can run without NAMIOX, without FORVOL
+	nemo forcings handled generically (and their local filenames are searched in nemo namelist)
+	all install parameters reported in .conf file 
+	
+
 Version 5.4 of CNRM-CM framework introduces
 
   - plugins, which are sets of user-provided shell script commands to

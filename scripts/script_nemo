@@ -365,7 +365,11 @@ done
         fi
      fi
      $HOM_TOOL/rebuild_nemo -o ${OCERESCUR} $( SUBS ${OCERES} NUMPROC "*")
-     [ -s tmpresice.nc ] && mv tmpresice.nc ${ICERESCUR}
+  fi
+  if [ $LICE -eq 1 ] ; then 
+    if [ -s tmpresice.nc ] ; then mv tmpresice.nc ${ICERESCUR}
+    else mv $( SUBS ${ICERES} _NUMPROC "") ${ICERESCUR} ; fi
+    cp ${ICERESCUR} ${ICERESIN}
   fi
   cp ${OCERESCUR} ${OCERESIN}
   [ $LICE -eq 1 ] &&   cp ${ICERESCUR} ${ICERESIN}
@@ -511,8 +515,8 @@ fi
 # Cleaning
 #
 rm -rf  ocedir.* icedir.* ftput*
-#MTOOL clean path=$RESTART/oce old=1 recurse=on
-#MTOOL clean path=$RESTART/ice old=1 recurse=on
+#MTOOL clean path=$RESTART/oce old=5 recurse=on
+#MTOOL clean path=$RESTART/ice old=5 recurse=on
 
 #
 # Relance

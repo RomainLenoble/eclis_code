@@ -1,23 +1,30 @@
-# All lines that are needed to run CNRM-CM experiments
-# and that should be sourced in your .profile
-#set -x
+# Commands useful to run CNRM-CM experiments
 
-# Setting CM home directory from the directory of this 
-# file (works both for bash and ksh)
-if [ -z "$BASH_VERSION" ] ; then # assume we are in ksh
-    # sur tori en ksh(88), ca ne marche pas (sauf frontale). Voir ksh93...
-    # export CM=$(cd $(dirname ${.sh.file}) ; pwd)
+# This file is sourced by 
+# - the experiment installation function, which is sourced by
+# experiment parameter files (they actually are bash scripts)
+# - the run scripts, which create the step jobs
 
-    # export CM=/cnrm/gc/mrgu/mrgu548/cnrm-cm/V5.4
-    export CM=/homegpfs/rech/jvg/rjvg003/cnrm-cm/V5.6
-else # we are with bash
-    [[ $0 = *cm_setup ]] && echo -e "$0\cm_setup must be sourced">&2 && exit 1
-    export CM=$(cd $(dirname $BASH_ARGV); pwd) 
-fi
+# IT SHOULD ALSO BE SOURCED FROM YOUR .bash_profile, for easy use of
+# commands : relan, delexp, cm_files. IF YOU DO NOT USE BASH, what you
+# have to set in your environment is something like :
+# PATH=$PATH:$CM/Ext_tools/relances_v03e_ss:$CM/scripts
+# where CM is the directory of this cm_setup file
+# You may also wish to reproduce the function 'cde' defined further below, 
+# which basically does the following, for easily reaching an experiment's dir : 
+#   - take one mandatory argument EXPID, and one optional one USER
+#   - look for a line like 'EXPID=dir' in file ~$USER/.relances/relanrc, 
+#   - cd $dir
+
+
+# Setting CM home directory from the directory of this file 
+[[ $0 = *cm_setup ]] && echo -e "$0\cm_setup must be sourced">&2 && exit 1
+export CM=$(cd $(dirname $BASH_ARGV); pwd) 
  
 # Default value for a variable driving MTOOL include filenames choice
 export MTOOL_NODE=$(uname -n)  
 [ -z $WORKDIR ] && export WORKDIR=~/tmp
+
 # Relan is used for CM jobs loops
 export CM_RELAN=$CM/Ext_tools/relances_v03e_ss # Version of relan adequate for CM
     
