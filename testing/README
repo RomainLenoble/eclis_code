@@ -1,0 +1,14 @@
+Directory used for testing the CNRM-CM scripts in a variety of cases.
+
+
+Currently, the machines handled are :
+	   - tori   : quite complete set of cases
+	   - vargas : only one global coupled experiment
+	   - linux  : for a test on a PC; not yet ready !
+	   - yuki   : not yet ready !
+
+The test experiments rely on data files and binaries which are NOT hold
+here, but are in the HOME directory of various users. Hence, some test
+case may break.
+
+See doc in test.sh 

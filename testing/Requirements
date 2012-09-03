@@ -1,0 +1,15 @@
+Testing the CNRM-CM scripts should address the following aspects :
+- works on one computer only (TBC)
+- testing the three major cases : coupled, ocean only, atmosphere only
+- testing all plugins ( MedCM is a good candidate, but BioGeo, chemical, aerosols are missing)
+- testing the various options of each plugin (e.g. GRED or not, CORDEX post-pro or not, OCE_NUDLBC_ANNUAL ...)
+- iterating on two months (e.g. from 0131 to 0201)
+- automated test (or at least automated experiment launch)
+
+Data files, namelists ... used are those of actual cases, but are
+copied in the test package, together with original param_ file (not
+done yet)
+
+Reproducing physical results for long runs is not in the scope (TBC)
+
+Reproducing results for short runs may be included (for compiler non-regression test)

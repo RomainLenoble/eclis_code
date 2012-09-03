@@ -1,0 +1,128 @@
+#!/bin/bash
+
+# Executable param_file for installing an experiment which 
+# reproduces regional coupled experiment CNT2.2,
+# using CNRM-CM and standard plugins 
+
+# CNRM-CM standard parameters
+##########################################################
+[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+GROUP=TEST_CM/
+TITRE="$EXPID : Test of MedCM with plugins" 
+GEOM=MAD50
+
+#INIDATE=19790801  ; ENDDATE=19800731
+INIDATE=19790801  ; ENDDATE=19790831
+NMONTH=12 ; ELAPS=12:00:00 ; MEM=60gb 
+#NN=1 ;   NNP=3 ; NPROC_ARP=1 ; NPROC_OCE=1
+NN=1 ;   NNP=4 ; NPROC_ARP=4 ; NPROC_OCE=1
+KEEPTMP=1
+
+QUEUE=vector ; ELAPSFRONT=01:30:00 ; MEMFRONT=8gb
+RUNMAIL=senesi@meteo.fr ; INITIME=0 ; 
+
+# Models and their fixed data
+ATMEXE=~alias/public/arp502/bin/ald502_cordex.03.exe
+UPDCLI=~dubois/toolbox/updcli.ald.2
+
+OCEEXE=~sevault/NEMO/modipsl/config/NEMOMED8/NM8-27/opa.2.debug
+DATA_OCE=~sevault/NEMO/modipsl/config/NEMOMED8/DATA/mad50_trip05_om8.5
+
+CPLEXE=~sevault/prism/SX/bin/oasis3.MPI1.aladin.x ; 
+#DATA_CPL=~sevault/prism/data/interpol/mad50_trip05_om8.5/input/run_couple
+# Ne marche pas pour droits sur ....
+DATA_CPL=~senesi/dev/couple_med/data_cpl
+
+RIVEXE=~sevault/TRIP_ONLINE/src/exe/ONLINE_TRIP ; 
+DATA_RIV=~sevault/TRIP_ONLINE/rundir/ecoclimap_mad50
+
+LICE=0 # No SeaIce model
+
+# Namelists used. 
+MACH_NAMELIST=tori
+ATMNAMREF=~sevault/relances/CNT2.2/namald_CNT2.2
+OCENAMREF=~sevault/relances/CNT2.2/namelist_med_CNT2.2
+CPLNAMREF=~sevault/relances/CNT2.2/namcouple_CNT2.2
+RIVNAMREF=~sevault/relances/CNT2.2/TRIP_OPTIONS.nam
+
+# Restart files location computation
+MACH_RESTART=cougar ; 
+REST=/gmgec/mrgf/mrgf532/atm/restart/CNT2.2 
+ATMREST=${REST/atm/atm}/CNT2.2.rst.atm.P19790801
+OCEREST=${REST/atm/oce}/CNT2.2.rst.med.P19790801
+RIVREST=${REST/atm/trip}/CNT2.2.rst.trp.P19790801 
+
+CPLREST=/gmgec/mrgf/mrgf532/cpl/bcond/CNT2.2
+CPLATMRES=$CPLREST/atmed.P19790801.nc
+CPLOCERES=$CPLREST/ocmed.P19790801.nc
+CPLRIVRES=$CPLREST/fltrp.P19790801.nc
+
+# Directory for automatic relance (and hence job outputs). 
+EXPARCHDIR=${GROUP%/}/$EXPID
+RELDIR=$HOME/relances/$EXPARCHDIR
+
+# Arpege/Aladin forcings (aerosols, GHG, lower BC)
+YEAR_GHG=SCEN_1765_2012 ; FORGHG=~deque/clim/GHG_HIST.dat
+aero=~sevault/ALADIN/CLIM/${GEOM}/aero_tegen_espece.MM.ieee
+YEAR_BCA=no ; FORBCA=${aero/espece/bc} ; YEAR_ORA=no ; FORORA=${aero/espece/or}
+YEAR_SDA=no ; FORSDA=${aero/espece/sd} ; YEAR_SSA=no ; FORSSA=${aero/espece/ss}
+YEAR_SUL=no ; FORSUL=${aero/espece/su}
+# No volcanic forcing
+
+# Surface boundary conditions 
+YEAR_BCD=no ; BCOND=~alias/bcond/nclim4_${GEOM}_mMM
+
+# Miscellaneous
+SAVE_RESTART_PER=1
+UPDNAMOCE=~senesi/dev/couple_med/update_namoce.nemomed.sh
+
+
+##########################################################
+# Invoking plugins and setting their variables
+##########################################################
+
+#################################################################
+PLUGINS="atm_lbc_nudging"
+# Lateral boundary conditions for the atmosphere 
+#################################################################
+ATM_NUDLBC_EXPE=ERAI # Introducing an auxilliary variable
+ATM_NUDLBC_DATA_DIR="~alias/ibm/ifs/restart/${ATM_NUDLBC_EXPE}"
+ATM_NUDLBC_GRE=GRE${GEOM}${ATM_NUDLBC_EXPE}DDDD
+ATM_NUDLBC_GRED=GRED${GEOM}${ATM_NUDLBC_EXPE}DDDD
+ATM_NUDLBC_GEN=ELSCF0123ALBC
+ATM_NUDLBC_SIZE=3883008 
+ATM_NUDLBC_LS="RR*"
+
+#########################################################
+# Adding plugins with syntax '+='. MIND THE BLANK just afer first double quote "
+PLUGINS+=" cpl_medit oce_lbc_nudging"
+# Note that 'nemo_med plugin' must be quoted before 'oce_lbc_nudging' in order 
+# for its default values to have higher precedence
+
+# Ocean LBC data parameters (oce_lbc_nudging)
+#########################################################
+# LBC files are purely annual files, and prev/next year must be fetched for january and december
+OCE_NUDLBC_ANNUAL=1
+
+# Pattern for the LBC data files, for salinity & temperature (3D), and SSH
+# They only include YYY1 (because these files are purely annual files)
+OCE_NUDLBC_SOGEN="/gmgec/mrgf/mrgf532/LOCEAN/INI_TS/MEDATLAS-COMBINE/sal_atl_combine_sur_medatlasvii.MED8_1960f10.YYY1.nc "
+OCE_NUDLBC_TOGEN="/gmgec/mrgf/mrgf532/LOCEAN/INI_TS/MEDATLAS-COMBINE/tpot_atl_combine_sur_medatlasvii.MED8_1960f10.YYY1.nc"
+OCE_NUDLBC_SSHGEN="/gmgec/mrgf/mrgf532/LOCEAN/BUFFER/sea_surface_height_1960-2008_mois_COMBINE_nomask.YYY1.nc"
+
+##########################################################
+PLUGINS+=" atm_post"
+# Post-processing 
+##########################################################
+# Assume that almost all CORDEX default values in standard plugin atm_post are OK
+STANDARD_CORDEX_POST=1
+# FullPos period, in hours
+NHH=6 
+
+
+# Installing
+###############
+INSTALLER=../../scripts/instexp_couple
+. $INSTALLER $*
+
+

@@ -1,0 +1,65 @@
+#!/bin/bash
+[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+GROUP=TEST_CM/
+TITRE="Test of nemo with damping, on 197901"
+KEEPTMP=1
+
+INIDATE=19791230 ; ENDDATE=19800202 ; INITIME=0
+ELAPS=00:30:00 ; MEM=60gb ; ELAPSFRONT=00:30:00 ; MEMFRONT=8gb
+NMONTH=12 ; QUEUE=vector ; NN=1 ;   NNP=7 ; NPROC_OCE=6
+RUNMAIL=senesi@meteo.fr
+
+SAVE_LISTING=all ; SAVE_RESTART_PER=12
+
+MACH_NAMELIST=tori ; nams=~mrgu559/opa/opa9/NEMO3.3/namelists/
+OCENAMREF=$nams/namelist_nemo3.3_glt_ERAIcNUD.new.2
+ICENAMREF=$nams/namgel_ar5.s4.dyncor
+IOXNAMREF=$nams/iodef_ar5_mch.xml ; IOSNAMREF=$nams/namios_ar5.1.frc
+
+MACH_RESTART=cougar ; 
+LOCEREST=1
+OCEREST="~mrgu559/FNEMO/ENUD13/oce/restart/ENUD13.rst.oce.P19900101.nc"
+ICEREST="~mrgu559/FNEMO/ENUD13/oce/restart/ENUD13.rst.ice.P19900101"
+
+OCEEXE=~mrgu559/opa/opa9/NEMO3.3/bin/nemo3.3_o1.5.47e.v12.10.6Pdmp.FRC ; 
+DATA_OCE=~mrgu559/opa/opa9/NEMO3.3/data2
+IOSEXE=~mrgu559/opa/opa9/NEMO3.3/bin/ioserverFRC
+
+# Some parameters with standard values
+STORE_LOC=$FTDIR
+EXPARCHDIR=${GROUP}$EXPID  # Will hold a copy of the current file
+OCEARCH=$EXPARCHDIR/oce; OCERESARCH=$OCEARCH/restart ; OCEOUTARCH=$OCEARCH/output
+ICEARCH=$EXPARCHDIR/ice; ICERESARCH=$ICEARCH/restart ; ICEOUTARCH=$ICEARCH/output
+RELDIR=$HOME/relances/$EXPARCHDIR
+
+# Forcings
+######################################################################
+OCEFORCINGS="U10 V10 Q2M T2M PCP SNW LWR SWR SLP CSW CLW" # Could also include  RNF and TDF
+#  Forcings source directory
+FARCH=/home/m/mrgu/mrgu559/FORCAGES/ERAI
+# Names of forcing files
+FORU10GEN=${FARCH}/BULKU10M_ERAI_YYYY.nc ; FORV10GEN=${FARCH}/BULKV10M_ERAI_YYYY.nc
+FORQ2MGEN=${FARCH}/BULKHUMI_ERAI_YYYY.nc ; FORT2MGEN=${FARCH}/BULKTAIR_ERAI_YYYY.nc
+FORPCPGEN=${FARCH}/FLUXPRE_ERAI_YYYY.nc  ; FORSNWGEN=${FARCH}/SF_ERAI_YYYY.nc
+FORLWRGEN=${FARCH}/FLUXSTRD_ERAI_YYYY.nc ; FORSWRGEN=${FARCH}/FLUXSSRD_ERAI_YYYY.nc
+FORSLPGEN=${FARCH}/PRES_ERAI_YYYY.nc
+FORCSWGEN=${FARCH}/COEFF_FLCOSSRD_POG_YYYY.nc ; FORCLWGEN=${FARCH}/COEFF_FLCOSTRD_POG_YYYY.nc
+# How do they evolve
+sc=SCEN_1979_2011
+YEAR_U10=$sc ; YEAR_V10=$sc ; YEAR_Q2M=$sc ; YEAR_T2M=$sc
+YEAR_PCP=$sc ; YEAR_SNW=$sc ; YEAR_LWR=$sc ; YEAR_SWR=$sc ; YEAR_SLP=$sc
+YEAR_CLW=SCEC_1950_1950 ; YEAR_CSW=SCEC_1950_1950
+# Nemo input filenames will be computed automatically, for yearly files
+
+
+# Nudging settings
+######################################################################
+PLUGINS="oce_lbc_nudging"
+OCE_NUDLBC_VARS="SOS TOS SO TO"
+OCE_NUDLBC_EXP=NEMOVAR1
+OCE_NUDLBC_DIR=/exterieurs/cglo/cglo335/REANALYSIS/$OCE_NUDLBC_EXP
+# Filename patterns are standard (i.e. agree with plugin assumptions)
+
+
+INSTALLER=../../scripts/instexp_nemo
+. $INSTALLER $*
