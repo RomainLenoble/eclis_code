@@ -23,7 +23,7 @@ one point : unless asked for, there will be no raw outputs for Arpege
 nor Surfex (but only post-processed ones)
 
 For the post-processing steps, a dedicated working directory is used,
-which value is PATHWRK=$WORKDIR/POST_$EXPID (see further below)
+which value is PATHWRK=$WORKDIR/$EXPID/plugins/post_atm (see further below)
 
 It is possible to de-activate one of the 4 post-processing by setting
 the output directory (e.g. PATHM) to value 'no'
@@ -306,4 +306,6 @@ ln -sf $LISTPP fort.40
 
 #################################################################################
 [ PLUGIN_PUT ]
-rm -fR $PATHWRK
+
+# If job is finished, cleanup post-pro workdir
+[ $AT_END -eq 1 ] && rm -fR $PATHWRK

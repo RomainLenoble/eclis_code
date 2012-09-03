@@ -512,7 +512,7 @@ instexp_epilog ()
 	echo -e "Experiment $EXPID is now installed in $RELEXP"
 	echo -e "Do you want to launch it (y/n) ?\n"
 	read rep
-	if [ $rep == 'y' ] ; then relan $EXPID ; ret=$?
+	if [ ${rep:-n} == 'y' ] ; then relan $EXPID ; ret=$?
 	else
 	    [ -z $(which relan 2>/dev/null) ] && REL=$CM_RELAN/
 	    echo -e "\nFor launching the experiment later, type : \n${REL}relan $EXPID\n"

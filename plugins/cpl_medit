@@ -133,7 +133,7 @@ ln -s coefuv_${GEOM}CIE coefuv
 #######################################################################
 [ PLUGIN_COMPUTE_AFTER ]
 
-mv ${EXPID}_1d*2D.nc ${EXPID}_1d_$YEAR$MONTH${DAY}_${DATEF}_2D.nc
+#mv ${EXPID}_1d*2D.nc ${EXPID}_1d_$YEAR$MONTH${DAY}_${DATEF}_2D.nc
 mv DCT.diagnostic    ${EXPID}_1d_$YEAR$MONTH${DAY}_${DATEF}_DCT
 
 #######################################################################
