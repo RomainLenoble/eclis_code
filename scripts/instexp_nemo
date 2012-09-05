@@ -45,12 +45,12 @@ PARAMDIRARCH=${PARAMDIRARCH:-$OCERESARCH/../..} # Usual location for saving para
 [ -z $OCEOUTARCH ] && echo "OCEOUTARCH variable must be set to a relative directory which will host the ocean model diagnostics" && err=1
 [ -z $OCERESARCH ] && echo "OCERESARCH variable must be set to a relative directory which will host the ocean model restart files" && err=1
 [ -z $OCEEXE ] || [ ! -x $OCEEXE ]&& echo "OCEEXE ($OCEEXE)  must be set to an executable ocean model program"  && err=1
+[ -z $IOSNAMREF ]  && echo "IOSNAMREF should be specified "  && err=1
 if [ -z $IOSEXE ] ; then 
     NPROC_IOS=0 #&& echo "IOSERVER not used"  
 else
     NPROC_IOS=${NPROC_IOS:-1}
     [ ! -x $IOSEXE ] && echo "IOSERVER ($IOSEXE) must be set executable" && err=1
-    [ -z $IOSNAMREF ]  && echo "IOSNAMREF should be specified "  && err=1
 fi
 [ -z $DATA_OCE ] && echo "$DATA_OCE variable must be set the ocean model data directory "  && err=1
 [ -z $IOXNAMREF ] && echo "IOXNAMREF variable must be set to the ocean IO server namelist filename" && err=1

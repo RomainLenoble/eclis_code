@@ -143,6 +143,8 @@ if [ $LOCE -eq 1 ] ; then
     # Names of output listings produced by models
     OCELISTOUT=${OCELISTOUT:-ocean.output}
     OCEARCH=${OCEARCH:-$OCERESARCH}
+    [ -z $IOSNAMREF ]  && echo "IOSNAMREF should be specified "  && err=1
+    IOSNAM=${IOSNAM:-xmlio_server.def}
 fi
 
 if [ $LIOS -eq 1 ] ; then 
@@ -264,7 +266,7 @@ esac
 [ $LATM -eq 1 ] && rm -f $RELEXP/$ATMNAM &&  echo "$ACT $machn$ATMNAMREF $RELEXP/$ATMNAM" > getnam
 [ $LLSM -eq 1 ] && rm -f $RELEXP/$SFXNAM &&  echo "$ACT $machn$SFXNAMREF $RELEXP/$SFXNAM" >> getnam
 [ $LOCE -eq 1 ] && rm -f $RELEXP/$OCENAM &&  echo "$ACT $machn$OCENAMREF $RELEXP/$OCENAM" >> getnam
-[ $LIOS -eq 1 ] && rm -f $RELEXP/$IOSNAM &&  echo "$ACT $machn$IOSNAMREF $RELEXP/$IOSNAM" >> getnam
+[ $IOSNAMREF  ] && rm -f $RELEXP/$IOSNAM &&  echo "$ACT $machn$IOSNAMREF $RELEXP/$IOSNAM" >> getnam
 [ $IOXNAMREF  ] && rm -f $RELEXP/$IOXNAM &&  echo "$ACT $machn$IOXNAMREF $RELEXP/$IOXNAM" >> getnam
 [ $LICE -eq 1 ] && rm -f $RELEXP/$ICENAM &&  echo "$ACT $machn$ICENAMREF $RELEXP/$ICENAM" >> getnam
 [ $LCPL -eq 1 ] && rm -f $RELEXP/$CPLNAM &&  echo "$ACT $machn$CPLNAMREF $RELEXP/$CPLNAM" >> getnam

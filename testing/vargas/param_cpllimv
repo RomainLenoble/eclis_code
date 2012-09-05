@@ -3,7 +3,7 @@
 # Oce namelist embarks changes between namelists for forced cases NEMLIM1 and NEMGLTa0
 
 [ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
-GROUP=very_first_tests/
+GROUP=TEST_CM/
 TITRE="$EXPID for testing script_couple with LIM on Vargas"
 LLIM=1 # Using LIM ice model  
 
@@ -18,12 +18,15 @@ RUNMAIL=senesi@meteo.fr
 MACH_NAMELIST=vargas ; namdir="~rjvg003/namelists/namelists_sc/"
 ATMNAMREF=$namdir/namarp_sc
 SFXNAMREF=$namdir/namsfx_sc
-OCENAMREF=$namdir/namoce_sc_lim
+OCENAMREF=$namdir/namoce_sc_lim2f
 ICENAMREF=$namdir/namlim_cpl
 CPLNAMREF=$namdir/namcpl_sc_lim
 RIVNAMREF=$namdir/namtrp_sc
-IOXNAMREF=$namdir/namiox_sc_lim
-IOSNAMREF=$namdir/../namelists_ar5/namios_vargas
+IOXNAMREF=$namdir/namiox_sc_salttr
+IOSNAMREF=$namdir/../namelists_ar5/namios_vargas_no
+
+# Location of all model fixed data (forcings ..)
+DATADIR=/workgpfs/rech/jvg/rjvg003/cm5_data
 
 # Models binaries, their data and related tools 
 MODELS=/workgpfs/rech/jvg/rjvg003
@@ -31,7 +34,7 @@ ATMEXE=$MODELS/mypacks/binpack/arpclim.5.2.3.icesheet/bin/arpclim
 UPDCLI=$MODELS/arpege/library/updcli_gen_2  
 UPDOZO=$MODELS/arpege/library/updozo5.1.v5
 # Using LIM ice model  (OCEXE must fit)
-OCEEXE=$MODELS/nemo/bin/nemo3.3_o1.5.47f.v11.4.16P.LIM.CPL 
+OCEEXE=$MODELS/nemo/bin/nemo3.3_o1.5.47f.v11.4.20P.LIM.CPL 
 DATA_OCE=$MODELS/nemo/data2
 RIVEXE=$MODELS/trip/library/routeDBL              ; DATA_RIV=$DATADIR/trip
 CPLEXE=$MODELS/oasis/prism/AIX6/bin/oasis3.MPI1.x ; DATA_CPL=$DATADIR/oasis/v3_1d_sfx_sophie.2mc
@@ -50,7 +53,7 @@ CPLOCERES=$restarts/cpl/restart/$EXPREF.cpl.oce.P$DATREF.nc
 CPLRIVRES=$restarts/cpl/restart/$EXPREF.cpl.trp.P$DATREF.nc
 
 # Atmospheric forcings and their evolution 
-GEOM=tl127l31r
+GEOM=tl127l31r ; GEOMH=tl127
 # forcings and their evolution 
 YEAR_BCD=no ;   BCOND=$DATADIR/arpege/bcond/nclim4_${GEOM}_mMM
 YEAR_GHG=SCEN_1850_2005 ; FORGHG=$DATADIR/arpege/forcing/GHG_SOLAIRE_NON_TIM/GHG_1PCO2.dat

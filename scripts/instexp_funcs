@@ -46,6 +46,7 @@ RELDIR=${RELDIR:-$HOME/relances}
 RELEXP=$RELDIR
 
 #
+mkdir -p $HOME/.relances ; touch $HOME/.relances/relanrc 
 read LPREP_RELANRC RELAN_DIR <<< $( awk -v nom=${EXPID} '
    BEGIN {FS="=" ; ok=0} { if($1 == nom) {ok=1 ; dir=$2} } END{printf("%d %s",ok,dir)}' $HOME/.relances/relanrc )
 if [ $LPREP_RELANRC -eq 1 ] ; then 
