@@ -307,12 +307,6 @@ if [ $LATM -eq 1 ] ; then
     else LMSE=1 ; fi
 fi
 #
-#
-echo " ****** Creating output and restart directories on the archive machine "
-#
-#
-instexp_create_archive_dirs
-
 FTEXP=${STORE_LOC}/${EXPID} ; RESTART=$FTEXP/restart
 if [ ${do_install_restarts:-1} -eq 1 ] ; then 
     

@@ -2,9 +2,9 @@ ARCHIVE=cougar           # Used by run_funcions
 
 #################################################################
 # Functions for emulating MF ftput and ftget, if necessary
-# Here, on tori, it is not necessary
-FTGET=ftget
-FTPUT=ftput
+# Here, on tori, it is not necessary. CM_FTOPTIONS can take value such as "-h cougar:51000"
+FTGET=ftget $CM_FTOPTIONS
+FTPUT=ftput $CM_FTOPTIONS -o mkdir # Option for creating dirs
 FTP=ftp
 
 

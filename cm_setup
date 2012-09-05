@@ -12,7 +12,7 @@
 # where CM is the directory of this cm_setup file
 # You may also wish to reproduce the function 'cde' defined further below, 
 # which basically does the following, for easily reaching an experiment's dir : 
-#   - take one mandatory argument EXPID, and one optional one USER
+#   - take one mandatory argument EXPID, and one optional arg USER
 #   - look for a line like 'EXPID=dir' in file ~$USER/.relances/relanrc, 
 #   - cd $dir
 

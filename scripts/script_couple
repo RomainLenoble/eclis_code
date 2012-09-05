@@ -552,6 +552,7 @@ AT_END=0
     for file in 2d* 0d* ; do
       TOPUT mv $file $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RESDATE} ${file}_$YEAR$MONTH
     done
+    TOPUT cp ${FTEXP}/ftputice.${RESDATE} $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RESDATE} ftputice_trace.${RESDATE} 
   fi
   #
   # mv ocean diagnostics files
@@ -571,6 +572,7 @@ AT_END=0
     mkdir -p $FTRIVOUT
     TOPUT mv ${EXPID}.DA.${VEL0}.${YYMMDATE} $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RESDATE}
     TOPUT mv ${EXPID}.MO.${VEL0}.${YYMMDATE} $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RESDATE}
+    TOPUT cp ${FTEXP}/ftputriv.${RESDATE} $FTRIVEOUT ${ICEOUTARCH} ${FTEXP}/ftputriv.${RESDATE} ftputriv_trace.${RESDATE} 
   fi
   #
   # End of loop on NMONTH

@@ -198,11 +198,6 @@ WRK=$HOME/tmp/cm.$$ ; mkdir $WRK
     change_var_in_namelist $RELEXP/$OCENAM cexper \"$EXPID\" nemo
     change_var_in_namelist $RELEXP/$OCENAM cn_exp \"$EXPID\" nemo
 #
-#
-    echo " ****** Creating output and restart directories on the archive machine ******"
-#
-    instexp_create_archive_dirs
-#
     FTEXP=${STORE_LOC}/${EXPID} ; RESTART=$FTEXP/restart
     if [ ${do_install_restarts:-1} -eq 1 ] ; then 
 #

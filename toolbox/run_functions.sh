@@ -63,7 +63,7 @@
 #  -- TOPUT : To move output files and prepare ftput files
 #
   TOPUT () {
-# ===== TOPUT command file tmpdir targetdir cmd_file [ newname ]
+# ===== TOPUT command file ftdir archive_dir cmd_file [ newname ]
    if [ $# -gt 5 ] ; then
      filenew=$6
    else
