@@ -368,7 +368,10 @@ done
   fi
   if [ $LICE -eq 1 ] ; then 
     if [ -s tmpresice.nc ] ; then mv tmpresice.nc ${ICERESCUR}
-    else mv $( SUBS ${ICERES} _NUMPROC "") ${ICERESCUR} ; fi
+    else
+       ICERESNP=$( SUBS ${ICERES} _NUMPROC "")   
+       [ $ICERESNP != $ICERESCUR ] && mv $ICERESNP ${ICERESCUR} ; 
+    fi
     cp ${ICERESCUR} ${ICERESIN}
   fi
   cp ${OCERESCUR} ${OCERESIN}
@@ -500,12 +503,14 @@ if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
         do 
           if [ -d $subdir ] ; then 
   	    cd $subdir ; 
+            set +x
             for f in $(ls $EXPID.rst.*) ; 
                do 
-                 dat=$(echo $f | cut -d \. -f 4 | cut -c 2-)
+                 dat=$(echo ${f/$EXPID/} | cut -d \. -f 4 | cut -c 2-)
                  [ $dat -lt $earliest ] && rm $f ; 
                done  
     	    cd ..
+            set -x
           fi
        done 
     )

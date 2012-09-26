@@ -146,8 +146,15 @@ RECUP $( SUBS ${CPLATMRESGEN} DDDD ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
 RECUP $( SUBS ${CPLOCERESGEN} DDDD ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
 RECUP $( SUBS ${CPLRIVRESGEN} DDDD ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
 if [ $LLSM -eq 1 ] ; then
-  RECUP $( SUBS ${SFXFRESGEN} DDDD ${RESDATE})   $RESTART/sfx ${SFXRESARCH} ftres
-  RECUP $( SUBS ${SFXTRESGEN} DDDD ${RESDATE})   $RESTART/sfx ${SFXRESARCH} ftres
+  if [ $LSFXV7 -eq 0 ] ; then 
+    RECUP $( SUBS ${SFXFRESGEN} DDDD ${RESDATE})   $RESTART/sfx ${SFXRESARCH} ftres
+    RECUP $( SUBS ${SFXTRESGEN} DDDD ${RESDATE})   $RESTART/sfx ${SFXRESARCH} ftres
+  else 
+    SFXINIRES=$( SUBS ${SFXFRESGEN}.gz DDDD ${RESDATE}) 
+    RECUP $SFXINIRES $RESTART/sfx ${SFXRESARCH} ftres
+    RECUP PGD.fa.gz $RESTART/sfx ${SFXRESARCH} ftres
+    fi
+  fi
 fi
 
 #
@@ -160,6 +167,10 @@ fi
 #MTOOL include files=FETCH
 cd $FTEXP
 EFGET ftres
+if [ $LLSM -eq 1 -a $LSFXV7 -eq 1 ] ; then 
+  [ ! -f ${SFXINIRES/.gz} ] && gunzip $SFXINIRES
+  [ ! -f  PGD.fa          ] && gunzip  PGD.fa.gz
+fi
 
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=FETCH_LOOP2
@@ -275,6 +286,7 @@ else
   WRITE_RESTART=0
 fi
 #
+[ $RESDATE -eq $INIDATE ] && rm -f $FTEXP/a_postpro_is_pending
 #
 # Change the date of the atmospheric and surface restart according to RESDATE
 # Only for the first launch
@@ -285,14 +297,16 @@ if [ $RESDATE -eq $INIDATE ] ; then
    mv stdo_datres.lst [DIRREL]/last_stdo_datres.lst
    mv Restart ${RESTART}/atm/$( SUBS $ATMRESGEN DDDD ${RESDATE})
    if [ $LLSM -eq 1 ] ; then
-     cp ${RESTART}/sfx/$( SUBS $SFXFRESGEN DDDD ${RESDATE}) Restart
-     $HOM_TOOL/datres > stdo_datres_sfx.lst 2>&1 || { cat stdo_datres_sfx.lst ; ls -l ; ERROR ; }
-     mv stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst
-     mv Restart ${RESTART}/sfx/$( SUBS $SFXFRESGEN DDDD ${RESDATE})
-     change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN DDDD ${RESDATE}) $YEAR $MONTH $DAY $HOUR
+     if [ $LSFXV7 -eq 0 ] ; then 
+       cp ${RESTART}/sfx/$( SUBS $SFXFRESGEN DDDD ${RESDATE}) Restart
+       $HOM_TOOL/datres > stdo_datres_sfx.lst 2>&1 || { cat stdo_datres_sfx.lst ; ls -l ; ERROR ; }
+       mv stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst
+       mv Restart ${RESTART}/sfx/$( SUBS $SFXFRESGEN DDDD ${RESDATE})
+       change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN DDDD ${RESDATE}) $YEAR $MONTH $DAY $HOUR
+    else
+       echo ${RESTART}/sfx/$( SUBS $SFXFRESGEN DDDD ${RESDATE}) $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa 
    fi
-   rm bidon_datres
-   rm -f $FTEXP/a_postpro_is_pending
+   rm -f bidon_datres
 fi
 # Ocean restart if starting from a restart
 if [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
@@ -309,7 +323,7 @@ cp $RESTART/atm/$( SUBS ${ATMRESGEN} DDDD ${RESDATE}) ${ATMRESIN}
 cp $RESTART/riv/$( SUBS ${RIVRESGEN} DDDD ${RESDATE}) ${RIVRESIN}
 if [ $LLSM -eq 1 ] ; then
   cp $RESTART/sfx/$( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) ${SFXFRESIN}
-  cp $RESTART/sfx/$( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) ${SFXTRESIN}
+  [ $LSFXV7 -eq 0 ] && cp $RESTART/sfx/$( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) ${SFXTRESIN}
 fi
 # Initial flux conditions (coupler restarts) need to be copied
 cp $RESTART/cpl/$( SUBS ${CPLATMRESGEN} DDDD ${RESDATE}) ${CPLATMRESIO}
@@ -460,7 +474,7 @@ AT_END=0
   then
      rm -f $RESTART/atm/$( SUBS ${ATMRESGEN}    DDDD ${YEAR}${MONTH}${DAY})
      rm -f $RESTART/sfx/$( SUBS ${SFXFRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
-     rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
+     [ $LSFXV7 -eq 0 ] && rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
      rm -f $RESTART/oce/$( SUBS ${OCERESGEN}    DDDD ${YEAR}${MONTH}${DAY})
      [ $LICE -eq 1 ] && rm -f $RESTART/ice/$( SUBS ${ICERESGEN}    DDDD ${YEAR}${MONTH}${DAY})
      rm -f $RESTART/riv/$( SUBS ${RIVRESGEN}    DDDD ${YEAR}${MONTH}${DAY})
@@ -475,8 +489,13 @@ AT_END=0
   #
   cat /dev/null > ftputres.${RESDATE}
   if [ $LLSM -eq 1 ] ; then
-    TOPUT cp ${SFXFRES} $RESTART/sfx $SFXRESARCH ftputres.${RESDATE} $( SUBS ${SFXFRESGEN} DDDD ${NEXTDATE})
-    TOPUT cp ${SFXTRES} $RESTART/sfx $SFXRESARCH ftputres.${RESDATE} $( SUBS ${SFXTRESGEN} DDDD ${NEXTDATE})
+     if [ $LSFXV7 -eq 0 ] ; then 
+       TOPUT cp ${SFXFRES} $RESTART/sfx $SFXRESARCH ftputres.${RESDATE} $( SUBS ${SFXFRESGEN} DDDD ${NEXTDATE})
+       TOPUT cp ${SFXTRES} $RESTART/sfx $SFXRESARCH ftputres.${RESDATE} $( SUBS ${SFXTRESGEN} DDDD ${NEXTDATE})
+     else
+       gzip --fast ${SFXFRES} 
+       TOPUT cp ${SFXFRES}.gz $RESTART/sfx $SFXRESARCH ftputres.${RESDATE} $( SUBS ${SFXFRESGEN}.gz DDDD ${NEXTDATE})
+     fi
   fi
   TOPUT cp ${ATMRES} $RESTART/atm $ATMRESARCH ftputres.${RESDATE} $( SUBS ${ATMRESGEN} DDDD ${NEXTDATE})
   TOPUT mv ${OCERESCUR}  $RESTART/oce $OCERESARCH ftputres.${RESDATE} $( SUBS ${OCERESGEN} DDDD ${NEXTDATE})
@@ -704,6 +723,7 @@ OUT_OK=1
   if [ $LATMOUT -eq 1 ] ; then
     if [ -d ${FTEXP}/tardir.$YEAR$MONTH ] ; then
       cd ${FTEXP}/tardir.$YEAR$MONTH
+      rm -f POST$EXPID$YEAR$MONTH 
       tar cf POST$EXPID$YEAR$MONTH *
       $FTPUT POST$EXPID$YEAR$MONTH ${ATMOUTARCH}/POST$EXPID$YEAR$MONTH
       TO_ERASE=$TO_ERASE" "$(pwd)
@@ -715,6 +735,7 @@ OUT_OK=1
   # Create Surfex POST 
     if [ -d ${FTEXP}/sfxdir.$YEAR$MONTH ] ; then
       cd ${FTEXP}/sfxdir.$YEAR$MONTH
+      rm -f SFXPOST$EXPID$YEAR$MONTH 
       tar cf SFXPOST$EXPID$YEAR$MONTH *
       $FTPUT SFXPOST$EXPID$YEAR$MONTH ${SFXOUTARCH}/SFXPOST$EXPID$YEAR$MONTH
       TO_ERASE=$TO_ERASE" "$(pwd)
@@ -736,6 +757,7 @@ OUT_OK=1
       for file in $(ls *1m*grid_T_table2.2.nc *1d*grid_T_table2.2.nc ) ; do
         $HOM_TOOL/add_time_counter $file || :
       done
+      rm -f OCE$EXPID$YEAR$MONTH.tar
       tar cf OCE$EXPID$YEAR$MONTH.tar *
       $FTPUT OCE$EXPID$YEAR$MONTH.tar ${OCEOUTARCH}/OCE$EXPID$YEAR$MONTH.tar
       TO_ERASE=$TO_ERASE" "$(pwd)
@@ -786,12 +808,14 @@ if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
         do 
           if [ -d $subdir ] ; then 
   	    cd $subdir ; 
+            set +x
             for f in $(ls $EXPID.rst.* $EXPID.cpl.*) 
               do 
-               dat=$(echo $f | cut -d \. -f 4 | cut -c 2-)
+               dat=$(echo ${f/$EXPID/} | cut -d \. -f 4 | cut -c 2-)
                [ $dat -lt $earliest ] && rm $f ; 
               done
     	    cd ..
+            set -x
           fi
        done 
      )

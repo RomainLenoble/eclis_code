@@ -19,6 +19,7 @@
 # ===============================================================
 # -- To retrieve non local files from $ARCHIVE
 #  Test before if the file is not already on the local file system
+# Also test if it exists as an un-compressed file (i.e. discarding .gz at end of filename)
 #
   RECUP () {
 # ===== RECUP basename target_dir source_dir command_file [new_basename]
@@ -28,7 +29,7 @@
      filenew=$1
    fi
 
-   if [ ! -s $2/$filenew ] ; then
+   if [ ! -s $2/$filenew -a ! -s $2/${filenew/.gz/} ] ; then
      echo $3/$1 $2/$filenew >> $4
    fi ; 
 }

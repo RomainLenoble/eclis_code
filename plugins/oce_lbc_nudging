@@ -34,7 +34,7 @@ standard organization (described further below, under entry OCE_NUDLBC_SOGEN)
 Or any subset of the following parameters, providing directly the names for that data files:
 
     OCE_NUDLBC_SOGEN   Pattern for the 3D nudging data file path for salinity. May include YYY1 for 
-               the processed year and YYY2 for dec${prevyear} or jan${nextyear}
+               the processed year and YYY2 for dec${prevyear} or jan${nextyear}; and MM for month
                In the case above, this will be  :
                  ${OCE_NUDLBC_DIR}/${OCE_NUDLBC_EXP}_1m_vosaline_YYY1_YYY2.nc} 
                Mandatory only if setting OCE_NUDLBC_EXP and OCE_NUDLBC_DIR does not fit the need

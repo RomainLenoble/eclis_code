@@ -116,8 +116,15 @@ rm -rf !(restart)
 # Restart files
 RECUP $( SUBS ${ATMRESGEN} DDDD ${RESDATE}) $RESTART $ATMRESARCH ftres
 if [ $LLSM -eq 1 ] ; then
-  RECUP $( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) $RESTART ${SFXRESARCH} ftres
-  RECUP $( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) $RESTART ${SFXRESARCH} ftres
+  if [ $LSFXV7 -eq 0 ] ; then 
+    RECUP $( SUBS ${SFXFRESGEN} DDDD ${RESDATE})   $RESTART/sfx ${SFXRESARCH} ftres
+    RECUP $( SUBS ${SFXTRESGEN} DDDD ${RESDATE})   $RESTART/sfx ${SFXRESARCH} ftres
+  else 
+    SFXINIRES=$( SUBS ${SFXFRESGEN}.gz DDDD ${RESDATE}) 
+    RECUP $SFXINIRES $RESTART/sfx ${SFXRESARCH} ftres
+    RECUP PGD.fa.gz $RESTART/sfx ${SFXRESARCH} ftres
+    fi
+  fi
 fi
 #
 # Two loops on months for plugins 
@@ -129,6 +136,10 @@ fi
 #MTOOL include files=FETCH
 cd $FTEXP
 EFGET ftres
+if [ $LLSM -eq 1 -a $LSFXV7 -eq 1 ] ; then 
+  [ ! -f ${SFXINIRES/.gz} ] && gunzip $SFXINIRES
+  [ ! -f  PGD.fa          ] && gunzip  PGD.fa.gz
+fi
 
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=FETCH_LOOP2
@@ -222,6 +233,7 @@ fi
 cp [DIRREL]/$ATMNAM .
 [ $LLSM  -eq 1 ] && cp [DIRREL]/$SFXNAM .
 #
+[ $RESDATE -eq $INIDATE ] && rm -f $FTEXP/a_postpro_is_pending
 #
 # Change the date of the restart according to RESDATE
 if [ $RESDATE -eq $INIDATE ] ; then
@@ -231,18 +243,21 @@ if [ $RESDATE -eq $INIDATE ] ; then
    mv stdo_datres.lst $FTEXP/last_stdo_datres.lst
    mv Restart ${RESTART}/$( SUBS $ATMRESGEN DDDD ${RESDATE})
    if [ $LLSM -eq 1 ] ; then
-     cp ${RESTART}/$( SUBS $SFXFRESGEN DDDD ${RESDATE}) Restart
-     $HOM_TOOL/datres > stdo_datres_sfx.lst 2>&1 || { cat stdo_datres_sfx.lst ; cat fort.4 ; ls -l ; ERROR ; }
-     mv stdo_datres_sfx.lst $FTEXP/last_stdo_datres_sfx.lst
-     mv Restart ${RESTART}/$( SUBS $SFXFRESGEN DDDD ${RESDATE})
-     change_date_sfx ${RESTART}/$( SUBS $SFXTRESGEN DDDD ${RESDATE}) $YEAR $MONTH $DAY $HOUR
-   fi   
-   rm bidon_datres
+     if [ $LSFXV7 -eq 0 ] ; then 
+       cp ${RESTART}/sfx/$( SUBS $SFXFRESGEN DDDD ${RESDATE}) Restart
+       $HOM_TOOL/datres > stdo_datres_sfx.lst 2>&1 || { cat stdo_datres_sfx.lst ; ls -l ; ERROR ; }
+       mv stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst
+       mv Restart ${RESTART}/sfx/$( SUBS $SFXFRESGEN DDDD ${RESDATE})
+       change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN DDDD ${RESDATE}) $YEAR $MONTH $DAY $HOUR
+    else
+       echo ${RESTART}/sfx/$( SUBS $SFXFRESGEN DDDD ${RESDATE}) $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa 
+   fi
+   rm -f bidon_datres
 fi
 cp $RESTART/$( SUBS ${ATMRESGEN} DDDD ${RESDATE}) ${ATMRESIN}
 if [ $LLSM -eq 1 ] ; then
   cp $RESTART/$( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) ${SFXFRESIN}
-  cp $RESTART/$( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) ${SFXTRESIN}
+  [ $LSFXV7 -eq 0 ] && cp $RESTART/$( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) ${SFXTRESIN}
 fi
 #
 # if SAVE_RESTART_PER = 'all' then restarts are saved every 6h 
@@ -330,7 +345,7 @@ fi
      rm -f $RESTART/atm/$( SUBS ${ATMRESGEN}    DDDD ${YEAR}${MONTH}${DAY})
      if [ $LLSM -eq 1 ]  ; then 
 	 rm -f $RESTART/sfx/$( SUBS ${SFXFRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
-	 rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
+	 [ $LSFXV7 -eq 0 ] && rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
      fi
   fi
   # Save and rename final restart file for next execution 
@@ -338,12 +353,27 @@ fi
   cp ${ATMRES} ${ATMRESIN}
   TOPUT cp ${ATMRES} $RESTART $ATMRESARCH ftputres $( SUBS ${ATMRESGEN} DDDD ${NEXTDATE})
   if [ $LLSM -eq 1 ] ; then
-    SFXFRES=$( SUBS ${SFXFRESOUT} DDDD ${NSTEP_ATM})
-    SFXTRES=$( SUBS ${SFXTRESOUT} DDDD ${NSTEP_ATM})
-    cp ${SFXFRES} ${SFXFRESIN}
-    cp ${SFXTRES} ${SFXTRESIN}
-    TOPUT cp ${SFXFRES} $RESTART $SFXRESARCH ftputres $( SUBS ${SFXFRESGEN} DDDD ${NEXTDATE})
-    TOPUT cp ${SFXTRES} $RESTART $SFXRESARCH ftputres $( SUBS ${SFXTRESGEN} DDDD ${NEXTDATE})
+     SFXFRES=$( SUBS ${SFXFRESOUT} DDDD ${NSTEP_ATM})
+     cp ${SFXFRES} ${SFXFRESIN}
+     if [ $LSFXV7 -eq 0 ] ; then 
+       SFXTRES=$( SUBS ${SFXTRESOUT} DDDD ${NSTEP_ATM})
+       cp ${SFXTRES} ${SFXTRESIN}
+       TOPUT cp ${SFXFRES} $RESTART $SFXRESARCH ftputres $( SUBS ${SFXFRESGEN} DDDD ${NEXTDATE})
+       TOPUT cp ${SFXTRES} $RESTART $SFXRESARCH ftputres $( SUBS ${SFXTRESGEN} DDDD ${NEXTDATE})
+     else
+       gzip --fast $SFXFRES
+       TOPUT cp ${SFXFRES}.gz $RESTART/sfx $SFXRESARCH ftputres.${RESDATE} $( SUBS ${SFXFRESGEN}.gz DDDD ${NEXTDATE})
+     fi
+  fi
+
+  if [ $LLSM -eq 1 ] ; then
+     if [ $LSFXV7 -eq 0 ] ; then 
+       TOPUT cp ${SFXFRES} $RESTART/sfx $SFXRESARCH ftputres.${RESDATE} $( SUBS ${SFXFRESGEN} DDDD ${NEXTDATE})
+       TOPUT cp ${SFXTRES} $RESTART/sfx $SFXRESARCH ftputres.${RESDATE} $( SUBS ${SFXTRESGEN} DDDD ${NEXTDATE})
+     else
+       gzip --fast $( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) 
+       TOPUT cp ${SFXFRES} $RESTART/sfx $SFXRESARCH ftputres.${RESDATE} $( SUBS ${SFXFRESGEN}.gz DDDD ${NEXTDATE})
+     fi
   fi
   cp Const.Clim.$MONTH $RESTART/${EXPID}.clim.P$YEAR$MONTH
   # Only save on cougar one out of $SAVE_PER restart files 
@@ -441,6 +471,7 @@ OUT_OK=1
   if [ $LATMOUT -eq 1 ] ; then
     if [ -d ${FTEXP}/tardir.$YEAR$MONTH ] ; then
       cd ${FTEXP}/tardir.$YEAR$MONTH
+      rm -f POST$EXPID$YEAR$MONTH
       tar cf POST$EXPID$YEAR$MONTH *
       $FTPUT POST$EXPID$YEAR$MONTH ${ATMOUTARCH}/POST$EXPID$YEAR$MONTH
     else 
@@ -450,6 +481,7 @@ OUT_OK=1
   if [ $LLSM -eq 1 ] ; then if [ $LSFXOUT -eq 1 ] ; then
     if [ -d ${FTEXP}/sfxdir.$YEAR$MONTH ] ; then
       cd ${FTEXP}/sfxdir.$YEAR$MONTH
+      rm -f SFXPOST$EXPID$YEAR$MONTH
       tar cf SFXPOST$EXPID$YEAR$MONTH *
       $FTPUT SFXPOST$EXPID$YEAR$MONTH ${SFXOUTARCH}/SFXPOST$EXPID$YEAR$MONTH
     else
@@ -480,12 +512,13 @@ if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
     # may occur concurrently with the processing of the next year)
     earliest=$(YYYYMMDD_plus_MM $RESDATE -$RESTARTS_BUFFER_LENGTH )  
     (cd $RESTART 
+     set +x
      for f in $(ls $EXPID.rst.*) 
         do 
-          dat=$(echo $f | cut -d \. -f 4 | cut -c 2- )
+          dat=$(echo ${f/$EXPID/} | cut -d \. -f 4 | cut -c 2-)
           [ $dat -lt $earliest ] && rm $f 
-          echo "$dat checked"
         done  
+     set -x
     )
 fi
 echo "Reached!"

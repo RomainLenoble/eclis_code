@@ -11,10 +11,11 @@ instexp_banner () {
 
 echo 
 echo "********************************************************************************"
-echo " Thanks for using again CNRM-CM scripts, designed and maintained by CNRM-GAME "
+echo " Thanks for using again ECLIS, the Environment for CLImate Simulations, "
+echo " designed and maintained by CNRM-GAME "
 echo 
-echo " Credits to A.Braun (relan), E.Sevault (Mtool), GMGEC/ASTER (overall design  "
-echo " and development), and numerous contributors at GMGEC. "
+echo " Credits to GMGEC/ASTER (overall design and development), A.Braun (relan), "
+echo " E.Sevault (Mtool), and numerous contributors at GMGEC. "
 echo " Funding by Meteo-France, by CNRS, and by EC R&D frameworks projects "
 echo "********************************************************************************"
 echo 
@@ -71,8 +72,7 @@ fi
 #
 #
 echo """
- ****** Creating the history file and re-launch directory 
-        ($RELEXP)"""
+ ****** Creating the experiment 'relance' directory ($RELEXP)"""
 #
 #
 mkdir -p $HOME/.relances
@@ -96,7 +96,7 @@ instexp_process_plugins () {
     # Writes in : $$.diag, $RELEXP/$EXPID.conf, $RELEXP/plugins/PLUGIN_xxx
     # 
     #
-    echo " ****** Processing plugins file  "
+# echo " ****** Processing plugins file  "
     #
     #
     plugins_dir=$RELEXP/plugins ; rm -fR $plugins_dir ; mkdir -p $plugins_dir 
@@ -189,17 +189,17 @@ function create_his_file () {
 
 instexp_create_archive_dirs () {
     rm -f cmd_mkdir
-    [ "${LATM:-0}" == 1 ] &&  $TOOL/cree_arbo.sh ${ATMRESARCH} cmd_mkdir
-    [ "${LATMOUT:-0}" == 1 ] && $TOOL/cree_arbo.sh ${ATMOUTARCH} cmd_mkdir
-    [ "${LLSM:-0}" == 1 -a ${LSFXOUT:-0} == 1 ] && $TOOL/cree_arbo.sh ${SFXOUTARCH} cmd_mkdir
-    [ "${LLSM:-0}" ==  1 ] && $TOOL/cree_arbo.sh ${SFXRESARCH} cmd_mkdir
-    [ "${LOCE:-0}" -eq 1 ] && $TOOL/cree_arbo.sh ${OCERESARCH} cmd_mkdir
-    [ "${LOCEOUT:-0}" == 1 ] && $TOOL/cree_arbo.sh ${OCEOUTARCH} cmd_mkdir
-    [ "${LICE:-0}" -eq 1 ] && $TOOL/cree_arbo.sh ${ICERESARCH} cmd_mkdir
-    [ "${LICEOUT:-0}" == 1 ] && $TOOL/cree_arbo.sh ${ICEOUTARCH} cmd_mkdir
-    [ "${LRIV:-0}" -eq 1 ] && $TOOL/cree_arbo.sh ${RIVRESARCH} cmd_mkdir
-    [ "${LRIVOUT:-0}" == 1 ] && $TOOL/cree_arbo.sh ${RIVOUTARCH} cmd_mkdir
-    [ "${LCPL:-0}" -eq 1 ] && $TOOL/cree_arbo.sh ${CPLRESARCH} cmd_mkdir
+    [ ${LATM:-0}    -eq 1 ] &&  $TOOL/cree_arbo.sh ${ATMRESARCH} cmd_mkdir
+    [ ${LATMOUT:-0} -eq 1 ] && $TOOL/cree_arbo.sh ${ATMOUTARCH} cmd_mkdir
+    [ ${LLSM:-0}    -eq 1 -a ${LSFXOUT:-0} -eq 1 ] && $TOOL/cree_arbo.sh ${SFXOUTARCH} cmd_mkdir
+    [ ${LLSM:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${SFXRESARCH} cmd_mkdir
+    [ ${LOCE:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${OCERESARCH} cmd_mkdir
+    [ ${LOCEOUT:-0} -eq 1 ] && $TOOL/cree_arbo.sh ${OCEOUTARCH} cmd_mkdir
+    [ ${LICE:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${ICERESARCH} cmd_mkdir
+    [ ${LICEOUT:-0} -eq 1 ] && $TOOL/cree_arbo.sh ${ICEOUTARCH} cmd_mkdir
+    [ ${LRIV:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${RIVRESARCH} cmd_mkdir
+    [ ${LRIVOUT:-0} -eq 1 ] && $TOOL/cree_arbo.sh ${RIVOUTARCH} cmd_mkdir
+    [ ${LCPL:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${CPLRESARCH} cmd_mkdir
     $TOOL/cree_arbo.sh ${PARAMDIRARCH} cmd_mkdir
 #
     $FTP $ARCHIVE < cmd_mkdir > $$.outftp 2>&1
@@ -304,6 +304,16 @@ EOF
 }
 
 #################################################################################################
+write_conf_file_atm_forcing () {
+    
+cat <<-EOF >> ${RELEXP}/${EXPID}.conf
+
+	# Atmospheric forcing 
+	FORSST=$FORSST
+	YEAR_SST=$YEAR_SST
+	EOF
+}
+#################################################################################################
 
 write_conf_file_lsm () {
     
@@ -324,6 +334,8 @@ SFXFRESOUT=${SFXFRESOUT}
 SFXTRESOUT=${SFXTRESOUT}
 SFXLISTOUT=${SFXLISTOUT}
 LSFXOUT=$LSFXOUT
+LSFXV7=$LSFXV7
+DATA_SFX="$DATA_SFX"
 EOF
 }
 

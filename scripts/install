@@ -1,0 +1,512 @@
+# -*- mode:shell-script -*-
+# Installing a CNRM-CM experiment (be it coupled or atm only or oce only)
+# Author : Aurore Voldoire CNRM/GMGEC/ ASTER
+# Re-design : S.Senesi 2012
+
+# Main steps :
+#   - analyzing requested ESM components 
+#   - setting normalized filenames for namelists, listings, and 
+#     restart inputs and outputs 
+#   - creating the directories relevant for experiment outputs, and 
+#     restart copies,on the archive machine
+#   - fetching namelists and modifying it for EXPID
+#   - fetching restarts and copying them on the archive machine
+#   - creating the re-launch history file 
+#   - saving experiment configuration ${EXPID}.conf for reference 
+#   - storing plugins and executing their PLUGIN_[PRE]INSTALL parts
+[[ $0 != *param_* ]] && echo -e "$0\nThe installer must be sourced from a 'param_' file">&2 && exit 1
+[ -z $INSTALLER ] && echo "You must set INSTALLER to a CNRM-CM experiment installation script path">&2 && exit 1
+INSTALLER=$(readlink -f $INSTALLER) ; INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
+. $INSTALLER_DIR/instexp_funcs
+
+# Diagnose active components 
+LATM=0 && [ "$ATMEXE" ]    && LATM=1
+LLSM=0 && [ "$SFXNAMREF" ] && LLSM=1
+LOCE=0 && [ "$OCEEXE" ]    && LOCE=1
+LICE=0 && [ "$ICENAMREF" ] && LICE=1
+LIOS=0 && [ "$IOSEXE" ]    && LIOS=1
+LRIV=0 && [ "$RIVEXE" ]    && LRIV=1
+
+# Components consistency checks
+[ $LATM -eq 0 ] && [ $LOCE -eq 0 ] && \
+    echo "Cannot yet install an experiment without atmosphere nor ocean - check ATMEXE and/or OCEEXE" && exit 1
+[ $LLSM -eq 1 ] && [ -z "$ATMEXE" ] && echo "Cannot yet run Land Surface Model without an Atmospheric model, check ATMEXE" && exit 1
+[ $LICE -eq 1 ] && [ -z "$OCEEXE" ] && echo "Cannot yet run Sea Ice model without an Ocean model, check OCEEXE" && exit 1
+
+# Diagnose coupling
+LCPL=0 ; [ $LATM -eq 1 ] && [ $LOCE -eq 1 ] && LCPL=1 
+
+# Choose default run script 
+if   [ $LCPL -eq 1 ] ; then default_script=script_couple 
+elif [ $LATM -eq 1 ] ; then default_script=script_force 
+elif [ $LOCE -eq 1 ] ; then default_script=script_nemo 
+fi
+
+instexp_prolog $default_script $*
+[ ! -z "$PLUGINS" ] && instexp_process_plugins
+. $TOOL/run_functions.sh
+
+
+###########################################################
+# Checking that necessary variables are defined and scripts are executables
+# and setting default values that were not set by user nor plugins 
+
+# Common parameters are checked or set
+[ -z $TOOL  ] && echo "TOOL variable must be set to a valid toolbox directory" && exit
+[ ! -x $TOOL/cree_arbo.sh ] && echo "$TOOL must host an executable cree_arbo.sh script"&& err=1
+[ ! -x $TOOL/run_functions.sh ] && echo "$TOOL must host a run_functions.sh script"&& err=1
+
+[ -z $script ] && echo "script variable ($script) must be set to a valid simulation script. Check your setting or source cm_setup "  && err=1
+[ -z $INIDATE ] && echo "INIDATE variable must be set to simulation first date (YYYMMDD)" && err=1
+[ -z $ENDDATE ] && echo "ENDDATE variable must be set to simulation last date (YYYMMDD)" && err=1 
+[ $INIDATE -gt $ENDDATE ] && echo "INIDATE > ENDDATE !" && err=1
+
+STORE_LOC=${STORE_LOC:-$FTDIR}
+SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
+ARCHIVING=${ARCHIVING:-BEFORE}
+RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12}
+MACH_NAMELIST=${MACH_NAMELIST:-$(uname -n)}
+MACH_RESTART=${MACH_RESTART:-$(uname -n)}
+
+if [ $LATM -eq 1 ] ; then 
+    LATMOUT=${LATMOUT:-1}
+    [ -z $ATMNAMREF ] && echo "ATMNAMREF variable must be set to the atmospheric model namelist filename" && err=1 
+    [ -z $ATMRESARCH ] && echo "ATMRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && err=1
+    [ -z $ATMEXE ] || [ ! -x $ATMEXE ]&& echo "ATMEXE variable must be set to an executable atmospheric model program"  && err=1
+    [ -z $UPDCLI  ] || [ ! -x $UPDCLI ] && echo "UPDCLI variable ($UPDCLI) must be set to a valid executable for updating forcings" && err=1
+    if [ -z $UPDOZO ] ; then  echo "UPDOZO not set " 
+    elif [ ! -x $UPDOZO ] ; then 
+	echo "UPDOZO ($UPDOZO) variable must be set to a valid executable for updating ozone files" 
+	err=1 ; 
+    fi
+    [ ${ASCEXE:-no}hay != nohay ] && [ ! -x $ASCEXE ] && \
+	echo "When set, ASCEXE variable must be set to a valid executable (used for populating Arpege restarts with some Surfex diags )" && err=1
+    [ -z $ATMREST ] && echo "ATMREST variable must be set to an atmospheric restart filename" && err=1 
+    [ -z $ATMOUTARCH ] && [ $LATMOUT -eq 1 ] && err=1 && \
+	echo "When atmospheric raw outputs are requested (LATMOUT=1) ATMOUTARCH variable must " && \
+	echo "be set to a relative directory which will host the atmospheric model diagnostics" 
+    [ ! -x $TOOL/datres ] && echo "$TOOL must host an executable datres "&& err=1
+    UPDNAMARP=${UPDNAMARP:-$TOOL/update_namarp.sh}
+    [ ! -x $UPDNAMARP ] && echo "UPDNAMARP script $UPDNAMARP must be executable" && err=1
+    # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
+    ATMRESGEN=${ATMRESGEN:-$EXPID.rst.atm.PDDDD}
+    # Names of namelists as expected by models
+    ATMNAM=${ATMNAM:-fort.4}
+    # Names of restart inputs as expected by models
+    ATMRESIN=${ATMRESIN:-ICMSH0123INIT}
+    # Names of output restart as printed by models
+    ATMRESOUT=${ATMRESOUT:-ICMSH0123+DDDD}
+    # Names of output listings produced by models
+    ATMLISTOUT=${ATMLISTOUT:-NODE.001_01}
+    ATMARCH=${ATMARCH:-$ATMRESARCH}
+    if [ $LCPL -eq 0 ] ; then 
+       # Checks that forcings are defined
+	[ -z $FORSST ] && echo "In forced mode, must provide SST forcing filenames pattern using FORSST" && err=1 
+	[ -z $YEAR_SST ] && echo "In forced mode, must provide SST evolution scenario using YEAR_SST" && err=1 
+    fi
+fi
+
+if [ $LLSM -eq 1 ] ; then 
+    LSFXV7=${LSFXV7:-0} ; [ "DATA_SFX" ] && LSFXV7=1
+    LSFXOUT=${LSFXOUT:-1}
+    [ -z $SFXNAMREF ] &&  echo "SFXNAMREF variable must be set to the Surfex namelist filename" && err=1
+    [ -z $SFXREST ] && echo "SFXREST variable must be set to the radix of Surfex restart files" && err=1
+    [ $LSFXOUT = 1 -a -z $SFXOUTARCH ] && \
+	echo "SFXOUTARCH variable must be set to a relative directory which will host the surface model diagnostics" && err=1
+    [ -z $SFXRESARCH ] && \
+	echo "SFXRESARCH variable must be set to a relative directory which will host the surface model restart files" && err=1    
+    SFXNAM=${SFXNAM:-EXSEG1.nam}
+    SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.PDDDD.fa}
+    SFXTRESGEN=${SFXTRESGEN:-$EXPID.rst.sfx.PDDDD.txt}
+    SFXFRESIN=${SFXFRESIN:-SURFIN.fa}
+    SFXTRESIN=${SFXTRESIN:-SURFIN.txt}
+    SFXFRESOUT=${SFXFRESOUT:-SFX_RESTART.fa}
+    SFXTRESOUT=${SFXTRESOUT:-SFX_RESTART.txt}
+    SFXLISTOUT=${SFXLISTOUT:-OUTPUT_LISTING}
+    SFXARCH=${SFXARCH:-$SFXRESARCH}
+    DATA_SFX=${DATA_SFX:-~decharme/ecoclimap_gmgec/ecoclimap*.bin}
+else
+    LSFXOUT=0
+fi
+
+if [ $LOCE -eq 1 ] ; then 
+    LOCEREST=${LOCEREST:-1}
+    LOCEOUT=${LOCEOUT:-1}
+    [ -z $OCENAMREF ] && echo "OCENAMREF variable must be set to the ocean model namelist filename" && err=1 
+    [ -z $IOXNAMREF ] && echo "IOXNAMREF not set" 
+    [ -z $OCEOUTARCH ] && echo "OCEOUTARCH variable must be set to a relative directory which will host the ocean model diagnostics" && err=1
+    [ -z $OCERESARCH ] && echo "OCERESARCH variable must be set to a relative directory which will host the ocean model restart files" && err=1
+    [ -z $OCEEXE ] || [ ! -x $OCEEXE ]&& echo "OCEEXE variable ($OCEEXE) must be set to an executable ocean model program"  && err=1
+    [ -z $DATA_OCE ] && echo "$DATA_OCE variable must be set the ocean model data directory "  && err=1
+    UPDNAMOCE=${UPDNAMOCE:-$TOOL/update_namoce.nemo.sh}
+    [ ! -x $UPDNAMOCE ] && echo "UPDNAMOCE script $UPDNAMOCE must be executable" && err=1
+    # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
+    OCERESGEN=${OCERESGEN:-$EXPID.rst.oce.PDDDD.nc}
+    # Names of namelists as expected by models
+    OCENAM=${OCENAM:-namelist}
+    [ "$IOXNAMREF" ] && IOXNAM=${IOXNAM:-iodef.xml}
+    # Names of restart inputs as expected by models
+    OCERESIN=${OCERESIN:-restart.nc}
+    # Names of output restart as printed by models
+    OCERESOUT=${OCERESOUT:-${EXPID}_DDDD_restartNUMPROC.nc}
+    # Names of output listings produced by models
+    OCELISTOUT=${OCELISTOUT:-ocean.output}
+    OCEARCH=${OCEARCH:-$OCERESARCH}
+    [ -z $IOSNAMREF ]  && echo "IOSNAMREF should be specified "  && err=1
+    IOSNAM=${IOSNAM:-xmlio_server.def}
+
+    if [ $LCPL -eq 0 ] ; then 
+        # Requested atmospheric forcings files are processed
+	OCEFORCINGS="${OCEFORCINGS:-U10 V10 Q2M T2M PCP SNW LWR SWR TDF SLP CSW CLW RNF}"
+
+        # We will search in Nemo namelist for the forcing data filenames it expects, and use it  
+        # for each forcings field for which the user didn't set the filename
+	declare -a    mnemo=(U10  V10  Q2M  T2M  PCP  SNW  LWR SWR TDF  SLP  CSW  CLW  RNF) #nicknames in script variables
+	declare -a namentry=(wndi wndj humi tair prec snow qlw qsr tdif mslp cosr colw rnf) #nicknames in namelist
+	i=0 ; 
+	while [ $i -le $(( ${#mnemo[@]} - 1 )) ] 
+	do 
+	    mn=${mnemo[$i]}
+	    if [[ $OCEFORCINGS == *$mn* ]]  ; then # This forcing is wished
+		var=FOR${mn} ; eval val=\$$var
+		if [ -z $val ] ; then # The user did not define a value 
+		    nam=namsbc_core ; [ $mn == RNF ] && nam=namsbc_rnf  
+		    name=$(nemo_forcing_filename $OCENAMREF $nam ${namentry[$i]})
+		    [ ! -z $name ] && eval $var=$name"_yYYYY.nc" ; 
+		fi
+	    fi
+	    i=$(( i + 1 ))
+	done
+    fi
+else
+    LOCEREST=0
+fi
+
+if [ $LIOS -eq 1 ] ; then 
+    NPROC_IOS=${NPROC_IOS:-1} ; LIOS=1
+    [ ! -x $IOSEXE ] && echo "IOSERVER must be set executable" && err=1
+    [ -z $IOSNAMREF ]  && echo "IOSNAMREF should be specified "  && err=1
+    IOSNAM=${IOSNAM:-xmlio_server.def}
+else
+    NPROC_IOS=0 
+fi
+
+if [ $LRIV -eq 1 ]; then 
+    LRIVOUT=${LRIVOUT:-1}
+    [ -z $RIVNAMREF ] && echo "RIVNAMREF variable must be set to the river routing model namelist filename" && err=1 
+    [ -z $RIVOUTARCH ] && echo "RIVOUTARCH variable must be set to a relative directory which will host the atmospheric model diagnostics" && err=1
+    [ -z $RIVRESARCH ] && echo "RIVRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && err=1
+    [ -z $DATA_RIV ] && echo "$DATA_RIV variable must be set the river model data directory "  && err=1
+    [ -z $RIVREST ] && echo "RIVREST variable must be set to a river model restart filename" && err=1 
+    UPDNAMTRP=${UPDNAMTRP:-$TOOL/update_namtrp.sh}
+    [ ! -x $UPDNAMTRP ] && [ $UPDNAMTRP != echo ] && echo "UPDNAMTRP script $UPDNAMTRP must be executable" && err=1
+    [ ! -x $TOOL/post_river.sh ] && echo "$TOOL must host an executable post_river.sh script"&& err=1
+    # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
+    RIVRESGEN=${RIVRESGEN:-$EXPID.rst.trp.PDDDD}
+    # Names of namelists as expected by models
+    RIVNAM=${RIVNAM:-namtrp}
+    # Names of restart inputs as expected by models
+    RIVRESIN=${RIVRESIN:-restart.trip}
+    # Names of output restart as printed by models
+    RIVRESOUT=${RIVRESOUT:-restart.trip.new}
+    # Names of output listings produced by models
+    RIVLISTOUT=${RIVLISTOUT:-output.trip}
+    RIVARCH=${RIVARCH:-$RIVRESARCH}
+fi
+
+LLIM=${LLIM:-0 } ; [ $LLIM -eq 1 ] && LICE=1
+if [ $LICE -eq 1 ] ; then 
+    LICE=${LICE:-1}
+    LICEREST=${LICEREST:-${LICE:-1}}
+    LICEOUT=${LICEOUT:-${LICE:-1}}
+    [ -z $ICENAMREF ] && echo "ICENAMREF variable must be set to the sea-ice model namelist filename" && err=1 
+    [ -z $ICEOUTARCH ] && echo "ICEOUTARCH variable must be set to a relative directory which will host the ice model diagnostics" && err=1
+    [ -z $ICERESARCH ] && echo "ICERESARCH variable must be set to a relative directory which will host the ice model restart files" && err=1
+    [ $LICEREST -eq 1 -a -z "$ICEREST" ] && echo "ICEREST variable must be set to an ice model restart filename" && err=1 
+    # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
+    if [ $LLIM -eq 1 ] ; then ICERESGEN=${ICERESGEN:-$EXPID.rst.lim.PDDDD.nc}
+    else ICERESGEN=${ICERESGEN:-$EXPID.rst.ice.PDDDD.nc} ; fi
+    # Names of namelists as expected by models
+    if [ $LLIM -eq 1 ] ; then ICENAM=${ICENAM:-namelist_ice}
+    else ICENAM=${ICENAM:-gltpar} ; fi
+    # Names of restart inputs as expected by models
+    if [ $LLIM -eq 1 ] ; then ICERESIN=${ICERESIN:-restart_ice_in.nc}
+    else ICERESIN=${ICERESIN:-restart.glt} ; fi
+    # Names of output restart as printed by models
+    if [ $LLIM -eq 1 ] ; then ICERESOUT=${ICERESOUT:-${EXPID}_DDDD_restart_ice_NUMPROC.nc}
+    else ICERESOUT=${ICERESOUT:-restart.glt.out} ; fi
+    # Names of output listings produced by models
+    ICELISTOUT=${ICELISTOUT:-gltout_000}
+    ICEARCH=${ICEARCH:-$ICERESARCH}
+    if [ $LLIM -eq 1 ] ; then 
+	LICEOUT=0      # LIM outputs are managed with oce outputs; 
+	ICELISTOUT=""  # its listing is in Nemo's
+    fi
+else
+    LICEREST=0
+fi
+
+if [ $LCPL -eq 1 ] ; then 
+    FRCPL=${FRCPL:-86400} #coupling period
+    [ -z $CPLNAMREF ] && echo "CPLNAMREF variable must be set to the coupler namelist filename" && err=1 
+    [ -z $CPLRESARCH ] && echo "CPLRESARCH variable must be set to a relative directory which will host the coupler restart files" && err=1
+    [ -z $CPLEXE ] || [ ! -x $CPLEXE ]&& echo "CPLEXE variable must be set to an executable atmospheric model program"  && err=1
+    [ -z $CPLATMRES ] && echo "CPLATMRES variable must be set to a coupler atmospheric restart filename" && err=1 
+    [ -z $CPLOCERES ] && echo "CPLOCERES variable must be set to a coupler ocean restart filename" && err=1 
+    [ -z $CPLRIVRES ] && echo "CPLRIVRES variable must be set to a coupler river restart filename" && err=1 
+    [ -z $DATA_CPL ] && echo "$DATA_CPL variable must be set the coupler data directory "  && err=1
+    [ ! -x $TOOL/update_namcpl.sh ] && echo "$TOOL must host an executable update_namcpl.sh script"&& err=1
+    # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
+    CPLATMRESGEN=${CPLATMRESGEN:-$EXPID.cpl.atm.PDDDD.nc}
+    CPLOCERESGEN=${CPLOCERESGEN:-$EXPID.cpl.oce.PDDDD.nc}
+    CPLRIVRESGEN=${CPLRIVRESGEN:-$EXPID.cpl.trp.PDDDD.nc}
+    # Names of namelists as expected by models
+    CPLNAM=${CPLNAM:-namcouple}
+    # Names of restart inputs as expected by models
+    CPLATMRESIO=${CPLATMRESIO:-atm.nc}
+    CPLOCERESIO=${CPLOCERESIO:-ocean.nc}
+    CPLRIVRESIO=${CPLRIVRESIO:-trip.nc}
+    # Names of output restart as printed by models
+    CPLLISTOUT=${CPLLISTOUT:-cplout*}
+    CPLARCH=${CPLARCH:-$CPLRESARCH}
+fi
+# Usual location for saving param files is relative to restarts location
+[ -z $PARAMDIRARCH ] && PARAMDIRARCH=$ATMRESARCH
+[ -z $PARAMDIRARCH ] && PARAMDIRARCH=$OCERESARCH
+EXPARCHDIR=${EXPARCHDIR:-$PARAMDIRARCH}
+PARAMDIRARCH=${PARAMDIRARCH}/../.. 
+
+[ $err -eq 1 ] && exit 1
+#
+WRK=$HOME/tmp/cm.$$ ; mkdir $WRK
+( cd $WRK
+echo -e "\n\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" > $$.diag
+echo "Summary of install issues to be solved :" >> $$.diag
+#
+create_his_file EEE_his
+[ $LATM -eq 1 ] && add_param EEE_his NPROC_ARP ${NPROC_ARP:-3}
+[ $LOCE -eq 1 ] && add_param EEE_his NPROC_OCE ${NPROC_OCE:-1}
+[ $LIOS -eq 1 ] && add_param EEE_his NPROC_IOS ${NPROC_IOS:-0}
+mv EEE_his ${RELEXP}/${EXPID}_his
+
+#
+SAVE_LISTING=${SAVE_LISTING:-no}
+[ $SAVE_LISTING != 'no' ] && \
+    DIR_LISTING=${DIR_LISTING:-${RELEXP}/listings} && mkdir -p $DIR_LISTING
+#
+echo " ****** Fetching namelists "
+#
+case $MACH_NAMELIST in
+   `uname -n`)  ACT="cp"  ;;
+   $ARCHIVE)    ACT=""  ;;
+   *)           ACT=rcp; machn="$MACH_NAMELIST:" ;;
+esac
+[ $LATM -eq 1 ] && rm -f $RELEXP/$ATMNAM &&  echo "$ACT $machn$ATMNAMREF $RELEXP/$ATMNAM" > getnam
+[ $LLSM -eq 1 ] && rm -f $RELEXP/$SFXNAM &&  echo "$ACT $machn$SFXNAMREF $RELEXP/$SFXNAM" >> getnam
+[ $LOCE -eq 1 ] && rm -f $RELEXP/$OCENAM &&  echo "$ACT $machn$OCENAMREF $RELEXP/$OCENAM" >> getnam
+[ $IOSNAMREF  ] && rm -f $RELEXP/$IOSNAM &&  echo "$ACT $machn$IOSNAMREF $RELEXP/$IOSNAM" >> getnam
+[ $IOXNAMREF  ] && rm -f $RELEXP/$IOXNAM &&  echo "$ACT $machn$IOXNAMREF $RELEXP/$IOXNAM" >> getnam
+[ $LICE -eq 1 ] && rm -f $RELEXP/$ICENAM &&  echo "$ACT $machn$ICENAMREF $RELEXP/$ICENAM" >> getnam
+[ $LCPL -eq 1 ] && rm -f $RELEXP/$CPLNAM &&  echo "$ACT $machn$CPLNAMREF $RELEXP/$CPLNAM" >> getnam
+[ $LRIV -eq 1 ] && rm -f $RELEXP/$RIVNAM &&  echo "$ACT $machn$RIVNAMREF $RELEXP/$RIVNAM" >> getnam
+case $MACH_NAMELIST in
+   $(uname -n)) chmod +x getnam && ./getnam ;;
+   $ARCHIVE) $FTGET < getnam ; break ;;
+   *) chmod +x getnam && ./getnam ;;
+esac
+rm -f getnam
+#
+if [ $LOCE -eq 1 ] ; then
+    change_var_in_namelist $RELEXP/$OCENAM cexper \"$EXPID\" nemo
+    change_var_in_namelist $RELEXP/$OCENAM cn_exp \"$EXPID\" nemo
+fi
+if [ $LCPL -eq 1 ] ; then 
+    TS=$(get_timestep arpege $RELEXP/$ATMNAM)
+    change_var_in_namelist $RELEXP/$ATMNAM NFRCPL  $(( FRCPL / TS )) arpege
+    change_var_in_namelist $RELEXP/$CPLNAM JOBNAME $EXPID oasis
+    # Set LAG values for the coupling according to the timestep of each model. 
+    # Coupling restart name is the anchor in namcouple for each model
+    set_lag_in_namcouple $RELEXP/$CPLNAM `get_timestep arpege $RELEXP/$ATMNAM` $CPLATMRESIO
+    set_lag_in_namcouple $RELEXP/$CPLNAM `get_timestep nemo   $RELEXP/$OCENAM` $CPLOCERESIO
+    set_lag_in_namcouple $RELEXP/$CPLNAM `get_timestep trip   $RELEXP/$RIVNAM` $CPLRIVRESIO
+    # Setting the coupling period in namcouple, based on anchors=restart filenames 
+    set_coupling_period_in_namcouple $RELEXP/$CPLNAM $FRCPL $CPLATMRESIO $CPLOCERESIO $CPLRIVRESIO
+fi
+
+
+if [ $LATM -eq 1 ] ; then
+    # Check consistency between ATM namelist and LLSM 
+    #
+    LMSE=0
+    grep "LMSE=" $RELEXP/$ATMNAM | sed -e "s/,/ #/" -e "s/= */=/" >cc2 
+    . ./cc2 ; rm cc2
+    if [[ ( "$LMSE" == ".TRUE." || "$LMSE" == ".T." ) && LLSM -eq 0 ]] ; then 
+	echo "Your atmospheric model namelist assume you run Surfex - Please provide a namelist (SFXNAMREF)" && exit 1
+    else LMSE=1 ; fi
+fi
+#
+FTEXP=${STORE_LOC}/${EXPID} ; RESTART=$FTEXP/restart
+if [ ${do_install_restarts:-1} -eq 1 ] ; then 
+    
+     #
+    echo " ****** Creating restart directories needed on  $RESTART"
+     #
+    [ $LCPL == 1 ]    && mkdir -p $RESTART/cpl && rm -f $RESTART/cpl/* 
+    [ $LATM == 1 ]    && mkdir -p $RESTART/atm && rm -f $RESTART/atm/* 
+    [ $LLSM == 1 ]    && mkdir -p $RESTART/sfx && rm -f $RESTART/sfx/* 
+    [ $LOCE == 1 ]    && mkdir -p $RESTART/oce && rm -f $RESTART/oce/* 
+    [ $LICE == 1 ]    && mkdir -p $RESTART/ice && rm -f $RESTART/ice/* 
+    [ $LRIV == 1 ]    && mkdir -p $RESTART/riv && rm -f $RESTART/riv/* 
+#
+#
+    echo " ****** Retrieving restarts from $MACH_RESTART and copying them to $RESTART "
+#
+#
+    case $MACH_RESTART in
+	`uname -n`)  ACT="cp" ;;
+          $ARCHIVE)  ACT=""  ;;
+          *)         ACT=rcp; machr="$MACH_RESTART:" ;;
+    esac
+
+    [ $LATM -eq 1 ]     && echo "$ACT $machr$ATMREST   $RESTART/atm/$( SUBS $ATMRESGEN DDDD ${INIDATE})" > getrest
+    [ $LOCEREST -eq 1 ] && echo "$ACT $machr$OCEREST   $RESTART/oce/$( SUBS $OCERESGEN DDDD ${INIDATE})" >> getrest
+    if [ $LLSM == 1 ] ; then
+	if [ $LSFXV7 -eq 0 ] ; then 
+            echo "$ACT $machr$SFXREST.fa  $RESTART/sfx/$( SUBS $SFXFRESGEN DDDD ${INIDATE})"   >> getrest
+            echo "$ACT $machr$SFXREST.txt $RESTART/sfx/$( SUBS $SFXTRESGEN DDDD ${INIDATE})"   >> getrest
+	else # With SFX V8, a PGD.fa file with a fixed name is sought in same dir as the restart 
+	    echo "$ACT $machr$SFXREST  $RESTART/sfx/$( SUBS ${SFXFRESGEN}.gz DDDD ${INIDATE})"   >> getrest
+	    echo "$ACT $machr$(dirname $SFXREST)/PGD.fa.gz  $RESTART/sfx/PGD.fa.gz"   >> getrest
+	fi
+    fi
+    [ $LICEREST -eq 1 ] && echo "$ACT $machr$ICEREST     $RESTART/ice/$( SUBS $ICERESGEN DDDD ${INIDATE})"    >> getrest
+    [ $LRIV -eq 1 ]     && echo "$ACT $machr$RIVREST     $RESTART/riv/$( SUBS $RIVRESGEN DDDD ${INIDATE})"    >> getrest
+    if [ $LCPL -eq 1 ] ; then 
+        echo "$ACT $machr$CPLATMRES   $RESTART/cpl/$( SUBS $CPLATMRESGEN DDDD ${INIDATE})" >> getrest
+        echo "$ACT $machr$CPLOCERES   $RESTART/cpl/$( SUBS $CPLOCERESGEN DDDD ${INIDATE})" >> getrest
+        echo "$ACT $machr$CPLRIVRES   $RESTART/cpl/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE})" >> getrest
+    fi
+
+    case $MACH_RESTART in
+	$(uname -n)) chmod +x getrest && ./getrest > $$.ftgetout ;;
+	$ARCHIVE) $FTGET < getrest > $$.ftgetout ;;
+	*) chmod +x getrest && ./getrest > $$.ftgetout ;;
+    esac
+    grep -v "Debut de la demande" $$.ftgetout | grep -v "File send OK." | grep -v "transfer Ok" | grep -v "MB/s"
+    rm getrest $$.ftgetout || :
+
+    [ $LATM -eq 1 ]     && [ ! -f  $RESTART/atm/$( SUBS $ATMRESGEN DDDD ${INIDATE}) ] && \
+	err=1 && echo "    atmospheric restart $machr$ATMREST" >> $$.diag
+    [ $LOCEREST -eq 1 ] && [ ! -f  $RESTART/oce/$( SUBS $OCERESGEN DDDD ${INIDATE}) ] && \
+	err=1 && echo "    oceanic restart $machr$OCEREST" >> $$.diag
+    if [ $LLSM == 1 ] ; then 
+	if [ $LSFXV7 -eq 0 ] ; then 
+	    [ ! -f  $RESTART/sfx/$( SUBS $SFXFRESGEN DDDD ${INIDATE}) ] && \
+		err=1 && echo "    surface fa restart $machr$SFXREST.fa" >> $$.diag
+	    [ ! -f  $RESTART/sfx/$( SUBS $SFXTRESGEN DDDD ${INIDATE}) ] && \
+		err=1 && echo "    surface txt restart $machr$SFXREST.txt">> $$.diag
+	else
+	    [ ! -f  $RESTART/sfx/$( SUBS ${SFXFRESGEN}.gz DDDD ${INIDATE}) ] && \
+		err=1 && echo "    surface fa restart $machr$SFXREST" >> $$.diag
+	    [ ! -f $RESTART/sfx/PGD.fa.gz ] && 
+		err=1 && echo "    surface PGD.fa file $machr$(dirname $SFXREST)/PGD.fa.gz" >> $$.diag
+	fi
+    fi
+    [ $LICEREST -eq 1 ] && [ ! -f  $RESTART/ice/$( SUBS $ICERESGEN DDDD ${INIDATE}) ] && \
+	err=1 && echo "    sea-ice restart $machr$ICEREST" >> $$.diag
+    [ $LRIV -eq 1 ]     && [ ! -f  $RESTART/riv/$( SUBS $RIVRESGEN DDDD ${INIDATE}) ] && \
+	err=1 && echo "    river restart $machr$RIVREST" >> $$.diag
+    if [ $LCPL -eq 1 ] ; then 
+	[ ! -f  $RESTART/cpl/$( SUBS $CPLATMRESGEN DDDD ${INIDATE}) ] && \
+	    err=1 && echo "    coupler atmospheric restart $machr$CPLATMREST" >> $$.diag
+	[ ! -f  $RESTART/cpl/$( SUBS $CPLOCERESGEN DDDD ${INIDATE}) ] && \
+	    err=1 && echo "    coupler oceanic restart $machr$CPLOCEREST" >> $$.diag    
+	[ ! -f  $RESTART/cpl/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE}) ] && \
+	    err=1 && echo "    coupler river restart $machr$CPLRIVREST" >> $$.diag
+    fi
+#
+    echo " ****** Copying restart files to archive machine "
+#
+    [ $LATM -eq 1 ] && echo "$RESTART/atm/$( SUBS $ATMRESGEN DDDD ${INIDATE})    $ATMRESARCH/$( SUBS $ATMRESGEN DDDD ${INIDATE})"    > putrest
+    if [ $LOCEREST -eq 1 ] ; then
+	echo "$RESTART/oce/$( SUBS $OCERESGEN DDDD ${INIDATE})    $OCERESARCH/$( SUBS $OCERESGEN DDDD ${INIDATE})"    >> putrest
+    fi
+    if [ $LLSM == 1 ] ; then
+	if [ $LSFXV7 -eq 1 ] ; then 
+	    echo "$RESTART/sfx/$( SUBS $SFXFRESGEN DDDD ${INIDATE})   $SFXRESARCH/$( SUBS $SFXFRESGEN DDDD ${INIDATE})"   >> putrest
+	    echo "$RESTART/sfx/$( SUBS $SFXTRESGEN DDDD ${INIDATE})   $SFXRESARCH/$( SUBS $SFXTRESGEN DDDD ${INIDATE})"   >> putrest
+	else
+	    echo "$RESTART/sfx/$( SUBS ${SFXFRESGEN}.gz DDDD ${INIDATE})   $SFXRESARCH/$( SUBS ${SFXFRESGEN}.gz DDDD ${INIDATE})"   >> putrest
+	    echo "$RESTART/sfx/PGD.fa.gz   $SFXRESARCH/PGD.fa.gz"   >> putrest
+	fi
+    fi
+    [ $LICEREST -eq 1 ] && echo "$RESTART/ice/$( SUBS $ICERESGEN DDDD ${INIDATE})    $ICERESARCH/$( SUBS $ICERESGEN DDDD ${INIDATE})"    >> putrest
+    [ $LRIV -eq 1 ]     && echo "$RESTART/riv/$( SUBS $RIVRESGEN DDDD ${INIDATE})    $RIVRESARCH/$( SUBS $RIVRESGEN DDDD ${INIDATE})"    >> putrest
+    if [ $LCPL -eq 1 ] ; then 
+	echo "$RESTART/cpl/$( SUBS $CPLATMRESGEN DDDD ${INIDATE}) $CPLRESARCH/$( SUBS $CPLATMRESGEN DDDD ${INIDATE})" >> putrest
+	echo "$RESTART/cpl/$( SUBS $CPLOCERESGEN DDDD ${INIDATE}) $CPLRESARCH/$( SUBS $CPLOCERESGEN DDDD ${INIDATE})" >> putrest
+	echo "$RESTART/cpl/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE}) $CPLRESARCH/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE})" >> putrest
+    fi
+    
+    $FTPUT < putrest > $$.outftput
+# Displaying ftput results while discarding informationnal warnings
+    grep -v "successful" $$.outftput | grep -v "Debut de la demande:" | grep -v "transfer Ok" | grep -v "MB/s"
+    rm $$.outftput putrest || :
+    
+else echo " ****** WARN : Skipping restarts install " ; fi
+
+#
+echo " ****** Checking forcing files for first date "
+#
+#
+if [ $LATM -eq 1 ] ; then 
+    check_forcing_file $BCOND $YEAR_BCD $INIDATE $GEOM >> $$.diag ; err=$(( err + $? ))
+    for FOR in OZO BCA ORA SDA SSA SUL VOL GHG SST ; do
+	eval file_pattern=\${FOR$FOR} scen=\${YEAR_$FOR}
+	if [ ! -z $file_pattern ] ; then 
+	    check_forcing_file $file_pattern $scen $INIDATE $GEOM >> $$.diag
+	    err=$(( err + $? ))
+	fi
+    done
+fi
+
+#
+echo " ****** Copying namelists and param_ files on archive machine "
+# IF ATMARCH, etc are not defined, use ATMRESARCH instead
+#
+[ $LATM -eq 1 ] && echo " $RELEXP/$ATMNAM $ATMARCH/namelist.atm" > putnam
+[ $LLSM -eq 1 ] && echo " $RELEXP/$SFXNAM $SFXARCH/namelist.sfx" >> putnam
+[ $LOCE -eq 1 ] && echo " $RELEXP/$OCENAM $OCEARCH/namelist.oce" >> putnam
+[ $LICE -eq 1 ] && echo " $RELEXP/$ICENAM $ICEARCH/namelist.ice" >> putnam
+[ $LCPL -eq 1 ] && echo " $RELEXP/$CPLNAM $CPLARCH/namelist.cpl" >> putnam
+[ $LRIV -eq 1 ] && echo " $RELEXP/$RIVNAM $RIVARCH/namelist.riv" >> putnam
+[ $IOXNAMREF ]  && echo " $RELEXP/$IOXNAM $OCEARCH/namelist.iox" >> putnam
+[ ! -z $param_file ] && echo " ${param_file}   $PARAMDIRARCH/param_$EXPID" >> putnam
+$FTPUT < putnam | grep -v "successful" | grep -v "Debut de la demande:"  | grep -v "transfer Ok." | grep -v "MB/s"
+rm putnam
+#
+#
+#
+echo " ****** Writing experiment configuration file ${EXPID}.conf for reference "
+#
+write_conf_file_common
+[ $LATM -eq 1 ] && write_conf_file_atm 
+[ $LLSM -eq 1 ] && write_conf_file_lsm
+[ $LOCE -eq 1 ] && write_conf_file_oce 
+[ $LICE -eq 1 ] && write_conf_file_ice
+[ $LRIV -eq 1 ] && write_conf_file_riv
+[ $LIOS -eq 1 ] && write_conf_file_ios
+if [ $LCPL -eq 1 ] ; then write_conf_file_cpl
+else 
+    [ $LATM -eq 1 ] && write_conf_file_atm_forcing
+    [ $LOCE -eq 1 ] && write_conf_file_oce_forcing
+fi
+#
+# echo " ****** Sourcing the plugins INSTALL commands "
+# 
+[ -f $plugins_dir/INSTALL ] && . $plugins_dir/INSTALL 
+instexp_epilog
+)
+rm -fR $WRK
+return $ret
+
