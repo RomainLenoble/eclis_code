@@ -1,5 +1,5 @@
 # -*- mode:shell-script -*-
-# Installing an ARPEGE atmospheric model experiment
+# Installing an ARPEGE atmospheric model experiment the CNRM-CM way
 # Author : Aurore Voldoire CNRM/GMGEC/ASTER
 # Contributions : S Senesi 
 
@@ -225,12 +225,9 @@ echo " ****** Writing conf file ${EXPID}.conf  ******"
 #
 write_conf_file_common
 write_conf_file_atm
-[ $LMSE == 1 ] && write_conf_file_lsm
-cat <<-EOF >> ${RELEXP}/${EXPID}.conf
-	LLSM=$LLSM
-	YEAR_SST=$YEAR_SST
-	FORSST=$FORSST
-	EOF
+write_conf_file_atm_forcing
+if [ $LMSE == 1 ] ;then write_conf_file_lsm
+else echo LLSM=$LLSM >> ${RELEXP}/${EXPID}.conf ; fi
 #
 #
 echo " ****** Sourcing the plugins INSTALL commands ******"
