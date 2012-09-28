@@ -44,9 +44,9 @@ if len(sys.argv) <= 1 :
     print "Must specify an experiment. Try option -h for help"
     sys.exit()
 
-parser.add_option("-a", "--action", type='choice', choices=['VersMediaLent','VersMediaRapide', 'ChargeEnEspaceRapide', 'LibereEspaceRapide' , 'delete'],
-                  help=": either 'VersMediaLent' (default) or 'VersMediaRapide' or 'ChargeEnEspaceRapide' or 'LibereEspaceRapide' or 'delete'",
-                  action="store", default='VersMediaLent')
+parser.add_option("-a", "--action", type='choice', choices=['VersMediaArchive','VersMediaRapide', 'ChargeEnEspaceRapide', 'LibereEspaceRapide' , 'delete'],
+                  help=": either 'VersMediaArchive' (default) or 'VersMediaRapide' or 'ChargeEnEspaceRapide' or 'LibereEspaceRapide' or 'delete'",
+                  action="store", default='VersMediaArchive')
 parser.add_option("-r", "--realm",
                   help="A, I, O, L, R or C : process only files from one realm (if realms are not mixed in directories)", action="store")
 parser.add_option("-l", "--dirs",
@@ -60,7 +60,7 @@ parser.add_option("-f", "--freq",
                   action="store", type='int', default=0)
 parser.add_option("-t", "--test",
                   help="does not do the job, but let you check the ftp directives in ./ftp.in",
-                  action="store_true" )
+                  action="store_true", default=False)
 parser.add_option("-c", "--copy_request",
                   help="copy the migration request file in ~/.migrations",
                   action="store_true" )
@@ -249,9 +249,26 @@ for r in lrestarts :
     else : o.write( r + '\n')
 o.close()
 
+
 if testonly : sys.exit()
 
-os.system("ftp %s < %s| grep -E -v -e '(operation failed|Interactive)'"%(archive,fic_cmd))
+if (action != "delete") :
+    R="none"
+    if options.realm is not None : R=options.realm
+    L="none"
+    if LISTDIR is not None : L=LISTDIR
+    P="none"
+    if PATT is not None : P=PATT
+    uniqueident=EXPE+'_R'+R+'_L'+L+'_P'+P+'_F'+`outof`
+    #print uniqueident
+    os.system("echo put %s /DemandeMig/%s/%s \| ftp %s \| grep -E -v -e '(Interactive)'"%(fic_cmd,action,uniqueident,archive))
+    print "Migration command file uploaded on /DemandeMig/%s/%s"%(action,uniqueident)
+    if (copy_request is not None) :
+        os.system("mkdir -p "+HOME+"/.migrations")
+        shutil.copy(fic_cmd,HOME+"/.migrations/%s_%s"%(action,uniqueident))
+        print "and copied at %s/.migrations/%s_%s"%(HOME,action,uniqueident)
+else : 
+    os.system("ftp %s < %s| grep -E -v -e '(operation failed|Interactive)'"%(archive,fic_cmd))
 os.remove(fic_cmd)
 
 # Dans le cas d'un nettoyage partiel, on ne nettoie pas le fichier de relance et le fichier .conf
