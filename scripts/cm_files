@@ -94,10 +94,7 @@ if listrealm is not None or LISTDIR is not None or outof !=0 or action != 'delet
 
 HOME = os.environ.get('HOME')
 archive=os.getenv("CM_ARCHIVE")
-if (archive is None) :
-    archive='cougar'
-   #print "Must set environment variable CM_ARCHIVE to the name of the archive machine"
-   #sys.exit(1)
+if (archive is None) :    archive='cougar'
    
 # Recherche du repertoire de relance
 f = open('%s/.relances/relanrc'%(HOME))
@@ -181,9 +178,9 @@ for ln in lines :
                    # Les repertoires de restarts sont traites comme
                    # les autres si out_of <= 1
                    listreparch.append(lnls[1])
-           if lnls[0] == 'FTEXP'   : ftexp  = lnls[1]
-           if lnls[0] == 'RUNMAIL' : mail   = lnls[1]
-           if lnls[0] == 'RUNDIR'  : rundir = lnls[1]
+       if lnls[0] == 'FTEXP'   : ftexp  = lnls[1]
+       if lnls[0] == 'RUNMAIL' : mail   = lnls[1]
+       if lnls[0] == 'RUNDIR'  : rundir = lnls[1]
 f.close()
 #for r in rep_restarts : print "rep_rest=",r," rests= ", patt_restarts[r], "out_of=",outof
 
