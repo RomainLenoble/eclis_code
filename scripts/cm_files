@@ -5,7 +5,7 @@ import os, string, sys, os.path, shutil, re, time
 from optparse import OptionParser
 
 description="""
-Migrate or delete files related to a CNRM-CM5 experiment
+Migrate or delete files related to a CNRM-CM experiment
 
    cm_files [options] EXPE   
    EXPE : name of the experiment
@@ -13,15 +13,27 @@ Migrate or delete files related to a CNRM-CM5 experiment
    By default, migrate all files related to this experiment to archive media.
    The optional arguments allow to migrate/delete a restricted list of files
 
-   Options -r, -l and -p are meant to be exclusive, but are actually combined
-      with a conjonction (logical 'and')
+   The optional arguments -r, -l and -p do restrict the list of files to
+   migrate/delete. They are combined with a conjunction (logical 'and') : only
+   files matching all these criteria will be processed
+
    The EXPE.conf file is copied in ~/.exp_conf/ if action is delete and
       -r, -l, -p or -f are provided (otherwise, it is left unchanged and 
       the 'relance' directory is not deleted)
+
    For details on archive media, see :
      http://intradsi/IMG/doc/DocUtilisateurMediasArchives.doc
+
    If action is not 'delete' You will get a migrate report by mail if your 
-      EXPE.conf file includes a 'RUNMAIL' line
+      EXPE.conf file includes a 'RUNMAIL' line (it should)
+
+   In the following,
+      - single letters A, L, O, I, R, C stand for Atmosphere, Land, Ocean, seaIce, Rivers,
+      Coupler
+
+      - ATMRESARCH means 'atmospheric restarts archive directory',
+      and the same apply to OCERESARCH, ICERESARCH ... See your experiment param_ file
+      
 """
 
 parser = OptionParser(description, version="1.0")
@@ -38,10 +50,10 @@ parser.add_option("-a", "--action", type='choice', choices=['VersMediaLent','Ver
 parser.add_option("-r", "--realm",
                   help="A, I, O, L, R or C : process only files from one realm (if realms are not mixed in directories)", action="store")
 parser.add_option("-l", "--dirs",
-                  help=": comma separated list of directory types to process, for instance : OCERESARCH, ATMRESARCH (mind the case where realms are mixed in directories)",
+                  help=": comma separated list of directory types to process, for instance : OCERESARCH, ATMRESARCH (mind the case where realms are mixed in directories).",
                   action="store" )
 parser.add_option("-p", "--pattern",
-                  help=": pattern for directory types to process, e.g. : RESARCH for ATMRESARCH+OCERESARCH+..., PATHM for monthly means ...",
+                  help=": pattern for directory types to process, e.g. : RESARCH for ATMRESARCH+OCERESARCH+..., PATHM for monthly means ...; this can be a regular expression",
                   action="store" )
 parser.add_option("-f", "--freq",
                   help="whatever the option, left unchanged one out of n restarts files starting with first one - 1 means keep all restart files",
@@ -63,14 +75,18 @@ outof = options.freq
 testonly=options.test
 action=options.action
 copy_request=options.copy_request;
+mail=None
+realm_names = dict( A='ATM', I='ICE', O='OCE', L='SFX', C='CPL', T='RIV')   #, M='POSTM', G='POSTG', E='POSTE', R='POSTR' )
 
 def realm_long(char) :
-   name = dict( A='ATM', I='ICE', O='OCE', L='SFX', R='RIV', C='CPL')
-   return name[char]
+   return realm_names[char]
 
 listrealm = None
 if options.realm is not None :
-  listrealm = map(realm_long, options.realm.split(','))
+    try :
+      listrealm = map(realm_long, options.realm.split(','))
+    except :
+        print "The realm list '",options.realm, "' does not match the known realms abbreviated names : ",realm_names.keys() 
 
 partial_delete = False
 if listrealm is not None or LISTDIR is not None or outof !=0 or action != 'delete' or PATT is not None :
@@ -150,7 +166,8 @@ for ln in lines :
                    if (outof > 1) : # On ne va detailler que si tout n'est pas a garder
                        rep_restart=lnls[1]
                        if (rep_restarts.count(rep_restart)==0) : rep_restarts.append(rep_restart)
-                   # Il faut connaitre la forme des noms de fichiers restarts, pour les cas de melange dans un meme rep
+                       # Il faut connaitre la forme des noms de fichiers restarts du realm en question, pour
+                       # les cas de melange dans un meme rep
                        realm_name=lnls[0][0:-7]
                        for lm in lines :
                            # On rebalaye de fichier conf pour chercher les lignes RESGEN
@@ -160,12 +177,14 @@ for ln in lines :
                                if (patt_restarts.has_key(rep_restart)) : patt_restarts[rep_restart].append(patt)
                                else : patt_restarts[rep_restart]=[patt]
                else :
+                   # Les repertoires de restarts sont traites comme
+                   # les autres si out_of <= 1
                    listreparch.append(lnls[1])
            if lnls[0] == 'FTEXP'   : ftexp  = lnls[1]
            if lnls[0] == 'RUNMAIL' : mail   = lnls[1]
            if lnls[0] == 'RUNDIR'  : rundir = lnls[1]
 f.close()
-#for r in rep_restarts : print "rep_rest=",r," rests= ", patt_restarts[r]
+#for r in rep_restarts : print "rep_rest=",r," rests= ", patt_restarts[r], "out_of=",outof
 
 # On commence par lister et filtrer les fichiers restarts a detruire
 lrestarts=[]
@@ -189,7 +208,7 @@ if ( outof > 1 ) :
                n=n+1 
                if ( n % outof != 0) : 
                   words=l.split() ; lastword=words[len(words)-1] ; lrestarts.append(r+'/'+lastword)
-
+                  #print "un:",lastword, "n=",n, "n modulo",n % outof
 
 # Recherche du repertoire racine commun a ces variables
 racine = os.path.commonprefix(listreparch)
@@ -216,7 +235,8 @@ o = open(fic_cmd,'w')
 
 if action == 'delete' : o.write("prompt off\n")
 else :
-    if mail is not None : o.write('#MAIL=%s\n'%mail)
+    if mail is not None and mail != "" : o.write('#MAIL=%s\n'%mail)
+    else : print "No RUNMAIL in .conf file -> you won't get a mail when migration is done"
     o.write('#RECURSIF=1\n')
 
 for rep in rep_to_erase :

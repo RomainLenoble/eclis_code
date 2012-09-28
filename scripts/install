@@ -107,7 +107,7 @@ if [ $LATM -eq 1 ] ; then
 fi
 
 if [ $LLSM -eq 1 ] ; then 
-    LSFXV7=${LSFXV7:-0} ; [ "DATA_SFX" ] && LSFXV7=1
+    LSFXPGD=${LSFXPGD:-0} ; [ "DATA_SFX" ] && LSFXPGD=1
     LSFXOUT=${LSFXOUT:-1}
     [ -z $SFXNAMREF ] &&  echo "SFXNAMREF variable must be set to the Surfex namelist filename" && err=1
     [ -z $SFXREST ] && echo "SFXREST variable must be set to the radix of Surfex restart files" && err=1
@@ -287,12 +287,12 @@ create_his_file EEE_his
 [ $LATM -eq 1 ] && add_param EEE_his NPROC_ARP ${NPROC_ARP:-3}
 [ $LOCE -eq 1 ] && add_param EEE_his NPROC_OCE ${NPROC_OCE:-1}
 [ $LIOS -eq 1 ] && add_param EEE_his NPROC_IOS ${NPROC_IOS:-0}
-mv EEE_his ${RELEXP}/${EXPID}_his
+mv EEE_his ${RELDIR}/${EXPID}_his
 
 #
 SAVE_LISTING=${SAVE_LISTING:-no}
 [ $SAVE_LISTING != 'no' ] && \
-    DIR_LISTING=${DIR_LISTING:-${RELEXP}/listings} && mkdir -p $DIR_LISTING
+    DIR_LISTING=${DIR_LISTING:-${RELDIR}/listings} && mkdir -p $DIR_LISTING
 #
 echo " ****** Fetching namelists "
 #
@@ -301,14 +301,14 @@ case $MACH_NAMELIST in
    $ARCHIVE)    ACT=""  ;;
    *)           ACT=rcp; machn="$MACH_NAMELIST:" ;;
 esac
-[ $LATM -eq 1 ] && rm -f $RELEXP/$ATMNAM &&  echo "$ACT $machn$ATMNAMREF $RELEXP/$ATMNAM" > getnam
-[ $LLSM -eq 1 ] && rm -f $RELEXP/$SFXNAM &&  echo "$ACT $machn$SFXNAMREF $RELEXP/$SFXNAM" >> getnam
-[ $LOCE -eq 1 ] && rm -f $RELEXP/$OCENAM &&  echo "$ACT $machn$OCENAMREF $RELEXP/$OCENAM" >> getnam
-[ $IOSNAMREF  ] && rm -f $RELEXP/$IOSNAM &&  echo "$ACT $machn$IOSNAMREF $RELEXP/$IOSNAM" >> getnam
-[ $IOXNAMREF  ] && rm -f $RELEXP/$IOXNAM &&  echo "$ACT $machn$IOXNAMREF $RELEXP/$IOXNAM" >> getnam
-[ $LICE -eq 1 ] && rm -f $RELEXP/$ICENAM &&  echo "$ACT $machn$ICENAMREF $RELEXP/$ICENAM" >> getnam
-[ $LCPL -eq 1 ] && rm -f $RELEXP/$CPLNAM &&  echo "$ACT $machn$CPLNAMREF $RELEXP/$CPLNAM" >> getnam
-[ $LRIV -eq 1 ] && rm -f $RELEXP/$RIVNAM &&  echo "$ACT $machn$RIVNAMREF $RELEXP/$RIVNAM" >> getnam
+[ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  echo "$ACT $machn$ATMNAMREF $RELDIR/$ATMNAM" > getnam
+[ $LLSM -eq 1 ] && rm -f $RELDIR/$SFXNAM &&  echo "$ACT $machn$SFXNAMREF $RELDIR/$SFXNAM" >> getnam
+[ $LOCE -eq 1 ] && rm -f $RELDIR/$OCENAM &&  echo "$ACT $machn$OCENAMREF $RELDIR/$OCENAM" >> getnam
+[ $IOSNAMREF  ] && rm -f $RELDIR/$IOSNAM &&  echo "$ACT $machn$IOSNAMREF $RELDIR/$IOSNAM" >> getnam
+[ $IOXNAMREF  ] && rm -f $RELDIR/$IOXNAM &&  echo "$ACT $machn$IOXNAMREF $RELDIR/$IOXNAM" >> getnam
+[ $LICE -eq 1 ] && rm -f $RELDIR/$ICENAM &&  echo "$ACT $machn$ICENAMREF $RELDIR/$ICENAM" >> getnam
+[ $LCPL -eq 1 ] && rm -f $RELDIR/$CPLNAM &&  echo "$ACT $machn$CPLNAMREF $RELDIR/$CPLNAM" >> getnam
+[ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  echo "$ACT $machn$RIVNAMREF $RELDIR/$RIVNAM" >> getnam
 case $MACH_NAMELIST in
    $(uname -n)) chmod +x getnam && ./getnam ;;
    $ARCHIVE) $FTGET < getnam ; break ;;
@@ -317,20 +317,20 @@ esac
 rm -f getnam
 #
 if [ $LOCE -eq 1 ] ; then
-    change_var_in_namelist $RELEXP/$OCENAM cexper \"$EXPID\" nemo
-    change_var_in_namelist $RELEXP/$OCENAM cn_exp \"$EXPID\" nemo
+    change_var_in_namelist $RELDIR/$OCENAM cexper \"$EXPID\" nemo
+    change_var_in_namelist $RELDIR/$OCENAM cn_exp \"$EXPID\" nemo
 fi
 if [ $LCPL -eq 1 ] ; then 
-    TS=$(get_timestep arpege $RELEXP/$ATMNAM)
-    change_var_in_namelist $RELEXP/$ATMNAM NFRCPL  $(( FRCPL / TS )) arpege
-    change_var_in_namelist $RELEXP/$CPLNAM JOBNAME $EXPID oasis
+    TS=$(get_timestep arpege $RELDIR/$ATMNAM)
+    change_var_in_namelist $RELDIR/$ATMNAM NFRCPL  $(( FRCPL / TS )) arpege
+    change_var_in_namelist $RELDIR/$CPLNAM JOBNAME $EXPID oasis
     # Set LAG values for the coupling according to the timestep of each model. 
     # Coupling restart name is the anchor in namcouple for each model
-    set_lag_in_namcouple $RELEXP/$CPLNAM `get_timestep arpege $RELEXP/$ATMNAM` $CPLATMRESIO
-    set_lag_in_namcouple $RELEXP/$CPLNAM `get_timestep nemo   $RELEXP/$OCENAM` $CPLOCERESIO
-    set_lag_in_namcouple $RELEXP/$CPLNAM `get_timestep trip   $RELEXP/$RIVNAM` $CPLRIVRESIO
+    set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep arpege $RELDIR/$ATMNAM` $CPLATMRESIO
+    set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep nemo   $RELDIR/$OCENAM` $CPLOCERESIO
+    set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep trip   $RELDIR/$RIVNAM` $CPLRIVRESIO
     # Setting the coupling period in namcouple, based on anchors=restart filenames 
-    set_coupling_period_in_namcouple $RELEXP/$CPLNAM $FRCPL $CPLATMRESIO $CPLOCERESIO $CPLRIVRESIO
+    set_coupling_period_in_namcouple $RELDIR/$CPLNAM $FRCPL $CPLATMRESIO $CPLOCERESIO $CPLRIVRESIO
 fi
 
 
@@ -338,7 +338,7 @@ if [ $LATM -eq 1 ] ; then
     # Check consistency between ATM namelist and LLSM 
     #
     LMSE=0
-    grep "LMSE=" $RELEXP/$ATMNAM | sed -e "s/,/ #/" -e "s/= */=/" >cc2 
+    grep "LMSE=" $RELDIR/$ATMNAM | sed -e "s/,/ #/" -e "s/= */=/" >cc2 
     . ./cc2 ; rm cc2
     if [[ ( "$LMSE" == ".TRUE." || "$LMSE" == ".T." ) && LLSM -eq 0 ]] ; then 
 	echo "Your atmospheric model namelist assume you run Surfex - Please provide a namelist (SFXNAMREF)" && exit 1
@@ -371,10 +371,10 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     [ $LATM -eq 1 ]     && echo "$ACT $machr$ATMREST   $RESTART/atm/$( SUBS $ATMRESGEN DDDD ${INIDATE})" > getrest
     [ $LOCEREST -eq 1 ] && echo "$ACT $machr$OCEREST   $RESTART/oce/$( SUBS $OCERESGEN DDDD ${INIDATE})" >> getrest
     if [ $LLSM == 1 ] ; then
-	if [ $LSFXV7 -eq 0 ] ; then 
+	if [ $LSFXPGD -eq 0 ] ; then 
             echo "$ACT $machr$SFXREST.fa  $RESTART/sfx/$( SUBS $SFXFRESGEN DDDD ${INIDATE})"   >> getrest
             echo "$ACT $machr$SFXREST.txt $RESTART/sfx/$( SUBS $SFXTRESGEN DDDD ${INIDATE})"   >> getrest
-	else # With SFX V8, a PGD.fa file with a fixed name is sought in same dir as the restart 
+	else # From SFX V7.1, a PGD.fa file with a fixed name is sought in same dir as the restart 
 	    echo "$ACT $machr$SFXREST  $RESTART/sfx/$( SUBS ${SFXFRESGEN}.gz DDDD ${INIDATE})"   >> getrest
 	    echo "$ACT $machr$(dirname $SFXREST)/PGD.fa.gz  $RESTART/sfx/PGD.fa.gz"   >> getrest
 	fi
@@ -400,7 +400,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     [ $LOCEREST -eq 1 ] && [ ! -f  $RESTART/oce/$( SUBS $OCERESGEN DDDD ${INIDATE}) ] && \
 	err=1 && echo "    oceanic restart $machr$OCEREST" >> $$.diag
     if [ $LLSM == 1 ] ; then 
-	if [ $LSFXV7 -eq 0 ] ; then 
+	if [ $LSFXPGD -eq 0 ] ; then 
 	    [ ! -f  $RESTART/sfx/$( SUBS $SFXFRESGEN DDDD ${INIDATE}) ] && \
 		err=1 && echo "    surface fa restart $machr$SFXREST.fa" >> $$.diag
 	    [ ! -f  $RESTART/sfx/$( SUBS $SFXTRESGEN DDDD ${INIDATE}) ] && \
@@ -432,7 +432,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	echo "$RESTART/oce/$( SUBS $OCERESGEN DDDD ${INIDATE})    $OCERESARCH/$( SUBS $OCERESGEN DDDD ${INIDATE})"    >> putrest
     fi
     if [ $LLSM == 1 ] ; then
-	if [ $LSFXV7 -eq 1 ] ; then 
+	if [ $LSFXPGD -eq 1 ] ; then 
 	    echo "$RESTART/sfx/$( SUBS $SFXFRESGEN DDDD ${INIDATE})   $SFXRESARCH/$( SUBS $SFXFRESGEN DDDD ${INIDATE})"   >> putrest
 	    echo "$RESTART/sfx/$( SUBS $SFXTRESGEN DDDD ${INIDATE})   $SFXRESARCH/$( SUBS $SFXTRESGEN DDDD ${INIDATE})"   >> putrest
 	else
@@ -474,13 +474,13 @@ fi
 echo " ****** Copying namelists and param_ files on archive machine "
 # IF ATMARCH, etc are not defined, use ATMRESARCH instead
 #
-[ $LATM -eq 1 ] && echo " $RELEXP/$ATMNAM $ATMARCH/namelist.atm" > putnam
-[ $LLSM -eq 1 ] && echo " $RELEXP/$SFXNAM $SFXARCH/namelist.sfx" >> putnam
-[ $LOCE -eq 1 ] && echo " $RELEXP/$OCENAM $OCEARCH/namelist.oce" >> putnam
-[ $LICE -eq 1 ] && echo " $RELEXP/$ICENAM $ICEARCH/namelist.ice" >> putnam
-[ $LCPL -eq 1 ] && echo " $RELEXP/$CPLNAM $CPLARCH/namelist.cpl" >> putnam
-[ $LRIV -eq 1 ] && echo " $RELEXP/$RIVNAM $RIVARCH/namelist.riv" >> putnam
-[ $IOXNAMREF ]  && echo " $RELEXP/$IOXNAM $OCEARCH/namelist.iox" >> putnam
+[ $LATM -eq 1 ] && echo " $RELDIR/$ATMNAM $ATMARCH/namelist.atm" > putnam
+[ $LLSM -eq 1 ] && echo " $RELDIR/$SFXNAM $SFXARCH/namelist.sfx" >> putnam
+[ $LOCE -eq 1 ] && echo " $RELDIR/$OCENAM $OCEARCH/namelist.oce" >> putnam
+[ $LICE -eq 1 ] && echo " $RELDIR/$ICENAM $ICEARCH/namelist.ice" >> putnam
+[ $LCPL -eq 1 ] && echo " $RELDIR/$CPLNAM $CPLARCH/namelist.cpl" >> putnam
+[ $LRIV -eq 1 ] && echo " $RELDIR/$RIVNAM $RIVARCH/namelist.riv" >> putnam
+[ $IOXNAMREF ]  && echo " $RELDIR/$IOXNAM $OCEARCH/namelist.iox" >> putnam
 [ ! -z $param_file ] && echo " ${param_file}   $PARAMDIRARCH/param_$EXPID" >> putnam
 $FTPUT < putnam | grep -v "successful" | grep -v "Debut de la demande:"  | grep -v "transfer Ok." | grep -v "MB/s"
 rm putnam

@@ -461,7 +461,10 @@ AT_END=0
   fi
   if [ $LICE -eq 1 ] ; then 
     if [ -s tmpresice.nc ] ; then mv tmpresice.nc ${ICERESCUR}
-    else mv $( SUBS ${ICERES} _NUMPROC "") ${ICERESCUR} ; fi
+    else
+       ICERESNP=$( SUBS ${ICERES} _NUMPROC "")   
+       [ $ICERESNP != $ICERESCUR ] && mv $ICERESNP ${ICERESCUR} ; 
+    fi
     cp ${ICERESCUR} ${ICERESIN}
   fi
   cp ${OCERESCUR} ${OCERESIN}

@@ -432,10 +432,10 @@ cd [this:depot]
 #MTOOL include files=cnrm-cm.errors
 ERROR_TEXT= echo """
  Store of output and restart files on tori has not finished properly
- Check the error in $RELEXP/step.03.out (or ${EXPID}_$YEAR.onnnn) 
+ Check the error in [DIRREL]/step.03.out (or ${EXPID}_$YEAR.onnnn) 
  Otherwise, it could be a problem of ELAPSFRONT too small 
  You may thereafter resume this task by modifying and applying 
- qsub or llsubmit to $RELEXP/step.03 
+ qsub or llsubmit to [DIRREL]/step.03 
  """
 ERROR_SUBJECT="$EXPID ftput error $YEAR$MONTH on [this:host]"
 #[ $RUNMAIL ] && ( echo $ERROR_TEXT | mail -s "$ERROR_SUBJECT" $RUNMAIL)

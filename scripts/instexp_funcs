@@ -44,7 +44,6 @@ echo -e "\trun script : $script \n\ttoolbox    : $TOOL"
 loc=$(pwd)
 RELDIR=${RELDIR:-$HOME/relances}
 # -- relaunch directory 
-RELEXP=$RELDIR
 
 #
 mkdir -p $HOME/.relances ; touch $HOME/.relances/relanrc 
@@ -52,17 +51,17 @@ read LPREP_RELANRC RELAN_DIR <<< $( awk -v nom=${EXPID} '
    BEGIN {FS="=" ; ok=0} { if($1 == nom) {ok=1 ; dir=$2} } END{printf("%d %s",ok,dir)}' $HOME/.relances/relanrc )
 if [ $LPREP_RELANRC -eq 1 ] ; then 
     #   sed /^${EXPID}=/d $HOME/.relances/relanrc > tmp_relanrc
-    if [ $(readlink -f $RELAN_DIR) !=  $(readlink -f $RELEXP) ] ; then 
+    if [ $(readlink -f $RELAN_DIR) !=  $(readlink -f $RELDIR) ] ; then 
 	echo """
         There is already such an experiment at a different place
         ($RELAN_DIR). 
         Delete it first (with delexp $EXPID), or choose another EXPID""" && exit 1
     fi
 else
-    echo ${EXPID}=${RELEXP} >> $HOME/.relances/relanrc
+    echo ${EXPID}=${RELDIR} >> $HOME/.relances/relanrc
 fi
 
-if [ -d ${RELEXP} ] ; then
+if [ -d ${RELDIR} ] ; then
  echo " "
  echo "This experiment already exists, do you really want to reinstall "
  echo "its environment? y/n"
@@ -72,13 +71,13 @@ fi
 #
 #
 echo """
- ****** Creating the experiment 'relance' directory ($RELEXP)"""
+ ****** Creating the experiment 'relance' directory ($RELDIR)"""
 #
 #
 mkdir -p $HOME/.relances
 touch $HOME/.relances/relanrc
-mkdir -p $RELEXP
-> ${RELEXP}/${EXPID}.conf
+mkdir -p $RELDIR
+> ${RELDIR}/${EXPID}.conf
 
 err=0
 #
@@ -91,15 +90,15 @@ instexp_process_plugins () {
     # Find plugins file in various locations, split them according to sections, and 
     # write the sections in 'section files' in [DIRREL]. Sources the PREINSTALL section file
 
-    # Uses : $CM, $PLUGINS, $RELEXP, 
+    # Uses : $CM, $PLUGINS, $RELDIR, 
     # Sets : err
-    # Writes in : $$.diag, $RELEXP/$EXPID.conf, $RELEXP/plugins/PLUGIN_xxx
+    # Writes in : $$.diag, $RELDIR/$EXPID.conf, $RELDIR/plugins/PLUGIN_xxx
     # 
     #
 # echo " ****** Processing plugins file  "
     #
     #
-    plugins_dir=$RELEXP/plugins ; rm -fR $plugins_dir ; mkdir -p $plugins_dir 
+    plugins_dir=$RELDIR/plugins ; rm -fR $plugins_dir ; mkdir -p $plugins_dir 
     prefix="PLUGIN_"
     sections="PREINSTALL INSTALL FETCH FETCH_LOOP FETCH_LOOP1 FETCH_LOOP2 COMPUTE_INIT COMPUTE_BEFORE COMPUTE_AFTER COMPUTE_END PUT_LOOP PUT "
     
@@ -126,7 +125,7 @@ instexp_process_plugins () {
             ' $commands
 	fi
     done
-    echo "PLUGINS=\"$PLUGINS_EXPANDED\"" >> ${RELEXP}/${EXPID}.conf
+    echo "PLUGINS=\"$PLUGINS_EXPANDED\"" >> ${RELDIR}/${EXPID}.conf
     # Sourcing the plugins pre-installation commands
     [ -f $plugins_dir/PREINSTALL ] && . $plugins_dir/PREINSTALL 
 }
@@ -218,7 +217,7 @@ experiment in the group of another one"""
 
 write_conf_file_common () {
     
-cat << EOF >> ${RELEXP}/${EXPID}.conf
+cat << EOF >> ${RELDIR}/${EXPID}.conf
 
 # Beginning of CM common parameters
 # At install, we had : 
@@ -233,7 +232,8 @@ cat << EOF >> ${RELEXP}/${EXPID}.conf
 CM=$CM
 HOM_TOOL=$TOOL
 MTOOL_ROOT=$MTOOL_ROOT
-RELEXP=$RELEXP
+RELDIR=$RELDIR
+RELEXP=$RELDIR
 TITRE="$TITRE"
 GROUP=$GROUP
 RUNMAIL=$RUNMAIL
@@ -252,7 +252,6 @@ LOCE=$LOCE
 LICE=$LICE
 LRIV=$LRIV
 LIOS=$LIOS
-GROUP=$GROUP
 EOF
  }
 
@@ -261,7 +260,7 @@ EOF
 
 write_conf_file_atm () {
     
-cat << EOF >> ${RELEXP}/${EXPID}.conf
+cat << EOF >> ${RELDIR}/${EXPID}.conf
 
 # Atmosphere model parameters
 # At install, we had :  
@@ -306,7 +305,7 @@ EOF
 #################################################################################################
 write_conf_file_atm_forcing () {
     
-cat <<-EOF >> ${RELEXP}/${EXPID}.conf
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# Atmospheric forcing 
 	FORSST=$FORSST
@@ -317,7 +316,7 @@ cat <<-EOF >> ${RELEXP}/${EXPID}.conf
 
 write_conf_file_lsm () {
     
-cat << EOF >> ${RELEXP}/${EXPID}.conf
+cat << EOF >> ${RELDIR}/${EXPID}.conf
 
 # Land surface model parameters
 # At install, we had : 
@@ -334,7 +333,7 @@ SFXFRESOUT=${SFXFRESOUT}
 SFXTRESOUT=${SFXTRESOUT}
 SFXLISTOUT=${SFXLISTOUT}
 LSFXOUT=$LSFXOUT
-LSFXV7=$LSFXV7
+LSFXPGD=$LSFXPGD
 DATA_SFX="$DATA_SFX"
 EOF
 }
@@ -343,7 +342,7 @@ EOF
 
 write_conf_file_oce () {
     
-cat << EOF >> ${RELEXP}/${EXPID}.conf
+cat << EOF >> ${RELDIR}/${EXPID}.conf
 
 # Ocean model parameters
 OCEEXE=$OCEEXE
@@ -373,7 +372,7 @@ EOF
 
 write_conf_file_oce_forcing () {
 
-cat << EOF >> ${RELEXP}/${EXPID}.conf
+cat << EOF >> ${RELDIR}/${EXPID}.conf
 
 # Ocean forcing parameters
 # Directory where forcings are stored 
@@ -426,7 +425,7 @@ EOF
 
 write_conf_file_ios () {
     
-cat << EOF >> ${RELEXP}/${EXPID}.conf
+cat << EOF >> ${RELDIR}/${EXPID}.conf
 
 # IO server parameters
 IOSEXE=$IOSEXE
@@ -441,7 +440,7 @@ EOF
 
 write_conf_file_cpl () {
     
-cat << EOF >> ${RELEXP}/${EXPID}.conf
+cat << EOF >> ${RELDIR}/${EXPID}.conf
 
 # Coupler parameters
 CPLEXE=$CPLEXE
@@ -470,7 +469,7 @@ EOF
 
 write_conf_file_riv () {
     
-cat << EOF >> ${RELEXP}/${EXPID}.conf
+cat << EOF >> ${RELDIR}/${EXPID}.conf
 
 # River model parameters
 RIVEXE=$RIVEXE
@@ -494,7 +493,7 @@ EOF
 
 write_conf_file_ice () {
 
-cat << EOF >> ${RELEXP}/${EXPID}.conf
+cat << EOF >> ${RELDIR}/${EXPID}.conf
 
 # Ice model parameters for Gelato
 # At install, we had : 
@@ -522,7 +521,7 @@ instexp_epilog ()
 	return 1
     else
 	instexp_banner
-	echo -e "Experiment $EXPID is now installed in $RELEXP"
+	echo -e "Experiment $EXPID is now installed in $RELDIR"
 	echo -e "Do you want to launch it (y/n) ?\n"
 	read rep
 	if [ ${rep:-n} == 'y' ] ; then relan $EXPID ; ret=$?
