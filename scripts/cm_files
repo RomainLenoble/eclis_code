@@ -95,8 +95,9 @@ if listrealm is not None or LISTDIR is not None or outof !=0 or action != 'delet
 HOME = os.environ.get('HOME')
 archive=os.getenv("CM_ARCHIVE")
 if (archive is None) :
-   print "Must set environment variable CM_ARCHIVE to the name of the archive machine"
-   sys.exit(1)
+    archive='cougar'
+   #print "Must set environment variable CM_ARCHIVE to the name of the archive machine"
+   #sys.exit(1)
    
 # Recherche du repertoire de relance
 f = open('%s/.relances/relanrc'%(HOME))
