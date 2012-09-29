@@ -146,7 +146,7 @@ for ln in lines :
    lnls = ln.split()
    if len(lnls) < 1 : pass
    elif len(lnls) > 1 and lnls[0][0] != '#': 
-       print "Nota: syntaxe non geree sur la ligne : ",lnls
+       #print "Nota: syntaxe non geree sur la ligne : ",lnls
        pass
    else : 
        lnls = lnls[0].split('=')
@@ -189,7 +189,7 @@ lrestarts=[]
 if ( outof > 1 ) :
    for r in rep_restarts :
       # Ecriture d'un fichier de commandes ftp pour listage des fichiers restart
-      fic_cmd = 'list_restart' ; fic_result = 'restarts'
+      fic_cmd = 'list_restart' ; fic_result = 'the_restarts'
       o = open(fic_cmd,'w')
       o.write('prompt off\n')
       o.write('ls ' + r + '\n')
@@ -259,9 +259,9 @@ if (action != "delete") :
     if LISTDIR is not None : L=LISTDIR
     P="none"
     if PATT is not None : P=PATT
-    uniqueident=EXPE+'_R'+R+'_L'+L+'_P'+P+'_F'+`outof`
+    uniqueident=EXPE+'_R'+R+'_L'+L+'_P'+P+'_F'+`outof`+'.MIG'
     #print uniqueident
-    os.system("put %s /DemandeMig/%s/%s | ftp %s | grep -E -v -e '(Interactive)'"%(fic_cmd,action,uniqueident,archive))
+    os.system("echo put %s /DemandeMig/%s/%s | ftp %s | grep -E -v -e '(Interactive)'"%(fic_cmd,action,uniqueident,archive))
     print "Migration command file uploaded on /DemandeMig/%s/%s"%(action,uniqueident)
     if (copy_request is not None) :
         os.system("mkdir -p "+HOME+"/.migrations")
