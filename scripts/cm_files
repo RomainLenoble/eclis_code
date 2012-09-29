@@ -261,7 +261,7 @@ if (action != "delete") :
     if PATT is not None : P=PATT
     uniqueident=EXPE+'_R'+R+'_L'+L+'_P'+P+'_F'+`outof`
     #print uniqueident
-    os.system("echo put %s /DemandeMig/%s/%s \| ftp %s \| grep -E -v -e '(Interactive)'"%(fic_cmd,action,uniqueident,archive))
+    os.system("put %s /DemandeMig/%s/%s | ftp %s | grep -E -v -e '(Interactive)'"%(fic_cmd,action,uniqueident,archive))
     print "Migration command file uploaded on /DemandeMig/%s/%s"%(action,uniqueident)
     if (copy_request is not None) :
         os.system("mkdir -p "+HOME+"/.migrations")
