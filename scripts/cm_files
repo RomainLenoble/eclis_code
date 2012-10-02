@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+d#!/usr/bin/env python
 # Version .1 : use CM_ARCHIVE for archive machine name
 import os, string, sys, os.path, shutil, re, time
 # import uuid : pas dispo sur tori; il faut version 2.5
@@ -7,8 +7,9 @@ from optparse import OptionParser
 description="""
 Migrate or delete files related to a CNRM-CM experiment
 
-   cm_files [options] EXPE   
+   cm_files [options] EXPE [USER]   
    EXPE : name of the experiment
+   USER : user who have done the experiment, optionnal default is current user 
 
    By default, migrate all files related to this experiment to archive media.
    The optional arguments allow to migrate/delete a restricted list of files
@@ -45,7 +46,7 @@ if len(sys.argv) <= 1 :
     sys.exit()
 
 parser.add_option("-a", "--action", type='choice', choices=['VersMediaArchive','VersMediaRapide', 'ChargeEnEspaceRapide', 'LibereEspaceRapide' , 'delete'],
-                  help=": either 'VersMediaArchive' (default) or 'VersMediaRapide' or 'ChargeEnEspaceRapide' or 'LibereEspaceRapide' or 'delete'",
+                  help=": either 'VersMediaArchive' (default) or 'VersMediaRapide' or 'ChargeEnEspaceRapide' or 'LibereEspaceRapide' or 'delete', if a USER is specify, allows to migrate files from another user but not to delete",
                   action="store", default='VersMediaArchive')
 parser.add_option("-r", "--realm",
                   help="A, I, O, L, R or C : process only files from one realm (if realms are not mixed in directories)", action="store")
@@ -64,18 +65,23 @@ parser.add_option("-t", "--test",
 parser.add_option("-c", "--copy_request",
                   help="copy the migration request file in ~/.migrations",
                   action="store_true" )
+parser.add_option("-m", "--mail",
+                  help="mail address to send the result of migration, useful when of migrating files from another user",
+                  action="store", default=None )
 (options, args) = parser.parse_args()
-if len(args) > 1 :
+if len(args) > 2 :
     parser.print_usage()
     sys.exit()
 EXPE = args[0]
+USER = None
+if len(args)>1 : USER = args[1]
 LISTDIR = options.dirs
 PATT = options.pattern
 outof = options.freq
 testonly=options.test
 action=options.action
-copy_request=options.copy_request;
-mail=None
+copy_request=options.copy_request
+mail=options.mail
 realm_names = dict( A='ATM', I='ICE', O='OCE', L='SFX', C='CPL', T='RIV')   #, M='POSTM', G='POSTG', E='POSTE', R='POSTR' )
 
 def realm_long(char) :
@@ -93,9 +99,14 @@ if listrealm is not None or LISTDIR is not None or outof !=0 or action != 'delet
     partial_delete = True
 
 HOME = os.environ.get('HOME')
+
 archive=os.getenv("CM_ARCHIVE")
 if (archive is None) :    archive='cougar'
-   
+
+if USER is not None :
+  HOME = os.path.expanduser("~%s"%USER)
+  if archive == 'cougar' : ARCHIVE_HOME = "~%s"%USER
+
 # Recherche du repertoire de relance
 f = open('%s/.relances/relanrc'%(HOME))
 lines_relan = f.readlines()
@@ -130,7 +141,7 @@ if not os.path.exists(file_conf) :
 
 # Copie en bonne place
 if not os.path.lexists(HOME+'/.exp_conf') : os.mkdir(HOME+'/.exp_conf')
-if not re.match(HOME+"/\.exp_conf/.*",file_conf) :
+if not re.match(HOME+"/\.exp_conf/.*",file_conf) and not partial_delete :
     shutil.copy(file_conf,HOME+'/.exp_conf')
 
 # Lecture du fichier EXPE.conf
@@ -139,6 +150,7 @@ f = open(file_conf) ; lines = f.readlines()
 # Extraction des variables finissant par "ARCH" et du repertoire FTEXP
 ftexp=None
 rundir=None
+auto_mail=None
 listreparch = []
 rep_restarts = [] # Liste des noms de repertoire de fichiers restarts
 patt_restarts = dict() # Liste des formes des noms de fichiers restart
@@ -163,6 +175,7 @@ for ln in lines :
                    # Traitement special des repertoires de restarts : pas de suppression
                    if (outof > 1) : # On ne va detailler que si tout n'est pas a garder
                        rep_restart=lnls[1]
+                       if USER is not None and rep_restart[0] != "/" : rep_restart="%s/%s"%(ARCHIVE_HOME,rep_restart)
                        if (rep_restarts.count(rep_restart)==0) : rep_restarts.append(rep_restart)
                        # Il faut connaitre la forme des noms de fichiers restarts du realm en question, pour
                        # les cas de melange dans un meme rep
@@ -177,10 +190,12 @@ for ln in lines :
                else :
                    # Les repertoires de restarts sont traites comme
                    # les autres si out_of <= 1
-                   listreparch.append(lnls[1])
-       if lnls[0] == 'FTEXP'   : ftexp  = lnls[1]
-       if lnls[0] == 'RUNMAIL' : mail   = lnls[1]
-       if lnls[0] == 'RUNDIR'  : rundir = lnls[1]
+                   tmp_rep = lnls[1]
+                   if USER is not None and tmp_rep[0] != "/" : tmp_rep="%s/%s"%(ARCHIVE_HOME,tmp_rep)
+                   listreparch.append(tmp_rep)
+       if lnls[0] == 'FTEXP'   : ftexp     = lnls[1]
+       if lnls[0] == 'RUNMAIL' : auto_mail = lnls[1]
+       if lnls[0] == 'RUNDIR'  : rundir    = lnls[1]
 f.close()
 #for r in rep_restarts : print "rep_rest=",r," rests= ", patt_restarts[r], "out_of=",outof
 
@@ -233,6 +248,10 @@ o = open(fic_cmd,'w')
 
 if action == 'delete' : o.write("prompt off\n")
 else :
+    if mail is not None and auto_mail is not None :
+       mail = mail + ',' + auto_mail
+    elif auto_mail is not None :
+       mail = auto_mail
     if mail is not None and mail != "" : o.write('#MAIL=%s\n'%mail)
     else : print "No RUNMAIL in .conf file -> you won't get a mail when migration is done"
     o.write('#RECURSIF=1\n')
