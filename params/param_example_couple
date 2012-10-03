@@ -240,7 +240,7 @@ ARCHIVING=DURING # BEFORE, DURING,or UNCONTROLLED
 
 # Which is the version of CNRM-CM experiment installer script you will use :
 # (by default, this will also drive the versions of mtool and relan)
-INSTALLER=~mrgu548/cnrm-cm/V5.4/scripts/instexp_couple
+INSTALLER=~mrgu548/cnrm-cm/V5.7/scripts/install
 
 # Where to find shell script tools. Default value is toolbox in the 
 # parent directory of $INSTALLER, and is usually fine 

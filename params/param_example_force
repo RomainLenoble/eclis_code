@@ -84,6 +84,6 @@ ATMARCH=$EXPARCHDIR/atm; ATMRESARCH=$ATMARCH/restart ; ATMOUTARCH=$ATMARCH/outpu
 SFXARCH=$EXPARCHDIR/sfx; SFXRESARCH=$SFXARCH/restart ; SFXOUTARCH=$SFXARCH/output
 RELDIR=$HOME/relances/$EXPARCHDIR
 
-INSTALLER=~mrgu548/cnrm-cm/V5.4/scripts/instexp_force
+INSTALLER=~mrgu548/cnrm-cm/V5.7/scripts/install
 . $INSTALLER 
 
