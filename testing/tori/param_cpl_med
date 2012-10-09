@@ -95,7 +95,7 @@ ATM_NUDLBC_LS="RR*"
 
 #########################################################
 # Adding plugins with syntax '+='. MIND THE BLANK just afer first double quote "
-PLUGINS+=" cpl_medit oce_lbc_nudging"
+PLUGINS+=" oce_medit cpl_medit oce_lbc_nudging"
 # Note that 'nemo_med plugin' must be quoted before 'oce_lbc_nudging' in order 
 # for its default values to have higher precedence
 
