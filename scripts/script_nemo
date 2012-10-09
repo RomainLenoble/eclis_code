@@ -41,7 +41,6 @@ cat >$JOB <<EOJ1
 NMONTH=$NMONTH
 RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12} # for upward compatibility
 NEXTEXP=${NEXTEXP:-no}
-LICE=${LICE:-1}
 EOJ1
 cat >>$JOB <<'EOJ'
 #
