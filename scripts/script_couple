@@ -351,6 +351,7 @@ AT_END=0
 #
 #MTOOL include files=cnrm-cm.loop_begin 
   rm -fr !(${ATMRESIN}|${SFXFRESIN}|${SFXTRESIN}|${OCERESIN}|${ICERESIN}|${RIVRESIN}|${CPLATMRESIO}|${CPLOCERESIO}|${CPLRIVRESIO}|${ATMNAM}|${SFXNAM}|${RIVNAM}|${CPLNAM}|${OCENAM}|${ICENAM}|${IOXNAM}|${IOSNAM}|plugins)
+
 #  rm -fr ${ATMRESOUT} $SFXFRESOUT $SFXTRESOUT $OCERESOUT $ICERESOUT $RIVRESOUT anaisout Const.Clim 
   #
   # Data files -linking them each month is due to house-keeping above
@@ -528,8 +529,7 @@ AT_END=0
     cp ${ATMNAM} $FTATMOUT/NAM${EXPID}${YYMMDATE}
     #
     REDATE PF0123000+IECH ${FTATMOUT}/"PL"${EXPID}DDDD $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
-    if [ $NFRCO ] ; then
-      REDATE ICMCO0123+IECH ${FTATMOUT}/"CO"${EXPID}DDDD $NFRCO $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
+    rm -f PF0123000+0000
     fi
   else
     rm PF0123000+*

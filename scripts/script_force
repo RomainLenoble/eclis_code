@@ -279,7 +279,8 @@ fi
 #MTOOL include files=cnrm-cm.loop_begin 
 #
 #  rm -rf !(${ATMRESIN}|${SFXFRESIN}|${SFXTRESIN}|${ATMNAM}|${SFXNAM})
-  rm -rf $ATMRESOUT $SFXFRESOUT $SFXTRESOUT ncf927 hiwif ifs.stat 
+  rm -rf $(SUBS $ATMRESOUT DDDD 0000) $(SUBS $SFXFRESOUT DDDD 0000) $(SUBS $SFXTRESOUT DDDD 0000) 
+  rm -rf $SFXTRESOUT ncf927 hiwif ifs.stat 
 
   ln -sf ${UPDCLI} updcli
   [ ! -z "$UPDOZO" ] && ln -sf ${UPDOZO} updozo
@@ -386,8 +387,7 @@ fi
     #
     # Change name and mv output PL files
     REDATE PF0123000+IECH $FTSAVE/"PL"${EXPID}DDDD $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
-    if [ $NFRCO ] ; then
-      REDATE ICMCO0123+IECH ${FTATMOUT}/"CO"${EXPID}DDDD $NFRCO $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
+    rm -f PF0123000+0000
     fi
   else
     rm PF0123000+*

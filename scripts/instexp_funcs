@@ -43,6 +43,7 @@ echo -e "\trun script : $script \n\ttoolbox    : $TOOL"
 
 loc=$(pwd)
 RELDIR=${RELDIR:-$HOME/relances}
+RELEXP=$RELDIR
 # -- relaunch directory 
 
 #

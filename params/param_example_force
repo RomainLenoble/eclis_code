@@ -1,8 +1,8 @@
 # -*- mode: shell-script -*-
 
 # This is a very short example of CNRM-CM script for running Arpege
-# (here with Surfex, but just ignore parameters with SFX if your
-# Arpege namelist stes LMSE to False). 
+# (here with Surfex; you should comment out lines for SFX parameters 
+# if your Arpege namelist stes LMSE to False). 
 
 # There is not much comment, see file param_example_couple in the same directory for explanations on
 # parameters. 
