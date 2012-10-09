@@ -121,7 +121,8 @@ trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 #  Collecting the ingredients to run the model
 #
 #
-mkdir -p $RESTART ; (cd $RESTART ; mkdir -p oce ; [ $LICE -eq 1 ] && mkdir -p ice )
+mkdir -p $RESTART ; 
+(cd $RESTART ; mkdir -p oce ; if [ $LICE -eq 1 ] ; then mkdir -p ice ; fi)
 (cd  [DIRREL] ; 
   rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps; 
   rm -f ftexp ; ln -sf ${FTEXP} ftexp )
