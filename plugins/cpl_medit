@@ -5,13 +5,12 @@
  regional mode over the mediterranean coupled with an atmospheric
  model. It should be plugged in CM using the PLUGINS parameter (see
  CNRM-CM doc). Plugin 'oce_lbc_nudging' must also be plugged in, AFTER
- this one.
+ this one. Plugin oce_med MUST also be plugged in, before this one
 
  The plugin variables to set are : 
   FILLSSTDIR, FILLSSTPAT :  Dir and path pattern for the SST field used 
       over that part atmospheric domain not covered by the oceanic domain
   CRFEXE : Binary used for combining that field and NemoMed SST output
-  STERICVARMED : Name of a file holding the history of steric variations for the run
 
   Their default values are the one used by Florence Sevault as of mid 2012
 
@@ -20,7 +19,7 @@
   and restart files,and the name of various input files expected by
   the Nemo binary
 
-  V1.01 : S.Senesi - August 2012
+  V1.2 : S.Senesi - September 2012 : remove what is now in oce_medit
 "
 #######################################################################
 [ PLUGIN_PREINSTALL ]  
@@ -42,44 +41,25 @@ UPDNAMTRP=echo
 
 # The output and restart path on archive which are specific to MedCM
 ATMRESARCH=atm/restart/${EXPID}
-OCEOUTARCH=oce/output/${EXPID}
-OCERESARCH=oce/restart/${EXPID}
 RIVOUTARCH=trip/output/${EXPID}
 RIVRESARCH=trip/restart/${EXPID}
 CPLRESARCH=cpl/bcond/${EXPID}
 
 # Because of that, need to define a dir for saving param_ file
-PARAMDIRARCH=params
+PARAMDIRARCH=${PARAMDIRARCH:-params}
 
 # Restart archive files naming scheme specific to MedCM
-OCERESGEN=$EXPID.rst.med.PDDDD.nc
 RIVRESGEN=$EXPID.rst.trp.PDDDD
 CPLATMRESGEN=$EXPID.atmed.PDDDD.nc
 CPLOCERESGEN=$EXPID.ocmed.PDDDD.nc
 CPLRIVRESGEN=$EXPID.fltrp.PDDDD.nc
-
-# Usual names for some files, for NemoMed 
-OCENAM=namelist_med
-OCERESIN=restart_med.nc
-OCELISTOUT=ocean_med.output
 
 # Names of coupler restarts in MedCM usual namcouple
 CPLATMRESIO=atmed.nc
 CPLOCERESIO=ocmed.nc
 CPLRIVRESIO=fltrp.nc
 
-
 # Setting NemoMed coupled run default values for oce_lbc_nudging plugin variables
-########################################################
-# Variables for which LBC are needed
-OCE_NUDLBC_VARS=${OCE_NUDLBC_VARS:-"SO TO SSH"}
-# Names expected by NemoMed for the LBC data. 
-# They include YYYY1 for the (single) year 
-OCE_NUDLBC_SO=data_1m_salinity_nomask_med.YYY1.nc
-OCE_NUDLBC_TO=data_1m_potential_temperature_nomask_med.YYY1.nc
-OCE_NUDLBC_SSH=data_1m_sea_surface_height_nomask_med.YYY1.nc
-
-
 
 #######################################################################
 [ PLUGIN_INSTALL ] # Defining NemoMed specific variables default values
@@ -107,16 +87,11 @@ cat >> $RELEXP/$EXPID.conf <<EOF
 FILLSSTDIR=$FILLSSTDIR
 FILLSSTPAT=$FILLSSTPAT
 CRFEXE=$CRFEXE
-STERICVARMED=$STERICVARMED
 EOF
 
 
 #######################################################################
 [ PLUGIN_COMPUTE_BEFORE ]
-
-# Steric variations history file
-ln -s $STERICVARMED global_steric_variations.asc
-cp $STERICVARMED $STERICVARMED.before$YEAR$MONTH$DAY
 
 # needs to create sstofill, albofill, masofill
 ln -s $FILLSSTDIR/$(SUBS $FILLSSTPAT DDDD $YEAR$MONTH) SST

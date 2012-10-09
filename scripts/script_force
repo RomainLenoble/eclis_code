@@ -123,7 +123,6 @@ if [ $LLSM -eq 1 ] ; then
     SFXINIRES=$( SUBS ${SFXFRESGEN}.gz DDDD ${RESDATE}) 
     RECUP $SFXINIRES $RESTART/sfx ${SFXRESARCH} ftres
     RECUP PGD.fa.gz $RESTART/sfx ${SFXRESARCH} ftres
-    fi
   fi
 fi
 #
@@ -249,8 +248,9 @@ if [ $RESDATE -eq $INIDATE ] ; then
        mv stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst
        mv Restart ${RESTART}/sfx/$( SUBS $SFXFRESGEN DDDD ${RESDATE})
        change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN DDDD ${RESDATE}) $YEAR $MONTH $DAY $HOUR
-    else
+     else
        echo ${RESTART}/sfx/$( SUBS $SFXFRESGEN DDDD ${RESDATE}) $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa 
+     fi
    fi
    rm -f bidon_datres
 fi
@@ -279,8 +279,11 @@ fi
 #MTOOL include files=cnrm-cm.loop_begin 
 #
 #  rm -rf !(${ATMRESIN}|${SFXFRESIN}|${SFXTRESIN}|${ATMNAM}|${SFXNAM})
-  rm -rf $(SUBS $ATMRESOUT DDDD 0000) $(SUBS $SFXFRESOUT DDDD 0000) $(SUBS $SFXTRESOUT DDDD 0000) 
-  rm -rf $SFXTRESOUT ncf927 hiwif ifs.stat 
+  rm -rf $(SUBS $ATMRESOUT DDDD 0000) 
+  if [ $LLSM -eq 1 ] ; then 
+    rm -f $(SUBS $SFXFRESOUT DDDD 0000) $(SUBS $SFXTRESOUT DDDD 0000) 
+  fi
+  rm -rf  ncf927 hiwif ifs.stat 
 
   ln -sf ${UPDCLI} updcli
   [ ! -z "$UPDOZO" ] && ln -sf ${UPDOZO} updozo
@@ -388,7 +391,6 @@ fi
     # Change name and mv output PL files
     REDATE PF0123000+IECH $FTSAVE/"PL"${EXPID}DDDD $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
     rm -f PF0123000+0000
-    fi
   else
     rm PF0123000+*
   fi
@@ -401,8 +403,8 @@ fi
        cp ${SFXTRES} $FTSFXOUT/$( SUBS ${SFXTRESGEN} DDDD ${NEXTDATE}) 
        REDATE SFX+IECH.fa  ${FTSFXOUT}/"SFX"${EXPID}DDDD.fa $NFRSFXHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 
     else
-      rm SFX+*
-   fi
+       rm SFX+*
+    fi
   fi
   #
   FTRES=${FTEXP}/resdir.${YYMMDATE}
@@ -509,21 +511,16 @@ RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
     # Need to clean every non-necessary restart except a desired buffer
     # And also avoiding to erase restarts for later dates (because post-processing 
-    # may occur concurrently with the processing of the next year)
+    # may occur concurrently with the processing for later dates)
     earliest=$(YYYYMMDD_plus_MM $RESDATE -$RESTARTS_BUFFER_LENGTH )  
     (cd $RESTART 
-     set +x
      for f in $(ls $EXPID.rst.*) 
         do 
-          dat=$(echo ${f/$EXPID/} | cut -d \. -f 4 | cut -c 2-)
-          [ $dat -lt $earliest ] && rm $f 
+          dat=$(echo ${f/$EXPID/} | cut -d \. -f 4 | cut -c 2- )
+          if [ $dat -lt $earliest ] ; then rm -f $f ; fi
         done  
-     set -x
     )
 fi
-echo "Reached!"
-pwd
-
 #
 # Cleaning
 #

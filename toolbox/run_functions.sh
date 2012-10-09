@@ -577,6 +577,7 @@ YYYYMMDD_plus_MM () {
 # Adds a number of months to a date YYYYMMD or YYYYMM. 
 # Do not check for month length (i.e. can provide a result such as feb 31st)
 # Assume that shift is more than -13 and less than +13 months
+set +x
 typeset YYYYMMDD=$1
 typeset YYYY
 typeset  MM
@@ -589,6 +590,7 @@ MM=$(( MM + ADD ))
 [ $MM -lt 0  ] && MM=$(( MM + 12 )) && YYYY=$(( YYYY - 1 ))
 if [ "$DD" ] ; then printf "%04d%02d%02d\n" $YYYY $MM $DD
 else printf "%04d%02d\n" $YYYY $MM ; fi
+set -x
 }
 
 check_forcing_file () {

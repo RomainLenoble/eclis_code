@@ -28,8 +28,11 @@ MACH_RESTART=cougar
 LOCEREST=0
 LICEREST=0
 
-# Les forcages xx qui sont gérés si FORxxGEN est défini
+# Les forcages xx qui sont effectivement fournis à NEMO.
+# Ci-dessous , la liste par défaut.
 # OCEFORCINGS="U10 V10 Q2M T2M PCP SNW LWR SWR SLP CSW CLW RNF" 
+
+# Il faut définir les FORxxGEN correspondants
 FORPATT=/home/c/cglo/cglo765/COREv2/OONLY/u10_core_yYYYY_oonly.nc
 FORU10GEN=${FORPATT/u10/u10}     ; FORV10GEN=${FORPATT/u10/v10}
 FORQ2MGEN=${FORPATT/u10/q10}     ; FORT2MGEN=${FORPATT/u10/t10}

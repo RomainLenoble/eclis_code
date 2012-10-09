@@ -18,7 +18,6 @@
 [ -z $INSTALLER ] && echo "You must set INSTALLER to a CNRM-CM experiment installation script path">&2 && exit 1
 INSTALLER=$(readlink -f $INSTALLER) ; INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
 . $INSTALLER_DIR/instexp_funcs
-
 # Diagnose active components 
 LATM=0 && [ "$ATMEXE" ]    && LATM=1
 LLSM=0 && [ "$SFXNAMREF" ] && LLSM=1
@@ -152,7 +151,8 @@ if [ $LOCE -eq 1 ] ; then
     # Names of output listings produced by models
     OCELISTOUT=${OCELISTOUT:-ocean.output}
     OCEARCH=${OCEARCH:-$OCERESARCH}
-    [ -z $IOSNAMREF ]  && echo "IOSNAMREF should be specified "  && err=1
+    [ -z $IOSNAMREF ]  && [ "$IOXNAMREF" ]  && \
+	echo "IOSNAMREF should be specified "  && err=1
     IOSNAM=${IOSNAM:-xmlio_server.def}
 
     if [ $LCPL -eq 0 ] ; then 
@@ -271,11 +271,11 @@ if [ $LCPL -eq 1 ] ; then
     CPLARCH=${CPLARCH:-$CPLRESARCH}
 fi
 # Usual location for saving param files is relative to restarts location
-[ -z $PARAMDIRARCH ] && PARAMDIRARCH=$ATMRESARCH
-[ -z $PARAMDIRARCH ] && PARAMDIRARCH=$OCERESARCH
-EXPARCHDIR=${EXPARCHDIR:-$PARAMDIRARCH}
-PARAMDIRARCH=${PARAMDIRARCH}/../.. 
-
+if [ -z $PARAMDIRARCH ] ; then 
+    PARAMDIRGUESS=$ATMRESARCH
+    [ -z $PARAMDIRGUESS ] && PARAMDIRGUESS=$OCERESARCH
+    PARAMDIRARCH=${PARAMDIRGUESS}/../.. 
+fi
 [ $err -eq 1 ] && exit 1
 #
 WRK=$HOME/tmp/cm.$$ ; mkdir $WRK
@@ -482,7 +482,8 @@ echo " ****** Copying namelists and param_ files on archive machine "
 [ $LRIV -eq 1 ] && echo " $RELDIR/$RIVNAM $RIVARCH/namelist.riv" >> putnam
 [ $IOXNAMREF ]  && echo " $RELDIR/$IOXNAM $OCEARCH/namelist.iox" >> putnam
 [ ! -z $param_file ] && echo " ${param_file}   $PARAMDIRARCH/param_$EXPID" >> putnam
-$FTPUT < putnam | grep -v "successful" | grep -v "Debut de la demande:"  | grep -v "transfer Ok." | grep -v "MB/s"
+$FTPUT < putnam | grep -v "successful" | grep -v "Debut de la demande:"  | \
+    grep -v "transfer Ok." | grep -v "MB/s"
 rm putnam
 #
 #
