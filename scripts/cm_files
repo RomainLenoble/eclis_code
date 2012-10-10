@@ -1,4 +1,4 @@
-d#!/usr/bin/env python
+#!/usr/bin/env python
 # Version .1 : use CM_ARCHIVE for archive machine name
 import os, string, sys, os.path, shutil, re, time
 # import uuid : pas dispo sur tori; il faut version 2.5
@@ -80,6 +80,7 @@ PATT = options.pattern
 outof = options.freq
 testonly=options.test
 action=options.action
+#if ( action == 'VersMediaArchive') : action='VersMediaLent'
 copy_request=options.copy_request
 mail=options.mail
 realm_names = dict( A='ATM', I='ICE', O='OCE', L='SFX', C='CPL', T='RIV')   #, M='POSTM', G='POSTG', E='POSTE', R='POSTR' )
@@ -279,8 +280,7 @@ if (action != "delete") :
     P="none"
     if PATT is not None : P=PATT
     uniqueident=EXPE+'_R'+R+'_L'+L+'_P'+P+'_F'+`outof`+'.MIG'
-    #print uniqueident
-    os.system("echo put %s /DemandeMig/%s/%s | ftp %s | grep -E -v -e '(Interactive)'"%(fic_cmd,action,uniqueident,archive))
+    os.system("echo 'put %s /DemandeMig/%s/%s' | ftp %s "%(fic_cmd,action,uniqueident,archive))
     print "Migration command file uploaded on /DemandeMig/%s/%s"%(action,uniqueident)
     if (copy_request is not None) :
         os.system("mkdir -p "+HOME+"/.migrations")

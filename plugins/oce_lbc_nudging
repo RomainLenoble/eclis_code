@@ -127,13 +127,11 @@ OCE_NUDLBC_SSH=${OCE_NUDLBC_SSH:-ssh_1m.nc}
 
 # Local temporary archive for nudging files
 FTOCE_NUDLBC=${FTOCE_NUDLBC:-$FTEXP/oce_nudlbc_data}
-set -x
 if [ -z "$OCE_NUDLBC_VARS" ] ; then
     echo "In nudged or regional runs OCE_NUDLBC_VARS should quote" >> $$.diag
     echo "   some fields (among SOS TOS SO TO SSH) " >> $$.diag
     err=1
 fi
-set +x
 # Should check that at least the first nudging data files do exist ...
 
 cat >> $RELEXP/$EXPID.conf <<-EOF
