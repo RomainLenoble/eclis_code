@@ -531,7 +531,6 @@ rm -rf tardir.* resdir.* sfxdir.*
 # Relance
 #
 DATFC=$((RESDATE-1))
-. $CM/cm_setup  # For ensuring that lrelan is in PATH
 relan_opt=""
 if [ $RESDATE -ge $ENDDATE ] ; then
   DATFC=$ENDDATE
