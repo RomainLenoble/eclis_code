@@ -1,0 +1,70 @@
+# -*- mode: shell-script -*-
+
+# This is a very short example of CNRM-CM script for running Arpege
+# (here with Surfex, but just remove parameters with SFX if your
+# Arpege namelist stes LMSE to False). 
+
+EXPID=$(basename $0| sed -r -e 's/.*param_//g')
+GEOM=tl63l60r
+GROUP=TEST_CM/CAIAC
+TITRE="Simulation de test plugin ARPEGE v6 yuki "
+RUNMAIL=senesi@meteo.fr
+
+#              PERIOD TO PROCESS
+########################################################
+INIDATE=20000101 ; ENDDATE=20000102 ; INITIME=12
+
+#              MODEL BINARY and NAMELISTS USED. 
+########################################################
+ATMEXE=~mrgs525/arpege/library/arp602_chimaer.9.exe
+ATMNAMREF=~mrgs525/namelist/nam.atm.tl63l60r.v600.nochm_noaero_v4
+
+#               RESTART FILES. 
+########################################################
+MACH_RESTART=yuki
+ATMREST=~mrgs525/restart/n-rst.atm.tl63l60r.cy36-chem_aero_2000010112_MACCRean
+
+#              FORCINGS
+########################################################
+YEAR_BCD=no ;   BCOND=~mrgs536/bcond/nclim4_tl63l60r/nclim4_tl63l60r_mMM
+
+YEAR_BCA=2000 ; FORBCA=~mrgu548/clim/aerosols_szopa_2012/HIST_RCP45/avg11/t63/szopa_HIST_RCP45_BC_YYYYMM_avg11_t63.ieee  
+YEAR_ORA=2000 ; FORORA=~mrgu548/clim/aerosols_szopa_2012/HIST_RCP45/avg11/t63/szopa_HIST_RCP45_POM_YYYYMM_avg11_t63.ieee
+YEAR_SDA=2000 ; FORSDA=~mrgu548/clim/aerosols_szopa_2012/HIST_RCP45/avg11/t63/szopa_HIST_RCP45_CIDUST_YYYYMM_avg11_t63.ieee
+YEAR_SSA=2000 ; FORSSA=~mrgu548/clim/aerosols_szopa_2012/HIST_RCP45/avg11/t63/szopa_HIST_RCP45_SS_YYYYMM_avg11_t63.ieee
+YEAR_SUL=2000 ; FORSUL=~mrgu548/clim/aerosols_szopa_2012/HIST_RCP45/avg11/t63/szopa_HIST_RCP45_SO4_YYYYMM_avg11_t63.ieee
+YEAR_VOL=2000 ; FORVOL=~mrgs536/clim/aero_volcans_$GEOM/aero_Ammann_vo.YYYYMM.ieee
+
+YEAR_SST=2000 ; FORSST=~mrgu541/clim/ssttl63l31r/sst_HADISST_YYYYMM.ieee
+YEAR_OZO=no             ; FOROZO=~mrgs536/clim/ozone_sl_$GEOM/PROBnecCOEF_60_v3.2_coeff7.MM.ieee  
+YEAR_GHG=2000 ; FORGHG=~mrgs525/CNRM-CCM/Forcages_prelim/GHG_REFC1.dat
+
+#              JOBS CHARACTERISTICS
+########################################################
+NMONTH=12 ;  QUEUE=vector ; NN=1 ;   NNP=4
+ELAPSFRONT=00:20:00 ; MEMFRONT=8gb
+ELAPS=00:20:00 ; MEM=32gb
+
+#              OUTPUT FILES: DIAGNOSTICS, RESTART, LISITINGS 
+########################################################
+SAVE_LISTING=A ; SAVE_RESTART_PER=1
+
+#              PLUGINS : post-processing atmospheric outputs
+##############################################################
+PLUGINS="~mrgs525/CNRM-AER/chemistry_aero_v3.sh"
+
+# I want to change the default value for YEAR_H2SO4
+YEAR_H2SO4=2000
+
+#                    FOR ADVANCED USE
+########################################################
+UPDCLI=~mrgs525/arpege/library/updcli_gen_3_interpSST 
+UPDOZO=~mrgs536/arpege/library/updozo5.1.v5
+EXPARCHDIR=${GROUP:-CM}/$EXPID  # Will hold a copy of the current file
+ATMARCH=$EXPARCHDIR/atm; ATMRESARCH=$ATMARCH/restart ; ATMOUTARCH=$ATMARCH/output
+
+RELDIR=$HOME/relances/$EXPARCHDIR
+
+INSTALLER=~mrgu548/cnrm-cm/V5.7/scripts/install
+. $INSTALLER 
+
