@@ -1,0 +1,75 @@
+#!/bin/bash
+# Arpege-only test run, with SFX V7.2. Technical test run, NOT FOR SCIENCE. 
+
+[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+GROUP=TEST_CM/
+GEOM=tl63l31r
+TITRE="Testing Arpege V6.0.03,  with Sfx V7, global"
+RUNMAIL=senesi@meteo.fr
+
+#              PERIOD TO PROCESS
+########################################################
+INIDATE=19791230 ; ENDDATE=19800102 ; INITIME=0
+
+#              MODEL BINARY and NAMELISTS USED. 
+########################################################
+ATMEXE=~alias/public/packs/dev/arp600_sfx7.02.SX20r411.x.pack/binary/MASTER 
+ATMNAMREF=~alias/arpege/namelist/V6/nameac_V6.1.tl63l31r_std_1_sfx 
+SFXNAMREF=~alias/arpege/namelist/surfex/namelist_surfex_esm.tl63.V7.2 
+
+#               RESTART FILES. 
+########################################################
+MACH_RESTART=tori
+ATMREST=~alias/restart/tl63l31r_780101.TKE
+SFXREST=~senesi/surfex/restart/sfxV7.2/PREP.tl63l31r_19780101_V7.2.fa.gz 
+
+#               Other SURFEX data (for SFX version >= 7)
+#######################################################
+# From SFXV7, you must either 
+#   - quote a PGD file full path, or 
+#   - have PGD is colocated with SFXREST and named PGD.fa.gz and
+#        - either set LSFXPGD to 1, 
+#        - or quote a DATA_SFX 
+SFXPGD=~alias/surfex/PGD/PGD.tl63l31r_1km_V7.2.fa
+#SFXPGD=~senesi/surfex/restart/sfxV7.2/PGD.tl63l31r_V7.2.gz
+
+# DATA_SFX designates ecolimap files. Default value is : 
+DATA_SFX="~decharme/ecoclimap_gmgec/ecoclimap*_covers_param.bin"
+
+#              FORCINGS
+########################################################
+YEAR_BCD=no ;   BCOND=~deque/bcond/nclim4_${GEOM}_mMM
+
+aero=~deque/clim/aero_$GEOM/aero_tegen
+YEAR_BCA=no ;   FORBCA=${aero}_bc.MM.ieee ; YEAR_ORA=no ;   FORORA=${aero}_or.MM.ieee
+YEAR_SDA=no ;   FORSDA=${aero}_sd.MM.ieee ; YEAR_SSA=no ;   FORSSA=${aero}_ss.MM.ieee
+YEAR_SUL=no ;   FORSUL=${aero}_su.MM.ieee
+
+YEAR_SST=no             ; FORSST=~alias/clim/sst$GEOM/sst_era40sfx_197801.ieee
+YEAR_OZO=no             ; FOROZO=~mrga561/clim/ozone_$GEOM/EA1MM.ieee 
+YEAR_GHG=SCEN_1975_2008 ; FORGHG=~senesi/forcages/ghg_et_solaire_cmip5/GHG_RCP45.dat
+
+#              JOBS CHARACTERISTICS
+########################################################
+NMONTH=1 ; QUEUE=vector ; NN=1 ;   NNP=8
+ELAPSFRONT=00:40:00 ; MEMFRONT=8gb
+ELAPS=00:59:00 ; MEM=70gb
+
+#              OUTPUT FILES: DIAGNOSTICS, RESTART, LISITINGS 
+########################################################
+SAVE_LISTING=no ; SAVE_RESTART_PER=12
+
+
+#                    FOR ADVANCED USE
+########################################################
+UPDCLI=~deque/library/updclig5a ; UPDOZO=~alias/bin/updozo5a #deque/library/updozo5a
+EXPARCHDIR=${GROUP%%/:-CM}/$EXPID  # Will hold a copy of the current file
+ATMARCH=$EXPARCHDIR/atm; ATMRESARCH=$ATMARCH/restart ; ATMOUTARCH=$ATMARCH/output
+SFXARCH=$EXPARCHDIR/sfx; SFXRESARCH=$SFXARCH/restart ; SFXOUTARCH=$SFXARCH/output
+RELDIR=$HOME/relances/$EXPARCHDIR
+
+# The relative path below should be changed to an absolute one
+# such as ~senesi/eclis/current/scripts/install
+INSTALLER=../../scripts/install
+. $INSTALLER $*
+

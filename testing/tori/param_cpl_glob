@@ -1,12 +1,13 @@
 #!/bin/bash
 # Parameter file similat ro CNRM-CM5 CMIP5 PICTL experiment
+# Technical test run, NOT FOR SCIENCE. 
 [ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
 GROUP=TEST_CM/
 
 # describing the experiment 
 TITRE="$EXPID : Testing CM with AR5 Pre-Industrial Control" 
 INIDATE=18501230 ; 
-ENDDATE=18510201 
+ENDDATE=18510101 
 # Initial conditions. : expé et date à choisir
 EXPREF=CPICTL ; DATREF=18500101 ; restarts="~voldoire/AR5/SC/$EXPREF/"
 # forcings and their evolution (see doc at file end)
@@ -29,7 +30,7 @@ YEAR_SSA=1855 ;   FORSSA=~mrgu548/clim/aerosols_SS_scales_tegen_${GEOM}/aero_bal
 # Fixed parameters (for CMIP5 context)
 # ===================================================================
 RUNMAIL=senesi@meteo.fr
-INITIME=0 ;        NMONTH=12
+INITIME=0 ;        NMONTH=1
 QUEUE=vector
 ELAPSFRONT=00:59:00 ; MEMFRONT=8gb
 ELAPS=00:59:00 ; MEM=60gb # Normally , 3h40 is enough when using 6 procs for Nemo
@@ -90,6 +91,8 @@ RELDIR=$HOME/relances/$EXPARCHDIR
 SAVE_LISTING=no
 SAVE_RESTART_PER=12
 
-INSTALLER=../../scripts/instexp_couple
+# The relative path below should be changed to an absolute one
+# such as ~senesi/cnrm-cm/current/scripts/install
+INSTALLER=../../scripts/install
 . $INSTALLER $*
 

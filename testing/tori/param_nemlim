@@ -1,5 +1,6 @@
 #!/bin/bash
 # This is a script for testing CM script for Nemo + Lim (without restarts)
+# Technical test run, NOT FOR SCIENCE. 
 # All comments were removed ...
 
 [ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
@@ -56,5 +57,9 @@ OCEARCH=$EXPARCHDIR/oce; OCERESARCH=$OCEARCH/restart ; OCEOUTARCH=$OCEARCH/outpu
 ICEARCH=$EXPARCHDIR/ice; ICERESARCH=$ICEARCH/restart ; ICEOUTARCH=$ICEARCH/output
 RELDIR=$HOME/relances/$EXPARCHDIR
 
-INSTALLER=../../scripts/instexp_nemo
+# Here, we use a relative path for INSTALLER, because we include  
+# test experiments dir within CNRM-CM version dir and install from this dir 
+# But YOU should use an absolute path ,
+# such as ~senesi/cnrm-cm/current/scripts/install
+INSTALLER=../../scripts/install
 . $INSTALLER $*

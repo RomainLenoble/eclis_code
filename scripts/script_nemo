@@ -123,9 +123,7 @@ trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 #
 mkdir -p $RESTART ; 
 (cd $RESTART ; mkdir -p oce ; if [ $LICE -eq 1 ] ; then mkdir -p ice ; fi)
-(cd  [DIRREL] ; 
-  rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps; 
-  rm -f ftexp ; ln -sf ${FTEXP} ftexp )
+(cd  [DIRREL] ; rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps; )
 cd $HOME/tmp
 cd $FTEXP
 rm -rf !(restart)
@@ -142,33 +140,37 @@ if [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE -a $LICE -eq 1 ] ; then
   RECUPD ${ICERESARCH}/$( SUBS ${ICERESGEN} DDDD ${RESDATE})    $RESTART/ice  ftres
 fi
 
+# Forcing files dir
+mkdir -p ${FTFORCING} 
+
 #
 # Two loops on months for plugins 
 #
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=FETCH_LOOP1,FETCH_LOOP
+
+# Forcing files dir
+for forname in $OCEFORCINGS ; do 
+  eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
+  if [ "$forgen" ] ; then 
+    ACTUAL=$(SUBS $forgen ${YEAR_PATTERN} $(YEAR_EFF $YEAR $foryear) ${YYEFF})
+    # Forcing files may be monthly ones. RECUPD manages well duplicate entries
+    ACTUALM=$(SUBS $ACTUAL ${MONTH_PATTERN} $MONTH) 
+    RECUPD $ACTUALM $FTFORCING $FTEXP/ftfor
+  fi
+done
 #MTOOL include files=cnrm-cm.loop_end 
 
 #MTOOL include files=FETCH
 cd $FTEXP
 EFGET ftres
+EFGET ftfor
 
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=FETCH_LOOP2
 #MTOOL include files=cnrm-cm.loop_end 
 #
-# Forcing files retrieve 
-#
-mkdir -p ${FTFORCING} 
-IYEAR=$((YEAR-1))
-while [ $IYEAR -le $((YEARENDLOOP+1)) ] ; do
-   for forname in $OCEFORCINGS ; do 
-     eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
-     [ "$forgen" ] && RECUPD $(SUBS $forgen YYYY $(YEAR_EFF $IYEAR $foryear) ${YYEFF}) $FTFORCING ftfor
-  done
-  IYEAR=$((IYEAR+1))
-  EFGET ftfor
-done
+
 #
 #
 #MTOOL step id=compute target=[this:sxtarget] proftag=cnrm-cm
@@ -191,7 +193,7 @@ function collect {
      mv ${listout} [DIRREL]/last_${listout} >/dev/null 2>&1
   done
   for namout in ${ICENAM} ${OCENAM} ${IOXNAM} ; do
-     cp ${namout} [DIRREL]/last_${namout} >/dev/null 2>&1
+     [ -f $namout ] && cp ${namout} [DIRREL]/last_${namout} >/dev/null 2>&1
   done
   if [  ! -f stdall.default.dump ] ; then
     echo """
@@ -230,7 +232,8 @@ function ERROR {
    [ $RUNMAIL  ] && mail -s "$EXPID pre-compute error $YEAR$MONTH" $RUNMAIL < filemssg.txt
  fi
 #MTOOL include files=epilog.clean.step
-#MTOOL broadcast id=[next:id] vars=exec_error
+NEXTDATE=$YEAR$MONTH 
+#MTOOL broadcast id=[next:id] vars=exec_error,NEXTDATE
 #MTOOL submit step=[next:number] out=[this:depot]/step.[next:number].out
  exit 0
 }
@@ -279,8 +282,8 @@ fi
 # Namelists
 cp [DIRREL]/$OCENAM .
 [ $LICE -eq 1 ] && cp [DIRREL]/$ICENAM .
-cp [DIRREL]/$IOXNAM .
-cp [DIRREL]/$IOSNAM .
+[ "$IOXNAM" ] && cp [DIRREL]/$IOXNAM .
+[ "$IOSNAM" ] && cp [DIRREL]/$IOSNAM . 
 #
 #
 # Data files
@@ -290,20 +293,6 @@ ln -sf $DATA_OCE/* .
 ln -sf ${OCEEXE} ocean
 [ $TOTAL_PROC_IOS -gt 0 ] && ln -sf ${IOSEXE} ionemo
 #
-# Forcing files
-#
-IYEAR=$((YEAR-1))
-while [ $IYEAR -le $((YEARENDLOOP+1)) ] ; do
-   for forname in $OCEFORCINGS ; do 
-     eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} for=\$FOR${forname}
-     if [ "$forgen" ] ; then 
-       YYEFF=$(YEAR_EFF $IYEAR $foryear)
-       ln -s $FTFORCING/$(basename $(SUBS $forgen YYYY ${YYEFF} )) $(SUBS $for YYYY ${IYEAR} )
-     fi
-  done
-  IYEAR=$((IYEAR+1))
-done
-#
 #MTOOL include files=COMPUTE_INIT
 #
 # LOOP on NMONTH
@@ -312,9 +301,24 @@ done
   OPA_RESTART=".true."
   [ $RESDATE -eq $INIDATE -a $IMONTH -eq 1 -a LOCEREST -eq 0 ] && OPA_RESTART=".false."
   # Adaptation of IOS and NEMO namelists
-  $HOM_TOOL/update_namoce.nemo.sh ${OCENAM} $YEAR $MONTH $DAY $NDAY $OPA_RESTART defvars $TOTAL_PROC_OCE $FRQOCE
+  $UPDNAMOCE  ${OCENAM} $YEAR $MONTH $DAY $NDAY $OPA_RESTART defvars $TOTAL_PROC_OCE $FRQOCE
   . ./defvars && rm defvars
-  $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS
+  [ $LIOS -eq 1 ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS
+
+  #
+  # Forcing files
+  #
+  for forname in $OCEFORCINGS ; do 
+     eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} for=\$FOR${forname}
+     if [ "$forgen" ] ; then 
+       YYEFF=$(YEAR_EFF $YEAR $foryear)
+       ftfile=$(basename $(SUBS $forgen $YEAR_PATTERN ${YYEFF} ))
+       ftfilem=$(SUBS $ftfile $MONTH_PATTERN $MONTH)
+       linkname=$(SUBS $for $YEAR_PATTERN ${YEAR} )
+       linknamem=$(SUBS $linkname $MONTH_PATTERN $MONTH)
+       ln -sf $FTFORCING/$ftfilem $linknamem
+     fi
+  done
 
 #MTOOL include files=COMPUTE_BEFORE
   #
@@ -527,7 +531,6 @@ rm -rf  ocedir.* icedir.* ftput*
 # Relance
 #
 DATFC=$((RESDATE-1))
-. $CM/cm_setup  # For ensuring that lrelan is in PATH
 relan_opt=""
 if [ $RESDATE -ge $ENDDATE ] ; then
   DATFC=$ENDDATE
@@ -564,9 +567,9 @@ if [ ! -z $CM ] ; then
 	echo "You may try to set variable CM in [DIRREL]/[MENMO].conf to a compatible version" 
 	exit 1
     fi
-    . $CM/cm_setup
+    . $CM/cm_environment
 fi
 [ -d [DIRREL]/plugins ] && export MTOOL_INCPATH=[DIRREL]/plugins:$MTOOL_INCPATH 
 
 # Création et soumission des steps via mtool
-mtool_filter.pl $JOB $CM_SUBMIT_METHOD
+$MTOOL_ROOT/bin/mtool_filter.pl $JOB $CM_SUBMIT_METHOD

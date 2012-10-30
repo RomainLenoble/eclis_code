@@ -1,5 +1,6 @@
 #!/bin/bash
 # Arpege-only test run, restarts on tori, plugin atm_post
+# Technical test run, NOT FOR SCIENCE. 
 
 [ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
 GROUP=TEST_CM/
@@ -59,7 +60,7 @@ MSKF=~beau/bcond/france_$GEOM
 NHH=6
 NPE="" # if null, defaults to NPP/2
 
-PATHM=nec/ifs/sorties/$EXPID    # monthly means
+PATHM=nec/ifs/sorties/$EXPID   # monthly means
 PATHG=nec/ifs/series/$EXPID    # global series
 PATHE=nec/ifs/prudence/$EXPID  # "hemispheric" series
 PATHL=nec/ifs/regclim/$EXPID   # local series
@@ -75,6 +76,8 @@ ATMARCH=$EXPARCHDIR/atm; ATMRESARCH=$ATMARCH/restart ; ATMOUTARCH=$ATMARCH/outpu
 SFXARCH=$EXPARCHDIR/sfx; SFXRESARCH=$SFXARCH/restart ; SFXOUTARCH=$SFXARCH/output
 RELDIR=$HOME/relances/$EXPARCHDIR
 
-INSTALLER=../../scripts/instexp_force
+# The relative path below should be changed to an absolute one
+# such as ~senesi/cnrm-cm/current/scripts/install
+INSTALLER=../../scripts/install
 . $INSTALLER $*
 

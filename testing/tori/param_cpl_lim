@@ -1,5 +1,6 @@
 #!/bin/bash
-# Based on CPICTL, but with LIM
+# Coupled run using LIM, based on CPICTL
+# Technical test run, NOT FOR SCIENCE. 
 # Oce namelist embarks changes between namelists for forced cases NEMLIM1 and NEMGLTa0
 
 [ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
@@ -95,7 +96,8 @@ SAVE_RESTART_PER=12
 
 # Here, we use a relative path for INSTALLER, because we include  
 # test experiments dir within CNRM-CM version dir and install from this dir 
-# But YOU should use an absolute path !
-INSTALLER=../../scripts/instexp_couple
+# But YOU should use an absolute path,
+# such as ~senesi/cnrm-cm/current/scripts/install
+INSTALLER=../../scripts/install
 . $INSTALLER $*
 

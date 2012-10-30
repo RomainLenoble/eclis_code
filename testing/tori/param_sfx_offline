@@ -1,0 +1,66 @@
+#!/bin/bash
+# Surfex-only technical test run, NOT FOR SCIENCE. 
+
+EXPID=sfx_offline
+TITRE="Testing Surfex offline"
+GROUP=TEST_CM/  #This will drive grouping in relances and on cougar. See ARCHDIR below
+RUNMAIL=senesi@meteo.fr # change it !
+
+#              PERIOD TO PROCESS
+########################################################
+INIDATE=19790101 ; ENDDATE=19790131 
+# Requested elapsed time should be tuned w.r.t.the period length
+ELAPS=00:59:00 
+
+#              MODEL BINARY and NAMELIST USED. 
+########################################################
+SFXNAMREF=~decharme/surfex/rundir/bcond/GLOHD/OPTIONS.nam_notrip
+SFXSTEPOUT=86400. # daily output
+SFXEXE=~decharme/surfex/binary/JPGLOBAL/offline.7.2.idbl4
+
+#              PREP, PGD and ECOCLIMAP
+########################################################
+MACH_RESTART=tori ; 
+SFXREST=~decharme/surfex/rundir/bcond/GLOHD/PREP_197901.fa.gz
+# From SFXV7, you must either 
+#   - quote a PGD file full path, or 
+#   - have PGD colocated with SFXREST and named PGD.fa.gz and
+#        - either set LSFXPGD to 1, 
+#        - or quote a DATA_SFX 
+LSFXPGD=1
+#SFXPGD=~decharme/surfex/rundir/bcond/GLOHD/PGD.fa.gz
+#DATA_SFX="~decharme/ecoclimap_gmgec/ecoclimap*_covers_param.bin"
+
+#              FORCINGS
+########################################################
+# ATM data is assumed to be on archive (cougar)
+YEAR_ATM=SCEN_1979_2009 ; 
+FORATM="~decharme/surfex/forcings/GLOHD_PGF_GPCC/FORCING_YYYYMM.nc"
+SFXFRC=  # optional; dir on FTDIR for forcing files; defaults to '$FTEXP/forcings'
+SFXFRC_KEEP=0 # Keep forcing files on $SFXFRC after use ?
+
+#              JOBS CHARACTERISTICS
+########################################################
+NMONTH=12 ; QUEUE=vector  
+# Offline Surfex is mono-proc
+NN=1 ;   NNP=1
+ELAPSFRONT=00:20:00 ; MEMFRONT=8gb ; MEM=60gb 
+
+#              OUTPUT FILES: DIAGNOSTICS, RESTART, LISITINGS 
+########################################################
+SAVE_LISTING=no ; SAVE_RESTART_PER=12
+
+#                    FOR ADVANCED USE
+########################################################
+# Defining outputs organization on cougar
+EXPARCHDIR=${GROUP:-CM}/$EXPID  # Root. Will hold a copy of the current file
+SFXARCH=$EXPARCHDIR/sfx; SFXRESARCH=$SFXARCH/restart ; SFXOUTARCH=$SFXARCH/output
+RELDIR=$HOME/relances/$EXPARCHDIR
+
+# Here, we use a relative path for INSTALLER, because we include  
+# test experiments dir within CNRM-CM version dir and install from this dir 
+# But YOU should use an absolute path , 
+# such as ~senesi/eclis/current/scripts/install
+INSTALLER=../../scripts/install
+. $INSTALLER $*
+

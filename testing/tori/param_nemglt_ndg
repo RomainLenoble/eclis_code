@@ -1,4 +1,5 @@
 #!/bin/bash
+# Nudged Nemo+Glt test run; technical test run, NOT FOR SCIENCE. 
 [ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
 GROUP=TEST_CM/
 TITRE="Test of nemo with damping, on 197901"
@@ -60,6 +61,9 @@ OCE_NUDLBC_EXP=NEMOVAR1
 OCE_NUDLBC_DIR=/exterieurs/cglo/cglo335/REANALYSIS/$OCE_NUDLBC_EXP
 # Filename patterns are standard (i.e. agree with plugin assumptions)
 
-
-INSTALLER=../../scripts/instexp_nemo
+# Here, we use a relative path for INSTALLER, because we include  
+# test experiments dir within CNRM-CM version dir and install from this dir 
+# But YOU should use an absolute path, 
+# such as ~senesi/cnrm-cm/current/scripts/install
+INSTALLER=../../scripts/install
 . $INSTALLER $*

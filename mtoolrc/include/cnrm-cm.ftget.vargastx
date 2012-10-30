@@ -63,3 +63,7 @@ FTP=echo
 # At IDRIS, disk space is short on $FTEXP. Hence, restarts must be erased after 
 # being saved on ARCHIVE (even if some have to be fetched again for next job)
 EFPUT_ERASE_RESTARTS=yes
+
+#################################################################
+# Utility for testing a binary vs MPI calls. 
+NM=nm

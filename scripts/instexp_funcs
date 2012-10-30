@@ -30,16 +30,16 @@ param_file=$0
 [[ $0 != /* ]] && param_file=$(pwd)/$param_file
 [[ "$*" == *no_restarts* || "$*" == *nrst* ]] && do_install_restarts=0 
 # Setting up CM general environment
-CM=${SETCM:-$(readlink -f $(dirname $INSTALLER)/..)}
-. $CM/cm_setup
+export CM=${SETCM:-$(readlink -f $(dirname $INSTALLER)/..)}
+. $CM/cm_environment
 . $CM_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}tx
 ARCHIVE=${ARCHIVE_FOR_TESTING:-$ARCHIVE}
 TOOL=$(readlink -f ${TOOL:-$CM/toolbox})
 script=$(readlink -f ${script:-$CM/scripts/$defscript})
 
-echo -e  "Installing experiment $EXPID in group $GROUP, using :"
-echo -e  "\tCM version : $CM \n\tinstaller  : $INSTALLER "
-echo -e "\trun script : $script \n\ttoolbox    : $TOOL"
+echo -e  "Installing experiment $EXPID in group $GROUP"
+#echo -e  "\tECLIS version : $CM \n\tinstaller     : $INSTALLER "
+#echo -e "\trun script    : $script \n\ttoolbox       : $TOOL"
 
 loc=$(pwd)
 RELDIR=${RELDIR:-$HOME/relances}
@@ -61,18 +61,18 @@ if [ $LPREP_RELANRC -eq 1 ] ; then
 else
     echo ${EXPID}=${RELDIR} >> $HOME/.relances/relanrc
 fi
-
-if [ -d ${RELDIR} ] ; then
- echo " "
- echo "This experiment already exists, do you really want to reinstall "
- echo "its environment? y/n"
- echo " "
- read rep &&  [ ! "$rep" == 'y' ] && exit 0  
+if [[ -d ${RELDIR} && "$*" != *" "-noask* ]] ; then
+    echo " "
+    echo "This experiment already exists, do you really want to reinstall "
+    echo "its environment? y/n"
+    echo " "
+    read rep &&  [ "$rep" != 'y' ] && exit 0  
 fi
 #
 #
-echo """
- ****** Creating the experiment 'relance' directory ($RELDIR)"""
+echo -e """
+ ****** Creating the experiment 'relance' directory as 
+ ****** \t$RELDIR"""
 #
 #
 mkdir -p $HOME/.relances
@@ -81,6 +81,8 @@ mkdir -p $RELDIR
 > ${RELDIR}/${EXPID}.conf
 
 err=0
+YEAR_PATTERN=${YEAR_PATTERN:-YYYY}
+MONTH_PATTERN=${MONTH_PATTERN:-MM}
 #
 }
 
@@ -111,7 +113,7 @@ instexp_process_plugins () {
 	if [ -f $loc/$file ] ; then commands=$loc/$file ; 
 	elif [ -f $CM/plugins/$file ] ; then commands=$CM/plugins/$file ; 
 	elif [ -f $file ] ; then commands=$file 
-	else echo "Plugin file $file not found" >> $$.diag && err=1 ; fi
+	else echo "Plugin file $file not found" && err=1 ; fi
 	if [ "$commands" ] ; then 
 	    PLUGINS_EXPANDED=$PLUGINS_EXPANDED" "$commands
             # Splitting the command file sections 
@@ -164,7 +166,7 @@ function create_his_file () {
 	-e s!^DACT.*!DACT\ $((INIDATE-1))!g \
 	-e s!^DAFC.*!DAFC\ $((INIDATE-1))!g \
 	-e s!^DATF.*!DATF\ ${ENDDATE}! \
-	-e s!^VERS.*!VERS\ ${RELVERS:-$CM_RELAN}!g \
+	-e s!^VERS.*!VERS\ ${RELVERS:-$(readlink -f $CM/Ext_tools/relan)}!g \
 	${TOOL}/PATRON_AAAAMMJJ_his >> $hisfile
 #
     add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job" 
@@ -253,8 +255,12 @@ LOCE=$LOCE
 LICE=$LICE
 LRIV=$LRIV
 LIOS=$LIOS
+NO_MPI=$NO_MPI
+YEAR_PATTERN=$YEAR_PATTERN
+MONTH_PATTERN=$MONTH_PATTERN
+EXP_END_CMD="$EXP_END_CMD"
 EOF
- }
+}
 
 
 #################################################################################################
@@ -323,6 +329,7 @@ cat << EOF >> ${RELDIR}/${EXPID}.conf
 # At install, we had : 
 #  SFXNAMREF=$MACH_NAMELIST:$SFXNAMREF
 #  SFXREST=$MACH_RESTART:$SFXREST
+#  SFXPGD=$MACH_RESTART:$SFXPGD
 SFXNAM=$SFXNAM
 SFXFRESGEN=$SFXFRESGEN
 SFXTRESGEN=$SFXTRESGEN
@@ -335,7 +342,19 @@ SFXTRESOUT=${SFXTRESOUT}
 SFXLISTOUT=${SFXLISTOUT}
 LSFXOUT=$LSFXOUT
 LSFXPGD=$LSFXPGD
-DATA_SFX="$DATA_SFX"
+DATA_SFX=$DATA_SFX
+# Next lines for offline mode
+SFXEXE=$SFXEXE
+SFXSTEPOUT=$SFXSTEPOUT
+YEAR_ATM=$YEAR_ATM
+FORATM="$FORATM"
+SFXFRC=$SFXFRC
+SFXFRC_KEEP=$SFXFRC_KEEP
+NSPINUPS=$NPSINUPS
+# Next lines may purposely duplicate similar ones for Arpege
+UPDCLI=$UPDCLI
+FORSST=$FORSST
+YEAR_SST=$YEAR_SST
 EOF
 }
 
@@ -523,14 +542,15 @@ instexp_epilog ()
     else
 	instexp_banner
 	echo -e "Experiment $EXPID is now installed in $RELDIR"
-	echo -e "Do you want to launch it (y/n) ?\n"
-	read rep
-	if [ ${rep:-n} == 'y' ] ; then relan $EXPID ; ret=$?
-	else
-	    [ -z $(which relan 2>/dev/null) ] && REL=$CM_RELAN/
-	    echo -e "\nFor launching the experiment later, type : \n${REL}relan $EXPID\n"
-	    ret=0
-	fi 
+	if [[ "$*" != *" "-go* ]] ; then 
+	    echo -e "Do you want to launch it (y/n) ?\n" && read rep
+	    if [ ${rep:-n} == 'y' ] ; then relan $EXPID ; ret=$?
+	    else
+		[ -z $(which relan 2>/dev/null) ] && REL=$CM_RELAN/
+		echo -e "\nFor launching the experiment later, type : \n${REL}relan $EXPID\n"
+		ret=0
+	    fi 
+	else relan $EXPID ; ret=$? ; fi
     fi
     rm -f $$.diag 
 }

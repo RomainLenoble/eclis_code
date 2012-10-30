@@ -1,6 +1,6 @@
 # -*- mode:shell-script -*-
 # Installing a CNRM-CM experiment (be it coupled or atm only or oce only)
-# Author : Aurore Voldoire CNRM/GMGEC/ ASTER
+# Author : Aurore Voldoire CNRM/GMGEC/ASTER
 # Re-design : S.Senesi 2012
 
 # Main steps :
@@ -14,22 +14,31 @@
 #   - creating the re-launch history file 
 #   - saving experiment configuration ${EXPID}.conf for reference 
 #   - storing plugins and executing their PLUGIN_[PRE]INSTALL parts
+
 [[ $0 != *param_* ]] && echo -e "$0\nThe installer must be sourced from a 'param_' file">&2 && exit 1
+[ -z $EXPID ] && echo "You must set EXPID ">&2 && exit 1
 [ -z $INSTALLER ] && echo "You must set INSTALLER to a CNRM-CM experiment installation script path">&2 && exit 1
 INSTALLER=$(readlink -f $INSTALLER) ; INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
 . $INSTALLER_DIR/instexp_funcs
+STORE_LOC=${STORE_LOC:-$FTDIR}
+FTEXP=${STORE_LOC}/${EXPID} ; 
+
 # Diagnose active components 
 LATM=0 && [ "$ATMEXE" ]    && LATM=1
-LLSM=0 && [ "$SFXNAMREF" ] && LLSM=1
+LLSM=0 && [ "$SFXNAMREF" -o "$SFXEXE" ] && LLSM=1
 LOCE=0 && [ "$OCEEXE" ]    && LOCE=1
 LICE=0 && [ "$ICENAMREF" ] && LICE=1
 LIOS=0 && [ "$IOSEXE" ]    && LIOS=1
+[ $LIOS -eq 1 ] && [ ${NPROC_IOS:-1} -eq 0 ] && LIOS=0
 LRIV=0 && [ "$RIVEXE" ]    && LRIV=1
 
 # Components consistency checks
-[ $LATM -eq 0 ] && [ $LOCE -eq 0 ] && \
-    echo "Cannot yet install an experiment without atmosphere nor ocean - check ATMEXE and/or OCEEXE" && exit 1
-[ $LLSM -eq 1 ] && [ -z "$ATMEXE" ] && echo "Cannot yet run Land Surface Model without an Atmospheric model, check ATMEXE" && exit 1
+if [ $LATM -eq 0 -a $LOCE -eq 0 -a -z "$SFXEXE" ] ; then 
+    echo "Cannot yet install an experiment without atmosphere nor LSM nor ocean binary"
+    echo "check ATMEXE, SFXEXE and/or OCEEXE" 
+    exit 1
+fi
+#[ $LLSM -eq 1 ] && [ -z "$ATMEXE" ] && echo "Cannot yet run Land Surface Model without an Atmospheric model, check ATMEXE" && exit 1
 [ $LICE -eq 1 ] && [ -z "$OCEEXE" ] && echo "Cannot yet run Sea Ice model without an Ocean model, check OCEEXE" && exit 1
 
 # Diagnose coupling
@@ -39,12 +48,18 @@ LCPL=0 ; [ $LATM -eq 1 ] && [ $LOCE -eq 1 ] && LCPL=1
 if   [ $LCPL -eq 1 ] ; then default_script=script_couple 
 elif [ $LATM -eq 1 ] ; then default_script=script_force 
 elif [ $LOCE -eq 1 ] ; then default_script=script_nemo 
+elif [ "$SFXEXE" ] ; then default_script=script_force 
+else echo "Internal error. Unforeseen binaries combination. Please report to ECLIS manager"
 fi
 
 instexp_prolog $default_script $*
 [ ! -z "$PLUGINS" ] && instexp_process_plugins
 . $TOOL/run_functions.sh
 
+# Diagnose special cases without MPI
+NO_MPI=0
+[ "$SFXEXE" ] && ( $NM $SFXEXE | grep -v -q MPI_Send ) && NO_MPI=1
+[ $LCPL -eq 0 ] && [ "$OCEEXE" ] && ( $NM $OCEEXE | grep -v -q MPI_Send ) && NO_MPI=1
 
 ###########################################################
 # Checking that necessary variables are defined and scripts are executables
@@ -56,11 +71,18 @@ instexp_prolog $default_script $*
 [ ! -x $TOOL/run_functions.sh ] && echo "$TOOL must host a run_functions.sh script"&& err=1
 
 [ -z $script ] && echo "script variable ($script) must be set to a valid simulation script. Check your setting or source cm_setup "  && err=1
-[ -z $INIDATE ] && echo "INIDATE variable must be set to simulation first date (YYYMMDD)" && err=1
-[ -z $ENDDATE ] && echo "ENDDATE variable must be set to simulation last date (YYYMMDD)" && err=1 
-[ $INIDATE -gt $ENDDATE ] && echo "INIDATE > ENDDATE !" && err=1
+if [ -z "$SFXEXE" ] || [ "$YEAR_ATM" != SCYC* ] ; then # Not offline sfx, or not a spinup
+    [ -z $INIDATE ] && [ -z "$SFXEXE" ] && echo "INIDATE variable must be set to simulation first date (YYYMMDD)" && err=1
+    [ -z $ENDDATE ] && [ -z "$SFXEXE" ] && echo "ENDDATE variable must be set to simulation last date (YYYMMDD)" && err=1 
+    [ $INIDATE -gt $ENDDATE ] && echo "INIDATE > ENDDATE !" && err=1
+else     # Will compute INIDATE,and 
+    [ -z $NSPINUPS ] && echo "Must specify SFX Spinup cycle # as NSPINUPS" && err=1
+    FOREND=$(echo $YEAR_ATM | cut -d _ -f 3) ;     ENDDATE=$FOREND"1231"
+    FORBEG=$(echo $YEAR_ATM | cut -d _ -f 2)
+    INIDATE=$((FOREND - NSPINUPS * ( FOREND - FORBEG)))"0101"
+    echo "Will run $NSPINUPS cycles of forcing ${FORBEG}->${FOREND} from $INIDATE to $ENDDATE "
+fi
 
-STORE_LOC=${STORE_LOC:-$FTDIR}
 SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
 ARCHIVING=${ARCHIVING:-BEFORE}
 RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12}
@@ -99,31 +121,59 @@ if [ $LATM -eq 1 ] ; then
     ATMLISTOUT=${ATMLISTOUT:-NODE.001_01}
     ATMARCH=${ATMARCH:-$ATMRESARCH}
     if [ $LCPL -eq 0 ] ; then 
-       # Checks that forcings are defined
+        # Checks that SST forcings are defined
 	[ -z $FORSST ] && echo "In forced mode, must provide SST forcing filenames pattern using FORSST" && err=1 
 	[ -z $YEAR_SST ] && echo "In forced mode, must provide SST evolution scenario using YEAR_SST" && err=1 
     fi
+else
+    LATMOUT=0
 fi
 
 if [ $LLSM -eq 1 ] ; then 
-    LSFXPGD=${LSFXPGD:-0} ; [ "DATA_SFX" ] && LSFXPGD=1
+    LSFXPGD=${LSFXPGD:-0} ; [ "$DATA_SFX" ] && LSFXPGD=1 ;  [ "$SFXPGD" ] && LSFXPGD=1
     LSFXOUT=${LSFXOUT:-1}
-    [ -z $SFXNAMREF ] &&  echo "SFXNAMREF variable must be set to the Surfex namelist filename" && err=1
-    [ -z $SFXREST ] && echo "SFXREST variable must be set to the radix of Surfex restart files" && err=1
-    [ $LSFXOUT = 1 -a -z $SFXOUTARCH ] && \
+    [ -z $SFXNAMREF ] &&  \
+	echo "SFXNAMREF variable must be set to the Surfex namelist filename" && err=1
+    [ -z $SFXREST ] && \
+	echo "SFXREST variable must be set to the radix of a Surfex restart files" && err=1
+    [ $LSFXOUT -eq 1 -a -z "$SFXOUTARCH" ] && \
 	echo "SFXOUTARCH variable must be set to a relative directory which will host the surface model diagnostics" && err=1
     [ -z $SFXRESARCH ] && \
 	echo "SFXRESARCH variable must be set to a relative directory which will host the surface model restart files" && err=1    
-    SFXNAM=${SFXNAM:-EXSEG1.nam}
-    SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.PDDDD.fa}
-    SFXTRESGEN=${SFXTRESGEN:-$EXPID.rst.sfx.PDDDD.txt}
-    SFXFRESIN=${SFXFRESIN:-SURFIN.fa}
-    SFXTRESIN=${SFXTRESIN:-SURFIN.txt}
-    SFXFRESOUT=${SFXFRESOUT:-SFX_RESTART.fa}
-    SFXTRESOUT=${SFXTRESOUT:-SFX_RESTART.txt}
-    SFXLISTOUT=${SFXLISTOUT:-OUTPUT_LISTING}
     SFXARCH=${SFXARCH:-$SFXRESARCH}
-    DATA_SFX=${DATA_SFX:-~decharme/ecoclimap_gmgec/ecoclimap*.bin}
+    if [ $LSFXPGD -eq 0 ] ; then 
+	SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.PDDDD.fa}
+	SFXTRESGEN=${SFXTRESGEN:-$EXPID.rst.sfx.PDDDD.txt}
+    else 
+	SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.PDDDD}
+	DATA_SFX=${DATA_SFX:-~decharme/ecoclimap_gmgec/ecoclimap*.bin}
+	[ -z "$SFXPGD" ] && SFXPGD=$(dirname $SFXREST)/PGD.fa.gz
+    fi
+    if [ $LATM -eq 0 ] ; then 
+	[ -z "$SFXSTEPOUT" ] && err=1 && echo "Must specify SXFSTEPOUT "
+	SFXLISTOUT=${SFXLISTOUT:-LISTING_OFFLINE.txt}
+	SFXFRESIN=PREP.fa
+	SFXTRESIN=PREP.txt
+	SFXFRESOUT=SURFOUT.fa
+	SFXTRESOUT=SURFOUT.txt  # pas sûr ...
+	SFXNAM=${SFXNAM:-OPTIONS.nam}
+	SFXFRC=${SFXFRC:-$FTEXP/forcings}
+	SFXFRC_KEEP=${SFXFRC_KEEP:-1}
+        # Checks that ATM forcings are defined
+	[ -z $FORATM ] && \
+	    echo "In offline mode, must provide atmospheric forcing filenames pattern using FORATM" \
+	    && err=1 
+	[ -z $YEAR_ATM ] && \
+	    echo "In offline mode, must provide atmospheric evolution scenario using YEAR_ATM" && \
+	    err=1 
+    else
+	SFXNAM=${SFXNAM:-EXSEG1.nam}
+	SFXLISTOUT=${SFXLISTOUT:-OUTPUT_LISTING}
+	SFXFRESIN=${SFXFRESIN:-SURFIN.fa}
+	SFXTRESIN=${SFXTRESIN:-SURFIN.txt}
+	SFXFRESOUT=${SFXFRESOUT:-SFX_RESTART.fa}
+	SFXTRESOUT=${SFXTRESOUT:-SFX_RESTART.txt}
+    fi
 else
     LSFXOUT=0
 fi
@@ -132,7 +182,7 @@ if [ $LOCE -eq 1 ] ; then
     LOCEREST=${LOCEREST:-1}
     LOCEOUT=${LOCEOUT:-1}
     [ -z $OCENAMREF ] && echo "OCENAMREF variable must be set to the ocean model namelist filename" && err=1 
-    [ -z $IOXNAMREF ] && echo "IOXNAMREF not set" 
+    [ -z $IOXNAMREF ] && echo "Warning: IOXNAMREF not set" 
     [ -z $OCEOUTARCH ] && echo "OCEOUTARCH variable must be set to a relative directory which will host the ocean model diagnostics" && err=1
     [ -z $OCERESARCH ] && echo "OCERESARCH variable must be set to a relative directory which will host the ocean model restart files" && err=1
     [ -z $OCEEXE ] || [ ! -x $OCEEXE ]&& echo "OCEEXE variable ($OCEEXE) must be set to an executable ocean model program"  && err=1
@@ -183,7 +233,7 @@ else
 fi
 
 if [ $LIOS -eq 1 ] ; then 
-    NPROC_IOS=${NPROC_IOS:-1} ; LIOS=1
+    NPROC_IOS=${NPROC_IOS:-1} 
     [ ! -x $IOSEXE ] && echo "IOSERVER must be set executable" && err=1
     [ -z $IOSNAMREF ]  && echo "IOSNAMREF should be specified "  && err=1
     IOSNAM=${IOSNAM:-xmlio_server.def}
@@ -273,6 +323,7 @@ fi
 # Usual location for saving param files is relative to restarts location
 if [ -z $PARAMDIRARCH ] ; then 
     PARAMDIRGUESS=$ATMRESARCH
+    [ -z $PARAMDIRGUESS ] && PARAMDIRGUESS=$SFXRESARCH
     [ -z $PARAMDIRGUESS ] && PARAMDIRGUESS=$OCERESARCH
     PARAMDIRARCH=${PARAMDIRGUESS}/../.. 
 fi
@@ -280,7 +331,7 @@ fi
 #
 WRK=$HOME/tmp/cm.$$ ; mkdir $WRK
 ( cd $WRK
-echo -e "\n\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" > $$.diag
+echo -e "\n\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" >> $$.diag
 echo "Summary of install issues to be solved :" >> $$.diag
 #
 create_his_file EEE_his
@@ -345,21 +396,24 @@ if [ $LATM -eq 1 ] ; then
     else LMSE=1 ; fi
 fi
 #
-FTEXP=${STORE_LOC}/${EXPID} ; RESTART=$FTEXP/restart
+RESTART=$FTEXP/restart
+mkdir -p $RESTART
+(cd $RELDIR ; rm -f ftexp ; ln -sf ${FTEXP} ftexp )
+#
+echo -e " ****** Creating restart directories needed on "
+echo -e " ****** \t$RESTART"
+#
+[ $LCPL == 1 ]    && mkdir -p $RESTART/cpl && rm -f $RESTART/cpl/* 
+[ $LATM == 1 ]    && mkdir -p $RESTART/atm && rm -f $RESTART/atm/* 
+[ $LLSM == 1 ]    && mkdir -p $RESTART/sfx && rm -f $RESTART/sfx/* 
+[ $LOCE == 1 ]    && mkdir -p $RESTART/oce && rm -f $RESTART/oce/* 
+[ $LICE == 1 ]    && mkdir -p $RESTART/ice && rm -f $RESTART/ice/* 
+[ $LRIV == 1 ]    && mkdir -p $RESTART/riv && rm -f $RESTART/riv/* 
+#
+#
 if [ ${do_install_restarts:-1} -eq 1 ] ; then 
     
-     #
-    echo " ****** Creating restart directories needed on  $RESTART"
-     #
-    [ $LCPL == 1 ]    && mkdir -p $RESTART/cpl && rm -f $RESTART/cpl/* 
-    [ $LATM == 1 ]    && mkdir -p $RESTART/atm && rm -f $RESTART/atm/* 
-    [ $LLSM == 1 ]    && mkdir -p $RESTART/sfx && rm -f $RESTART/sfx/* 
-    [ $LOCE == 1 ]    && mkdir -p $RESTART/oce && rm -f $RESTART/oce/* 
-    [ $LICE == 1 ]    && mkdir -p $RESTART/ice && rm -f $RESTART/ice/* 
-    [ $LRIV == 1 ]    && mkdir -p $RESTART/riv && rm -f $RESTART/riv/* 
-#
-#
-    echo " ****** Retrieving restarts from $MACH_RESTART and copying them to $RESTART "
+    echo " ****** Retrieving restarts from $MACH_RESTART "
 #
 #
     case $MACH_RESTART in
@@ -374,9 +428,9 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	if [ $LSFXPGD -eq 0 ] ; then 
             echo "$ACT $machr$SFXREST.fa  $RESTART/sfx/$( SUBS $SFXFRESGEN DDDD ${INIDATE})"   >> getrest
             echo "$ACT $machr$SFXREST.txt $RESTART/sfx/$( SUBS $SFXTRESGEN DDDD ${INIDATE})"   >> getrest
-	else # From SFX V7.1, a PGD.fa file with a fixed name is sought in same dir as the restart 
-	    echo "$ACT $machr$SFXREST  $RESTART/sfx/$( SUBS ${SFXFRESGEN}.gz DDDD ${INIDATE})"   >> getrest
-	    echo "$ACT $machr$(dirname $SFXREST)/PGD.fa.gz  $RESTART/sfx/PGD.fa.gz"   >> getrest
+	else # From SFX V7.1, a PGD file has to be fecthed
+	    echo "$ACT $machr$SFXREST $RESTART/sfx/SFXREST "   >> getrest
+	    echo "$ACT $machr$SFXPGD  $RESTART/sfx/PGD.fa"   >> getrest
 	fi
     fi
     [ $LICEREST -eq 1 ] && echo "$ACT $machr$ICEREST     $RESTART/ice/$( SUBS $ICERESGEN DDDD ${INIDATE})"    >> getrest
@@ -406,10 +460,24 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    [ ! -f  $RESTART/sfx/$( SUBS $SFXTRESGEN DDDD ${INIDATE}) ] && \
 		err=1 && echo "    surface txt restart $machr$SFXREST.txt">> $$.diag
 	else
-	    [ ! -f  $RESTART/sfx/$( SUBS ${SFXFRESGEN}.gz DDDD ${INIDATE}) ] && \
+	    ( cd $RESTART/sfx/
+	    if [ ! -f  SFXREST ] ; then
 		err=1 && echo "    surface fa restart $machr$SFXREST" >> $$.diag
-	    [ ! -f $RESTART/sfx/PGD.fa.gz ] && 
-		err=1 && echo "    surface PGD.fa file $machr$(dirname $SFXREST)/PGD.fa.gz" >> $$.diag
+	    else # gzip sfx initial restart if necessary
+		if [ ${SFXREST/.gz}.gz != $SFXREST ] ; then
+		    gzip SFXREST ; mv SFXREST.gz $( SUBS ${SFXFRESGEN}.gz DDDD ${INIDATE}) 
+		else mv SFXREST $( SUBS ${SFXFRESGEN}.gz DDDD ${INIDATE}) 
+		fi
+	    fi
+	    if [ ! -f PGD.fa ] ; then  
+		err=1  
+		echo "    surface PGD file $machr$SFXPGD" >> $$.diag
+	    else # gzip sfx PGD if necessary
+		if [ ${SFXPGD/.gz}.gz != $SFXPGD ] ; 
+		then gzip PGD.fa 
+		else mv PGD.fa PGD.fa.gz ; fi
+	    fi
+	    )
 	fi
     fi
     [ $LICEREST -eq 1 ] && [ ! -f  $RESTART/ice/$( SUBS $ICERESGEN DDDD ${INIDATE}) ] && \
@@ -425,14 +493,14 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    err=1 && echo "    coupler river restart $machr$CPLRIVREST" >> $$.diag
     fi
 #
-    echo " ****** Copying restart files to archive machine "
+    echo " ****** Copying restarts to archive (renamed with $EXPID and $INIDATE) "
 #
     [ $LATM -eq 1 ] && echo "$RESTART/atm/$( SUBS $ATMRESGEN DDDD ${INIDATE})    $ATMRESARCH/$( SUBS $ATMRESGEN DDDD ${INIDATE})"    > putrest
     if [ $LOCEREST -eq 1 ] ; then
 	echo "$RESTART/oce/$( SUBS $OCERESGEN DDDD ${INIDATE})    $OCERESARCH/$( SUBS $OCERESGEN DDDD ${INIDATE})"    >> putrest
     fi
     if [ $LLSM == 1 ] ; then
-	if [ $LSFXPGD -eq 1 ] ; then 
+	if [ $LSFXPGD -eq 0 ] ; then 
 	    echo "$RESTART/sfx/$( SUBS $SFXFRESGEN DDDD ${INIDATE})   $SFXRESARCH/$( SUBS $SFXFRESGEN DDDD ${INIDATE})"   >> putrest
 	    echo "$RESTART/sfx/$( SUBS $SFXTRESGEN DDDD ${INIDATE})   $SFXRESARCH/$( SUBS $SFXTRESGEN DDDD ${INIDATE})"   >> putrest
 	else
@@ -456,22 +524,23 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 else echo " ****** WARN : Skipping restarts install " ; fi
 
 #
-echo " ****** Checking forcing files for first date "
+echo " ****** Checking local forcing files for $INIDATE (including size) "
 #
 #
 if [ $LATM -eq 1 ] ; then 
-    check_forcing_file $BCOND $YEAR_BCD $INIDATE $GEOM >> $$.diag ; err=$(( err + $? ))
-    for FOR in OZO BCA ORA SDA SSA SUL VOL GHG SST ; do
+    check_forcing_file BCOND $BCOND $YEAR_BCD $INIDATE $GEOM >> $$.diag ; err=$(( err + $? ))
+    for FOR in BCA ORA SDA SSA SUL VOL GHG SST ; do  # OZO
 	eval file_pattern=\${FOR$FOR} scen=\${YEAR_$FOR}
 	if [ ! -z $file_pattern ] ; then 
-	    check_forcing_file $file_pattern $scen $INIDATE $GEOM >> $$.diag
+	    check_forcing_file $FOR $file_pattern $scen $INIDATE $GEOM >> $$.diag
 	    err=$(( err + $? ))
 	fi
     done
+    # Atmospheric forcing (for SFX or Nemo) not checked, because it is on cougar -> more complex 
 fi
 
 #
-echo " ****** Copying namelists and param_ files on archive machine "
+echo " ****** Copying namelists and param_$EXPID on archive "
 # IF ATMARCH, etc are not defined, use ATMRESARCH instead
 #
 [ $LATM -eq 1 ] && echo " $RELDIR/$ATMNAM $ATMARCH/namelist.atm" > putnam
@@ -488,7 +557,7 @@ rm putnam
 #
 #
 #
-echo " ****** Writing experiment configuration file ${EXPID}.conf for reference "
+echo " ****** Writing experiment configuration file ${EXPID}.conf "
 #
 write_conf_file_common
 [ $LATM -eq 1 ] && write_conf_file_atm 
@@ -506,7 +575,7 @@ fi
 # echo " ****** Sourcing the plugins INSTALL commands "
 # 
 [ -f $plugins_dir/INSTALL ] && . $plugins_dir/INSTALL 
-instexp_epilog
+instexp_epilog $*
 )
 rm -fR $WRK
 return $ret

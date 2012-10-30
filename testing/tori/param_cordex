@@ -1,4 +1,7 @@
 #!/bin/bash
+# A Cordex-like run (ALadin + COrdex postpro)
+# Technical test run, NOT FOR SCIENCE. 
+
 [ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
 GROUP=TEST_CM/
 GEOM=MAD12
@@ -71,6 +74,8 @@ ATMRESARCH=nec/ifs/CORDEX/restart/${EXPID}
 #SFXARCH=$EXPARCHDIR/sfx; SFXRESARCH=$SFXARCH/restart ; SFXOUTARCH=$SFXARCH/output
 RELDIR=$HOME/relances/$GROUP/$EXPID
 
-INSTALLER=../../scripts/instexp_force
+# The relative path below should be changed to an absolute one
+# such as ~senesi/cnrm-cm/current/scripts/install
+INSTALLER=../../scripts/install
 . $INSTALLER $*
 

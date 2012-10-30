@@ -107,9 +107,7 @@ set -e
 
 #MTOOL include files=cnrm-cm.ftget.[this:frontend]
 mkdir -p $RESTART ; (cd $RESTART ; mkdir -p atm oce ice sfx riv cpl)
-(cd  [DIRREL] ; 
-  rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps; 
-  rm -f ftexp ; ln -sf ${FTEXP} ftexp )
+(cd  [DIRREL] ; rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps;  )
 cd ${FTEXP?} # Exits if FTEXP is not set
 #
 # Checking consistency of per model requested nodes vs total requested nodes  
@@ -146,7 +144,7 @@ RECUP $( SUBS ${CPLATMRESGEN} DDDD ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
 RECUP $( SUBS ${CPLOCERESGEN} DDDD ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
 RECUP $( SUBS ${CPLRIVRESGEN} DDDD ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
 if [ $LLSM -eq 1 ] ; then
-  if [ $LSFXV7 -eq 0 ] ; then 
+  if [ $LSFXPGD -eq 0 ] ; then 
     RECUP $( SUBS ${SFXFRESGEN} DDDD ${RESDATE})   $RESTART/sfx ${SFXRESARCH} ftres
     RECUP $( SUBS ${SFXTRESGEN} DDDD ${RESDATE})   $RESTART/sfx ${SFXRESARCH} ftres
   else 
@@ -166,9 +164,11 @@ fi
 #MTOOL include files=FETCH
 cd $FTEXP
 EFGET ftres
-if [ $LLSM -eq 1 -a $LSFXV7 -eq 1 ] ; then 
+if [ $LLSM -eq 1 -a $LSFXPGD -eq 1 ] ; then 
+   cd $RESTART/sfx
   [ ! -f ${SFXINIRES/.gz} ] && gunzip $SFXINIRES
   [ ! -f  PGD.fa          ] && gunzip  PGD.fa.gz
+  cd $FTEXP
 fi
 
 #MTOOL include files=cnrm-cm.loop_begin 
@@ -242,7 +242,8 @@ function ERROR {
    [ $RUNMAIL  ] && mail -s "$EXPID pre-compute error $YEAR$MONTH on [this:host]" $RUNMAIL < filemssg.txt
  fi
 #MTOOL include files=epilog.clean.step
-#MTOOL broadcast id=[next:id] vars=exec_error
+NEXTDATE=$YEAR$MONTH 
+#MTOOL broadcast id=[next:id] vars=exec_error,NEXTDATE
 #MTOOL submit step=[next:number] out=[this:depot]/step.[next:number].out
  exit 0
 }
@@ -296,14 +297,15 @@ if [ $RESDATE -eq $INIDATE ] ; then
    mv stdo_datres.lst [DIRREL]/last_stdo_datres.lst
    mv Restart ${RESTART}/atm/$( SUBS $ATMRESGEN DDDD ${RESDATE})
    if [ $LLSM -eq 1 ] ; then
-     if [ $LSFXV7 -eq 0 ] ; then 
-       cp ${RESTART}/sfx/$( SUBS $SFXFRESGEN DDDD ${RESDATE}) Restart
+     cp ${RESTART}/sfx/$( SUBS $SFXFRESGEN DDDD ${RESDATE}) Restart
+     if [ $LSFXPGD -eq 0 ] ; then 
        $HOM_TOOL/datres > stdo_datres_sfx.lst 2>&1 || { cat stdo_datres_sfx.lst ; ls -l ; ERROR ; }
-       mv stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst
-       mv Restart ${RESTART}/sfx/$( SUBS $SFXFRESGEN DDDD ${RESDATE})
        change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN DDDD ${RESDATE}) $YEAR $MONTH $DAY $HOUR
     else
-       echo ${RESTART}/sfx/$( SUBS $SFXFRESGEN DDDD ${RESDATE}) $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa 
+       echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1 
+    fi
+    mv stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst
+    mv Restart ${RESTART}/sfx/$( SUBS $SFXFRESGEN DDDD ${RESDATE})
    fi
    rm -f bidon_datres
 fi
@@ -322,7 +324,10 @@ cp $RESTART/atm/$( SUBS ${ATMRESGEN} DDDD ${RESDATE}) ${ATMRESIN}
 cp $RESTART/riv/$( SUBS ${RIVRESGEN} DDDD ${RESDATE}) ${RIVRESIN}
 if [ $LLSM -eq 1 ] ; then
   cp $RESTART/sfx/$( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) ${SFXFRESIN}
-  [ $LSFXV7 -eq 0 ] && cp $RESTART/sfx/$( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) ${SFXTRESIN}
+  if [ $LSFXPGD -eq 0 ] 
+    then cp $RESTART/sfx/$( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) ${SFXTRESIN}
+    else cp $RESTART/sfx/PGD.fa .
+  fi
 fi
 # Initial flux conditions (coupler restarts) need to be copied
 cp $RESTART/cpl/$( SUBS ${CPLATMRESGEN} DDDD ${RESDATE}) ${CPLATMRESIO}
@@ -349,7 +354,7 @@ AT_END=0
 # LOOP on NMONTH
 #
 #MTOOL include files=cnrm-cm.loop_begin 
-  rm -fr !(${ATMRESIN}|${SFXFRESIN}|${SFXTRESIN}|${OCERESIN}|${ICERESIN}|${RIVRESIN}|${CPLATMRESIO}|${CPLOCERESIO}|${CPLRIVRESIO}|${ATMNAM}|${SFXNAM}|${RIVNAM}|${CPLNAM}|${OCENAM}|${ICENAM}|${IOXNAM}|${IOSNAM}|plugins)
+  rm -fr !(${ATMRESIN}|${SFXFRESIN}|${SFXTRESIN}|PGD.fa|${OCERESIN}|${ICERESIN}|${RIVRESIN}|${CPLATMRESIO}|${CPLOCERESIO}|${CPLRIVRESIO}|${ATMNAM}|${SFXNAM}|${RIVNAM}|${CPLNAM}|${OCENAM}|${ICENAM}|${IOXNAM}|${IOSNAM}|plugins)
 
 #  rm -fr ${ATMRESOUT} $SFXFRESOUT $SFXTRESOUT $OCERESOUT $ICERESOUT $RIVRESOUT anaisout Const.Clim 
   #
@@ -359,7 +364,7 @@ AT_END=0
   ln -sf $DATA_CPL/* .
   ln -sf $DATA_OCE/* .
   # Executables
-  ln -sf ${UPDCLI} updcli
+  ln -sf $UPDCLI updcli
   [ ! -z "$UPDOZO" ] && ln -sf ${UPDOZO} updozo
   ln -sf ${ATMEXE} arpege
   ln -sf ${OCEEXE} ocean
@@ -392,6 +397,8 @@ AT_END=0
   ln -sf $( FORCING $FORSUL $YEAR $MONTH $YEAR_SUL ) aero_su
   [ ! -z "$FORVOL" ] && ln -sf $( FORCING $FORVOL $YEAR $MONTH $YEAR_VOL ) aero_vo
   [ ! -z "$FOROZO" ] && ln -sf $( FORCING $FOROZO $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
+  [ LLSM -eq 1 -a LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -s $DSFX .
+
 #MTOOL include files=COMPUTE_BEFORE
   #
   ./updcli > stdo_updcli.lst 2>&1 || { mv stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; ls -l ; ERROR ; }
@@ -477,7 +484,7 @@ AT_END=0
   then
      rm -f $RESTART/atm/$( SUBS ${ATMRESGEN}    DDDD ${YEAR}${MONTH}${DAY})
      rm -f $RESTART/sfx/$( SUBS ${SFXFRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
-     [ $LSFXV7 -eq 0 ] && rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
+     [ $LSFXPGD -eq 0 ] && rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
      rm -f $RESTART/oce/$( SUBS ${OCERESGEN}    DDDD ${YEAR}${MONTH}${DAY})
      [ $LICE -eq 1 ] && rm -f $RESTART/ice/$( SUBS ${ICERESGEN}    DDDD ${YEAR}${MONTH}${DAY})
      rm -f $RESTART/riv/$( SUBS ${RIVRESGEN}    DDDD ${YEAR}${MONTH}${DAY})
@@ -491,8 +498,9 @@ AT_END=0
   #--------------------------------------------------------------------------
   #
   cat /dev/null > ftputres.${RESDATE}
+
   if [ $LLSM -eq 1 ] ; then
-     if [ $LSFXV7 -eq 0 ] ; then 
+     if [ $LSFXPGD -eq 0 ] ; then 
        TOPUT cp ${SFXFRES} $RESTART/sfx $SFXRESARCH ftputres.${RESDATE} $( SUBS ${SFXFRESGEN} DDDD ${NEXTDATE})
        TOPUT cp ${SFXTRES} $RESTART/sfx $SFXRESARCH ftputres.${RESDATE} $( SUBS ${SFXTRESGEN} DDDD ${NEXTDATE})
      else
@@ -500,6 +508,7 @@ AT_END=0
        TOPUT cp ${SFXFRES}.gz $RESTART/sfx $SFXRESARCH ftputres.${RESDATE} $( SUBS ${SFXFRESGEN}.gz DDDD ${NEXTDATE})
      fi
   fi
+
   TOPUT cp ${ATMRES} $RESTART/atm $ATMRESARCH ftputres.${RESDATE} $( SUBS ${ATMRESGEN} DDDD ${NEXTDATE})
   TOPUT mv ${OCERESCUR}  $RESTART/oce $OCERESARCH ftputres.${RESDATE} $( SUBS ${OCERESGEN} DDDD ${NEXTDATE})
   [ $LICE -eq 1 ] && TOPUT mv ${ICERESCUR}  $RESTART/ice $ICERESARCH ftputres.${RESDATE} $( SUBS ${ICERESGEN} DDDD ${NEXTDATE})
@@ -529,7 +538,6 @@ AT_END=0
     #
     REDATE PF0123000+IECH ${FTATMOUT}/"PL"${EXPID}DDDD $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
     rm -f PF0123000+0000
-    fi
   else
     rm PF0123000+*
   fi
@@ -556,12 +564,11 @@ AT_END=0
        FTSFXOUT=${FTEXP}/sfxdir.${YYMMDATE}
        mkdir -p $FTSFXOUT
        cp ${SFXNAM} $FTSFXOUT/NAMSFX${EXPID}${YYMMDATE}
-       cp ${SFXTRES} $FTSFXOUT/$( SUBS ${SFXTRESGEN} DDDD ${NEXTDATE}) 
-#      REDATE SFX+IECH.txt ${FTSFXOUT}/"SFX"${EXPID}DDDD.txt $NSTOP $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
+       [ $LSFXPGD -eq 0 ]  && cp ${SFXTRES} $FTSFXOUT/$( SUBS ${SFXTRESGEN} DDDD ${NEXTDATE}) 
        REDATE SFX+IECH.fa ${FTSFXOUT}/"SFX"${EXPID}DDDD.fa $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 
-    else
-      rm SFX+*
-    fi
+     else
+       rm SFX+*
+     fi
   fi
   #
   #
@@ -628,7 +635,7 @@ echo """
  Check the error in the ${EXPID}_$YEAR.o* file (or, if missing, in 
  $MTOOL_STEP_DEPOT/step.[this:number].out 
  Otherwise, it could be a problem of ELAPSFRONT too small 
- You can thereafter resume this task by relaunching 
+ You can thereafter resume this task by relaunching (by qsub or ll submit)
  $MTOOL_STEP_DEPOT/step.[this:number] (if duly changed)
  """>filemssg.txt
 ERROR_SUBJECT="$EXPID ftput error $YEAR$MONTH on [this:host]"
@@ -645,14 +652,16 @@ set -e
 #MTOOL include files=cnrm-cm.ftget.[this:frontend]
 cd ${FTEXP?}
 
-. $CM/cm_setup  # For ensuring that lrelan is in PATH
 if [ $ARCHIVING != BEFORE ] ; then 
   # Relance, at beginning of step.03 (archiving will occur in parallel)
   #
   DATFC=$((NEXTDATE-1))
   relan_opt=""
-  if [ $NEXTDATE -gt [DATF] ] ; then DATFC=[DATF]
-  else [ ${exec_error:-0} -eq 1 ] && relan_opt='-nogo' ; fi
+  if [ $NEXTDATE -gt [DATF] ] ; then 
+    DATFC=[DATF]
+  else 
+    [ ${exec_error:-0} -eq 1 ] && relan_opt='-nogo' ; 
+  fi
   if [ $ARCHIVING = DURING ] ;then 
      # Launch next job except if a previous post-processing was NOK
      if [ -f $FTEXP/a_postpro_is_pending  ] ; then 
@@ -680,7 +689,13 @@ if [ $ARCHIVING != BEFORE ] ; then
          # SHOULD_RELAUNCH=true 
       fi
     else # no pending postpro
-      [ ${NEXTDATE} -gt [DATE] ] && lrelan $relan_opt [MNEMO] ${DATFC}
+      if [ ${NEXTDATE} -gt [DATE] ] ; then 
+        lrelan $relan_opt [MNEMO] ${DATFC}
+        if [ $relan_opt != '-nogo' ] ; then 
+          [ $NEXTEXP != no ] && relan ${NEXTEXP}
+          [ "$EXP_END_CMD" ] && $EXP_END_CMD
+        fi
+      fi
     fi   
     # Write down a lock file with date and name of depot directory for this postpro
     echo $RESDATE $MTOOL_STEP_DEPOT > $FTEXP/a_postpro_is_pending
@@ -699,6 +714,16 @@ fi     #for [ $ARCHIVING != BEFORE ]
 #
 # Save restart files 
 #
+if [ $LSFXPGD -eq 1 ] ; then 
+  # Must compress Surfex restarts
+  > ftputres2
+  while read from to ; do
+    if [[ $from = */sfx* ]] then 
+      gzip --fast $from ; echo ${from}.gz ${to}.gz
+    else echo $from $to ; fi
+  done < ftputres.${RESDATE} > ftputres2
+  mv ftputres2 ftputres.${RESDATE}
+fi
 EFPUT ftputres.${RESDATE} $RESTARTS_BUFFER_LENGTH
 #
 OUT_OK=1
@@ -733,18 +758,17 @@ OUT_OK=1
       OUT_OK=0
     fi
   fi
-  if [ $LLSM -eq 1 ] ; then if [ $LSFXOUT -eq 1 ] ; then 
-  # Create Surfex POST 
+  if [ $LLSM -eq 1 ] && [ $LSFXOUT -eq 1 ] && [ $LLSM -eq 1 ] ; then 
     if [ -d ${FTEXP}/sfxdir.$YEAR$MONTH ] ; then
-      cd ${FTEXP}/sfxdir.$YEAR$MONTH
-      rm -f SFXPOST$EXPID$YEAR$MONTH 
-      tar cf SFXPOST$EXPID$YEAR$MONTH *
-      $FTPUT SFXPOST$EXPID$YEAR$MONTH ${SFXOUTARCH}/SFXPOST$EXPID$YEAR$MONTH
-      TO_ERASE=$TO_ERASE" "$(pwd)
+       cd ${FTEXP}/sfxdir.$YEAR$MONTH
+       rm -f SFXPOST$EXPID$YEAR$MONTH
+       tar cf SFXPOST$EXPID$YEAR$MONTH *
+       $FTPUT SFXPOST$EXPID$YEAR$MONTH ${SFXOUTARCH}/SFXPOST$EXPID$YEAR$MONTH
+       TO_ERASE=$TO_ERASE" "$(pwd)
     else
-      OUT_OK=0
-    fi   
-  fi ; fi
+       OUT_OK=0
+    fi
+  fi
   #
   # Save ocean/gelato diagnostics files
   #
@@ -844,8 +868,14 @@ then
   # Relance
   DATFC=$((RESDATE-1))
   relan_opt=""
-  if [ $RESDATE -gt $ENDDATE ] ; then DATFC=$ENDDATE
-  else [ ${exec_error:-0} -eq 1 ] && relan_opt='-nogo' ; fi
+  if [ $RESDATE -gt $ENDDATE ] ; then
+      DATFC=$ENDDATE
+      [ $NEXTEXP != no ] && relan ${NEXTEXP}
+      [ "$EXP_END_CMD" ] && $EXP_END_CMD
+  else 
+      [ ${exec_error:-0} -eq 1 ] && relan_opt='-nogo' ; 
+  fi
+  # Launch next job
   [ ${RESDATE} -gt [DATE] ] && lrelan $relan_opt [MNEMO] ${DATFC}
 elif [ $ARCHIVING = DURING ]; then
   if [ ${SHOULD_RELAUNCH:-false} = true ] ; then
@@ -854,7 +884,6 @@ elif [ $ARCHIVING = DURING ]; then
   fi
 fi 
 
-[ $RESDATE -ge $ENDDATE ] && [ $NEXTEXP != no ] && relan ${NEXTEXP}
 trap 0
 # cleaning RELANCES
 #
@@ -884,10 +913,10 @@ if [ ! -z $CM ] ; then
 	echo "You may try to set variable CM in [DIRREL]/[MNEMO].conf to a more recent version" 
 	exit 1
     fi
-    . $CM/cm_setup
+    . $CM/cm_environment
 fi
 export MTOOL_INCPATH=[DIRREL]/plugins:$MTOOL_INCPATH 
 
 # Création et soumission des steps via mtool
-mtool_filter.pl $JOB $CM_SUBMIT_METHOD 
+$MTOOL_ROOT/bin/mtool_filter.pl $JOB $CM_SUBMIT_METHOD 
 

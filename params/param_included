@@ -25,6 +25,6 @@ GROUP=${GROUP:-included_group}
 
 
 # ... The structure of the rest of the param file is un-changed, up to
-# the last line:
+# the last line : installing is launched iff this file has been sourced
 [ $0 == "$BASH_SOURCE" ] && . $INSTALLER
 

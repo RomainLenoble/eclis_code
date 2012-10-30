@@ -15,3 +15,7 @@ FTP=ftp
 # ARCHIVE; so they will not have to be fetched again for next job
 
 EFPUT_ERASE_RESTARTS=no
+
+#################################################################
+# Utility for testing a binary vs MPI calls. 
+NM=/SX/opt/crosskit/inst/bin/sxnm

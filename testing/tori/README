@@ -1,0 +1,37 @@
+CNRM-CM parameter files for various run configurations. 
+
+Warning : these cases are designed for technical testing purpose only,
+and you must find elsewhere the values for model binaries and
+namelists that will make sesen for your science
+
+All these cases were tested on tori, but may today have external
+references to files located on various users directories which
+cannot be satisfied.
+
+Arpege only
+       - arpege_post : running Arpege the EAC way, with som online
+       post-processing 
+
+Aladin only
+       - cordex : running Arpege in LAM mode, with Cordex-type on-line
+       post-processing 
+
+Surfex only
+       - sfx_offline : running Surfex V7.2 in Offline mode
+
+Arpege with Surfex
+       - arp6_sfx7 : running Arpege V6.0 with Surfex V7.2, without
+       online post-pro
+
+Nemo only
+       - nemglt_ndg : Nemo, global, with Gelato sea-ice model, and
+       ocean nudging/damping
+       - nemlim : Nemo, global, with LIM2   sea-ice model
+
+Coupled 
+	- cpl_glob : Coupled, global , using Gelato sea-ice model
+	- cpl_lim  : Coupled, global, using LIM sea-ice model 
+	- cpl_med  : Coupled, Aladin + NemoMed, on the Mediterranean,
+	without a seaice model
+
+

@@ -4,6 +4,8 @@
 # reproduces regional coupled experiment CNT2.2,
 # using CNRM-CM and standard plugins 
 
+# technical test run, NOT FOR SCIENCE. 
+
 # CNRM-CM standard parameters
 ##########################################################
 [ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
@@ -119,10 +121,11 @@ STANDARD_CORDEX_POST=1
 # FullPos period, in hours
 NHH=6 
 
-
-# Installing
-###############
-INSTALLER=../../scripts/instexp_couple
+# Here, we use a relative path for INSTALLER, because we include  
+# test experiments dir within CNRM-CM version dir and install from this dir 
+# But YOU should use an absolute path !
+# such as ~senesi/cnrm-cm/current/scripts/install
+INSTALLER=../../scripts/install
 . $INSTALLER $*
 
 

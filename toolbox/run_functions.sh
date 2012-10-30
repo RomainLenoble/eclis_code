@@ -19,7 +19,7 @@
 # ===============================================================
 # -- To retrieve non local files from $ARCHIVE
 #  Test before if the file is not already on the local file system
-# Also test if it exists as an un-compressed file (i.e. discarding .gz at end of filename)
+#  Also test if it exists as an un-compressed file (i.e. discarding .gz at end of filename)
 #
   RECUP () {
 # ===== RECUP basename target_dir source_dir command_file [new_basename]
@@ -46,17 +46,16 @@
 #
 # ===============================================================
 # -- Retrieve a series of files (commands written in a file)
+#  The files list is sorted unique, for avoiding redundant retrieval
 #
   EFGET () {
 # =====
    if [ -s $1 ] ; then
-     get_sets 
      set +e
-     $FTGET<$1
+     sort -u $1 | $FTGET
      rr=$?
      [ $rr -ne 0 ] && ERROR
      rm $1
-     set $eset
    fi ; 
 }
 #
@@ -80,7 +79,6 @@
   EFPUT () {
 # =====
    if [ -s $1 ] ; then
-     get_sets
      set +e
      set -x
      $FTPUT<$1
@@ -89,8 +87,8 @@
 	 while read local remote ; do rm $local ; done < $1
      [ $rr -ne 0 ] && ERROR
      rm -f $1
-     set $eset
-     set $xset
+#     set $eset
+#     set $xset
    fi ; }
 #
 # ===============================================================
@@ -345,13 +343,15 @@ fi ; }
   
 # ===============================================================
 # -- Replace strings YYYY and MM in a given string
+#     If YEAR_PATTERN and/or MONTH_PATTERN is set, it replaces YYYY / MM
 #     could be easily done in bash by ${file/YYYY/$year}
   NAME () {
 # ========
   file=$1
   year=$2
   month=$3
-  echo $( echo $file | sed -e s/YYYY/$year/g -e s/MM/$month/g ) ; }
+  echo $( echo $file | sed -e s/${YEAR_PATTERN}/$year/g \
+                           -e s/${MONTH_PATTERN}/$month/g ) ; }
 
 # ===============================================================
 # -- Replace strings YYYY and MM in a given string (the file forcing name)
@@ -594,14 +594,14 @@ set -x
 }
 
 check_forcing_file () {
-# Checks that for FILE_PATTERN arg1, and DATE_SCENARIO arg2, a forcing file exists for DATE
-# arg3 (YYYYMM or YYYYMMDD), and is compatible with GEOMetry
-# arg4. Returns 0 if OK. Otherwise, returns 1 and print a message 
-# Warn : compatibility with Geometry not yet implemented
-typeset PAT=$1
-typeset SCEN=$2
-typeset DATE=$3
-typeset GEOM=$4
+# Checks that for FILE_PATTERN arg2, and DATE_SCENARIO arg3, a forcing file exists for DATE
+# arg4 (YYYYMM or YYYYMMDD), and is compatible with GEOMetry
+# arg5. Returns 0 if OK. Otherwise, returns 1 and print a message 
+typeset NAM=$1
+typeset PAT=$2
+typeset SCEN=$3
+typeset DATE=$4
+typeset GEOM=$5
 typeset file
 typeset YYYY=$(echo $DATE | cut -c 1-4)
 typeset MM=$(echo $DATE | cut -c 5-6)
@@ -610,8 +610,44 @@ if [ ! -r $file ] ; then
     echo "Issue accessing forcing file $file for pattern $PAT, scenario $SCEN and date $DATE" 
     return 1
 else
-    # Should check file size vs geometry 
-    return 0
+    [[ $NAM = GHG ]] && return 0  # No check for size on GHG files
+    if [[ $NAM = BCOND ]] ; then
+	if [[ $file = *$GEOM* ]] ; 
+	then return 0 ; 
+	else echo -e "BCOND filename should match Geometry :\n\tBCOND=$file\n\t(GEOM=$GEOM)" ; return 1 ; 
+	fi
+    fi
+    [[ $NAM = ATM ]] && return 0 # No check for size on atmospheric forcing files
+    # Check file size vs geometry (assuming ieee format and TL truncation)
+    wc -c $file > $$.tmp.size
+    read siz bid < $$.tmp.size ; rm $$.tmp.size
+    case $GEOM in
+	*127* ) refsize=98296  ;;
+	*63*  ) refsize=24936  ;;
+        * ) echo "Cannot check size for file $file and geometry $GEOM " ; return 1 ;;
+    esac
+    if [ $NAM == VOL ] ; then 
+	case $GEOM in
+	    *127* ) refsize=520  ;;
+	    *63*  ) refsize=264  ;;
+            * ) echo "Cannot check size for file $file and geometry $GEOM " ; return 1 ;;
+	esac
+    fi
+    if [ $NAM == OZO ] ; then 
+	case $GEOM in
+	    *l31*  ) levels=31  ;;
+	    *l60*  ) levels=60  ;;
+	    *l91*  ) levels=91  ;;
+            * ) echo "Cannot check size for file OZO $file and geometry $GEOM : cannot guess level numbers" ; return 1 ;;
+	esac
+	refsize=$(( refsize * levels ))
+    fi
+    if [ $siz -ne $refsize ] ; then
+	echo "$NAM file $file has wrong size ($siz) for geometry $GEOM (should be $refsize)" 
+	return 1
+    else
+	return 0
+    fi
 fi
 }
 

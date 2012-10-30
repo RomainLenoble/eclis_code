@@ -9,13 +9,13 @@ EXPID=includer
 GROUP=TEST/
 
 # Including the other experiment param_ file is done by sourcing it. 
-. mrgu548/cnrm-cm/V5.4/params/param_included
+. ~senesi/cnrm-cm/last/params/param_included
 
 # The changes are specified by setting the relevant paemeters
 ATMNAMREF=some_modified_Arpege_namelist
 TITRE="Based on experiment included, but NAMARP changed"
 
 # Mind to change value of RUNMAIL if the sourced file is not yours
-
+# The installer has been defined by the included param file
 . $INSTALLER
 
