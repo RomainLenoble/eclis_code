@@ -535,6 +535,7 @@ relan_opt=""
 if [ $RESDATE -ge $ENDDATE ] ; then
   DATFC=$ENDDATE
   [ $NEXTEXP != no ] && relan ${NEXTEXP}
+  [ "$EXP_END_CMD" ] && $EXP_END_CMD
 else
    [ ${exec_error:-0} -eq 1 ] && relan_opt='-nogo'
 fi
