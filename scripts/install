@@ -167,7 +167,7 @@ if [ $LLSM -eq 1 ] ; then
 	[ -z $YEAR_ATM ] && \
 	    echo "In offline mode, must provide atmospheric evolution scenario using YEAR_ATM" && \
 	    err=1 
-	! [ $FORATM = *$YEAR_PATTERN* ] && \
+	! [[ $FORATM == *$YEAR_PATTERN* ]] && \
 	    echo "Forcing filename pattern ($FORATM) must include $YEAR_PATTERN" \
 	    && err=1
         # Diagnose special cases without MPI
@@ -430,7 +430,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
           *)         ACT=rcp; machr="$MACH_RESTART:" ;;
     esac
 
-    [ $LATM -eq 1 ]     && echo "$ACT $machr$ATMREST   $RESTART/atm/$( SUBS $ATMRESGEN DDDD ${INIDATE})" > getrest
+    [ $LATM -eq 1 ]     && echo "$ACT $machr$ATMREST   $RESTART/atm/$( SUBS $ATMRESGEN DDDD ${INIDATE})" >> getrest
     [ $LOCEREST -eq 1 ] && echo "$ACT $machr$OCEREST   $RESTART/oce/$( SUBS $OCERESGEN DDDD ${INIDATE})" >> getrest
     if [ $LLSM == 1 ] ; then
 	if [ $LSFXPGD -eq 0 ] ; then 
@@ -448,14 +448,15 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
         echo "$ACT $machr$CPLOCERES   $RESTART/cpl/$( SUBS $CPLOCERESGEN DDDD ${INIDATE})" >> getrest
         echo "$ACT $machr$CPLRIVRES   $RESTART/cpl/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE})" >> getrest
     fi
-
-    case $MACH_RESTART in
-	$(uname -n)) chmod +x getrest && ./getrest > $$.ftgetout ;;
-	$ARCHIVE) $FTGET < getrest > $$.ftgetout ;;
-	*) chmod +x getrest && ./getrest > $$.ftgetout ;;
-    esac
-    grep -v "Debut de la demande" $$.ftgetout | grep -v "File send OK." | grep -v "transfer Ok" | grep -v "MB/s"
-    rm getrest $$.ftgetout || :
+    if [ -s getrest ] ; then 
+	case $MACH_RESTART in
+	    $(uname -n)) chmod +x getrest && ./getrest > $$.ftgetout ;;
+	    $ARCHIVE) $FTGET < getrest > $$.ftgetout ;;
+	    *) chmod +x getrest && ./getrest > $$.ftgetout ;;
+	esac
+	grep -v "Debut de la demande" $$.ftgetout | grep -v "File send OK." | grep -v "transfer Ok" | grep -v "MB/s"
+	rm getrest $$.ftgetout || :
+    fi
 
     [ $LATM -eq 1 ]     && [ ! -f  $RESTART/atm/$( SUBS $ATMRESGEN DDDD ${INIDATE}) ] && \
 	err=1 && echo "    atmospheric restart $machr$ATMREST" >> $$.diag
@@ -503,7 +504,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 #
     echo " ****** Copying restarts to archive (renamed with $EXPID and $INIDATE) "
 #
-    [ $LATM -eq 1 ] && echo "$RESTART/atm/$( SUBS $ATMRESGEN DDDD ${INIDATE})    $ATMRESARCH/$( SUBS $ATMRESGEN DDDD ${INIDATE})"    > putrest
+    [ $LATM -eq 1 ] && echo "$RESTART/atm/$( SUBS $ATMRESGEN DDDD ${INIDATE})    $ATMRESARCH/$( SUBS $ATMRESGEN DDDD ${INIDATE})"    >> putrest
     if [ $LOCEREST -eq 1 ] ; then
 	echo "$RESTART/oce/$( SUBS $OCERESGEN DDDD ${INIDATE})    $OCERESARCH/$( SUBS $OCERESGEN DDDD ${INIDATE})"    >> putrest
     fi
@@ -523,11 +524,12 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	echo "$RESTART/cpl/$( SUBS $CPLOCERESGEN DDDD ${INIDATE}) $CPLRESARCH/$( SUBS $CPLOCERESGEN DDDD ${INIDATE})" >> putrest
 	echo "$RESTART/cpl/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE}) $CPLRESARCH/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE})" >> putrest
     fi
-    
-    $FTPUT < putrest > $$.outftput
-# Displaying ftput results while discarding informationnal warnings
-    grep -v "successful" $$.outftput | grep -v "Debut de la demande:" | grep -v "transfer Ok" | grep -v "MB/s"
-    rm $$.outftput putrest || :
+    if [ -s putrest ] ; then 
+	$FTPUT < putrest > $$.outftput
+        # Displaying ftput results while discarding informationnal warnings
+	grep -v "successful" $$.outftput | grep -v "Debut de la demande:" | grep -v "transfer Ok" | grep -v "MB/s"
+	rm $$.outftput putrest || :
+    fi
     
 else echo " ****** WARN : Skipping restarts install " ; fi
 
