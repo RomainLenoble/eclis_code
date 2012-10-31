@@ -50,9 +50,9 @@ done
 
 mpi_launch () {
 mpi_list $*
-if [ $NPROC_OCE -eq -1 -a $NPROC_IOS -eq 0 -a $NPROC_ARP -eq 0 -a $1 -eq 0 -a $2 -eq 0 -a ${NO_MPI:-0} -eq 1 ] ; then 
+if [ ${NO_MPI:-0} -eq 1 ] ; then 
    # non-MPI run of Nemo
-   ./ocean
+  ./ocean
 else 
    /cnrm/gp/mrpm/mrpm631/public/mpi/xmpirun.dev -xdump -f exec_list
 fi
@@ -62,16 +62,16 @@ mpi_launch_single () {
 set -x
 binary=$1
 NPROC=$2
-if [ $NPROC -ne 1 ] || ${NO_MPI:-0} -ne 1 ]; then
-   > exec_list
+if [ ${NO_MPI:-0} -eq 1 ] ; then 
+   ./$binary
+else
+    > exec_list
    node=0
    for NP in $( echo $NPROC |sed -e s/","/" "/g ) ; do
      [ $NP -gt 0 ] && echo "-h $node -p $NP -e _autowrap_ ./$binary" >> exec_list
        node=$((node + 1 ))
        done
    /cnrm/gp/mrpm/mrpm631/public/mpi/xmpirun.dev -xdump -f exec_list
-else
-   ./$binary
 fi
 }
 

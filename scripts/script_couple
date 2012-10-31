@@ -107,7 +107,9 @@ set -e
 
 #MTOOL include files=cnrm-cm.ftget.[this:frontend]
 mkdir -p $RESTART ; (cd $RESTART ; mkdir -p atm oce ice sfx riv cpl)
-(cd  [DIRREL] ; rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps;  )
+(cd  [DIRREL] ; 
+  rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps; 
+  rm -f ftexp ; ln -sf ${FTEXP} ftexp )
 cd ${FTEXP?} # Exits if FTEXP is not set
 #
 # Checking consistency of per model requested nodes vs total requested nodes  
@@ -444,9 +446,11 @@ AT_END=0
   cp ${ATMRES} ${ATMRESIN}
   if [ $LLSM -eq 1 ] ; then
     SFXFRES=$( SUBS ${SFXFRESOUT} DDDD ${NSTEP_ATM})
-    SFXTRES=$( SUBS ${SFXTRESOUT} DDDD ${NSTEP_ATM})
     cp ${SFXFRES} ${SFXFRESIN}
-    cp ${SFXTRES} ${SFXTRESIN}
+    if [ $LSFXPGD -eq 0 ] ; then 
+      SFXTRES=$( SUBS ${SFXTRESOUT} DDDD ${NSTEP_ATM})
+      cp ${SFXTRES} ${SFXTRESIN}
+    fi
   fi
   OCERES=$( SUBS ${OCERESOUT} DDDD $(printf "%08d" ${NSTEP_OCE}))
   [ $LICE -eq 1 ] && ICERES=$( SUBS ${ICERESOUT} DDDD $(printf "%08d" ${NSTEP_OCE}))
@@ -764,7 +768,6 @@ OUT_OK=1
        rm -f SFXPOST$EXPID$YEAR$MONTH
        tar cf SFXPOST$EXPID$YEAR$MONTH *
        $FTPUT SFXPOST$EXPID$YEAR$MONTH ${SFXOUTARCH}/SFXPOST$EXPID$YEAR$MONTH
-       TO_ERASE=$TO_ERASE" "$(pwd)
     else
        OUT_OK=0
     fi

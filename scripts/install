@@ -52,14 +52,12 @@ elif [ "$SFXEXE" ] ; then default_script=script_force
 else echo "Internal error. Unforeseen binaries combination. Please report to ECLIS manager"
 fi
 
+NO_MPI=0 # Default case is to use MPI
+
 instexp_prolog $default_script $*
 [ ! -z "$PLUGINS" ] && instexp_process_plugins
 . $TOOL/run_functions.sh
 
-# Diagnose special cases without MPI
-NO_MPI=0
-[ "$SFXEXE" ] && ( $NM $SFXEXE | grep -v -q MPI_Send ) && NO_MPI=1
-[ $LCPL -eq 0 ] && [ "$OCEEXE" ] && ( $NM $OCEEXE | grep -v -q MPI_Send ) && NO_MPI=1
 
 ###########################################################
 # Checking that necessary variables are defined and scripts are executables
@@ -70,7 +68,10 @@ NO_MPI=0
 [ ! -x $TOOL/cree_arbo.sh ] && echo "$TOOL must host an executable cree_arbo.sh script"&& err=1
 [ ! -x $TOOL/run_functions.sh ] && echo "$TOOL must host a run_functions.sh script"&& err=1
 
-[ -z $script ] && echo "script variable ($script) must be set to a valid simulation script. Check your setting or source cm_setup "  && err=1
+[ -z $script ] && \
+    echo "script variable ($script) must be set to a valid simulation script. Check your setting or source cm_setup " \
+    && err=1
+
 if [ -z "$SFXEXE" ] || [ "$YEAR_ATM" != SCYC* ] ; then # Not offline sfx, or not a spinup
     [ -z $INIDATE ] && [ -z "$SFXEXE" ] && echo "INIDATE variable must be set to simulation first date (YYYMMDD)" && err=1
     [ -z $ENDDATE ] && [ -z "$SFXEXE" ] && echo "ENDDATE variable must be set to simulation last date (YYYMMDD)" && err=1 
@@ -166,6 +167,11 @@ if [ $LLSM -eq 1 ] ; then
 	[ -z $YEAR_ATM ] && \
 	    echo "In offline mode, must provide atmospheric evolution scenario using YEAR_ATM" && \
 	    err=1 
+	! [ $FORATM = *$YEAR_PATTERN* ] && \
+	    echo "Forcing filename pattern ($FORATM) must include $YEAR_PATTERN" \
+	    && err=1
+        # Diagnose special cases without MPI
+	( $NM $SFXEXE | grep -v -q MPI_Send ) && NO_MPI=1
     else
 	SFXNAM=${SFXNAM:-EXSEG1.nam}
 	SFXLISTOUT=${SFXLISTOUT:-OUTPUT_LISTING}
@@ -206,6 +212,8 @@ if [ $LOCE -eq 1 ] ; then
     IOSNAM=${IOSNAM:-xmlio_server.def}
 
     if [ $LCPL -eq 0 ] ; then 
+        # Diagnose special cases without MPI
+	( $NM $OCEEXE | grep -v -q MPI_Send ) && NO_MPI=1
         # Requested atmospheric forcings files are processed
 	OCEFORCINGS="${OCEFORCINGS:-U10 V10 Q2M T2M PCP SNW LWR SWR TDF SLP CSW CLW RNF}"
 

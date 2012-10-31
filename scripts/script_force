@@ -400,7 +400,8 @@ fi
        TOPUT cp ${SFXFRES} $RESTART/sfx $SFXRESARCH ftputres $( SUBS ${SFXFRESGEN} DDDD ${NEXTDATE})
        TOPUT cp ${SFXTRES} $RESTART/sfx $SFXRESARCH ftputres $( SUBS ${SFXTRESGEN} DDDD ${NEXTDATE})
      else
-       TOPUT cp ${SFXFRES} $RESTART/sfx $SFXRESARCH ftputres $( SUBS ${SFXFRESGEN} DDDD ${NEXTDATE})
+       gzip --fast ${SFXFRES} 
+       TOPUT cp ${SFXFRES}.gz $RESTART/sfx $SFXRESARCH ftputres $( SUBS ${SFXFRESGEN}.gz DDDD ${NEXTDATE})
      fi
   fi
 
@@ -408,16 +409,18 @@ fi
   # Only save on cougar one out of $SAVE_PER restart files 
   [ $((10#$MONTH%SAVE_PER)) -eq 0 ] && cat ftputres >> $FTEXP/ftputres.${RESDATE}
   #
-  if [ $LATMOUT -eq 1 ] ; then
-    FTSAVE=${FTEXP}/tardir.${YYMMDATE}
-    mkdir -p $FTSAVE
-    cp ${ATMNAM} $FTSAVE/NAM${EXPID}${YYMMDATE}
-    #
-    # Change name and mv output PL files
-    REDATE PF0123000+IECH $FTSAVE/"PL"${EXPID}DDDD $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
-    rm -f PF0123000+0000
-  else
-    rm PF0123000+*
+  if [ $LATM -eq 1 ] ; then 
+    if [ $LATMOUT -eq 1 ] ; then
+      FTSAVE=${FTEXP}/tardir.${YYMMDATE}
+      mkdir -p $FTSAVE
+      cp ${ATMNAM} $FTSAVE/NAM${EXPID}${YYMMDATE}
+      #
+      # Change name and mv output PL files
+      REDATE PF0123000+IECH $FTSAVE/"PL"${EXPID}DDDD $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
+      rm -f PF0123000+0000
+    else
+      rm -f PF0123000+*
+    fi
   fi
   # Change name and mv SURFEX output files 
   if [ $LLSM -eq 1  ] ; then 
@@ -582,8 +585,7 @@ fi
 # it specifically  for the month which were actually processed  : 
 #rm -rf tardir.${YYMMDATE} resdir.${YYMMDATE} sfxdir.${YYMMDATE}
 
-#MTOOL clean path=$RESTART/atm old=5 recurse=on
-#MTOOL clean path=$RESTART/sfx old=5 recurse=on
+#MTOOL clean path=$RESTART/* old=5 recurse=on
 #
 #
 # Relance

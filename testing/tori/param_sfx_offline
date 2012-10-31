@@ -3,12 +3,13 @@
 
 EXPID=sfx_offline
 TITRE="Testing Surfex offline"
-GROUP=TEST_CM/  #This will drive grouping in relances and on cougar. See ARCHDIR below
+# GROUP will drive grouping in relances and on cougar. See ARCHDIR below
+GROUP=TEST_CM/  
 RUNMAIL=senesi@meteo.fr # change it !
 
 #              PERIOD TO PROCESS
 ########################################################
-INIDATE=19790101 ; ENDDATE=19790131 
+INIDATE=19750101 ; ENDDATE=19750131 
 # Requested elapsed time should be tuned w.r.t.the period length
 ELAPS=00:59:00 
 
@@ -34,7 +35,7 @@ LSFXPGD=1
 #              FORCINGS
 ########################################################
 # ATM data is assumed to be on archive (cougar)
-YEAR_ATM=SCEN_1979_2009 ; 
+YEAR_ATM=SCEN_1979_2008 ; # 1979 forcing will be applied up to 1979
 FORATM="~decharme/surfex/forcings/GLOHD_PGF_GPCC/FORCING_YYYYMM.nc"
 SFXFRC=  # optional; dir on FTDIR for forcing files; defaults to '$FTEXP/forcings'
 SFXFRC_KEEP=0 # Keep forcing files on $SFXFRC after use ?
@@ -42,21 +43,23 @@ SFXFRC_KEEP=0 # Keep forcing files on $SFXFRC after use ?
 #              JOBS CHARACTERISTICS
 ########################################################
 NMONTH=12 ; QUEUE=vector  
-# Offline Surfex is mono-proc
-NN=1 ;   NNP=1
-ELAPSFRONT=00:20:00 ; MEMFRONT=8gb ; MEM=60gb 
+# Offline Surfex is usually mono-proc. Can then be MPI or non-MPI
+NN=1 ;   NNP=1 
+ELAPSFRONT=00:20:00 ; MEMFRONT=8gb ; MEM=15gb 
 
 #              OUTPUT FILES: DIAGNOSTICS, RESTART, LISITINGS 
 ########################################################
 SAVE_LISTING=no ; SAVE_RESTART_PER=12
 
-#                    FOR ADVANCED USE
+#              MORE DETAILS 
 ########################################################
 # Defining outputs organization on cougar
 EXPARCHDIR=${GROUP:-CM}/$EXPID  # Root. Will hold a copy of the current file
 SFXARCH=$EXPARCHDIR/sfx; SFXRESARCH=$SFXARCH/restart ; SFXOUTARCH=$SFXARCH/output
 RELDIR=$HOME/relances/$EXPARCHDIR
 
+#              Define INSTALL script
+########################################################
 # Here, we use a relative path for INSTALLER, because we include  
 # test experiments dir within CNRM-CM version dir and install from this dir 
 # But YOU should use an absolute path , 

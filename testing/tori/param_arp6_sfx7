@@ -60,7 +60,7 @@ ELAPS=00:59:00 ; MEM=70gb
 SAVE_LISTING=no ; SAVE_RESTART_PER=12
 
 
-#                    FOR ADVANCED USE
+#                    MORE DETAILS - See INSTALL below !
 ########################################################
 UPDCLI=~deque/library/updclig5a ; UPDOZO=~alias/bin/updozo5a #deque/library/updozo5a
 EXPARCHDIR=${GROUP%%/:-CM}/$EXPID  # Will hold a copy of the current file
