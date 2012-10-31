@@ -107,9 +107,7 @@ set -e
 
 #MTOOL include files=cnrm-cm.ftget.[this:frontend]
 mkdir -p $RESTART ; (cd $RESTART ; mkdir -p atm oce ice sfx riv cpl)
-(cd  [DIRREL] ; 
-  rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps; 
-  rm -f ftexp ; ln -sf ${FTEXP} ftexp )
+(cd  [DIRREL] ; rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps;  )
 cd ${FTEXP?} # Exits if FTEXP is not set
 #
 # Checking consistency of per model requested nodes vs total requested nodes  
@@ -399,7 +397,7 @@ AT_END=0
   ln -sf $( FORCING $FORSUL $YEAR $MONTH $YEAR_SUL ) aero_su
   [ ! -z "$FORVOL" ] && ln -sf $( FORCING $FORVOL $YEAR $MONTH $YEAR_VOL ) aero_vo
   [ ! -z "$FOROZO" ] && ln -sf $( FORCING $FOROZO $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
-  [ LLSM -eq 1 -a LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -s $DSFX .
+  [ LLSM -eq 1 -a LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
 
 #MTOOL include files=COMPUTE_BEFORE
   #
@@ -508,8 +506,7 @@ AT_END=0
        TOPUT cp ${SFXFRES} $RESTART/sfx $SFXRESARCH ftputres.${RESDATE} $( SUBS ${SFXFRESGEN} DDDD ${NEXTDATE})
        TOPUT cp ${SFXTRES} $RESTART/sfx $SFXRESARCH ftputres.${RESDATE} $( SUBS ${SFXTRESGEN} DDDD ${NEXTDATE})
      else
-       gzip --fast ${SFXFRES} 
-       TOPUT cp ${SFXFRES}.gz $RESTART/sfx $SFXRESARCH ftputres.${RESDATE} $( SUBS ${SFXFRESGEN}.gz DDDD ${NEXTDATE})
+       TOPUT cp ${SFXFRES} $RESTART/sfx $SFXRESARCH ftputres.${RESDATE} $( SUBS ${SFXFRESGEN} DDDD ${NEXTDATE})
      fi
   fi
 
@@ -604,7 +601,6 @@ AT_END=0
     mkdir -p $FTRIVOUT
     TOPUT mv ${EXPID}.DA.${VEL0}.${YYMMDATE} $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RESDATE}
     TOPUT mv ${EXPID}.MO.${VEL0}.${YYMMDATE} $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RESDATE}
-    TOPUT cp ${FTEXP}/ftputriv.${RESDATE} $FTRIVEOUT ${ICEOUTARCH} ${FTEXP}/ftputriv.${RESDATE} ftputriv_trace.${RESDATE} 
   fi
   #
   # End of loop on NMONTH
@@ -768,6 +764,7 @@ OUT_OK=1
        rm -f SFXPOST$EXPID$YEAR$MONTH
        tar cf SFXPOST$EXPID$YEAR$MONTH *
        $FTPUT SFXPOST$EXPID$YEAR$MONTH ${SFXOUTARCH}/SFXPOST$EXPID$YEAR$MONTH
+       TO_ERASE=$TO_ERASE" "$(pwd)
     else
        OUT_OK=0
     fi

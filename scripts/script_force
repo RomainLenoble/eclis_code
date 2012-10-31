@@ -326,7 +326,7 @@ fi
     echo $YYEFF $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa 
     mv Restart $SFXFRESIN
   fi
-  [ LLSM -eq 1 -a LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -s $DSFX .
+  [ LLSM -eq 1 -a LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
 
   # To export variables defined in the namelist in the current environment
   [ $LATM -eq 1 ] && . ./defvars && rm defvars
