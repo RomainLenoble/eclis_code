@@ -9,7 +9,7 @@ RUNMAIL=senesi@meteo.fr # change it !
 
 #              PERIOD TO PROCESS
 ########################################################
-INIDATE=19750101 ; ENDDATE=19750131 
+INIDATE=19750101 ; ENDDATE=19750301 
 # Requested elapsed time should be tuned w.r.t.the period length
 ELAPS=00:59:00 
 

@@ -57,7 +57,7 @@ CPLEXE=~voldoire/oasis/v3.3.02/prism/SX8/bin/oasis3.MPI1.x ; DATA_CPL=~voldoire/
 # Restart files location computation
 MACH_RESTART=cougar
 # Initial conditions. : expé et date à choisir
-EXPREF=CSU2a ; DATREF=20800101 ; restarts=/home/m/mrgu/mrgu556/AR5/SC/$EXPREF
+EXPREF=CPICTL ; DATREF=18500101 ; restarts=/home/m/mrgu/mrgu556/AR5/SC/$EXPREF
 ATMREST=$restarts/atm/restart/$EXPREF.rst.atm.P$DATREF
 SFXREST=$restarts/sfx/restart/$EXPREF.rst.sfx.P$DATREF
 LOCEREST=1

@@ -612,9 +612,16 @@ if [ ! -r $file ] ; then
 else
     [[ $NAM = GHG ]] && return 0  # No check for size on GHG files
     if [[ $NAM = BCOND ]] ; then
-	if [[ $file = *$GEOM* ]] ; 
-	then return 0 ; 
-	else echo -e "BCOND filename should match Geometry :\n\tBCOND=$file\n\t(GEOM=$GEOM)" ; return 1 ; 
+	pb=0
+	case $GEOM in
+	    *tl127* ) if [[ $file = *tl127* ]] ; then return 0 ; else pb=1 ; fi ;;
+	    *tl63*  ) if [[ $file = *tl63* ]] ; then return 0 ; else pb=1 ; fi ;;
+	    *MAD12*  ) if [[ $file = *MAD12* ]] ; then return 0 ; else pb=1 ; fi ;;
+            * ) echo "Cannot check BCOND for geometry $GEOM " ; return 0 ;;
+	esac
+	if [ $pb -eq 1 ] ; then 
+	    echo -e "BCOND filename should match Geometry :\n\tBCOND=$file\n\tGEOM=$GEOM" ; 
+	    return 1 ; 
 	fi
     fi
     [[ $NAM = ATM ]] && return 0 # No check for size on atmospheric forcing files
@@ -624,7 +631,8 @@ else
     case $GEOM in
 	*127* ) refsize=98296  ;;
 	*63*  ) refsize=24936  ;;
-        * ) echo "Cannot check size for file $file and geometry $GEOM " ; return 1 ;;
+	*MAD12*  ) refsize=497672  ;;
+        * ) echo "Cannot check size for file $file and geometry $GEOM " ; return 0 ;;
     esac
     if [ $NAM == VOL ] ; then 
 	case $GEOM in
@@ -638,7 +646,7 @@ else
 	    *l31*  ) levels=31  ;;
 	    *l60*  ) levels=60  ;;
 	    *l91*  ) levels=91  ;;
-            * ) echo "Cannot check size for file OZO $file and geometry $GEOM : cannot guess level numbers" ; return 1 ;;
+            * ) echo "Cannot check size for file OZO $file and geometry $GEOM : cannot guess level numbers" ; return 0 ;;
 	esac
 	refsize=$(( refsize * levels ))
     fi
