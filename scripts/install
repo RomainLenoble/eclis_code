@@ -171,7 +171,8 @@ if [ $LLSM -eq 1 ] ; then
 	    echo "Forcing filename pattern ($FORATM) must include $YEAR_PATTERN" \
 	    && err=1
         # Diagnose special cases without MPI
-	( $NM $SFXEXE | grep -v -q MPI_Send ) && NO_MPI=1
+	NO_MPI=1
+	( $NM $SFXEXE | grep -q MPI_Send ) && NO_MPI=0
     else
 	SFXNAM=${SFXNAM:-EXSEG1.nam}
 	SFXLISTOUT=${SFXLISTOUT:-OUTPUT_LISTING}
@@ -213,7 +214,8 @@ if [ $LOCE -eq 1 ] ; then
 
     if [ $LCPL -eq 0 ] ; then 
         # Diagnose special cases without MPI
-	( $NM $OCEEXE | grep -v -q MPI_Send ) && NO_MPI=1
+	NO_MPI=1
+	( $NM $OCEEXE | grep -q MPI_Send ) && NO_MPI=0
         # Requested atmospheric forcings files are processed
 	OCEFORCINGS="${OCEFORCINGS:-U10 V10 Q2M T2M PCP SNW LWR SWR TDF SLP CSW CLW RNF}"
 

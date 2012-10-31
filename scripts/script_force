@@ -394,14 +394,11 @@ fi
   if [ $LLSM -eq 1 ] ; then
      SFXFRES=$( SUBS ${SFXFRESOUT} DDDD ${NSTEP_ATM})
      cp ${SFXFRES} ${SFXFRESIN}
+     TOPUT cp ${SFXFRES} $RESTART/sfx $SFXRESARCH ftputres $( SUBS ${SFXFRESGEN} DDDD ${NEXTDATE})
      if [ $LSFXPGD -eq 0 ] ; then 
        SFXTRES=$( SUBS ${SFXTRESOUT} DDDD ${NSTEP_ATM})
        cp ${SFXTRES} ${SFXTRESIN}
-       TOPUT cp ${SFXFRES} $RESTART/sfx $SFXRESARCH ftputres $( SUBS ${SFXFRESGEN} DDDD ${NEXTDATE})
        TOPUT cp ${SFXTRES} $RESTART/sfx $SFXRESARCH ftputres $( SUBS ${SFXTRESGEN} DDDD ${NEXTDATE})
-     else
-       gzip --fast ${SFXFRES} 
-       TOPUT cp ${SFXFRES}.gz $RESTART/sfx $SFXRESARCH ftputres $( SUBS ${SFXFRESGEN}.gz DDDD ${NEXTDATE})
      fi
   fi
 
