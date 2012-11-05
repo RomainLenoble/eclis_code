@@ -1,4 +1,4 @@
-CNRM-CM technical environment is documented at http:www.cnrm.mete.fr/cm
+CNRM-CM technical environment is documented at http:www.cnrm.meteo.fr/cm
 
 Directory holding what is necessary to the CNRM-CM organization and scripts
 (so, excluding the model binaries, model data dirs, namelists and restarts)
