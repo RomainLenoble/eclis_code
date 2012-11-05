@@ -1,4 +1,4 @@
-CNRM-CM technical environment is documented at http:www.cnrm.meteo.fr/cm
+CNRM-CM technical environment is documented at http://www.cnrm.meteo.fr/cm
 
 Directory holding what is necessary to the CNRM-CM organization and scripts
 (so, excluding the model binaries, model data dirs, namelists and restarts)
@@ -13,7 +13,7 @@ testing/tori : more examples, covering all configurations; they are
 	   the PATH for installer (change dev/cm to an installed version 
 	   of the cnrm-cm package)
 plugins : standard sets of commands for tuning CNRM-CM, e.g. do some
-           post-processing, add chemical sceheme....
+           post-processing, add chemical scheme....
 scripts/instexp_nemo  : 
 scripts/instexp_force  : 
 scripts/instexp_couple  : 
