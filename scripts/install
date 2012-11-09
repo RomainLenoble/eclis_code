@@ -285,7 +285,7 @@ if [ $LICE -eq 1 ] ; then
     [ $LICEREST -eq 1 -a -z "$ICEREST" ] && echo "ICEREST variable must be set to an ice model restart filename" && err=1 
     # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
     if [ $LLIM -eq 1 ] ; then ICERESGEN=${ICERESGEN:-$EXPID.rst.lim.PDDDD.nc}
-    else ICERESGEN=${ICERESGEN:-$EXPID.rst.ice.PDDDD.nc} ; fi
+    else ICERESGEN=${ICERESGEN:-$EXPID.rst.ice.PDDDD} ; fi
     # Names of namelists as expected by models
     if [ $LLIM -eq 1 ] ; then ICENAM=${ICENAM:-namelist_ice}
     else ICENAM=${ICENAM:-gltpar} ; fi
