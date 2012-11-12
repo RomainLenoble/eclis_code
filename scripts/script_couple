@@ -719,14 +719,16 @@ if [ $LSFXPGD -eq 1 ] ; then
   > ftputres2
   while read from to ; do
     if [[ $from = */sfx* ]] then 
-      gzip --fast $from ; echo ${from}.gz ${to}.gz
+      gzip -f --fast $from ; 
+      echo ${from}.gz ${to}.gz
     else echo $from $to ; fi
   done < ftputres.${RESDATE} > ftputres2
   mv ftputres2 ftputres.${RESDATE}
 fi
-EFPUT ftputres.${RESDATE} $RESTARTS_BUFFER_LENGTH
 #
 OUT_OK=1
+cat /dev/null > ftputout.${RESDATE}
+
 #MTOOL include files=cnrm-cm.loop_begin 
   #
   #
@@ -735,14 +737,15 @@ OUT_OK=1
   # All restarts
   if [ $SAVE_RESTART_PER = "m15" ] ; then
     cd resdir.$YEAR$MONTH
-    $FTPUT $( SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15${HOUR}00 ) $ATMRESARCH/$( SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15 )
+      TOPUT noop $(SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15${HOUR}00 ) ""  \
+        $ATMRESARCH $FTEXP/ftputout.${RESDATE} $(SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15)
    fi
   if [ $SAVE_RESTART_PER = "all" ] ; then
     cd resdir.$YEAR$MONTH
     tar cf ../RE${EXPID}${YEAR}${MONTH}.tar *
     TO_ERASE=$TO_ERASE" "$(pwd)
     cd ..
-    $FTPUT RE${EXPID}${YEAR}${MONTH}.tar $ATMRESARCH/RE${EXPID}${YEAR}${MONTH}.tar
+    TOPUT noop RE${EXPID}${YEAR}${MONTH}.tar "" $ATMRESARCH $FTEXP/ftputout.${RESDATE} 
     TO_ERASE=$TO_ERASE" "RE${EXPID}${YEAR}${MONTH}.tar 
   fi
   #
@@ -752,7 +755,7 @@ OUT_OK=1
       cd ${FTEXP}/tardir.$YEAR$MONTH
       rm -f POST$EXPID$YEAR$MONTH 
       tar cf POST$EXPID$YEAR$MONTH *
-      $FTPUT POST$EXPID$YEAR$MONTH ${ATMOUTARCH}/POST$EXPID$YEAR$MONTH
+      TOPUT noop POST$EXPID$YEAR$MONTH "" ${ATMOUTARCH} $FTEXP/ftputout.${RESDATE} 
       TO_ERASE=$TO_ERASE" "$(pwd)
     else 
       OUT_OK=0
@@ -763,7 +766,7 @@ OUT_OK=1
        cd ${FTEXP}/sfxdir.$YEAR$MONTH
        rm -f SFXPOST$EXPID$YEAR$MONTH
        tar cf SFXPOST$EXPID$YEAR$MONTH *
-       $FTPUT SFXPOST$EXPID$YEAR$MONTH ${SFXOUTARCH}/SFXPOST$EXPID$YEAR$MONTH
+       TOPUT noop SFXPOST$EXPID$YEAR$MONTH "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} 
        TO_ERASE=$TO_ERASE" "$(pwd)
     else
        OUT_OK=0
@@ -785,7 +788,7 @@ OUT_OK=1
       done
       rm -f OCE$EXPID$YEAR$MONTH.tar
       tar cf OCE$EXPID$YEAR$MONTH.tar *
-      $FTPUT OCE$EXPID$YEAR$MONTH.tar ${OCEOUTARCH}/OCE$EXPID$YEAR$MONTH.tar
+      TOPUT noop OCE$EXPID$YEAR$MONTH.tar "" ${OCEOUTARCH} $FTEXP/ftputout.${RESDATE} 
       TO_ERASE=$TO_ERASE" "$(pwd)
     else
       OUT_OK=0
@@ -813,17 +816,19 @@ OUT_OK=1
      NEXTMONTH=$MONTH
      NEXTYEAR=$YEAR
      AT_END=1 # Stop loop at first month with an issue in outputs
-  else
-      # Erasing outputs should be done for the whole of one month
-      rm -fR $TO_ERASE
   fi
   #
 #MTOOL include files=PUT_LOOP
 #MTOOL include files=cnrm-cm.loop_end 
 
 #MTOOL include files=PUT
+EFPUT ftputres.${RESDATE} 
+EFPUT ftputout.${RESDATE} 
+
 RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
+
+[ $OUT_OK -eq 1 ] && rm -fR $TO_ERASE
 
 if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
     # Need to clean every non-necessary restart except a desired buffer
@@ -835,7 +840,7 @@ if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
           if [ -d $subdir ] ; then 
   	    cd $subdir ; 
             set +x
-            for f in $(ls $EXPID.rst.* $EXPID.cpl.*) 
+            for f in $(ls $EXPID.rst.* $EXPID.cpl.* 2>/dev/null) 
               do 
                dat=$(echo ${f/$EXPID/} | cut -d \. -f 4 | cut -c 2-)
                if [ $dat -lt $earliest ] ; then rm -f $f ; fi

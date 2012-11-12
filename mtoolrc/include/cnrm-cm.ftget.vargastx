@@ -51,6 +51,11 @@ mfftput () {
 
 FTPUT=mfftput
 
+# Settings for EFPUT
+FTABORT=UNDEF #String in FTPUT stderr or stdout for each file with aborted transfer
+FTFIELDNUMBER=UNDEF # Field number for the aborted filename (in FTPUT stdout or stderr)
+
+
 # At MF, ftp is used, only during experiment install for creating directories 
 # on archive machine. But IDRIS mfput does not need to create directories before 
 # pushing files. Hence, a void command is fine

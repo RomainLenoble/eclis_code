@@ -69,14 +69,22 @@
    else
      filenew=$2
    fi
-   $1 $2 $3/$filenew
-   echo $3/$filenew $4/$filenew >> $5 ; 
+   if [ $1 != noop ] ; then 
+       # Either move or copy the file to $ftdir
+       $1 $2 $3/$filenew
+       echo $3/$filenew $4/$filenew >> $5 ; 
+   else
+       # Do not move nor copy (applies to files already on ftdir)
+       # This assumes that file is not deleted before calling EFPUT !
+       filenew=$(basename $filenew)
+       echo $(readlink -f $2) $4/$filenew >> $5
+   fi
 }
 #
 # ===============================================================
-# -- As EFGET for storing files on cougar - also erases local files if requested
+# -- As EFGET for storing files on cougar - also erases local files if requested (by arg2=yes)
 #
-  EFPUT () {
+  EFPUT0 () {
 # =====
    if [ -s $1 ] ; then
      set +e
@@ -89,6 +97,41 @@
      rm -f $1
 #     set $eset
 #     set $xset
+   fi ; }
+#
+# ===============================================================
+# EFPUT with a check of FTPUT ouput for aborted transfers, and a loop of trials
+#
+  EFPUT () {
+# =====
+   typeset filelist=$1
+   typeset erase=$2
+   typeset trials=${3:-0}
+   typeset maxtrials=3
+   typeset log=ftputout.$trials.$$
+   typeset rest=ftputin.$trials.$$
+   typeset errs=ftputerrs.$trials.$$
+
+   if [ -s $filelist ] ; then
+     set +e
+     set -x
+     # echo "Trying to transfer:" && cat $filelist
+     $FTPUT<$filelist | tee  > $log 2>&1
+     cat $log | grep $FTABORT | awk "{print \$$FTFIELDNUMBER}" | sort > $errs
+     if [ -s $errs ] ; then
+	 # cat $log
+	 trials=$(( trials + 1 ))
+	 if [ $trials == $maxtrials ] ; then ERROR
+	 else
+	     echo "Trying again for these files (trial #$trials) :" && cat $errs
+	     sort $filelist | join - $errs > $rest ; EFPUT $rest "$erase" $trials ;
+	 fi
+     fi
+     if [ ${erase:-no} = erase ] ; then
+	 sort $filelist | join -v 1 - $errs | xargs rm 2>/dev/null
+     fi
+     rm -f $filelist
+     rm -f $log $rest $errs
    fi ; }
 #
 # ===============================================================

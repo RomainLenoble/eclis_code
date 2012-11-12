@@ -5,6 +5,11 @@ ARCHIVE=cougar           # Used by run_funcions
 # Here, on tori, it is not necessary. CM_FTOPTIONS can take value such as "-h cougar:51000"
 FTGET="ftget $CM_FTOPTIONS"
 FTPUT="ftput $CM_FTOPTIONS -o mkdir" # Option for creating dirs
+
+# Settings for EFPUT
+FTABORT=FT_ABORT #String in FTPUT stderr or stdout for each file with aborted transfer
+FTFIELDNUMBER=10 # Field number for the aborted filename (in FTPUT stdout or stderr)
+
 FTP=ftp
 
 

@@ -457,11 +457,9 @@ cd $FTEXP
 #
 [ $LICEOUT -eq 1 ] && EFPUT ftputice.${RESDATE}
 #
-# Save restart files
-#
-EFPUT ftputres.${RESDATE} $RESTARTS_BUFFER_LENGTH
 #
 OUT_OK=1
+> ftputout.${RESDATE} 
 #MTOOL include files=cnrm-cm.loop_begin 
   #
   # Save ocean/gelato diagnostics files
@@ -477,7 +475,7 @@ OUT_OK=1
         $HOM_TOOL/add_time_counter $file || :
       done
       tar cf OCE$EXPID$YEAR$MONTH.tar *
-      $FTPUT OCE$EXPID$YEAR$MONTH.tar ${OCEOUTARCH}/OCE$EXPID$YEAR$MONTH.tar
+      TOPUT noop OCE$EXPID$YEAR$MONTH.tar "" ${OCEOUTARCH} $FTEXP/ftputout.${RESDATE} 
     else
       OUT_OK=0
     fi
@@ -492,8 +490,11 @@ OUT_OK=1
   fi
 #MTOOL include files=PUT_LOOP
 #MTOOL include files=cnrm-cm.loop_end 
-
 #MTOOL include files=PUT
+
+# Save restart and output files
+EFPUT ftputres.${RESDATE} 
+EFPUT ftputout.${RESDATE} 
 
 RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}

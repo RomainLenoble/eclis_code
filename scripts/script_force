@@ -475,7 +475,7 @@ ERROR_TEXT= echo """
  You can thereafter resume this task by 'qsub $MTOOL_STEP_DEPOT/step.[this:number]'
  """
 ERROR_SUBJECT="$EXPID ftput error $YEAR$MONTH on [this:host]"
-[ $RUNMAIL ] && ( echo $ERROR_TEXT | mail -s "$ERROR_SUBJECT" -a $MTOOL_STEP_DEPOT/step.[this:number].out $RUNMAIL)
+[ $RUNMAIL ] && ( echo $ERROR_TEXT | mail -s "$ERROR_SUBJECT" $RUNMAIL)
 #MTOOL include files=epilog.clean.step,epilog.emergency.[this:autolog]
  exit 0
 }
@@ -488,21 +488,24 @@ set -e
 
 cd ${FTEXP?}
 OUT_OK=1
+> ftputout.${RESDATE} 
 #MTOOL include files=cnrm-cm.loop_begin 
   #
-  # All restarts
-  if [ $SAVE_RESTART_PER = "m15" -a $LATM -eq 1 ] ; then
-    cd resdir.$YEAR$MONTH
-    $FTPUT $( SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15${HOUR}00 ) \
-           $ATMRESARCH/$( SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15 )
-  fi
-  if [ $SAVE_RESTART_PER = "all" -a $LATM -eq 1 ] ; then
-    cd resdir.$YEAR$MONTH
-    tar cf ../RE${EXPID}${YEAR}${MONTH}.tar *
-    rm *
-    cd ..
-    $FTPUT RE${EXPID}${YEAR}${MONTH}.tar $ATMRESARCH/RE${EXPID}${YEAR}${MONTH}.tar
-    rm RE*.tar
+  if [ $LATM -eq 1 ] ; then # Save non-typical atm restarts
+    if [ -d ${FTEXP}/resdir.$YEAR$MONTH ] ; then
+      cd ${FTEXP}/resdir.$YEAR$MONTH
+      # All restarts
+      if [ $SAVE_RESTART_PER = "m15" ] ; then
+        TOPUT noop $( SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15${HOUR}00 ) ""  \
+             $ATMRESARCH $FTEXP/ftputout.${RESDATE} $( SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15 )
+      fi
+      if [ $SAVE_RESTART_PER = "all"  ] ; then
+        tar cf ../RE${EXPID}${YEAR}${MONTH}.tar * ; rm * ; cd ..
+        TOPUT noop RE${EXPID}${YEAR}${MONTH}.tar "" $ATMRESARCH $FTEXP/ftputout.${RESDATE} 
+      fi
+    else 
+      OUT_OK=0
+    fi
   fi
   # Output files
   if [ $LATMOUT -eq 1 ] ; then
@@ -510,7 +513,7 @@ OUT_OK=1
       cd ${FTEXP}/tardir.$YEAR$MONTH
       rm -f POST$EXPID$YEAR$MONTH
       tar cf POST$EXPID$YEAR$MONTH *
-      $FTPUT POST$EXPID$YEAR$MONTH ${ATMOUTARCH}/POST$EXPID$YEAR$MONTH
+      TOPUT noop POST$EXPID$YEAR$MONTH "" ${ATMOUTARCH} $FTEXP/ftputout.${RESDATE} 
     else 
       OUT_OK=0
     fi
@@ -521,7 +524,7 @@ OUT_OK=1
         cd ${FTEXP}/sfxdir.$YEAR$MONTH
         rm -f SFXPOST$EXPID$YEAR$MONTH
         tar cf SFXPOST$EXPID$YEAR$MONTH *
-        $FTPUT SFXPOST$EXPID$YEAR$MONTH ${SFXOUTARCH}/SFXPOST$EXPID$YEAR$MONTH
+        TOPUT noop SFXPOST$EXPID$YEAR$MONTH "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} 
       else
         OUT_OK=0
       fi   
@@ -529,9 +532,7 @@ OUT_OK=1
   fi
   #
   if [ $OUT_OK -eq 0 ] ; then
-     NEXTDAY=$DAY
-     NEXTMONTH=$MONTH
-     NEXTYEAR=$YEAR
+     NEXTDAY=$DAY ; NEXTMONTH=$MONTH ; NEXTYEAR=$YEAR
   fi
   #
   # Clean forcing files
@@ -540,19 +541,20 @@ OUT_OK=1
 #MTOOL include files=PUT_LOOP
 #MTOOL include files=cnrm-cm.loop_end 
 
-# Save restart files and (depending on site) remove them 
+# Save restart and output files 
 cd ${FTEXP?}
 if [ $LSFXPGD -eq 1 ] ; then 
   # Must compress Surfex restarts
   > ftputres2
   while read from to ; do
     if [[ $from = */sfx* ]] then 
-      gzip --fast $from ; echo ${from}.gz ${to}.gz
+      gzip -f --fast $from ; echo ${from}.gz ${to}.gz
     else echo $from $to ; fi
   done < ftputres.${RESDATE} > ftputres2
   mv ftputres2 ftputres.${RESDATE}
 fi
-EFPUT ftputres.${RESDATE}  $RESTARTS_BUFFER_LENGTH
+EFPUT ftputres.${RESDATE} 
+EFPUT ftputout.${RESDATE} 
 
 #MTOOL include files=PUT
 RESYEAR=$NEXTYEAR

@@ -342,7 +342,7 @@ fi
 WRK=$HOME/tmp/cm.$$ ; mkdir $WRK
 ( cd $WRK
 echo -e "\n\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" >> $$.diag
-echo "Summary of install issues to be solved :" >> $$.diag
+echo "There are install issues to be solved :" >> $$.diag
 #
 create_his_file EEE_his
 [ $LATM -eq 1 ] && add_param EEE_his NPROC_ARP ${NPROC_ARP:-3}
@@ -530,6 +530,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	$FTPUT < putrest > $$.outftput
         # Displaying ftput results while discarding informationnal warnings
 	grep -v "successful" $$.outftput | grep -v "Debut de la demande:" | grep -v "transfer Ok" | grep -v "MB/s"
+	grep -q FT_ABORT $$.outftput putrest && err=1
 	rm $$.outftput putrest || :
     fi
     
