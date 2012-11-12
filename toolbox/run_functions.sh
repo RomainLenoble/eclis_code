@@ -55,7 +55,7 @@
      sort -u $1 | $FTGET
      rr=$?
      [ $rr -ne 0 ] && ERROR
-     rm $1
+     \rm -f $1
    fi ; 
 }
 #
