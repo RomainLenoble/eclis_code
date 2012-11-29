@@ -2,7 +2,7 @@ CNRM-CM parameter files for various run configurations.
 
 Warning : these cases are designed for technical testing purpose only,
 and you must find elsewhere the values for model binaries and
-namelists that will make sesen for your science
+namelists that will make sense for your science
 
 All these cases were tested on tori, but may today have external
 references to files located on various users directories which

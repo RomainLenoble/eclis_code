@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/ksh
 #
 # Update the IOserver namelist (usually named xmlio_server.def) according 
 # to the number of launched IO server processes 

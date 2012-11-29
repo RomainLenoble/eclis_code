@@ -136,7 +136,7 @@ if [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
   # Let us  get a unique restart file
   RECUPD ${OCERESARCH}/$( SUBS ${OCERESGEN} DDDD ${RESDATE})  $RESTART/oce  ftres
 fi
-if [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE -a $LICE -eq 1 ] ; then
+if [[ $LICEREST -eq 1 || ( $LICE -eq 1 && $RESDATE -gt $INIDATE ) ]] ; then
   RECUPD ${ICERESARCH}/$( SUBS ${ICERESGEN} DDDD ${RESDATE})    $RESTART/ice  ftres
 fi
 
@@ -276,7 +276,7 @@ if [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
 fi
 
 # Ice, atm, river, land restarts
-if [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
+if [[ $LICEREST -eq 1 || ( LICE -eq 1 && $RESDATE -gt $INIDATE ) ]] ; then
   cp $RESTART/ice/$( SUBS ${ICERESGEN} DDDD ${RESDATE}) ${ICERESIN}
 fi
 # Namelists

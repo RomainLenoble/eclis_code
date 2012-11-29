@@ -12,21 +12,21 @@ For now, experiments good termination is not tested.
 "
 #set -x
 export suffix=$1
-export CM_HOME=$(cd .. ; pwd)
-export PATH=${CM_HOME}/Ext_tools/relan:$PATH
+#export CM_HOME=$(cd .. ; pwd)
+#export PATH=${CM_HOME}/Ext_tools/relan:$PATH
 mach=$(uname -n)
-set -x
+#set -x
 if [ -d $mach ] ; then 
     cd $mach 
     test_cases=$(ls param_* | grep -v "~" | sed -e 's/param_//g')
     for case in $test_cases ; do
-	[ $case == nemlim -o $case == cpl_glob ]  && continue
+	# [ $case == nemlim -o $case == cpl_glob ]  && continue
 	log=${case}.log ;     > $log
 	export EXPID=${case}${suffix}
 	
 	echo -n Installing $EXPID ...
 	delexp $EXPID >> $log 2>&1
-	echo n | ./param_${case} >> $log 2>&1
+	./param_${case} -noask  >> $log 2>&1
 	install_ret=$?
 	[ $install_ret -ne 0 ] && \
 	    nb_issues=$(( nb_issues + 1 )) && \
@@ -45,8 +45,8 @@ if [ -d $mach ] ; then
     if [ $nb_issues -gt 0 ] ; then echo "Install or relan NOK for $nb_issues cases"
     else 
 	echo "Install and relan apparently OK for all cases" ; 
-	if [ $mach != vargas ] ; then qstat ; else llq ; fi
     fi
+    if [ $mach != vargas ] ; then qstat ; else llq ; fi
     exit $nb_issues
 else
     echo "Unkown machine $mach "&& exit 1

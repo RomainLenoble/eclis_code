@@ -11,7 +11,7 @@ RUNMAIL=senesi@meteo.fr # change it !
 ########################################################
 INIDATE=19750101 ; ENDDATE=19750301 
 # Requested elapsed time should be tuned w.r.t.the period length
-ELAPS=00:59:00 
+ELAPS=01:59:00 
 
 #              MODEL BINARY and NAMELIST USED. 
 ########################################################
@@ -42,7 +42,7 @@ SFXFRC_KEEP=0 # Keep forcing files on $SFXFRC after use ?
 
 #              JOBS CHARACTERISTICS
 ########################################################
-NMONTH=12 ; QUEUE=vector  
+NMONTH=2 ; QUEUE=vector  
 # Offline Surfex is usually mono-proc. Can then be MPI or non-MPI
 NN=1 ;   NNP=1 
 ELAPSFRONT=00:20:00 ; MEMFRONT=8gb ; MEM=15gb 

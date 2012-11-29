@@ -94,7 +94,7 @@ if [ $LATM -eq 1 ] ; then
     LATMOUT=${LATMOUT:-1}
     [ -z $ATMNAMREF ] && echo "ATMNAMREF variable must be set to the atmospheric model namelist filename" && err=1 
     [ -z $ATMRESARCH ] && echo "ATMRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && err=1
-    [ -z $ATMEXE ] || [ ! -x $ATMEXE ]&& echo "ATMEXE variable must be set to an executable atmospheric model program"  && err=1
+    [ -z $ATMEXE ] || [ ! -x $ATMEXE ]&& echo "ATMEXE variable ($ATMEXE) must be set to an executable atmospheric model program"  && err=1
     [ -z $UPDCLI  ] || [ ! -x $UPDCLI ] && echo "UPDCLI variable ($UPDCLI) must be set to a valid executable for updating forcings" && err=1
     if [ -z $UPDOZO ] ; then  echo "UPDOZO not set " 
     elif [ ! -x $UPDOZO ] ; then 

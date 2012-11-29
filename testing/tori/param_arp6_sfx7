@@ -51,7 +51,7 @@ YEAR_GHG=SCEN_1975_2008 ; FORGHG=~senesi/forcages/ghg_et_solaire_cmip5/GHG_RCP45
 
 #              JOBS CHARACTERISTICS
 ########################################################
-NMONTH=1 ; QUEUE=vector ; NN=1 ;   NNP=8
+NMONTH=2 ; QUEUE=vector ; NN=1 ;   NNP=8
 ELAPSFRONT=00:40:00 ; MEMFRONT=8gb
 ELAPS=00:59:00 ; MEM=70gb
 
@@ -69,7 +69,8 @@ SFXARCH=$EXPARCHDIR/sfx; SFXRESARCH=$SFXARCH/restart ; SFXOUTARCH=$SFXARCH/outpu
 RELDIR=$HOME/relances/$EXPARCHDIR
 
 # The relative path below should be changed to an absolute one
-# such as ~senesi/eclis/current/scripts/install
+# such as 
+#INSTALLER=~senesi/eclis/V5.9/scripts/install
 INSTALLER=../../scripts/install
 . $INSTALLER $*
 

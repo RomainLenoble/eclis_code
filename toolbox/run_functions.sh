@@ -657,7 +657,9 @@ else
     if [[ $NAM = BCOND ]] ; then
 	pb=0
 	case $GEOM in
-	    *tl127* ) if [[ $file = *tl127* ]] ; then return 0 ; else pb=1 ; fi ;;
+	    *tl127* ) if [[ $file = *tl127* ]] ; then return 0 ; else 
+	         wc -c $file > $$.tmp.size ; read siz bid < $$.tmp.size ; rm $$.tmp.size
+		 if [ $siz == 3170304 ] ; then return 0 ; else pb=1 ; fi  ; fi ;;
 	    *tl63*  ) if [[ $file = *tl63* ]] ; then return 0 ; else pb=1 ; fi ;;
 	    *MAD12*  ) if [[ $file = *MAD12* ]] ; then return 0 ; else pb=1 ; fi ;;
             * ) echo "Cannot check BCOND for geometry $GEOM " ; return 0 ;;
