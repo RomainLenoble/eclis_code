@@ -1,5 +1,7 @@
 # -*- mode: shell-script -*-
 # First version : S.Senesi - April-August 2012
+# Second version : M.Michou - dec 2012 - fix issue with 
+# date convention in GRE and GRED naming scheme
 
 "This file is the set of commands that have to be included by CNRM-CM
 in a forced or coupled experiment job in order to provide lateral
@@ -15,10 +17,10 @@ details
 The parameters are (they are mandatory except stated otherwise) :
 
 ATM_NUDLBC_DATA_DIR : directory on archive machine holding LBC/nudging data
-ATM_NUDLBC_GRE : filename pattern for tar files holding one month of LBC/nudging 
-                data, in ATM_NUDLBC_DATA_DIR; can include DDDD for year+month (see below)
-ATM_NUDLBC_GRED : same for data for ~ first day of a month, when applicable (not 
-                mandatory)
+ATM_NUDLBC_GRE : filename pattern for tar files holding one month of LBC/nudging
+                 data, in ATM_NUDLBC_DATA_DIR; can include DDDD for year+month (see below)
+ATM_NUDLBC_GRED : same for a file holding data for ~ first day of next month, when applicable (not
+                 mandatory). File named as of month M holds data for first day of month M+1 
 ATM_NUDLBC_INDEX : script for computation of tar file name from YEAR, MONTH 
                 and ATM_NUDLBC_GRE[D]. If missing, $YEAR$MONTH is substituted for 
                 DDDD in ATM_NUDLBC_GRE[D]
@@ -36,8 +38,7 @@ Hereafter, 3 examples of parameters settings : one for global nudging
 only, one for LBC for Aladin the EAC way, and one as for the regional
 coupled model. They are derived from real cases, with specific namelists
 
-THERE WAS YET NOT ENOUGH TESTING DONE WITH THIS FILE:
-  - Global case had a shallow test 
+This plugin was tested in global case (by Martine M.)
 
 "
 ###################################################
@@ -117,9 +118,9 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
     RECUP $GRE atm_nudlbc${YEAR}${MONTH} "${ATM_NUDLBC_DATA_DIR}" ftres GRE
     if [ ! -z "$ATM_NUDLBC_GRED" ] ; then 
 	if [ -z $ATM_NUDLBC_INDEX ] ; then 
-	    GRED=${ATM_NUDLBC_GRED/DDDD/${NEXTYEAR}${NEXTMONTH}}
+	    GRED=${ATM_NUDLBC_GRED/DDDD/${YEAR}${MONTH}}
 	else
-	    GRED=$( $ATM_NUDLBC_INDEX $NEXTYEAR $NEXTMONTH $ATM_NUDLBC_GRED )
+	    GRED=$( $ATM_NUDLBC_INDEX $YEAR $MONTH $ATM_NUDLBC_GRED )
 	fi
 	RECUP $GRED atm_nudlbc${YEAR}${MONTH} "${ATM_NUDLBC_DATA_DIR}" ftres GRED
     fi
