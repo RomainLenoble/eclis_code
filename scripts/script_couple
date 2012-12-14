@@ -705,10 +705,10 @@ if [ $ARCHIVING != BEFORE ] ; then
 fi     #for [ $ARCHIVING != BEFORE ] 
 #
 
-# Save and clean monthly output dir for Ice
+# Record to save monthly output dir for Ice
 [ $LICEOUT -eq 1 ] && EFPUT ftputice.${RESDATE} 
 
-# Save and clean monthly output dir for River
+# Record to save monthly output dir for River
 [ $LRIVOUT -eq 1 ] && EFPUT ftputriv.${RESDATE} 
 
 #
@@ -728,12 +728,10 @@ fi
 #
 OUT_OK=1
 cat /dev/null > ftputout.${RESDATE}
-
+#
+TO_ERASE="" # List of directories which were correctly archived and can be erased
 #MTOOL include files=cnrm-cm.loop_begin 
   #
-  #
-  TO_ERASE="" # List of directories which were correctly archived and can be erased
-
   # All restarts
   if [ $SAVE_RESTART_PER = "m15" ] ; then
     cd resdir.$YEAR$MONTH
@@ -828,6 +826,7 @@ EFPUT ftputout.${RESDATE}
 RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 
+# Cleaning all output dirs if archiving OK
 [ $OUT_OK -eq 1 ] && rm -fR $TO_ERASE
 
 if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
@@ -851,10 +850,6 @@ if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
        done 
      )
 fi
-
-# This cleaning is now done after each ftput, in order to do 
-# it specifically  for the month which were actually processed  : 
-# rm -rf tardir.* sfxdir.* ocedir.* rivdir.* icedir.* 
 
 #rm -f ftput*.[DATE]
 
