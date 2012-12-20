@@ -1,0 +1,120 @@
+#!/bin/bash
+
+# Test pour nemomed8 force
+
+# Executable param_file for installing an experiment which 
+# reproduces regional experiment NM8-EH4.1
+# using CNRM-CM and standard plugins 
+
+# CNRM-CM standard parameters
+##########################################################
+#set -x
+
+[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+GROUP=TEST_CM/
+TITRE="$EXPID : Test of MedCM with plugins" 
+
+#INIDATE=19790801  ; ENDDATE=19800731
+INIDATE=20010101  ; ENDDATE=20010102
+NMONTH=1 ; ELAPS=2:00:00 ; MEM=10gb 
+NN=1 ;   NNP=1 ; NPROC_OCE=1
+KEEPTMP=0
+
+QUEUE=vector ; ELAPSFRONT=01:00:00 ; MEMFRONT=512mb
+RUNMAIL=senesi@meteo.fr ; INITIME=0 ; 
+
+# Models and their fixed data
+OCEEXE=~sevault/NEMO/modipsl/config/NEMOMED8/NM8-25/opa.1
+DATA_OCE=~sevault/NEMO/modipsl/config/NEMOMED8/DATA/mad50_trip05_om8.5
+
+STORE_LOC=$FTDIR
+
+OCEARCHDIR=LOCEAN/$EXPID
+OCERESARCH=$OCEARCHDIR/restart ; OCEOUTARCH=$OCEARCHDIR/output
+RELDIR=$HOME/relances/${GROUP}${EXPID}
+
+LICE=0 # No SeaIce model
+
+# Namelists used. 
+MACH_NAMELIST=tori
+OCENAMREF=~sevault/relances/NM8-EH4.1/namelist_med_NM8-EH4.1
+#IOXNAMREF=
+
+# Restart files location computation
+MACH_RESTART=cougar ; 
+REST="~sevault/LOCEAN/NM8-EH4.1-RST"
+OCEREST="$REST/NM8-EH4.1.rst.med.P20010101"
+
+# Les forcages xx qui sont gérés si FORxxGEN est défini
+# OCEFORCINGS="U10 V10 Q2M T2M PCP SNW LWR SWR SLP CSW CLW RNF" 
+YEAR_PATTERN=AAAA
+MONTH_PATTERN=BB
+OCEFORCINGS="TAUX TAUY FLX SST"
+FORPATT=/gmgec_eac/mrga/mrga585/BACKUP/COUGAR/mrga599/LOCEAN/FORCAGE/EH4/FLXoc_EH4_AAAABB.nc
+FORTAUXGEN=${FORPATT/FLXoc/SSSTTAU} 
+FORTAUYGEN=${FORPATT/FLXoc/SSSTTAU}   
+FORFLXGEN=${FORPATT/FLXoc/FLXoc}
+FORSSTGEN=${FORPATT/FLXoc/SSToc}
+FORTAUX=taux.YAAAA.MBB.med.nc
+FORTAUY=${FORTAUX/taux/tauy}
+FORFLX=${FORTAUX/taux/flx} 
+FORSST=${FORTAUX/taux/sst} 
+
+sc=SCEN_2001_2100
+YEAR_TAUX=$sc ; YEAR_TAUY=$sc ; YEAR_FLX=$sc ; YEAR_SST=$sc
+
+# Directory for automatic relance (and hence job outputs). 
+EXPARCHDIR=${GROUP%/}/$EXPID
+RELDIR=$HOME/relances/$EXPARCHDIR
+
+# Miscellaneous
+SAVE_RESTART_PER=1
+#UPDNAMOCE=~senesi/dev/couple_med/update_namoce.nemomed.sh
+UPDNAMOCE=~sevault/toolbox/update_namoce.nemomed.deb01.sh
+
+
+##########################################################
+# Invoking plugins and setting their variables
+##########################################################
+
+#################################################################
+# Adding plugins with syntax '+='. MIND THE BLANK just afer first double quote "
+PLUGINS="oce_medit /cnrm/gc/mrgf/mrgf532/run_force_med8/plugins/oce_medit_runoff oce_lbc_nudging /cnrm/gc/mrgf/mrgf532/run_force_med8/plugins/namelist_nemomed"
+# Note that 'nemo_med plugin' must be quoted before 'oce_lbc_nudging' in order 
+# for its default values to have higher precedence
+
+# Ocean LBC data parameters (oce_lbc_nudging)
+#########################################################
+# LBC files are purely annual files, and prev/next year must be fetched for january and december
+OCE_NUDLBC_ANNUAL=1
+
+OCE_NUDLBC_VARS="SO TO RUN"
+
+# Pattern for the LBC data files, for salinity & temperature (3D), and SSH
+# They only include YYY1 (because these files are purely annual files)
+OCE_NUDLBC_SOGEN="/gmgec/mrgf/mrgf532/LOCEAN/INI_TS/MEDATLAS-B1-EH4/CNRM_CM3_XX1_sal_ci_medatlasvii.MED8_atl_B11_YYY1.nc "
+OCE_NUDLBC_TOGEN="/gmgec/mrgf/mrgf532/LOCEAN/INI_TS/MEDATLAS-B1-EH4/CNRM_CM3_XX1_tpot_ci_medatlasvii.MED8_atl_B11_YYY1.nc "
+OCE_NUDLBC_RUNGEN="/gmgec/mrgf/mrgf532/LOCEAN/RUNOFF/B1-EH4/runoff.MED8.B1.YYY1.nc "
+#OCE_NUDLBC_TOSGEN="/gmgec_eac/mrga/mrga585/BACKUP/COUGAR/mrga599/LOCEAN/FORCAGE/EH4/SSToc_EH4_YYY1MO.nc"
+#OCE_NUDLBC_TAUXGEN="/gmgec_eac/mrga/mrga585/BACKUP/COUGAR/mrga599/LOCEAN/FORCAGE/EH4/SSSTTAU_EH4_YYY1MO.nc"
+#OCE_NUDLBC_TAUYGEN="/gmgec_eac/mrga/mrga585/BACKUP/COUGAR/mrga599/LOCEAN/FORCAGE/EH4/SSSTTAU_EH4_YYY1MO.nc"
+#OCE_NUDLBC_FLXGEN="/gmgec_eac/mrga/mrga585/BACKUP/COUGAR/mrga599/LOCEAN/FORCAGE/EH4/FLXoc_EH4_YYY1MO.nc"
+
+OCE_NUDLBC_SO=${OCE_NUDLBC_SO:-data_1m_salinity_nomask_med.YYY1.nc}
+OCE_NUDLBC_TO=${OCE_NUDLBC_TO:-data_1m_potential_temperature_nomask_med.YYY1.nc}
+OCE_NUDLBC_RUN=${OCE_NUDLBC_TO:-runoff_1m_nomask_med.YYY1.nc}
+#OCE_NUDLBC_TOS=${OCE_NUDLBC_TOS:-sst_1m.nc}
+#OCE_NUDLBC_SSH=${OCE_NUDLBC_SSH:-ssh_1m.nc}
+
+##########################################################
+#PLUGINS+=" atm_post"
+# Post-processing 
+
+
+# Installing
+###############
+#INSTALLER=/cnrm/gc/mrgu/mrgu548/cnrm-cm/V5.7/scripts/install
+INSTALLER=/cnrm/gc/mrgu/mrgu548/dev/cm/scripts/install
+. $INSTALLER $*
+
+
