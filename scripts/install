@@ -23,9 +23,6 @@ INSTALLER=$(readlink -f $INSTALLER) ; INSTALLER_DIR=$(cd $(dirname $INSTALLER); 
 STORE_LOC=${STORE_LOC:-$FTDIR}
 FTEXP=${STORE_LOC}/${EXPID} ; 
 
-# Set each component flag to false if not yet set, except LSM and OZO
-LATM=${LATM:-0}; LOZO=${LOZO:-1} ; LOCE=${LOCE:-0}; LICE=${LICE:-0}; 
-LIOS=${LIOS:-0}; LRIV=${LRIV:-0} ; LCPL=${LCPL:-0}
 
 # Diagnose active components from binaries/namelists/restarts which are set
 [ "$ATMEXE" -o "$ATMNAMREF" -o "$ATMREST" ] && LATM=1
@@ -37,10 +34,26 @@ LIOS=${LIOS:-0}; LRIV=${LRIV:-0} ; LCPL=${LCPL:-0}
 [ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ]    && LRIV=1
 [ "$CPLEXE" -o "$CPLNAMREF" -o "$CPLATMRES" -o "$CPLOCERES" -o "$CPLRIVRES" ] && LCPL=1
 
+# If a CREDAS is used, set component flags accordingly (if not yet set)
+if [ "$CREDAS" ] ; then 
+    LATM=${LATM:-1}; LOZO=${LOZO:-1} ; 
+    LOCE=${LOCE:-1}; LICE=${LICE:-1}; LIOS=${LIOS:-1}; 
+    LRIV=${LRIV:-1} ; LCPL=${LCPL:-1}
+else
+    # Else, set each (non yet set) component flag to false, 
+    # except LSM and LICE, 
+    LATM=${LATM:-0}; LOZO=${LOZO:-0} ; 
+    LOCE=${LOCE:-0}; LIOS=${LIOS:-0}; 
+    LRIV=${LRIV:-0} ; LCPL=${LCPL:-0}
+fi
+
 # More induction about coupled simulation
 [ $LCPL -eq 1 ] && LATM=1 && LOCE=1 && LRIV=1
-[ $LATM -eq 1 ] && LLSM=${LLSM:-1};
 [ $LATM -eq 1 -a $LOCE -eq 1 ] && LCPL=1 
+# Default atmospheric binary does include the Land Surface Model
+[ $LATM -eq 1 ] && LLSM=${LLSM:-1};
+# Default ocean binary does include the SeaIce Binary
+[ $LOCE -eq 1 ] && LICE=${LICE:-1};
 
 # Some checks related to CREDAS 
 if [ ! -z "$CREDAS" ] ; then
@@ -282,7 +295,7 @@ fi
 if [ $LRIV -eq 1 ]; then 
     [ "$CREDAS" ] && RIVEXE=${RIVEXE:-$CREDAS/bin/$MACHTYPE/riv/model}  && \
 	RIVNAMREF=${RIVNAMREF:-$CREDAS/riv/namelist} && \
-	DATA_RIV=${DATA_RIV:-$CREDAS/oce/data} 	
+	DATA_RIV=${DATA_RIV:-$CREDAS/riv/data} 	
     LRIVOUT=${LRIVOUT:-1}
     [ -z $RIVNAMREF ] && echo "RIVNAMREF variable must be set to the river routing model namelist filename" && err=1 
     [ -z $RIVRESARCH ] && [ "$EXPARCHDIR" ] && RIVRESARCH=$EXPARCHDIR/riv/restart

@@ -384,7 +384,7 @@ AT_END=0
   . ./defvars
   $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL $TOTAL_PROC_ARP $TOTAL_PROC_OCE $TOTAL_PROC_IOS
   $UPDNAMTRP ${RIVNAM} $YEAR $MONTH $DAY $NDAY
-  [ $LIOS -eq 1 ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS
+  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS
   #
   # Monthly boundary conditions are updated with a
   #    special executable file
