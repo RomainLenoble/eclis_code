@@ -29,8 +29,7 @@ FTEXP=${STORE_LOC}/${EXPID} ;
 [ "$SFXNAMREF" -o "$SFXEXE" -o "$SFXREST" ] && LLSM=1
 [ "$OCEEXE" -o "$OCENAMREF" -o "$OCEREST" -o ${LOCEREST:-0} -eq 1 ] && LOCE=1
 [ "$ICENAMREF" -o "$ICEREST" ] && LICE=1
-[ "$IOSEXE" -o "$IOSNAMREF" ]    && LIOS=1
-[ $LIOS -eq 1 ] && [ ${NPROC_IOS:-1} -eq 0 ] && LIOS=0
+[ "$IOSEXE" ]    && LIOS=1
 [ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ]    && LRIV=1
 [ "$CPLEXE" -o "$CPLNAMREF" -o "$CPLATMRES" -o "$CPLOCERES" -o "$CPLRIVRES" ] && LCPL=1
 
@@ -54,6 +53,7 @@ fi
 [ $LATM -eq 1 ] && LLSM=${LLSM:-1};
 # Default ocean binary does include the SeaIce Binary
 [ $LOCE -eq 1 ] && LICE=${LICE:-1};
+[ $LIOS -eq 1 ] && [ ${NPROC_IOS:-1} -eq 0 ] && LIOS=0
 
 # Some checks related to CREDAS 
 if [ ! -z "$CREDAS" ] ; then
@@ -215,12 +215,9 @@ else
 fi
 
 if [ $LIOS -eq 1 ] ; then 
-    [ "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  && \
-	IOSNAMREF=${IOSNAMREF:-$CREDAS/ios/namelist}
+    [ "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  
     NPROC_IOS=${NPROC_IOS:-1} 
     [ ! -x $IOSEXE ] && echo "IOSERVER must be set executable" && err=1
-    [ -z $IOSNAMREF ]  && echo "IOSNAMREF should be specified "  && err=1
-    IOSNAM=${IOSNAM:-xmlio_server.def}
 else
     NPROC_IOS=0 
 fi
@@ -229,6 +226,7 @@ if [ $LOCE -eq 1 ] ; then
     [ "$CREDAS" ] && OCEEXE=${OCEEXE:-$CREDAS/bin/$MACHTYPE/oce/model}  && \
 	OCENAMREF=${OCENAMREF:-$CREDAS/oce/namelist} && \
 	IOXNAMREF=${IOXNAMREF:-$CREDAS/oce/namelist_io} && \
+	IOSNAMREF=${IOSNAMREF:-$CREDAS/ios/namelist} && \
 	DATA_OCE=${DATA_OCE:-$CREDAS/oce/data} 	
     LOCEREST=${LOCEREST:-1}
     LOCEOUT=${LOCEOUT:-1}
