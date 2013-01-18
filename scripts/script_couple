@@ -521,7 +521,7 @@ AT_END=0
   if [ $((10#$MONTH%SAVE_PER)) -eq 0 ] ; then
      # If relevant and possible, complement arpege restart with surfex diags
      if [ $LLSM -eq 1 -a ${ASCEXE?} != no ]  ; then 
-         $ASCEXE $(printf "SFX+%04d.fa" $NSTOP) $( SUBS ${ATMRESGEN} DDDD ${NEXTDATE})
+         $ASCEXE $(printf "SFX+%04d.fa" $NSTOP) $RESTART/atm/$( SUBS ${ATMRESGEN} DDDD ${NEXTDATE})
      fi
      cat ftputres.${RESDATE} >> $FTEXP/ftputres.${RESDATE}
   fi
