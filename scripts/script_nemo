@@ -149,14 +149,23 @@ mkdir -p ${FTFORCING}
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=FETCH_LOOP1,FETCH_LOOP
 
-# Forcing files dir
+# Forcing files 
+getff ()
+  { # Computes forcing file name and get it
+    # Handles month before january and after december
+    IYEAR=$1 
+    IMONTH=$2  
+    [ IMONTH -eq 0  ] && IYEAR=$$( IYEAR - 1 )) && MONTH=12
+    [ IMONTH -eq 13 ] && IYEAR=$$( IYEAR + 1 )) && MONTH=01
+    ACTUAL=$(SUBS $forgen ${YEAR_PATTERN} $(YEAR_EFF $IYEAR $foryear) ${YYEFF})
+    ACTUALM=$(SUBS $ACTUAL ${MONTH_PATTERN} $IMONTH) 
+    RECUPD $ACTUALM $FTFORCING $FTEXP/ftfor
+}
 for forname in $OCEFORCINGS ; do 
   eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
   if [ "$forgen" ] ; then 
-    ACTUAL=$(SUBS $forgen ${YEAR_PATTERN} $(YEAR_EFF $YEAR $foryear) ${YYEFF})
-    # Forcing files may be monthly ones. RECUPD manages well duplicate entries
-    ACTUALM=$(SUBS $ACTUAL ${MONTH_PATTERN} $MONTH) 
-    RECUPD $ACTUALM $FTFORCING $FTEXP/ftfor
+    getff $YEAR $MONTH ; 
+    [ LINTERP_FORCING -eq 1  ] && getff $YEAR $((MONTH - 1)) && getff $YEAR $((MONTH + 1))
   fi
 done
 #MTOOL include files=cnrm-cm.loop_end 
@@ -308,15 +317,25 @@ ln -sf ${OCEEXE} ocean
   #
   # Forcing files
   #
+  linkff ()
+  { # Computes forcing file name and link with expected name
+    # Handles month before january and after december
+       IYEAR=$1 
+       IMONTH=$2  
+       [ IMONTH -eq 0  ] && IYEAR=$$( IYEAR - 1 )) && MONTH=12
+       [ IMONTH -eq 13 ] && IYEAR=$$( IYEAR + 1 )) && MONTH=01
+       YYEFF=$(YEAR_EFF $IYEAR $foryear)
+       ftfile=$(basename $(SUBS $forgen $YEAR_PATTERN ${YYEFF} ))
+       ftfilem=$(SUBS $ftfile $MONTH_PATTERN $IMONTH)
+       linkname=$(SUBS $for $YEAR_PATTERN ${IYEAR} )
+       linknamem=$(SUBS $linkname $MONTH_PATTERN $IMONTH)
+       ln -sf $FTFORCING/$ftfilem $linknamem
+  }
   for forname in $OCEFORCINGS ; do 
      eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} for=\$FOR${forname}
      if [ "$forgen" ] ; then 
-       YYEFF=$(YEAR_EFF $YEAR $foryear)
-       ftfile=$(basename $(SUBS $forgen $YEAR_PATTERN ${YYEFF} ))
-       ftfilem=$(SUBS $ftfile $MONTH_PATTERN $MONTH)
-       linkname=$(SUBS $for $YEAR_PATTERN ${YEAR} )
-       linknamem=$(SUBS $linkname $MONTH_PATTERN $MONTH)
-       ln -sf $FTFORCING/$ftfilem $linknamem
+       linkff $YEAR $MONTH ; 
+       [ LINTERP_FORCING -eq 1  ] && linkff $YEAR $((MONTH - 1)) && linkff $YEAR $((MONTH + 1))
      fi
   done
 

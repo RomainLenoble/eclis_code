@@ -398,6 +398,7 @@ cat << EOF >> ${RELDIR}/${EXPID}.conf
 # Directory where forcings are stored 
 FTFORCING=${FORCING:-$FTEXP/FORCAGE}
 OCEFORCINGS="$OCEFORCINGS"
+LINTERP_FORCING=${LINTERP_FORCING:-0}
 # Names of forcing files
 FORU10=$FORU10
 FORV10=$FORV10
