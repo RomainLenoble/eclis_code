@@ -152,14 +152,13 @@ mkdir -p ${FTFORCING}
 # Forcing files 
 getff ()
   { # Computes forcing file name and get it
-    # Handles month before january and after december
-    IYEAR=$1 
-    IMONTH=$2  
-    [ IMONTH -eq 0  ] && IYEAR=$$( IYEAR - 1 )) && MONTH=12
-    [ IMONTH -eq 13 ] && IYEAR=$$( IYEAR + 1 )) && MONTH=01
-    ACTUAL=$(SUBS $forgen ${YEAR_PATTERN} $(YEAR_EFF $IYEAR $foryear) ${YYEFF})
-    ACTUALM=$(SUBS $ACTUAL ${MONTH_PATTERN} $IMONTH) 
-    RECUPD $ACTUALM $FTFORCING $FTEXP/ftfor
+    # Handles months just before january and after december
+    typeset IYEAR=$1 
+    typeset IMONTH=$(printf "%02d" $2)
+    [ IMONTH -eq 0  ] && IYEAR=$(( IYEAR - 1 )) && IMONTH=12
+    [ IMONTH -eq 13 ] && IYEAR=$(( IYEAR + 1 )) && IMONTH=01
+    ACTUAL=$(SUBM $forgen ${YEAR_PATTERN} $(YEAR_EFF $IYEAR $foryear) ${MONTH_PATTERN} $IMONTH) 
+    RECUPD $ACTUAL $FTFORCING $FTEXP/ftfor
 }
 for forname in $OCEFORCINGS ; do 
   eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
@@ -320,16 +319,14 @@ ln -sf ${OCEEXE} ocean
   linkff ()
   { # Computes forcing file name and link with expected name
     # Handles month before january and after december
-       IYEAR=$1 
-       IMONTH=$2  
-       [ IMONTH -eq 0  ] && IYEAR=$$( IYEAR - 1 )) && MONTH=12
-       [ IMONTH -eq 13 ] && IYEAR=$$( IYEAR + 1 )) && MONTH=01
-       YYEFF=$(YEAR_EFF $IYEAR $foryear)
-       ftfile=$(basename $(SUBS $forgen $YEAR_PATTERN ${YYEFF} ))
-       ftfilem=$(SUBS $ftfile $MONTH_PATTERN $IMONTH)
-       linkname=$(SUBS $for $YEAR_PATTERN ${IYEAR} )
-       linknamem=$(SUBS $linkname $MONTH_PATTERN $IMONTH)
-       ln -sf $FTFORCING/$ftfilem $linknamem
+       typeset IYEAR=$1 
+       typeset IMONTH=$(printf "%02d" $2)
+       [ IMONTH -eq 0  ] && IYEAR=$(( IYEAR - 1 )) && IMONTH=12
+       [ IMONTH -eq 13 ] && IYEAR=$(( IYEAR + 1 )) && IMONTH=01
+       IYEAR=$(printf "%02d" $IYEAR)
+       ftfile=$(basename $(SUBM $forgen $YEAR_PATTERN $(YEAR_EFF $IYEAR $foryear) $MONTH_PATTERN $IMONTH))
+       linkname=$(SUBM $for $YEAR_PATTERN ${IYEAR} $MONTH_PATTERN $IMONTH)
+       ln -sf $FTFORCING/$ftfile $linkname
   }
   for forname in $OCEFORCINGS ; do 
      eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} for=\$FOR${forname}
@@ -418,7 +415,7 @@ ln -sf ${OCEEXE} ocean
     FTICEOUT=${FTEXP}/icedir.${YYMMDATE}
     mkdir -p $FTICEOUT
     # Next case apply only to Gelato. LIM output go with Nemo outputs (except restart)
-    for file in $(ls 2d* 0d* >/dev/null); do
+    for file in $(ls 2d* 0d* 2>/dev/null); do
       TOPUT mv $file $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RESDATE} ${file}_$YEAR$MONTH
     done
   fi

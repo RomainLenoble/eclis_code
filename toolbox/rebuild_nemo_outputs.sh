@@ -19,7 +19,8 @@ if [ "$filenames" ] ; then
     for pat in $patterns ; do 
 	tomerge=$(ls ${pat/.nc/}_*.nc)
 	if [ $(echo $tomerge | wc -w) -gt 1 ] ; then 
-  	    $(dirname $0)/rebuild_nemo -f -s -o ${pat}.nc $tomerge && rm $tomerge 
+  	    if $(dirname $0)/rebuild_nemo -f -s -o ${pat}.nc $tomerge 
+	    then rm $tomerge ; else echo "Cannot rebuild on $pat" >&2 ; fi
 	fi
 	#echo -n "Rebuilt: $pat" && ls -al $pat*
     done

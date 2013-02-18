@@ -52,7 +52,7 @@ mpi_launch () {
 mpi_list $*
 if [ ${NO_MPI:-0} -eq 1 ] ; then 
    # non-MPI run of Nemo
-  ./ocean
+  ./ocean > stdall.default.dump
 else 
    /cnrm/gp/mrpm/mrpm631/public/mpi/xmpirun.dev -xdump -f exec_list
 fi
@@ -63,7 +63,7 @@ set -x
 binary=$1
 NPROC=$2
 if [ ${NO_MPI:-0} -eq 1 ] ; then 
-   ./$binary
+   ./$binary > stdall.default.dump
 else
     > exec_list
    node=0

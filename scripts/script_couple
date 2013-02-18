@@ -127,7 +127,7 @@ EOMN
 #  Collecting the restarts to run the model
 #
 # rm -rf !(restart)  # Nuisible pour le cas des plugins
-ls
+
 rm -f ftres ${FTEXP}/ftputice.${RESDATE} ${FTEXP}/ftputriv.${RESDATE} ${FTEXP}/ftputres.${RESDATE}
 RECUP $( SUBS ${ATMRESGEN} DDDD ${RESDATE})    $RESTART/atm ${ATMRESARCH} ftres
 # Oceanic restarts are useless in case the oce restart from levitus
@@ -348,8 +348,7 @@ cp [DIRREL]/$RIVNAM .
 #
 #     Prepare to run the model
 #
-IMONTH=1
-AT_END=0
+> ${FTEXP}/ftputres.${RESDATE}
 #
 # LOOP on NMONTH
 #
@@ -545,7 +544,7 @@ AT_END=0
   #
   # If all Arpege restart need to be saved, rename and save. Must copy in it some fields from 
   # Surfex diagnostic files, if Surfex is ran and an executable (ASCEXE) is provided for that
-  if [ $WRITE_RESTART -eq 1 ] ; then
+  if [ $LATM -eq 1 -a $WRITE_RESTART -eq 1 ] ; then
     FTRES=${FTEXP}/resdir.${YYMMDATE}
     mkdir -p $FTRES
     if [ $LLSM -eq 0 -o "$ASCEXE" = no ] ; then
@@ -578,7 +577,7 @@ AT_END=0
   if [ $LICEOUT -eq 1 ] ; then
     FTICEOUT=${FTEXP}/icedir.${YYMMDATE}
     mkdir -p $FTICEOUT
-    for file in 2d* 0d* ; do
+    for file in (ls 2d* 0d* 2>/dev/null) ; do
       TOPUT mv $file $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RESDATE} ${file}_$YEAR$MONTH
     done
     TOPUT cp ${FTEXP}/ftputice.${RESDATE} $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RESDATE} ftputice_trace.${RESDATE} 
@@ -718,7 +717,7 @@ if [ $LSFXPGD -eq 1 ] ; then
   # Must compress Surfex restarts
   > ftputres2
   while read from to ; do
-    if [[ $from = */sfx* ]] then 
+    if [[ $from = */sfx/* ]] then 
       gzip -f --fast $from ; 
       echo ${from}.gz ${to}.gz
     else echo $from $to ; fi
@@ -733,12 +732,12 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
 #MTOOL include files=cnrm-cm.loop_begin 
   #
   # All restarts
-  if [ $SAVE_RESTART_PER = "m15" ] ; then
+  if [ $LATM -eq 1 -a $SAVE_RESTART_PER = "m15" ] ; then
     cd resdir.$YEAR$MONTH
       TOPUT noop $(SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15${HOUR}00 ) ""  \
         $ATMRESARCH $FTEXP/ftputout.${RESDATE} $(SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15)
    fi
-  if [ $SAVE_RESTART_PER = "all" ] ; then
+  if [ $LATM -eq 1 -a $SAVE_RESTART_PER = "all" ] ; then
     cd resdir.$YEAR$MONTH
     tar cf ../RE${EXPID}${YEAR}${MONTH}.tar *
     TO_ERASE=$TO_ERASE" "$(pwd)
@@ -851,12 +850,11 @@ if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
      )
 fi
 
-#rm -f ftput*.[DATE]
-
 # Remove the pospro lock file for informing next job about success
 rm -f $FTEXP/a_postpro_is_pending
 
 #MTOOL clean path=$RESTART/atm old=5 recurse=on
+#MTOOL clean path=$RESTART/sfx old=5 recurse=on
 #MTOOL clean path=$RESTART/oce old=5 recurse=on
 #MTOOL clean path=$RESTART/ice old=5 recurse=on
 #MTOOL clean path=$RESTART/riv old=5 recurse=on

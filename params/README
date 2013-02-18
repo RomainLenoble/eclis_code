@@ -1,0 +1,21 @@
+Here are a few examples of ECLIS parameter files for running CNRM-CM
+See the CNRM-CM documentation at http://www.cnrm.meteo.fr/cm
+
+These files were actually used to run real experiments, at some stage.
+But they reference binaries and other files which may have been erased
+later on. 
+
+  - param_example_coupled is an example of a fuull CNRM-CM run, with
+numerous comments
+
+  - param_example_atmos is an exammple of Arpege only run, with
+additionnaly a post-rcessing the EAC-way
+
+  - param_reference_experiment and param_sensitivity_experiment
+explain how to nicely design an experiment as being only slightly
+different from a reference exeriment
+
+You can also have a look at other ECLIS parameter files in
+directories ../testing/* for a large variety of cases (coupled or
+single-component runs)
+

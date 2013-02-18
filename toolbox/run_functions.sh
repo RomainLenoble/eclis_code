@@ -117,7 +117,7 @@
      set -x
      # echo "Trying to transfer:" && cat $filelist
      $FTPUT<$filelist | tee  > $log 2>&1
-     cat $log | grep $FTABORT | awk "{print \$$FTFIELDNUMBER}" | sort > $errs
+     cat $log | grep $FTABORT | grep -v "vide" | awk "{print \$$FTFIELDNUMBER}" | sort > $errs
      if [ -s $errs ] ; then
 	 # cat $log
 	 trials=$(( trials + 1 ))
@@ -325,12 +325,15 @@ fi ; }
 #                         ! identical to SCEN but take the nearest decade 
 #         SCYC_YYY1_YYY2  if the forcing evolves cyclically between year YYY1 and YYY2
 #                         ! in that case, environment variable INIDATE is used
+#         SCYC_YYY1_YYY2_YYY3   if the forcing evolves cyclically between year YYY1 and YYY2
+#                         ! as long as actual year < YYY1 and then shows a regular date
+#                         ! increase (returned value = input value) 
 #      or YYY1            if the forcing is constant over the simulation
 # 
 #
   YEAR_EFF () {
 # ========
-  YEAR=$1
+  YEAR=$(printf %02d $1)
   TYPE=$2
   # Defaut
   YYYY=$TYPE
@@ -354,9 +357,14 @@ fi ; }
       "SCYC")
 	  INIYEAR=$(echo $INIDATE | cut -b 1-4)
 	  [ $YEAR -lt $INIYEAR ] && \
-	      echo "YEAR_EFF does'nt handle YEAR > INIDATE" >&2 && exit 1
+	      echo "YEAR_EFF with SCYC doesn't handle YEAR < INIDATE" >&2 && exit 1
 	  CYCLE=$(( yyfin - yydeb + 1 ))
-	  YYYY=$(( yydeb + ( YEAR - INIYEAR ) % CYCLE )) ;;
+	  yyy3=$( echo $TYPE  | cut -b 16-19 )
+	  if [ -z $yyy3 -o $YEAR -lt $yydeb ] ; then 
+	      YYYY=$(( yydeb + ( YEAR - INIYEAR ) % CYCLE )) 
+	  else
+	      YYYY=$YEAR
+	  fi ;;
   esac
   echo $YYYY ; }
   

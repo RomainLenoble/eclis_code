@@ -8,14 +8,17 @@
 EXPID=includer
 GROUP=TEST/
 
-# Including the other experiment param_ file is done by sourcing it. 
-. ~senesi/cnrm-cm/last/params/param_included
+# INCLUDING THE OTHER EXPERIMENT PARAM_ FILE IS DONE BY SOURCING IT. 
+. ~senesi/eclis/current/params/param_included
 
 # The changes are specified by setting the relevant paemeters
 ATMNAMREF=some_modified_Arpege_namelist
 TITRE="Based on experiment included, but NAMARP changed"
 
+# You could change anything you want here : model binary , ref namelist ....
 # Mind to change value of RUNMAIL if the sourced file is not yours
-# The installer has been defined by the included param file
+
+# It's good practice to use the installer that has (hopefully) been
+# defined by the included param file
 . $INSTALLER
 

@@ -1,0 +1,75 @@
+#!/bin/bash
+# Surfex-only ECLIS technical test run for , NOT FOR SCIENCE. 
+# Testing Surfex offline with an 'open spinup' : spinup can be carried on 
+
+TITRE="Testing Surfex offline with an 'open spinup' "
+# GROUP will drive grouping in relances and on cougar. See ARCHDIR below
+GROUP=TEST_CM/  
+RUNMAIL=senesi@meteo.fr # change it !
+
+#              PERIOD TO PROCESS
+############################################################################
+# Doing an 'open' spinup means : setting NSPINUPS, and setting FOR_ATM
+# as SCYC_SPINBEG_SPINEND. In that case, initial date for the run is set to 
+# SPINBEG and end date is SPINBEG * NSPINUPS ( SPINEND - SPINBEG + 1) -1
+# (i.e. you iterate the right number of times over the time period)
+# See another file for example of 'locked' spinup
+
+YEAR_ATM=SCYC_1979_1982 ; # Spinup on 79-82,then stop
+NSPINUPS=2 # Apply it twice
+
+#              MODEL BINARY and NAMELIST USED. 
+########################################################
+SFXEXE=~decharme/surfex/binary/offline.7.2.1.idbl4
+SFXNAMREF=~decharme/surfex/rundir/bcond/AMAZ/OPTIONS.nam_notrip
+SFXSTEPOUT=86400. # daily output
+
+#              PREP, PGD and ECOCLIMAP
+########################################################
+MACH_RESTART=tori ; 
+SFXREST=~decharme/surfex/rundir/bcond/AMAZ/PREP_197901.fa.gz
+# From SFXV7, you must either 
+#   - quote a PGD file full path (SFXPGD), or 
+#   - have PGD colocated with SFXREST and named PGD.fa.gz and
+#        - either set LSFXPGD to 1, 
+#        - or quote a DATA_SFX 
+SFXPGD=~decharme/surfex/rundir/bcond/AMAZ/PGD.fa.gz
+# The value below is actually the default value in this ECLIS release
+DATA_SFX="~decharme/ecoclimap_gmgec/ecoclimap*_covers_param.bin"
+
+#              FORCINGS
+########################################################
+# ATM data is assumed to be on archive (cougar)
+FORATM="~decharme/surfex/forcings/AMAZ/FORCING_GPCC_YYYYMM.nc"
+SFXFRC=  # optional; dir on FTDIR for forcing files; defaults to '$FTEXP/forcings'
+SFXFRC_KEEP=0 # Keep forcing files on $SFXFRC after use ?
+
+#              JOBS CHARACTERISTICS
+########################################################
+# Requested elapsed time should be tuned w.r.t. NMONTH 
+ELAPS=00:59:00 ; NMONTH=19 ; QUEUE=vector  
+# Offline Surfex is usually mono-proc (can then be MPI or non-MPI)
+NN=1 ;   NNP=1 
+ELAPSFRONT=00:20:00 ; MEMFRONT=8gb ; MEM=15gb 
+
+#              OUTPUT FILES: DIAGNOSTICS, RESTART, LISITINGS 
+########################################################
+SAVE_LISTING=no ; SAVE_RESTART_PER=12
+
+#              OUTPUTS HIERARCHY 
+########################################################
+# Defining outputs organization on cougar
+EXPARCHDIR=${GROUP:-CM}/$EXPID  # Root for outputs (wWill hold a copy of the current file)
+SFXARCH=$EXPARCHDIR/sfx; SFXRESARCH=$SFXARCH/restart ; SFXOUTARCH=$SFXARCH/output
+RELDIR=$HOME/relances/$EXPARCHDIR
+
+#              Define INSTALL script
+########################################################
+# Here, we use a relative path for INSTALLER, because we include  
+# test experiments dir within CNRM-CM version dir and install from this dir 
+
+# But YOU should use an absolute path , such as ~senesi/eclis/current/scripts/install
+INSTALLER=../../scripts/install
+
+. $INSTALLER $*
+

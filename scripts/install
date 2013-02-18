@@ -26,9 +26,9 @@ FTEXP=${STORE_LOC}/${EXPID} ;
 
 # Diagnose active components from binaries/namelists/restarts which are set
 [ "$ATMEXE" -o "$ATMNAMREF" -o "$ATMREST" ] && LATM=1
-[ "$SFXNAMREF" -o "$SFXEXE" -o "$SFXREST" ] && LLSM=1
+[ "$SFXNAMREF" -o "$SFXEXE" -o "$SFXREST" ] && LLSM=1 
 [ "$OCEEXE" -o "$OCENAMREF" -o "$OCEREST" -o ${LOCEREST:-0} -eq 1 ] && LOCE=1
-[ "$ICENAMREF" -o "$ICEREST" ] && LICE=1
+[ "$ICENAMREF" -o "$ICEREST" ] && LICE=1 || LICE=0
 [ "$IOSEXE" ]    && LIOS=1
 [ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ]    && LRIV=1
 [ "$CPLEXE" -o "$CPLNAMREF" -o "$CPLATMRES" -o "$CPLOCERES" -o "$CPLRIVRES" ] && LCPL=1
@@ -51,6 +51,8 @@ fi
 [ $LATM -eq 1 -a $LOCE -eq 1 ] && LCPL=1 
 # Default atmospheric binary does include the Land Surface Model
 [ $LATM -eq 1 ] && LLSM=${LLSM:-1};
+# Default run without atmosphere does not include Land Surface Model
+LLSM=${LLSM:-0}
 # Default ocean binary does include the SeaIce Binary
 [ $LOCE -eq 1 ] && LICE=${LICE:-1};
 [ $LIOS -eq 1 ] && [ ${NPROC_IOS:-1} -eq 0 ] && LIOS=0
@@ -267,8 +269,7 @@ if [ $LOCE -eq 1 ] ; then
         # Requested atmospheric forcings files are processed
 	OCEFORCINGS="${OCEFORCINGS:-U10 V10 Q2M T2M PCP SNW LWR SWR TDF SLP CSW CLW RNF}"
         # Does Nemo have use of forcing files from previous and next month ?
-	#LINTERP_FORCING=$(nemo_should_interpolated_forcings $OCENAMREF)
-	LINTERP_FORCING=1
+	LINTERP_FORCING=$(will_nemo_interpolate_forcings $OCENAMREF)
         # We will search in Nemo namelist for the forcing data filenames it expects, and use it  
         # for each forcings field for which the user didn't set it explicitly 
 	declare -a    mnemo=(U10  V10  Q2M  T2M  PCP  SNW  LWR SWR TDF  SLP  CSW  CLW  RNF) #nicknames in script variables
@@ -401,18 +402,29 @@ fi
 [ $LICE -eq 1 ] && [ -z "$OCEEXE" ] && \
     echo "Cannot yet run Sea Ice model without an Ocean model, check OCEEXE" && exit 1
 
-if [ -z "$SFXEXE" ] || [ "$YEAR_ATM" != SCYC* ] ; then # Not offline sfx, or not a spinup
+if [ -z "$SFXEXE" ] || [[ "$YEAR_ATM" != SCYC* ]] ; then # Not offline sfx, or not a spinup
     [ -z $INIDATE ] && [ -z "$SFXEXE" ] && \
 	echo "INIDATE variable must be set to simulation first date (YYYMMDD)" && err=1
     [ -z $ENDDATE ] && [ -z "$SFXEXE" ] && \
 	echo "ENDDATE variable must be set to simulation last date (YYYMMDD)" && err=1 
     [ $INIDATE -gt $ENDDATE ] && echo "INIDATE > ENDDATE !" && err=1
 else     # Will compute INIDATE from number of cycles and cycle length
-    [ -z $NSPINUPS ] && echo "Must specify SFX Spinup cycle # as NSPINUPS" && err=1
-    FOREND=$(echo $YEAR_ATM | cut -d _ -f 3) ;     ENDDATE=$FOREND"1231"
-    FORBEG=$(echo $YEAR_ATM | cut -d _ -f 2)
-    INIDATE=$((FOREND - NSPINUPS * ( FOREND - FORBEG)))"0101"
-    echo "Will run $NSPINUPS cycles of forcing ${FORBEG}->${FOREND} from $INIDATE to $ENDDATE "
+    [ -z $NSPINUPS ] && echo "Must specify SFX Spinup cycle number (as NSPINUPS)" && err=1
+    FORBEG=$(echo $YEAR_ATM | cut -d _ -f 2) # Start date of forcing data
+    CYCEND=$(echo $YEAR_ATM | cut -d _ -f 3) # End date of forcing data applied to spinup cycle
+    # End date of forcing data applied to last phase. May be blank if no last phase is wished
+    FOREND=$(echo $YEAR_ATM | cut -d _ -f 4) 
+    if [ "$FOREND" ] ; then # take earlier dates in order to end last phase at FOREND
+	INIYEAR=$((FORBEG - NSPINUPS * ( CYCEND - FORBEG + 1))) ; 
+	INIDATE=$INIYEAR"0101"
+	ENDDATE=$FOREND"1231"
+	echo "Will run a spinup of $NSPINUPS cycles of forcing ${FORBEG}->${CYCEND} on [ $INIYEAR , $((FORBEG -1)) ] , then [ $FORBEG, $FOREND ] "
+    else
+	INIDATE=$FORBEG"0101"
+	ENDYEAR=$((FORBEG - 1 + NSPINUPS * ( CYCEND - FORBEG + 1)))
+	ENDDATE=$ENDYEAR"1231"
+	echo "Will run $NSPINUPS cycles of forcing ${FORBEG}->${CYCEND} on [ $FORBEG , $ENDYEAR ] "
+    fi
 fi
 
 # Usual location for saving param files is relative to restarts location

@@ -1,0 +1,31 @@
+# This file is not a complete CM parameter file, it only shows the
+# constraints that a parameter file must comply to in order that you
+# can re-use it, by sourcing it, for defining a slightly different
+# experiment. If parameters settings was complete, it could ALSO be
+# executed to install the experiment
+
+
+
+# At the beginning of the file, one sets EXPID only if the inclusion
+# mechanism is not called for (i.e. only if the present file was not
+# sourced)
+if [ $0 == "$BASH_SOURCE" ] ; then 
+    # This file has not been sourced=> Must set EXPID from filename
+    EXPID=$(echo $0| sed -r -e 's/.*param_//g')
+    TITRE="$EXPID : ...."
+fi
+
+# The value of GROUP, which ususally drives output files organization
+# can be inherited from the includer; otherwise, it will be set to
+# e.g. 'included_group'
+GROUP=${GROUP:-included_group}
+
+
+# ......here should go the usual parameter settings
+
+
+# ... The structure of the rest of the param file is un-changed, up to
+# the last line : installing is launched if and only if this file has
+# not been sourced (but executed)
+[ $0 == "$BASH_SOURCE" ] && . $INSTALLER
+

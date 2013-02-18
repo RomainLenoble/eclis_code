@@ -108,7 +108,8 @@ mkdir -p $RESTART
 (cd  [DIRREL] ; rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps; )
 cd $HOME/tmp
 cd ${FTEXP?}
-rm -rf !(restart)
+# rm -rf !(restart)  # Nuisible pour le cas des plugins
+rm -f ftres ftputres.${RESDATE}
 [ "$SFXFRC" ] && mkdir -p $SFXFRC 
 #
 #
@@ -284,6 +285,7 @@ else
   WRITE_RESTART=0
 fi
 #MTOOL include files=COMPUTE_INIT
+> ${FTEXP}/ftputres.${RESDATE}
 #
 # LOOP on NMONTH
 #
@@ -386,6 +388,7 @@ fi
      fi
   fi
   # Save and rename final restart file for next execution 
+  > ftputres
   if [ $LATM -eq 1 ] ; then 
     ATMRES=$( SUBS ${ATMRESOUT} DDDD ${NSTEP_ATM})
     TOPUT cp ${ATMRES} $RESTART/atm $ATMRESARCH ftputres $( SUBS ${ATMRESGEN} DDDD ${NEXTDATE})

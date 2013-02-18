@@ -1,6 +1,9 @@
-Directory used for testing the CNRM-CM scripts in a variety of cases.
+Directory used for testing the ECLIS scripts in a variety of cases.
 
-Currently, the machines handled are :
+This also provide parameter file examples for almost all
+configurations handled by ECLIS
+
+Currently, the machines handled at testing stage are :
 	   - tori   : quite complete set of cases. See its README file
 	   - vargas : only one global coupled experiment
 	   - linux  : for a test on a PC; not yet ready !

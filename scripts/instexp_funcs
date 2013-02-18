@@ -346,11 +346,11 @@ DATA_SFX=$DATA_SFX
 # Next lines for offline mode
 SFXEXE=$SFXEXE
 SFXSTEPOUT=$SFXSTEPOUT
-YEAR_ATM=$YEAR_ATM
 FORATM="$FORATM"
+YEAR_ATM=$YEAR_ATM
+NSPINUPS=$NSPINUPS
 SFXFRC=$SFXFRC
 SFXFRC_KEEP=$SFXFRC_KEEP
-NSPINUPS=$NPSINUPS
 # Next lines may purposely duplicate similar ones for Arpege
 UPDCLI=$UPDCLI
 FORSST=$FORSST
@@ -543,6 +543,7 @@ instexp_epilog ()
     else
 	instexp_banner
 	echo -e "Experiment $EXPID is now installed in $RELDIR"
+	export PATH=$PATH:$CM/Ext_tools/relan
 	if [[ "$*" != *" "-go* ]] ; then 
 	    echo -e "Do you want to launch it (y/n) ?\n" && read rep
 	    if [ ${rep:-n} == 'y' ] ; then relan $EXPID ; ret=$?
@@ -554,4 +555,29 @@ instexp_epilog ()
 	else relan $EXPID ; ret=$? ; fi
     fi
     rm -f $$.diag 
+}
+
+will_nemo_interpolate_forcings () {
+# Look at Nemo namelists. Returns 1 if any of the forcing file actually
+# used will be interpolated by NEMO
+local namelist=$1
+local REP=0
+declare -a nams=(sbc_rnf sbc_clio core sbc_flx ssr tra_qsr)
+declare -a flags=(ln_rnf ln_blk_clio ln_blk_core ln_flx ln_ssr nn_chldata)
+local i=0
+while [ $i -le $(( ${#flags[@]} - 1 )) -a $REP -eq 0 ]; do 
+    local flag
+    # Look for logical flag value relevant to this forcing
+    #echo "Checking for ${flags[$i]} in $namelist" >&2
+    flag=$(grep "${flags[$i]} *=" $namelist | awk '{print $3}')
+    if [[ ${flag:-false} = .true. || ${flag:-false} = 0 ]] ; then
+	local toggles
+	#echo "Looking in namelist nam${nams[$i]}" >&2
+	# The flag is activated. Look for interpolation flag for each variable in the namelist
+	toggles=$(sed -n -r -e "/^&namsbc_${nams[$i]}.*/,/^\// p" $namelist | grep "=.*,.*," | cut -d, -f 4)
+	for t in $toggles ; do [[ $t = *.true.* ]] && REP=1 ; done
+    fi
+    i=$((i + 1))
+done
+echo $REP
 }
