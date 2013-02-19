@@ -26,6 +26,7 @@ RUNMAIL=senesi@meteo.fr ; INITIME=0 ;
 # Models and their fixed data
 ATMEXE=~alias/public/arp502/bin/ald502_cordex.03.exe
 UPDCLI=~dubois/toolbox/updcli.ald.2
+LLSM=0
 
 OCEEXE=~sevault/NEMO/modipsl/config/NEMOMED8/NM8-27/opa.2.debug
 DATA_OCE=~sevault/NEMO/modipsl/config/NEMOMED8/DATA/mad50_trip05_om8.5

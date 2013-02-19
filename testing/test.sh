@@ -11,38 +11,32 @@ relan output; it prints more synhtetic results on stdout
 For now, experiments good termination is not tested.
 "
 #set -x
-export suffix=$1
+export prefix=$1
+export suffix=$2
 #export CM_HOME=$(cd .. ; pwd)
 #export PATH=${CM_HOME}/Ext_tools/relan:$PATH
 mach=$(uname -n)
 #set -x
 if [ -d $mach ] ; then 
-    cd $mach 
+    cd $mach ; mkdir logs
     test_cases=$(ls param_* | grep -v "~" | sed -e 's/param_//g')
-    for case in $test_cases ; do
+    nb_issues=0
+    for cas in $test_cases ; do
+#    for cas in sfx_open_spinup cpl_med cordex ; do
 	# [ $case == nemlim -o $case == cpl_glob ]  && continue
-	log=${case}.log ;     > $log
-	export EXPID=${case}${suffix}
+	log=logs/${cas}.log ;     > $log
+	export EXPID=${prefix}${cas}${suffix}
 	
-	echo -n Installing $EXPID ...
+	printf "Installing and launching % 30s ..." $EXPID 
 	delexp $EXPID >> $log 2>&1
-	./param_${case} -noask  >> $log 2>&1
+	./param_${cas} -noask -go >> $log 2>&1
 	install_ret=$?
 	[ $install_ret -ne 0 ] && \
 	    nb_issues=$(( nb_issues + 1 )) && \
 	    echo "problem : " && cat $log >&2 && continue
-	
-	echo -n " done and apparently OK; trying relan ..." 
-	relan $EXPID >> $log 2>&1
-	relan_ret=$?
-	nb_issues=$(( nb_issues + relan_ret )) 
-	[ $relan_ret -ne 0 ] && \
-	    nb_issues=$(( nb_issues + 1 )) && \
-	    echo "problem : " && cat $log >&2 && continue
-	
-	echo -e " done and apparently OK" 
+	echo " done and apparently OK"    
     done
-    if [ $nb_issues -gt 0 ] ; then echo "Install or relan NOK for $nb_issues cases"
+    if [ $nb_issues -gt 0 ] ; then echo "Install or launch NOK for $nb_issues cases"
     else 
 	echo "Install and relan apparently OK for all cases" ; 
     fi

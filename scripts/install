@@ -113,7 +113,7 @@ if [ $LATM -eq 1 ] ; then
 	echo "be set to a relative directory which will host the atmospheric model diagnostics" 
     [ -z $ATMEXE ] || [ ! -x $ATMEXE ]&& echo "ATMEXE variable ($ATMEXE) must be set to an executable atmospheric model program"  && err=1
     [ -z $UPDCLI  ] || [ ! -x $UPDCLI ] && echo "UPDCLI variable ($UPDCLI) must be set to a valid executable for updating forcings" && err=1
-    if [ -z $UPDOZO ] ; then  echo "UPDOZO not set " 
+    if [ -z $UPDOZO ] ; then  echo "Warning : UPDOZO not set " 
     elif [ ! -x $UPDOZO ] ; then 
 	echo "UPDOZO ($UPDOZO) variable must be set to a valid executable for updating ozone files" 
 	err=1 ; 
@@ -182,6 +182,7 @@ if [ $LLSM -eq 1 ] ; then
 	[ -z "$SFXPGD" ] && SFXPGD=$(dirname $SFXREST)/PGD.fa.gz
     fi
     if [ $LATM -eq 0 ] ; then 
+	[ -z $SFXEXE ] || [ ! -x $SFXEXE ]&& echo "SFXEXE variable ($SFXEXE) must be set to an executable Surfex offline binary"  && err=1
 	[ -z "$SFXSTEPOUT" ] && err=1 && echo "Must specify SXFSTEPOUT "
 	SFXLISTOUT=${SFXLISTOUT:-LISTING_OFFLINE.txt}
 	SFXFRESIN=PREP.fa

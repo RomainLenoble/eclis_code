@@ -17,6 +17,7 @@ INIDATE=19490101 ; ENDDATE=19490131 ; INITIME=0
 ATMEXE=~mrga589/public/arp502/bin/ald502_cordex.03.exe 
 exp=MAD12-2.00
 ATMNAMREF=~mrga589/relances/CORDEX/$exp/nam_CORDEX_$GEOM-$exp
+LLSM=0
 #SFXNAMREF=~mrga602/arpege/namelist/namsfx_37t1_jf_isa
 
 #               RESTART FILES. 
