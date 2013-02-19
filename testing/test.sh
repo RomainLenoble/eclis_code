@@ -1,47 +1,99 @@
 #!/bin/bash
 # See README in same dir.
 doc="
-test.sh do install and launch all the experiments defined by the param
+test.sh do either 
+  - install and launch all the experiments defined by the param
 files held by one machine-specific directory (the one which matches
 \$(uname -n) )
+  - or test the good termination of theses cases (and re-launch the failed 
+ones if requested). This case works only on NEC computers, yet
 
 test.sh print verbose results on its stderr : install phases output, and
 relan output; it prints more synhtetic results on stdout
 
 For now, experiments good termination is not tested.
 "
-#set -x
+# One can add a suffix and/or prefix to case names
 export prefix=$1
 export suffix=$2
-#export CM_HOME=$(cd .. ; pwd)
-#export PATH=${CM_HOME}/Ext_tools/relan:$PATH
+
+# Should we install the experiments
+install=
+# Should we rather check their termination
+check=yes
+# In case of check, should we re-launch failed cases
+retry=
+
 mach=$(uname -n)
-#set -x
+
+dirof () { 
+    ENAM=$1 ;
+    if [ $# -eq 2 ] ; then UHOME=$(eval echo ~$2); else UHOME=$HOME ; fi
+    RELDIR=$(grep ^$ENAM= ${UHOME}/.relances/relanrc | awk ' BEGIN {FS="="} {print $2} ' ) ;
+    RELDIR=${RELDIR:-${UHOME}/relances/$ENAM} ;
+    if  [ -d $RELDIR ]  ; then echo $RELDIR ; return 0
+    else echo "" ; return 1 ; fi
+}
+
+
 if [ -d $mach ] ; then 
-    cd $mach ; mkdir logs
+    cd $mach ; 
     test_cases=$(ls param_* | grep -v "~" | sed -e 's/param_//g')
+#    test_cases="nemlim"
+    casesnb=$(echo $test_cases | wc -w)
     nb_issues=0
-    for cas in $test_cases ; do
-#    for cas in sfx_open_spinup cpl_med cordex ; do
-	# [ $case == nemlim -o $case == cpl_glob ]  && continue
-	log=logs/${cas}.log ;     > $log
-	export EXPID=${prefix}${cas}${suffix}
-	
-	printf "Installing and launching % 30s ..." $EXPID 
-	delexp $EXPID >> $log 2>&1
-	./param_${cas} -noask -go >> $log 2>&1
-	install_ret=$?
-	[ $install_ret -ne 0 ] && \
-	    nb_issues=$(( nb_issues + 1 )) && \
-	    echo "problem : " && cat $log >&2 && continue
-	echo " done and apparently OK"    
-    done
-    if [ $nb_issues -gt 0 ] ; then echo "Install or launch NOK for $nb_issues cases"
-    else 
-	echo "Install and relan apparently OK for all cases" ; 
+    mkdir -p logs
+    if [ "$install" ] ; then 
+	for cas in $test_cases ; do
+	    log=logs/${cas}.log ;     > $log
+	    export EXPID=${prefix}${cas}${suffix}
+	    
+	    printf "Installing and launching % 30s ..." $EXPID 
+	    delexp $EXPID >> $log 2>&1
+	    ./param_${cas} -noask -go >> $log 2>&1
+	    install_ret=$?
+	    [ $install_ret -ne 0 ] && \
+		nb_issues=$(( nb_issues + 1 )) && \
+		echo "problem : " && cat $log >&2 && continue
+	    echo " done and apparently OK"    
+	done
+	if [ $nb_issues -gt 0 ] ; then echo "Install or launch NOK for $nb_issues / $casesnb cases"
+	else 
+	    echo "Install and relan apparently OK for all cases" ; 
+	fi
+	if [ $mach != vargas ] ; then qstat ; else llq ; fi
+	exit $nb_issues
     fi
-    if [ $mach != vargas ] ; then qstat ; else llq ; fi
-    exit $nb_issues
+
+    if [ "$check" ] ; then
+	for cas in $test_cases ; do
+#set -x
+	    d=$(dirof $cas)
+	    if [ "$d" -a -d $d ] ; then 
+		if grep -q -i "traitement a jour" $d/${cas}_his ; then
+		    echo "OK for $cas"
+		else
+		    if (qstat -F reqnm -l -n | grep -q ${cas}_ ) ; then
+			echo "Still running: $cas"
+		    else
+			nb_issues=$(( nb_issues + 1 )) && echo "Run problem with $cas " 
+			if [ "$retry" ] ; then 
+			    log=logs/${cas}.log 
+			    echo o | relan $cas > $log 2>&1 
+			    if [ $? -eq 0 ] ; then echo -e "\tRe-launched : $cas "
+			    else echo -e "\tIssue when Re-launching $cas : "&& cat $log ; fi
+			fi
+		    fi
+		fi
+	    else
+		nb_issues=$(( nb_issues + 1 )) && echo "No RELDIR for $cas " 
+	    fi
+	done
+	if [ $nb_issues -gt 0 ] ; then echo "Install or launch NOK for $nb_issues / $casesnb cases"
+	else 
+	    echo "Run apparently OK for all cases" ; 
+	fi
+    fi
 else
     echo "Unkown machine $mach "&& exit 1
 fi

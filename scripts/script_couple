@@ -396,7 +396,7 @@ cp [DIRREL]/$RIVNAM .
   ln -sf $( FORCING $FORSUL $YEAR $MONTH $YEAR_SUL ) aero_su
   [ ! -z "$FORVOL" ] && ln -sf $( FORCING $FORVOL $YEAR $MONTH $YEAR_VOL ) aero_vo
   [ ! -z "$FOROZO" ] && ln -sf $( FORCING $FOROZO $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
-  [ LLSM -eq 1 -a LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
+  [ $LLSM -eq 1 -a $LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
 
 #MTOOL include files=COMPUTE_BEFORE
   #
@@ -485,7 +485,7 @@ cp [DIRREL]/$RIVNAM .
   then
      rm -f $RESTART/atm/$( SUBS ${ATMRESGEN}    DDDD ${YEAR}${MONTH}${DAY})
      rm -f $RESTART/sfx/$( SUBS ${SFXFRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
-     [ $LSFXPGD -eq 0 ] && rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
+     [ $LLSM -eq 1 -a $LSFXPGD -eq 0 ] && rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
      rm -f $RESTART/oce/$( SUBS ${OCERESGEN}    DDDD ${YEAR}${MONTH}${DAY})
      [ $LICE -eq 1 ] && rm -f $RESTART/ice/$( SUBS ${ICERESGEN}    DDDD ${YEAR}${MONTH}${DAY})
      rm -f $RESTART/riv/$( SUBS ${RIVRESGEN}    DDDD ${YEAR}${MONTH}${DAY})
@@ -574,10 +574,10 @@ cp [DIRREL]/$RIVNAM .
   #
   # mv sea-ice diagnostics files
   #
-  if [ $LICEOUT -eq 1 ] ; then
+  if [ $LICE -eq 1 && $LICEOUT -eq 1 ] ; then
     FTICEOUT=${FTEXP}/icedir.${YYMMDATE}
     mkdir -p $FTICEOUT
-    for file in (ls 2d* 0d* 2>/dev/null) ; do
+    for file in $(ls 2d* 0d* 2>/dev/null) ; do
       TOPUT mv $file $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RESDATE} ${file}_$YEAR$MONTH
     done
     TOPUT cp ${FTEXP}/ftputice.${RESDATE} $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RESDATE} ftputice_trace.${RESDATE} 
@@ -705,15 +705,15 @@ fi     #for [ $ARCHIVING != BEFORE ]
 #
 
 # Record to save monthly output dir for Ice
-[ $LICEOUT -eq 1 ] && EFPUT ftputice.${RESDATE} 
+[ $LICE -eq 1 -a $LICEOUT -eq 1 ] && EFPUT ftputice.${RESDATE} 
 
 # Record to save monthly output dir for River
-[ $LRIVOUT -eq 1 ] && EFPUT ftputriv.${RESDATE} 
+[ $LRIV -eq 1 -a $LRIVOUT -eq 1 ] && EFPUT ftputriv.${RESDATE} 
 
 #
 # Save restart files 
 #
-if [ $LSFXPGD -eq 1 ] ; then 
+if [ $LLSM -eq 1 -a $LSFXPGD -eq 1 ] ; then 
   # Must compress Surfex restarts
   > ftputres2
   while read from to ; do
