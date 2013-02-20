@@ -1,0 +1,34 @@
+#!/bin/bash
+# Parameter file for CNRM-CM5.2 CMIP5 PICTL experiment using a CREDAS (CNRM-CM REference DAta Set)
+
+[ -z $EXPID ] && EXPID=tcredas
+GROUP=TEST_CM
+
+# describing the experiment 
+TITRE="$EXPID : COMBINE-2 Pre-Industrial Control using CREDAS" 
+INIDATE=18500101 ; ENDDATE=18500102
+CREDAS=~senesi/dev/credas # This one is CNRM-CM5.2, so T127. It is not released
+
+# forcings and their evolution using CREDAS
+CREDAS_SCENARIO=historical ; 
+YEAR_BCD=no     ; YEAR_GHG=1850   ; YEAR_VOL=1999   ; YEAR_OZO=no   ;   
+YEAR_SUL=1855 ; YEAR_BCA=1855 ; YEAR_ORA=1855 ; YEAR_SDA=1855 ; YEAR_SSA=1855 ;		
+
+# Restart files setting using CREDAS
+CREDAS_RESTARTS=pictl
+
+# Archive directories on cougar used to save diagnostics and restarts. 
+EXPARCHDIR=${GROUP%/}/$EXPID  # This setting implies 'standard' hierarchy
+
+# Directory for automatic relance (and hence job outputs). 
+RELDIR=$HOME/relances/$EXPARCHDIR
+
+# Job control
+RUNMAIL=senesi@meteo.fr
+INITIME=0 ; NMONTH=12 ; QUEUE=vector
+ELAPSFRONT=00:30:00 ; MEMFRONT=8gb
+ELAPS=00:30:00 ; MEM=60gb 
+NN=1 ;   NNP=8 ; NPROC_ARP=5 ; NPROC_OCE=2
+
+INSTALLER=~mrgu548/dev/cm/scripts/install
+. $INSTALLER
