@@ -69,8 +69,7 @@ SFXARCH=$EXPARCHDIR/sfx; SFXRESARCH=$SFXARCH/restart ; SFXOUTARCH=$SFXARCH/outpu
 RELDIR=$HOME/relances/$EXPARCHDIR
 
 # The relative path below should be changed to an absolute one
-# such as 
-#INSTALLER=~senesi/eclis/V5.9/scripts/install
+# such as : INSTALLER=~senesi/eclis/V5.9/scripts/install
 INSTALLER=../../scripts/install
 . $INSTALLER $*
 

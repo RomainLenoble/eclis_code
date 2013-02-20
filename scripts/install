@@ -23,7 +23,6 @@ INSTALLER=$(readlink -f $INSTALLER) ; INSTALLER_DIR=$(cd $(dirname $INSTALLER); 
 STORE_LOC=${STORE_LOC:-$FTDIR}
 FTEXP=${STORE_LOC}/${EXPID} ; 
 
-set -x
 # Diagnose active components from binaries/namelists/restarts which are set
 [ "$ATMEXE" -o "$ATMNAMREF" -o "$ATMREST" ] && LATM=1
 [ "$SFXNAMREF" -o "$SFXEXE" -o "$SFXREST" ] && LLSM=1 

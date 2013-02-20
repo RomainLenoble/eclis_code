@@ -9,7 +9,7 @@ Migrate or delete files related to a CNRM-CM experiment
 
    cm_files [options] EXPE [USER]   
    EXPE : name of the experiment
-   USER : user who have done the experiment, optionnal default is current user 
+   USER : user who has run the experiment, optional [ default is current user ] 
 
    By default, migrate all files related to this experiment to archive media.
    The optional arguments allow to migrate/delete a restricted list of files

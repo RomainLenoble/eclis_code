@@ -1,7 +1,7 @@
 #!/bin/bash
 # Surfex-only technical test run, NOT FOR SCIENCE. 
 
-EXPID=sfx_offline
+[ -z $EXPID ] && [ -z $EXPID ] && EXPID=sfx_offline
 TITRE="Testing Surfex offline"
 # GROUP will drive grouping in relances and on cougar. See ARCHDIR below
 GROUP=TEST_CM/  
@@ -17,7 +17,7 @@ ELAPS=01:59:00
 ########################################################
 SFXNAMREF=~decharme/surfex/rundir/bcond/GLOHD/OPTIONS.nam_notrip
 SFXSTEPOUT=86400. # daily output
-SFXEXE=~decharme/surfex/binary/JPGLOBAL/offline.7.2.idbl4
+SFXEXE=~decharme/surfex/binary/offline.7.2.idbl4
 
 #              PREP, PGD and ECOCLIMAP
 ########################################################

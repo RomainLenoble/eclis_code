@@ -383,7 +383,9 @@ fi ; }
 #    e.g $(SUBS a_YYYY_MM YYYY 1980 MM 04)
   SUBM () {
 # =========
-  name=$1 ; shift
+  typeset name=$1 ; shift
+  typeset pattern=""
+  typeset newstring=""
   while [ $# -ge 2 ] ; do
       pattern=$1 ; shift ; newstring=$1 ; shift
 #      name=${name/$pattern/$newstring}

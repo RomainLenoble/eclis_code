@@ -2,7 +2,7 @@
 # Surfex-only ECLIS technical test run for , NOT FOR SCIENCE. 
 # Testing Surfex offline with a 'locked spinup' : spinup + forward run
 
-EXPID=sfx_locked_spinup
+[ -z $EXPID ] && EXPID=sfx_locked_spinup
 TITRE="Testing Surfex offline with a 'locked spinup' : spinup + forward run"
 # GROUP will drive grouping in relances and on cougar. See ARCHDIR below
 GROUP=TEST_CM/  

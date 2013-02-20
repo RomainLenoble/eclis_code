@@ -153,10 +153,10 @@ mkdir -p ${FTFORCING}
 getff ()
   { # Computes forcing file name and get it
     # Handles months just before january and after december
-    typeset IYEAR=$1 
-    typeset IMONTH=$(printf "%02d" $2)
-    [ IMONTH -eq 0  ] && IYEAR=$(( IYEAR - 1 )) && IMONTH=12
-    [ IMONTH -eq 13 ] && IYEAR=$(( IYEAR + 1 )) && IMONTH=01
+    IYEAR=$1 
+    IMONTH=$(printf "%02d" $2)
+    [ 10#$IMONTH -eq 0  ] && IYEAR=$(( 10#$IYEAR - 1 )) && IMONTH=12
+    [ 10#$IMONTH -eq 13 ] && IYEAR=$(( 10#$IYEAR + 1 )) && IMONTH=01
     ACTUAL=$(SUBM $forgen ${YEAR_PATTERN} $(YEAR_EFF $IYEAR $foryear) ${MONTH_PATTERN} $IMONTH) 
     RECUPD $ACTUAL $FTFORCING $FTEXP/ftfor
 }
@@ -164,7 +164,7 @@ for forname in $OCEFORCINGS ; do
   eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
   if [ "$forgen" ] ; then 
     getff $YEAR $MONTH ; 
-    [ LINTERP_FORCING -eq 1  ] && getff $YEAR $((MONTH - 1)) && getff $YEAR $((MONTH + 1))
+    [ $LINTERP_FORCING -eq 1  ] && getff $YEAR $((MONTH - 1)) && getff $YEAR $((MONTH + 1))
   fi
 done
 #MTOOL include files=cnrm-cm.loop_end 
@@ -319,20 +319,21 @@ ln -sf ${OCEEXE} ocean
   linkff ()
   { # Computes forcing file name and link with expected name
     # Handles month before january and after december
-       typeset IYEAR=$1 
-       typeset IMONTH=$(printf "%02d" $2)
-       [ IMONTH -eq 0  ] && IYEAR=$(( IYEAR - 1 )) && IMONTH=12
-       [ IMONTH -eq 13 ] && IYEAR=$(( IYEAR + 1 )) && IMONTH=01
-       IYEAR=$(printf "%02d" $IYEAR)
+       IYEAR=$1 
+       IMONTH=$(printf "%02d" $2)
+       [ 10#$IMONTH -eq 0  ] && IYEAR=$(( 10#$IYEAR - 1 )) && IMONTH=12
+       [ 10#$IMONTH -eq 13 ] && IYEAR=$(( 10#$IYEAR + 1 )) && IMONTH=01
+       IYEAR=$(printf "%04d" $IYEAR)
        ftfile=$(basename $(SUBM $forgen $YEAR_PATTERN $(YEAR_EFF $IYEAR $foryear) $MONTH_PATTERN $IMONTH))
        linkname=$(SUBM $for $YEAR_PATTERN ${IYEAR} $MONTH_PATTERN $IMONTH)
-       ln -sf $FTFORCING/$ftfile $linkname
+       [ ! -f $linkname ] && ln -sf $FTFORCING/$ftfile $linkname && \
+                 echo ln -sf $FTFORCING/$ftfile $linkname
   }
   for forname in $OCEFORCINGS ; do 
      eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} for=\$FOR${forname}
      if [ "$forgen" ] ; then 
        linkff $YEAR $MONTH ; 
-       [ LINTERP_FORCING -eq 1  ] && linkff $YEAR $((MONTH - 1)) && linkff $YEAR $((MONTH + 1))
+       [ $LINTERP_FORCING -eq 1  ] && linkff $YEAR $((MONTH - 1)) && linkff $YEAR $((MONTH + 1))
      fi
   done
 
