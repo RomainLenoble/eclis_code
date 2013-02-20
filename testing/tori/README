@@ -9,15 +9,20 @@ references to files located on various users directories which
 cannot be satisfied.
 
 Arpege only
-       - arpege_post : running Arpege the EAC way, with som online
+       - arpege_post : running Arpege the EAC way, with some online
        post-processing 
+       - atm_credas : a short ARpege+Sfx run using a CNRM-CM REference
+       input DAtaset
 
 Aladin only
        - cordex : running Arpege in LAM mode, with Cordex-type on-line
        post-processing 
 
 Surfex only
-       - sfx_offline : running Surfex V7.2 in Offline mode
+       - sfx_offline : running Surfex V7.2 global HD in Offline mode
+       - sfx_locked_spinup : Sfx on Amazon with Spinup + forward run
+       - sfx_open_spinup : Sfx on Amazon with a Spinup that can be
+       carried on
 
 Arpege with Surfex
        - arp6_sfx7 : running Arpege V6.0 with Surfex V7.2, without
@@ -33,5 +38,8 @@ Coupled
 	- cpl_lim  : Coupled, global, using LIM sea-ice model 
 	- cpl_med  : Coupled, Aladin + NemoMed, on the Mediterranean,
 	without a seaice model
+        - tcredas  : a.k.o. short piControl run using a CNRM-CM REference
+       input DAtaset
+
 
 

@@ -2,6 +2,7 @@
 # Surfex-only ECLIS technical test run for , NOT FOR SCIENCE. 
 # Testing Surfex offline with an 'open spinup' : spinup can be carried on 
 
+EXPID=sfx_open_spinup
 TITRE="Testing Surfex offline with an 'open spinup' "
 # GROUP will drive grouping in relances and on cougar. See ARCHDIR below
 GROUP=TEST_CM/  

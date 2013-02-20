@@ -2,7 +2,7 @@
 # A Cordex-like run (ALadin + COrdex postpro)
 # Technical test run, NOT FOR SCIENCE. 
 
-[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+[ -z $EXPID ] && EXPID=cordex
 GROUP=TEST_CM/
 GEOM=MAD12
 TITRE="Test des plugins pour runs Cordex"

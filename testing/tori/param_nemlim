@@ -3,7 +3,7 @@
 # Technical test run, NOT FOR SCIENCE. 
 # All comments were removed ...
 
-[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+[ -z $EXPID ] && EXPID=nemlim
 GROUP=TEST_CM/
 TITRE="$EXPID for testing script_nemo with LIM"
 
@@ -16,7 +16,6 @@ QUEUE=vector ; NN=1 ;   NNP=2 ; NPROC_OCE=1
 #ELAPS=01:59:00 ; MEM=80gb  ; ELAPSFRONT=00:59:00 ; MEMFRONT=8gb
 #QUEUE=vector ; NN=1 ;   NNP=7 ; NPROC_OCE=6
 RUNMAIL=senesi@meteo.fr
-KEEPTMP=1
 
 SAVE_LISTING=no ; SAVE_RESTART_PER=12
 MACH_NAMELIST=tori

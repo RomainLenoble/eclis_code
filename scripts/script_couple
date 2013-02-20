@@ -574,7 +574,7 @@ cp [DIRREL]/$RIVNAM .
   #
   # mv sea-ice diagnostics files
   #
-  if [ $LICE -eq 1 && $LICEOUT -eq 1 ] ; then
+  if [ $LICE -eq 1 -a $LICEOUT -eq 1 ] ; then
     FTICEOUT=${FTEXP}/icedir.${YYMMDATE}
     mkdir -p $FTICEOUT
     for file in $(ls 2d* 0d* 2>/dev/null) ; do
@@ -725,7 +725,7 @@ if [ $LLSM -eq 1 -a $LSFXPGD -eq 1 ] ; then
   mv ftputres2 ftputres.${RESDATE}
 fi
 #
-OUT_OK=1
+OUT_PBS=""
 cat /dev/null > ftputout.${RESDATE}
 #
 TO_ERASE="" # List of directories which were correctly archived and can be erased
@@ -755,7 +755,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       TOPUT noop POST$EXPID$YEAR$MONTH "" ${ATMOUTARCH} $FTEXP/ftputout.${RESDATE} 
       TO_ERASE=$TO_ERASE" "$(pwd)
     else 
-      OUT_OK=0
+      OUT_PBS=$OUT_PBS" Arpege"
     fi
   fi
   if [ $LLSM -eq 1 ] && [ $LSFXOUT -eq 1 ] && [ $LLSM -eq 1 ] ; then 
@@ -766,7 +766,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
        TOPUT noop SFXPOST$EXPID$YEAR$MONTH "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} 
        TO_ERASE=$TO_ERASE" "$(pwd)
     else
-       OUT_OK=0
+      OUT_PBS=$OUT_PBS" Surfex"
     fi
   fi
   #
@@ -788,31 +788,34 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       TOPUT noop OCE$EXPID$YEAR$MONTH.tar "" ${OCEOUTARCH} $FTEXP/ftputout.${RESDATE} 
       TO_ERASE=$TO_ERASE" "$(pwd)
     else
-      OUT_OK=0
+      OUT_PBS=$OUT_PBS" Nemo"
     fi
   fi
   if [ $LICEOUT -eq 1 ] ; then 
       if [ -d ${FTEXP}/icedir.$YEAR$MONTH ] ; then
         TO_ERASE=$TO_ERASE" "$(cd ${FTEXP}/icedir.$YEAR$MONTH ; pwd)
       else 
-        OUT_OK=0
+        OUT_PBS=$OUT_PBS" SeaIce"
       fi
   fi  
   if [ $LRIVOUT -eq 1 ] ; then 
       if [ -d ${FTEXP}/rivdir.$YEAR$MONTH ] ; then
         TO_ERASE=$TO_ERASE" "$(cd ${FTEXP}/rivdir.$YEAR$MONTH ; pwd)
       else
-        OUT_OK=0
+        OUT_PBS=$OUT_PBS" Trip"
       fi
   fi  
   cd ${FTEXP?}
   #
   #
-  if [ $OUT_OK -eq 0 ] ; then 
+  if [ "$OUT_PBS" ] ; then 
      NEXTDAY=$DAY
      NEXTMONTH=$MONTH
      NEXTYEAR=$YEAR
      AT_END=1 # Stop loop at first month with an issue in outputs
+     [ $RUNMAIL ] && ( echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. \n
+           But the run will restart automatically from $YEAR$MONTH "  | \
+           mail -s "$EXPID archiving error for $YEAR$MONTH" $RUNMAIL)
   fi
   #
 #MTOOL include files=PUT_LOOP
@@ -826,7 +829,7 @@ RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 
 # Cleaning all output dirs if archiving OK
-[ $OUT_OK -eq 1 ] && rm -fR $TO_ERASE
+[ -z "$OUT_PBS" ] && rm -fR $TO_ERASE
 
 if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
     # Need to clean every non-necessary restart except a desired buffer

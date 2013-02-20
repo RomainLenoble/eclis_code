@@ -3,7 +3,7 @@
 # To be sourced. Set of functions shared by the installation scripts
 # for coupled, atmosphere-only and ocean-only experiments
 
-# From Aurore Voldoire CNRM/GMGEC/ASTER, by S.Senesi (2009-2012)
+# From Aurore Voldoire input, by S.Senesi (2009-2012)
 
 #################################################################################################
 
@@ -544,15 +544,17 @@ instexp_epilog ()
 	instexp_banner
 	echo -e "Experiment $EXPID is now installed in $RELDIR"
 	export PATH=$PATH:$CM/Ext_tools/relan
-	if [[ "$*" != *" "-go* ]] ; then 
-	    echo -e "Do you want to launch it (y/n) ?\n" && read rep
-	    if [ ${rep:-n} == 'y' ] ; then relan $EXPID ; ret=$?
-	    else
-		[ -z $(which relan 2>/dev/null) ] && REL=$CM_RELAN/
-		echo -e "\nFor launching the experiment later, type : \n${REL}relan $EXPID\n"
-		ret=0
-	    fi 
-	else relan $EXPID ; ret=$? ; fi
+	if [[ "$*" != *" "-nogo* ]] ; then 
+	    if [[ "$*" != *" "-go* ]] ; then 
+		echo -e "Do you want to launch it (y/n) ?\n" && read rep
+		if [ ${rep:-n} == 'y' ] ; then relan $EXPID ; ret=$?
+		else
+		    [ -z $(which relan 2>/dev/null) ] && REL=$CM_RELAN/
+		    echo -e "\nFor launching the experiment later, type : \n${REL}relan $EXPID\n"
+		    ret=0
+		fi 
+	    else relan $EXPID ; ret=$? ; fi
+	fi
     fi
     rm -f $$.diag 
 }

@@ -2,7 +2,7 @@
 # Arpege-only test run, restarts on tori, plugin atm_post
 # Technical test run, NOT FOR SCIENCE. 
 
-[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+[ -z $EXPID ] && EXPID=arpege_post
 GROUP=TEST_CM/
 GEOM=tl127l70r
 TITRE="Testing Arpege V6.0.03 only, global"

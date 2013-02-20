@@ -3,7 +3,7 @@
 # Technical test run, NOT FOR SCIENCE. 
 
 # Experiment ID is deduced from the suffix of current file's name
-[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+[ -z $EXPID ] && EXPID=cpl_sfxv7
 GROUP=TEST_CM/
 
 # describing the experiment 

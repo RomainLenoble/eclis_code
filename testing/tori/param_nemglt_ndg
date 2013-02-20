@@ -1,9 +1,8 @@
 #!/bin/bash
 # Nudged Nemo+Glt test run; technical test run, NOT FOR SCIENCE. 
-[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+[ -z $EXPID ] && EXPID=nemglt_ndg
 GROUP=TEST_CM/
 TITRE="Test of nemo with damping, on 197901"
-KEEPTMP=1
 
 INIDATE=19791230 ; ENDDATE=19800202 ; INITIME=0
 ELAPS=00:30:00 ; MEM=60gb ; ELAPSFRONT=00:30:00 ; MEMFRONT=8gb

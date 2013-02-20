@@ -20,7 +20,9 @@ ATM_NUDLBC_DATA_DIR : directory on archive machine holding LBC/nudging data
 ATM_NUDLBC_GRE : filename pattern for tar files holding one month of LBC/nudging
                  data, in ATM_NUDLBC_DATA_DIR; can include DDDD for year+month (see below)
 ATM_NUDLBC_GRED : same for a file holding data for ~ first day of next month, when applicable (not
-                 mandatory). File named as of month M holds data for first day of month M+1 
+                 mandatory). In file name, 
+                   * use DDDD if file named as month M holds data for first day of month M 
+                   * use DDDN if file named as month M holds data for first day of month M+1 
 ATM_NUDLBC_INDEX : script for computation of tar file name from YEAR, MONTH 
                 and ATM_NUDLBC_GRE[D]. If missing, $YEAR$MONTH is substituted for 
                 DDDD in ATM_NUDLBC_GRE[D]
@@ -118,7 +120,8 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
     RECUP $GRE atm_nudlbc${YEAR}${MONTH} "${ATM_NUDLBC_DATA_DIR}" ftres GRE
     if [ ! -z "$ATM_NUDLBC_GRED" ] ; then 
 	if [ -z $ATM_NUDLBC_INDEX ] ; then 
-	    GRED=${ATM_NUDLBC_GRED/DDDD/${YEAR}${MONTH}}
+	    GRED=${ATM_NUDLBC_GRED/DDDN/${YEAR}${MONTH}}
+	    GRED=${ATM_NUDLBC_GRED/DDDD/${NEXTYEAR}${NEXTMONTH}}
 	else
 	    GRED=$( $ATM_NUDLBC_INDEX $YEAR $MONTH $ATM_NUDLBC_GRED )
 	fi

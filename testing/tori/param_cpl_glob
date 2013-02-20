@@ -1,7 +1,7 @@
 #!/bin/bash
 # Parameter file similat ro CNRM-CM5 CMIP5 PICTL experiment
 # Technical test run, NOT FOR SCIENCE. 
-[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+[ -z $EXPID ] && EXPID=cpl_glob
 GROUP=TEST_CM/
 
 # describing the experiment 

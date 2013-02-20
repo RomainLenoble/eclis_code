@@ -2,6 +2,7 @@
 # Surfex-only ECLIS technical test run for , NOT FOR SCIENCE. 
 # Testing Surfex offline with a 'locked spinup' : spinup + forward run
 
+EXPID=sfx_locked_spinup
 TITRE="Testing Surfex offline with a 'locked spinup' : spinup + forward run"
 # GROUP will drive grouping in relances and on cougar. See ARCHDIR below
 GROUP=TEST_CM/  
@@ -13,7 +14,7 @@ RUNMAIL=senesi@meteo.fr # change it !
 # FOR_ATM as SCYC_SPINBEG_SPINEND_FOREND.In that case, initial and end
 # date of the run will be automatically set so as to finish at FOREND
 # after NSPINUPS cycles with forcing from years [SPINBEG, SPINEND] and
-# one last run on [SPINBEG, FORREND] (See another file for example of
+# one last run on [SPINBEG, SPINEND] (See another file for example of
 # 'open' spinup)
 
 YEAR_ATM=SCYC_1979_1982_1989 ; # Spinup on 79-82,then a run on 79-89

@@ -3,7 +3,7 @@
 # Technical test run, NOT FOR SCIENCE. 
 # Oce namelist embarks changes between namelists for forced cases NEMLIM1 and NEMGLTa0
 
-[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+[ -z $EXPID ] && EXPID=cpl_lim
 GROUP=TEST_CM/
 TITRE="$EXPID for testing script_couple with LIM"
 LLIM=1 # Using LIM ice model  
@@ -30,7 +30,6 @@ ELAPSFRONT=00:30:00 ; MEMFRONT=8gb
 ELAPS=0:30:00 ; MEM=60gb # Normally , 3h40 is enough when using 6 procs for Nemo
 #NN=1 ;   NNP=8 ; NPROC_ARP=4 ; NPROC_OCE=2 # Only a 6 procs binary availabe for Nemo/Lim/CPL yet
 NN=1 ;   NNP=7 ; NPROC_ARP=4 ; NPROC_OCE=1 # Only a 6 procs binary availabe for Nemo/Lim/CPL yet
-KEEPTMP=1
 
 # Namelists used. 
 MACH_NAMELIST=tori

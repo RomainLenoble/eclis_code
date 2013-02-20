@@ -1,7 +1,7 @@
 #!/bin/bash
 # Arpege-only test run, with SFX V7.2. Technical test run, NOT FOR SCIENCE. 
 
-[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+[ -z $EXPID ] && EXPID=arp6_sfx7
 GROUP=TEST_CM/
 GEOM=tl63l31r
 TITRE="Testing Arpege V6.0.03,  with Sfx V7, global"
