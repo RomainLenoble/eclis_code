@@ -30,5 +30,5 @@ ELAPSFRONT=00:30:00 ; MEMFRONT=8gb
 ELAPS=00:30:00 ; MEM=60gb 
 NN=1 ;   NNP=8 ; NPROC_ARP=5 ; NPROC_OCE=2
 
-INSTALLER=~mrgu548/dev/cm/scripts/install
+INSTALLER=../../scripts/install
 . $INSTALLER
