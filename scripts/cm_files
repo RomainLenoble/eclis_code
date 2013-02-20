@@ -163,7 +163,7 @@ for ln in lines :
        pass
    else : 
        lnls = lnls[0].split('=')
-       if lnls[0][-4:] == 'ARCH' :
+       if len(lnls[0]) > 3 and lnls[0][-4:] == 'ARCH' :
            to_process = True
            if LISTDIR is not None and lnls[0] not in LISTDIR : to_process = False 
            if PATT is not None  and  not re.match(".*"+PATT+".*",lnls[0]) :
@@ -298,7 +298,7 @@ if rep_relance_in_relanrc == True :
     f = open('%s/.relances/relanrc'%(HOME),'w')
     for ln in lines_relan :
         lnls = ln.split()
-        if len(lnls) > 1 : print "erreur cas non prevu (%s)"%ln
+        if len(lnls) > 1 and lnls[0] != 'PLUGINS' : print "erreur cas non prevu (%s)"%ln
         else : lnls = lnls[0].split('=')
         if lnls[0] != EXPE : f.write(ln)
     f.close()
