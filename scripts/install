@@ -22,6 +22,8 @@ INSTALLER=$(readlink -f $INSTALLER) ; INSTALLER_DIR=$(cd $(dirname $INSTALLER); 
 . $INSTALLER_DIR/instexp_funcs
 STORE_LOC=${STORE_LOC:-$FTDIR}
 FTEXP=${STORE_LOC}/${EXPID} ; 
+
+set -x
 # Diagnose active components from binaries/namelists/restarts which are set
 [ "$ATMEXE" -o "$ATMNAMREF" -o "$ATMREST" ] && LATM=1
 [ "$SFXNAMREF" -o "$SFXEXE" -o "$SFXREST" ] && LLSM=1 
@@ -36,7 +38,7 @@ if [ "$CREDAS" ] ; then
     LATM=${LATM:-1}; LOZO=${LOZO:-1} ; 
     LOCE=${LOCE:-1}; LICE=${LICE:-1}; LIOS=${LIOS:-1}; 
     LRIV=${LRIV:-1} ; LCPL=${LCPL:-1}
-    [ "$FORSST" ] && LOCE=0 ; [ "YEAR_SST" ] && LOCE=0 && LCPL=0
+    [ "$FORSST" ] && LOCE=0 ; [ "$YEAR_SST" ] && LOCE=0 && LCPL=0
     [ "$OCEFORCINGS" ] && LATM=0 && LCPL=0
 else
     # Else, set each (non yet set) component flag to false, 
