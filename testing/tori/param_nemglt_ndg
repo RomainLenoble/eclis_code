@@ -4,8 +4,8 @@
 GROUP=TEST_CM/
 TITRE="Test of nemo with damping, on 197901"
 
-INIDATE=19791230 ; ENDDATE=19800202 ; INITIME=0
-ELAPS=00:30:00 ; MEM=60gb ; ELAPSFRONT=00:30:00 ; MEMFRONT=8gb
+INIDATE=19791231 ; ENDDATE=19800102 ; INITIME=0
+ELAPS=04:30:00 ; MEM=60gb ; ELAPSFRONT=00:30:00 ; MEMFRONT=8gb
 NMONTH=12 ; QUEUE=vector ; NN=1 ;   NNP=7 ; NPROC_OCE=6
 RUNMAIL=senesi@meteo.fr
 
@@ -22,6 +22,7 @@ OCEREST="~mrgu559/FNEMO/ENUD13/oce/restart/ENUD13.rst.oce.P19900101.nc"
 ICEREST="~mrgu559/FNEMO/ENUD13/oce/restart/ENUD13.rst.ice.P19900101"
 
 OCEEXE=~mrgu559/opa/opa9/NEMO3.3/bin/nemo3.3_o1.5.47e.v12.10.6Pdmp.FRC ; 
+#OCEEXE=~mrgu552/opa/opa9/NEMO3.3/bin/nemo3.3_o1.6.0.19.v14.1.6P.FRC ; 
 DATA_OCE=~mrgu559/opa/opa9/NEMO3.3/data2
 IOSEXE=~mrgu559/opa/opa9/NEMO3.3/bin/ioserverFRC
 
@@ -45,7 +46,7 @@ FORLWRGEN=${FARCH}/FLUXSTRD_ERAI_YYYY.nc ; FORSWRGEN=${FARCH}/FLUXSSRD_ERAI_YYYY
 FORSLPGEN=${FARCH}/PRES_ERAI_YYYY.nc
 FORCSWGEN=${FARCH}/COEFF_FLCOSSRD_POG_YYYY.nc ; FORCLWGEN=${FARCH}/COEFF_FLCOSTRD_POG_YYYY.nc
 # How do they evolve
-sc=SCEN_1979_2011
+sc=SCEN_1978_2011
 YEAR_U10=$sc ; YEAR_V10=$sc ; YEAR_Q2M=$sc ; YEAR_T2M=$sc
 YEAR_PCP=$sc ; YEAR_SNW=$sc ; YEAR_LWR=$sc ; YEAR_SWR=$sc ; YEAR_SLP=$sc
 YEAR_CLW=SCEC_1950_1950 ; YEAR_CSW=SCEC_1950_1950
@@ -64,5 +65,6 @@ OCE_NUDLBC_DIR=/exterieurs/cglo/cglo335/REANALYSIS/$OCE_NUDLBC_EXP
 # test experiments dir within CNRM-CM version dir and install from this dir 
 # But YOU should use an absolute path, 
 # such as ~senesi/cnrm-cm/current/scripts/install
+INSTALLER=~senesi/eclis/V5.6/scripts/instexp_nemo
 INSTALLER=../../scripts/install
 . $INSTALLER $*

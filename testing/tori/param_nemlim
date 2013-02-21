@@ -9,15 +9,14 @@ TITRE="$EXPID for testing script_nemo with LIM"
 
 LLIM=1 # Using LIM ice model!  (OCEXE must fit)
 
-INIDATE=19480101 ; ENDDATE=19481231 ; INITIME=0 ; NMONTH=12
-ELAPS=04:20:00 ; MEM=80gb  ; ELAPSFRONT=00:20:00 ; MEMFRONT=8gb
+INIDATE=19480101 ; ENDDATE=19480102 ; INITIME=0 ; NMONTH=12
+ELAPS=00:40:00 ; MEM=80gb  ; ELAPSFRONT=00:20:00 ; MEMFRONT=8gb
 QUEUE=vector ; NN=1 ;   NNP=2 ; NPROC_OCE=1
 #INIDATE=19480101 ; ENDDATE=19480131 ; INITIME=0 ; NMONTH=12
 #ELAPS=01:59:00 ; MEM=80gb  ; ELAPSFRONT=00:59:00 ; MEMFRONT=8gb
 #QUEUE=vector ; NN=1 ;   NNP=7 ; NPROC_OCE=6
 RUNMAIL=senesi@meteo.fr
 
-SAVE_LISTING=no ; SAVE_RESTART_PER=12
 MACH_NAMELIST=tori
 OCENAMREF=~mrgu556/opa/opa9/NEMO3.3/namelists/namelist_FRCCORE2
 ICENAMREF=~mrgu556/opa/opa9/NEMO3.3/namelists/namelist_ice
@@ -44,7 +43,6 @@ sc=SCEN_1948_2007
 YEAR_U10=$sc ; YEAR_V10=$sc ; YEAR_Q2M=$sc ; YEAR_T2M=$sc
 YEAR_PCP=$sc ; YEAR_SNW=$sc ; YEAR_LWR=$sc ; YEAR_RNF=$sc
 
-#OCEEXE=~voldoire/opa/opa9/NEMO3.3/bin/nemo3.3_o1.5.47d.v11.cfs_lim.6P.FRC 
 OCEEXE=~senesi/opa/opa9/NEMO3.3/bin/nemo3.3_o1.5.47f.v11.4.1P.LIM.FRC 
 DATA_OCE=~voldoire/opa/opa9/NEMO3.3/data_frc
 IOSEXE=~voldoire/opa/opa9/NEMO3.3/bin/ioserverFRC
@@ -61,4 +59,5 @@ RELDIR=$HOME/relances/$EXPARCHDIR
 # But YOU should use an absolute path ,
 # such as ~senesi/cnrm-cm/current/scripts/install
 INSTALLER=../../scripts/install
+INSTALLER=~senesi/cnrm-cm/V5.6/scripts/instexp_nemo
 . $INSTALLER $*

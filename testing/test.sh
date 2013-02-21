@@ -18,13 +18,13 @@ export prefix=$1
 export suffix=$2
 
 # Should we install the experiments (empty means 'no')
-install=
+install=${install:-yes}
 # Should we rather check their termination (empty means 'no')
-check=yes
+check=${check:-no}
 # In case of check, should we re-launch failed cases (empty means 'no')
-retry=
+retry=${retry:-no}
 # Should we just delete the experiments (empty means 'no')
-delexp=yes
+delexp=${delexp:-no}
 
 mach=$(uname -n)
 
@@ -45,13 +45,12 @@ if [ -d $mach ] ; then
     casesnb=$(echo $test_cases | wc -w)
     nb_issues=0
     mkdir -p logs
-    if [ "$install" -o "$delexp" ] ; then 
+    if [ $install = yes -o $delexp = yes ] ; then 
 	for cas in $test_cases ; do
 	    log=logs/${cas}.log ;     > $log
 	    export EXPID=${prefix}${cas}${suffix}
-	    
 	    delexp $EXPID >> $log 2>&1
-	    if [ "$install" ] ; then 
+	    if [ $install = yes ] ; then 
 		printf "Installing and launching % 30s ..." $EXPID 
 		./param_${cas} -noask -go >> $log 2>&1
 		install_ret=$?
@@ -69,19 +68,20 @@ if [ -d $mach ] ; then
 	exit $nb_issues
     fi
 
-    if [ "$check" ] ; then
+    if [ $check = yes ] ; then
 	for cas in $test_cases ; do
 	    cas=${prefix}$cas${suffix}
+	    printf "%-30s " $cas
 	    d=$(dirof $cas)
 	    if [ "$d" -a -d $d ] ; then 
 		if grep -q -i "traitement a jour" $d/${cas}_his 2>/dev/null ; then
-		    echo "OK for $cas"
+		    echo "OK "
 		else
 		    if (qstat -F reqnm -l -n | grep -q ${cas}_ ) ; then
-			echo "Still running: $cas"
+			echo "Still running"
 		    else
-			nb_issues=$(( nb_issues + 1 )) && echo "Run problem with $cas " 
-			if [ "$retry" ] ; then 
+			nb_issues=$(( nb_issues + 1 )) && echo "Run problem" 
+			if [ $retry = yes ] ; then 
 			    log=logs/${cas}.log 
 			    echo o | relan $cas > $log 2>&1 
 			    if [ $? -eq 0 ] ; then echo -e "\tRe-launched : $cas "
@@ -90,7 +90,7 @@ if [ -d $mach ] ; then
 		    fi
 		fi
 	    else
-		nb_issues=$(( nb_issues + 1 )) && echo "No RELDIR for $cas " 
+		nb_issues=$(( nb_issues + 1 )) && echo "No RELDIR" 
 	    fi
 	done
 	if [ $nb_issues -gt 0 ] ; then echo "Install or launch NOK for $nb_issues / $casesnb cases"

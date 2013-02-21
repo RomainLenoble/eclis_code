@@ -317,8 +317,10 @@ ln -sf ${OCEEXE} ocean
   # Forcing files
   #
   linkff ()
-  { # Computes forcing file name and link with expected name
+  { 
+    # Computes forcing file name and link with expected name
     # Handles month before january and after december
+set -x
        IYEAR=$1 
        IMONTH=$(printf "%02d" $2)
        [ 10#$IMONTH -eq 0  ] && IYEAR=$(( 10#$IYEAR - 1 )) && IMONTH=12
@@ -326,8 +328,9 @@ ln -sf ${OCEEXE} ocean
        IYEAR=$(printf "%04d" $IYEAR)
        ftfile=$(basename $(SUBM $forgen $YEAR_PATTERN $(YEAR_EFF $IYEAR $foryear) $MONTH_PATTERN $IMONTH))
        linkname=$(SUBM $for $YEAR_PATTERN ${IYEAR} $MONTH_PATTERN $IMONTH)
-       [ ! -f $linkname ] && ln -sf $FTFORCING/$ftfile $linkname && \
+       rm -f $linkname && ln -sf $FTFORCING/$ftfile $linkname && \
                  echo ln -sf $FTFORCING/$ftfile $linkname
+set +x
   }
   for forname in $OCEFORCINGS ; do 
      eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} for=\$FOR${forname}
