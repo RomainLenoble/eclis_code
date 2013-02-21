@@ -22,22 +22,24 @@ Surfex only
        - sfx_offline : running Surfex V7.2 global HD in Offline mode
        - sfx_locked_spinup : Sfx on Amazon with Spinup + forward run
        - sfx_open_spinup : Sfx on Amazon with a Spinup that can be
-       carried on
+         carried on
 
 Arpege with Surfex
        - arp6_sfx7 : running Arpege V6.0 with Surfex V7.2, without
-       online post-pro
+         online post-pro
 
 Nemo only
        - nemglt_ndg : Nemo, global, with Gelato sea-ice model, and
-       ocean nudging/damping
+         ocean nudging/damping
        - nemlim : Nemo, global, with LIM2   sea-ice model
+       - nemglt_par : Nemo global , with a draft of a fully parallel 
+         version of Gelato
 
 Coupled 
 	- cpl_glob : Coupled, global , using Gelato sea-ice model
 	- cpl_lim  : Coupled, global, using LIM sea-ice model 
 	- cpl_med  : Coupled, Aladin + NemoMed, on the Mediterranean,
-	without a seaice model
+	  without a seaice model
         - tcredas  : a.k.o. short piControl run using a CNRM-CM REference
        input DAtaset
 

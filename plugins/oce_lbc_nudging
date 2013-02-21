@@ -28,8 +28,8 @@ For telling where the nudging data files are  : either this set of three paramet
                will drive value of (OCE_NUDLBC_SOGEN). Defaults to NEMOVAR1
     OCE_NUDLBC_DIR    Nudging/LBC data directory - same remarks - defaults to 
                ~cgie003/REANALYSIS/$OCE_NUDLBC_EXP
-They will allow to compute the lbc/nudging data file names on the archive, assuming a 
-standard organization (described further below, under entry OCE_NUDLBC_SOGEN)
+   They will allow to compute the lbc/nudging data file names on the archive, assuming a 
+   standard organization (described further below, under entry OCE_NUDLBC_SOGEN)
 
 Or any subset of the following parameters, providing directly the names for that data files:
 

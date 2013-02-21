@@ -1,5 +1,6 @@
 #!/bin/bash
 # Nudged Nemo+Glt test run; technical test run, NOT FOR SCIENCE. 
+
 [ -z $EXPID ] && EXPID=nemglt_ndg
 GROUP=TEST_CM/
 TITRE="Test of nemo with damping, on 197901"
@@ -26,27 +27,26 @@ OCEEXE=~mrgu559/opa/opa9/NEMO3.3/bin/nemo3.3_o1.5.47e.v12.10.6Pdmp.FRC ;
 DATA_OCE=~mrgu559/opa/opa9/NEMO3.3/data2
 IOSEXE=~mrgu559/opa/opa9/NEMO3.3/bin/ioserverFRC
 
-# Some parameters with standard values
-STORE_LOC=$FTDIR
-EXPARCHDIR=${GROUP}$EXPID  # Will hold a copy of the current file
-OCEARCH=$EXPARCHDIR/oce; OCERESARCH=$OCEARCH/restart ; OCEOUTARCH=$OCEARCH/output
-ICEARCH=$EXPARCHDIR/ice; ICERESARCH=$ICEARCH/restart ; ICEOUTARCH=$ICEARCH/output
+EXPARCHDIR=${GROUP}$EXPID  # Drives output files hierarchy 
 RELDIR=$HOME/relances/$EXPARCHDIR
 
-# Forcings
+# OCEFORCINGS = liste des mots-clés désignant les forcages xx qui 
+# sont effectivement fournis à NEMO. La liste par défaut :
+# OCEFORCINGS="U10 V10 Q2M T2M PCP SNW LWR SWR SLP CSW CLW RNF" 
 ######################################################################
 OCEFORCINGS="U10 V10 Q2M T2M PCP SNW LWR SWR SLP CSW CLW" # Could also include  RNF and TDF
+
 #  Forcings source directory
 FARCH=/home/m/mrgu/mrgu559/FORCAGES/ERAI
-# Names of forcing files
+# Patterns for names of forcing files
 FORU10GEN=${FARCH}/BULKU10M_ERAI_YYYY.nc ; FORV10GEN=${FARCH}/BULKV10M_ERAI_YYYY.nc
 FORQ2MGEN=${FARCH}/BULKHUMI_ERAI_YYYY.nc ; FORT2MGEN=${FARCH}/BULKTAIR_ERAI_YYYY.nc
 FORPCPGEN=${FARCH}/FLUXPRE_ERAI_YYYY.nc  ; FORSNWGEN=${FARCH}/SF_ERAI_YYYY.nc
 FORLWRGEN=${FARCH}/FLUXSTRD_ERAI_YYYY.nc ; FORSWRGEN=${FARCH}/FLUXSSRD_ERAI_YYYY.nc
 FORSLPGEN=${FARCH}/PRES_ERAI_YYYY.nc
 FORCSWGEN=${FARCH}/COEFF_FLCOSSRD_POG_YYYY.nc ; FORCLWGEN=${FARCH}/COEFF_FLCOSTRD_POG_YYYY.nc
-# How do they evolve
-sc=SCEN_1978_2011
+# How do the forcings evolve
+sc=SCEN_1979_2011
 YEAR_U10=$sc ; YEAR_V10=$sc ; YEAR_Q2M=$sc ; YEAR_T2M=$sc
 YEAR_PCP=$sc ; YEAR_SNW=$sc ; YEAR_LWR=$sc ; YEAR_SWR=$sc ; YEAR_SLP=$sc
 YEAR_CLW=SCEC_1950_1950 ; YEAR_CSW=SCEC_1950_1950
@@ -65,6 +65,7 @@ OCE_NUDLBC_DIR=/exterieurs/cglo/cglo335/REANALYSIS/$OCE_NUDLBC_EXP
 # test experiments dir within CNRM-CM version dir and install from this dir 
 # But YOU should use an absolute path, 
 # such as ~senesi/cnrm-cm/current/scripts/install
-INSTALLER=~senesi/eclis/V5.6/scripts/instexp_nemo
+#INSTALLER=~senesi/eclis/V5.6/scripts/instexp_nemo
+
 INSTALLER=../../scripts/install
 . $INSTALLER $*

@@ -425,6 +425,40 @@ fi ; }
   echo $FILOUT ; }
 
 # ===============================================================
+forcing_names ()
+{ 
+# Computes forcing filename and linkname , from their patterns, the forcing_scenario pattern, 
+# and a year, month and a shift
+# The shift is interpreted in years if the pattern doesn't match $MONTH_PATTERN, 
+# and in month in the other case
+# Both names are echoed on standard output
+
+    typeset filepattern=$1  # e.g. /home/c/cglo/cglo765/COREv2/OONLY/v10_core_yYYYY_oonly.nc
+    typeset linkpattern=$2  # e.g. v10_core_yYYYY.nc; can be the empty string if no need for linkname
+    typeset yearpatt=$3     # e.g. SCEN_1979_1983 - see function YEFF
+    typeset IYEAR=$4 
+    typeset IMONTH=$5
+    typeset tshift=${6:-0}
+    if echo $filepattern | grep -q  ${MONTH_PATTERN} ; then 
+	IMONTH=$((10#$IMONTH + $tshift))
+	[ $IMONTH -eq 0  ] && IYEAR=$(( 10#$IYEAR - 1 )) && IMONTH=12
+	[ $IMONTH -eq 13 ] && IYEAR=$(( 10#$IYEAR + 1 )) && IMONTH=01
+	IMONTH=$(printf "%02d" $IMONTH)
+	filename=$(FORCING "$filepattern" $IYEAR $IMONTH $yearpatt) 
+	#filename=$(SUBM "$filepattern" ${YEAR_PATTERN} $(YEAR_EFF $IYEAR $yearpatt) ${MONTH_PATTERN} $IMONTH) 
+	linkname=$(SUBM "$linkpattern" $YEAR_PATTERN ${IYEAR} $MONTH_PATTERN $IMONTH)
+    else
+	IYEAR=$(printf "%02d" $((10#$IYEAR + $tshift)))
+	filename=$(FORCING "$filepattern" $IYEAR "" $yearpatt) 
+	#filename=$(SUBS "$filepattern" ${YEAR_PATTERN} $(YEAR_EFF $IYEAR $yearpatt))  
+	linkname=$(SUBS "$linkpattern" $YEAR_PATTERN ${IYEAR})
+    fi
+    if [ "$linkname" ] ; then echo $filename $linkname
+    else echo $filename ; fi
+}
+
+
+# ===============================================================
 # -- Number of days in the current month 
 #     deals correctly with bissextile years
 #    leap = 1  --> gregorian calendar
@@ -725,3 +759,4 @@ restore_sets () {
 # En pratique, ca ne change rien dans l'env de l'appellant. Donc, faire la meme chose directement
 set $vset $xset $eset
 }
+

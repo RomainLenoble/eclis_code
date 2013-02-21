@@ -17,7 +17,7 @@ ELAPS=01:59:00
 ########################################################
 SFXNAMREF=~decharme/surfex/rundir/bcond/GLOHD/OPTIONS.nam_notrip
 SFXSTEPOUT=86400. # daily output
-SFXEXE=~decharme/surfex/binary/offline.7.2.idbl4
+SFXEXE=~decharme/surfex/binary/offline.7.2.1.idbl4
 
 #              PREP, PGD and ECOCLIMAP
 ########################################################
