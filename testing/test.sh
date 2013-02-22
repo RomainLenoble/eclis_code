@@ -17,13 +17,18 @@ For now, experiments good termination is not tested.
 export prefix=$1
 export suffix=$2
 
-# Should we install the experiments (empty means 'no')
+[ "$retry" ] && check=yes
+[ "$check" = yes ] && install=no
+[ "$delexp" = yes ] && install=no && retry=no && check=no 
+# Should we install the experiments (empty means 'yes')
 install=${install:-yes}
-# Should we rather check their termination (empty means 'no')
+[ $install = yes ] && check=no
+# Should we rather check their termination 
 check=${check:-no}
-# In case of check, should we re-launch failed cases (empty means 'no')
-retry=${retry:-no}
-# Should we just delete the experiments (empty means 'no')
+# In case of check, should we re-launch failed cases , or may be reinstall
+retry=${retry:-no} # can be yes, fro simple relan , or 'reinstall'
+[ $check = no ] && retry=no
+# Should we just delete the experiments 
 delexp=${delexp:-no}
 
 mach=$(uname -n)
@@ -70,6 +75,7 @@ if [ -d $mach ] ; then
 
     if [ $check = yes ] ; then
 	for cas in $test_cases ; do
+	    caspur=$cas
 	    cas=${prefix}$cas${suffix}
 	    printf "%-30s " $cas
 	    d=$(dirof $cas)
@@ -80,13 +86,21 @@ if [ -d $mach ] ; then
 		    if (/usr/bin/nqsII/qstat -F reqnm -l -n | grep -q ${cas}_ ) ; then
 			echo "Still running"
 		    else
-			nb_issues=$(( nb_issues + 1 )) && echo "Run problem" 
-			if [ $retry = yes ] ; then 
-			    log=logs/${cas}.log 
-			    echo o | relan $cas > $log 2>&1 
-			    if [ $? -eq 0 ] ; then echo -e "\tRe-launched : $cas "
-			    else echo -e "\tIssue when Re-launching $cas : "&& cat $log ; fi
-			fi
+			nb_issues=$(( nb_issues + 1 )) && echo -n "Run problem " 
+			if [ "$retry" != no ] ; then 
+			    log=logs/${cas}.log ; > $log
+			    stop=no
+			    if [ $retry = reinstall ] ; then 
+				export EXPID=${cas} ; delexp $EXPID >> $log 2>&1
+				./param_${caspur} -noask -nogo >> $log 2>&1
+				[ $? -ne 0 ] && echo "problem : " && cat $log >&2 && stop=yes
+			    fi
+			    if [ $stop = no ] ; then 
+				echo o | relan $cas >> $log 2>&1 
+				if [ $? -eq 0 ] ; then echo -e "\tRe-launched "
+				else echo -e "\tIssue when Re-launching : "&& cat $log ; fi
+			    fi
+			else echo ; fi
 		    fi
 		fi
 	    else
@@ -95,10 +109,10 @@ if [ -d $mach ] ; then
 	done
 	if [ $nb_issues -gt 0 ] ; then echo "Install or launch NOK for $nb_issues / $casesnb cases"
 	else 
-	    echo "Run apparently OK for all cases" ; 
+	    echo "Run apparently OK for all $casesnb cases" ; 
 	fi
     fi
 else
-    echo "Unkown machine $mach "&& exit 1
+    echo "Unknown machine $mach "&& exit 1
 fi
     

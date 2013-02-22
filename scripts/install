@@ -691,7 +691,6 @@ write_conf_file_common
 [ $LIOS -eq 1 ] && write_conf_file_ios
 if   [ $LCPL -eq 1 ] ; then write_conf_file_cpl
 elif [ $LATM -eq 1 ] ; then write_conf_file_atm_forcing
-elif [ $LLSM -eq 1 ] ; then write_conf_file_lsm_forcing
 elif [ $LOCE -eq 1 ] ; then write_conf_file_oce_forcing
 fi
 #
