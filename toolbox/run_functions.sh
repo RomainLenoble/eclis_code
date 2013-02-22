@@ -695,6 +695,7 @@ if [ ! -r $file ] ; then
     echo "Issue accessing forcing file $file for pattern $PAT, scenario $SCEN and date $DATE" 
     return 1
 else
+    # A set of cases whare file size is not checked
     [[ $NAM = GHG ]] && return 0  # No check for size on GHG files
     if [[ $NAM = BCOND ]] ; then
 	pb=0
@@ -704,7 +705,7 @@ else
 		 if [ $siz == 3170304 ] ; then return 0 ; else pb=1 ; fi  ; fi ;;
 	    *tl63*  ) if [[ $file = *tl63* ]] ; then return 0 ; else pb=1 ; fi ;;
 	    *MAD12*  ) if [[ $file = *MAD12* ]] ; then return 0 ; else pb=1 ; fi ;;
-            * ) echo "Cannot check BCOND for geometry $GEOM " ; return 0 ;;
+            * ) echo "Cannot yet check BCOND filename ($file) nor size for geometry $GEOM; please report " >&2; return 0 ;;
 	esac
 	if [ $pb -eq 1 ] ; then 
 	    echo -e "BCOND filename should match Geometry :\n\tBCOND=$file\n\tGEOM=$GEOM" ; 
@@ -712,6 +713,8 @@ else
 	fi
     fi
     [[ $NAM = ATM ]] && return 0 # No check for size on atmospheric forcing files
+    echo $NAM | grep -q "AER" && echo "Cannot yet check CAIAC aerosols files size against geometry ($(basename $file)) " >&2 ; return 0 
+
     # Check file size vs geometry (assuming ieee format and TL truncation)
     wc -c $file > $$.tmp.size
     read siz bid < $$.tmp.size ; rm $$.tmp.size

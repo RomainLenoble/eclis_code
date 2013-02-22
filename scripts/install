@@ -51,10 +51,13 @@ fi
 [ $LCPL -eq 1 ] && LATM=1 && LOCE=1 && LRIV=1
 [ $LATM -eq 1 -a $LOCE -eq 1 ] && LCPL=1 
 [ $LATM -eq 0 -o $LOCE -eq 0 ] && LCPL=0
-# Default atmospheric binary does include the Land Surface Model
-[ $LATM -eq 1 ] && LLSM=${LLSM:-1};
-# Default run without atmosphere does not include Land Surface Model
-LLSM=${LLSM:-0}
+if [ $LATM -eq 1 ] ; then 
+    # Default atmospheric binary does include the Land Surface Model
+    LLSM=${LLSM:-1};
+else
+    # Default run without atmosphere does not include Land Surface Model
+    LLSM=${LLSM:-0}
+fi
 # Default ocean binary does include the SeaIce Binary
 [ $LOCE -eq 1 ] && LICE=${LICE:-1};
 [ $LIOS -eq 1 ] && [ ${NPROC_IOS:-1} -eq 0 ] && LIOS=0
@@ -222,6 +225,7 @@ if [ $LLSM -eq 1 ] ; then
     fi
 else
     LSFXOUT=0
+    LSFXPGD=0
 fi
 
 if [ $LIOS -eq 1 ] ; then 
@@ -685,10 +689,10 @@ write_conf_file_common
 [ $LICE -eq 1 ] && write_conf_file_ice
 [ $LRIV -eq 1 ] && write_conf_file_riv
 [ $LIOS -eq 1 ] && write_conf_file_ios
-if [ $LCPL -eq 1 ] ; then write_conf_file_cpl
-else 
-    [ $LATM -eq 1 ] && write_conf_file_atm_forcing
-    [ $LOCE -eq 1 ] && write_conf_file_oce_forcing
+if   [ $LCPL -eq 1 ] ; then write_conf_file_cpl
+elif [ $LATM -eq 1 ] ; then write_conf_file_atm_forcing
+elif [ $LLSM -eq 1 ] ; then write_conf_file_lsm_forcing
+elif [ $LOCE -eq 1 ] ; then write_conf_file_oce_forcing
 fi
 #
 # echo " ****** Sourcing the plugins INSTALL commands "
