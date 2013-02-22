@@ -107,7 +107,7 @@ if [ -d $mach ] ; then
 		nb_issues=$(( nb_issues + 1 )) && echo "No RELDIR" 
 	    fi
 	done
-	if [ $nb_issues -gt 0 ] ; then echo "Install or launch NOK for $nb_issues / $casesnb cases"
+	if [ $nb_issues -gt 0 ] ; then echo "Install, launch or run NOK for $nb_issues / $casesnb cases"
 	else 
 	    echo "Run apparently OK for all $casesnb cases" ; 
 	fi

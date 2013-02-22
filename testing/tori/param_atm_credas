@@ -30,6 +30,7 @@ RELDIR=$HOME/relances/$EXPARCHDIR
 
 # Job control
 RUNMAIL=stephane.senesi@meteo.fr
+EXP_END_CMD="echo \"last date processed was \$DATF\" | mail -s \"$EXPID successful\" $RUNMAIL"
 INITIME=0 ; NMONTH=12 ; QUEUE=vector
 ELAPSFRONT=00:30:00 ; MEMFRONT=8gb
 ELAPS=00:30:00 ; MEM=60gb 
