@@ -445,13 +445,11 @@ forcing_names ()
 	[ $IMONTH -eq 13 ] && IYEAR=$(( 10#$IYEAR + 1 )) && IMONTH=01
 	IMONTH=$(printf "%02d" $IMONTH)
 	filename=$(FORCING "$filepattern" $IYEAR $IMONTH $yearpatt) 
-	#filename=$(SUBM "$filepattern" ${YEAR_PATTERN} $(YEAR_EFF $IYEAR $yearpatt) ${MONTH_PATTERN} $IMONTH) 
-	linkname=$(SUBM "$linkpattern" $YEAR_PATTERN ${IYEAR} $MONTH_PATTERN $IMONTH)
+	linkname=$(NAME "$linkpattern" ${IYEAR} $IMONTH)
     else
 	IYEAR=$(printf "%02d" $((10#$IYEAR + $tshift)))
 	filename=$(FORCING "$filepattern" $IYEAR "" $yearpatt) 
-	#filename=$(SUBS "$filepattern" ${YEAR_PATTERN} $(YEAR_EFF $IYEAR $yearpatt))  
-	linkname=$(SUBS "$linkpattern" $YEAR_PATTERN ${IYEAR})
+	linkname=$(NAME "$linkpattern" ${IYEAR} "" )
     fi
     if [ "$linkname" ] ; then echo $filename $linkname
     else echo $filename ; fi

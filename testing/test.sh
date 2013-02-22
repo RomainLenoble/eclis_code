@@ -77,7 +77,7 @@ if [ -d $mach ] ; then
 		if grep -q -i "traitement a jour" $d/${cas}_his 2>/dev/null ; then
 		    echo "OK "
 		else
-		    if (qstat -F reqnm -l -n | grep -q ${cas}_ ) ; then
+		    if (/usr/bin/nqsII/qstat -F reqnm -l -n | grep -q ${cas}_ ) ; then
 			echo "Still running"
 		    else
 			nb_issues=$(( nb_issues + 1 )) && echo "Run problem" 
