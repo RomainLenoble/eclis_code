@@ -16,7 +16,7 @@ RUNMAIL=senesi@meteo.fr # change it !
 # (i.e. you iterate the right number of times over the time period)
 # See another file for example of 'locked' spinup
 
-YEAR_ATM=SCYC_1979_1982 ; # Spinup on 79-82,then stop
+YEAR_ATM=SCYC_1979_1980 ; # Spinup on 79-80, then stop
 NSPINUPS=2 # Apply it twice
 
 #              MODEL BINARY and NAMELIST USED. 
@@ -48,7 +48,7 @@ SFXFRC_KEEP=0 # Keep forcing files on $SFXFRC after use ?
 #              JOBS CHARACTERISTICS
 ########################################################
 # Requested elapsed time should be tuned w.r.t. NMONTH 
-ELAPS=00:59:00 ; NMONTH=19 ; QUEUE=vector  
+ELAPS=02:59:00 ; NMONTH=50 ; QUEUE=vector  
 # Offline Surfex is usually mono-proc (can then be MPI or non-MPI)
 NN=1 ;   NNP=1 
 ELAPSFRONT=00:20:00 ; MEMFRONT=8gb ; MEM=15gb 

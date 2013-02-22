@@ -17,8 +17,8 @@ RUNMAIL=senesi@meteo.fr # change it !
 # one last run on [SPINBEG, SPINEND] (See another file for example of
 # 'open' spinup)
 
-YEAR_ATM=SCYC_1979_1982_1989 ; # Spinup on 79-82,then a run on 79-89
-NSPINUPS=2 # Apply it twice
+YEAR_ATM=SCYC_1979_1980_1981 ; # Spinup on 79-80,then a run on 79-81
+NSPINUPS=1 # Apply spinup only once (test case must be short)
 
 #              MODEL BINARY and NAMELIST USED. 
 ########################################################
@@ -49,7 +49,7 @@ SFXFRC_KEEP=0 # Keep forcing files on $SFXFRC after use ?
 #              JOBS CHARACTERISTICS
 ########################################################
 # Requested elapsed time should be tuned w.r.t. NMONTH 
-ELAPS=00:59:00 ; NMONTH=19 ; QUEUE=vector  
+ELAPS=03:59:00 ; NMONTH=80 ; QUEUE=vector  
 # Offline Surfex is usually mono-proc (can then be MPI or non-MPI)
 NN=1 ;   NNP=1 
 ELAPSFRONT=00:20:00 ; MEMFRONT=8gb ; MEM=15gb 
