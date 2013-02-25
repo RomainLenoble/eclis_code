@@ -37,8 +37,8 @@ if [ "$CREDAS" ] ; then
     LATM=${LATM:-1}; LOZO=${LOZO:-1} ; 
     LOCE=${LOCE:-1}; LICE=${LICE:-1}; LIOS=${LIOS:-1}; 
     LRIV=${LRIV:-1} ; LCPL=${LCPL:-1}
-    [ "$FORSST" ] && LOCE=0 ; [ "$YEAR_SST" ] && LOCE=0 && LCPL=0
-    [ "$OCEFORCINGS" ] && LATM=0 && LCPL=0
+    [ "$FORSST" ] && LOCE=0 ; [ "$YEAR_SST" ] && LOCE=0 
+    [ "$OCEFORCINGS" ] && LATM=0 
 else
     # Else, set each (non yet set) component flag to false, 
     # except LSM and LICE, 
@@ -50,7 +50,7 @@ fi
 # More induction about coupled simulation
 [ $LCPL -eq 1 ] && LATM=1 && LOCE=1 && LRIV=1
 [ $LATM -eq 1 -a $LOCE -eq 1 ] && LCPL=1 
-[ $LATM -eq 0 -o $LOCE -eq 0 ] && LCPL=0
+[ $LATM -eq 0 -o $LOCE -eq 0 ] && LCPL=0 && LRIV=0 
 if [ $LATM -eq 1 ] ; then 
     # Default atmospheric binary does include the Land Surface Model
     LLSM=${LLSM:-1};
@@ -60,9 +60,11 @@ else
 fi
 # Default ocean binary does include the SeaIce Binary
 [ $LOCE -eq 1 ] && LICE=${LICE:-1};
-[ $LIOS -eq 1 ] && [ ${NPROC_IOS:-1} -eq 0 ] && LIOS=0
 # Cannot yet run SeaIce model alone
 [ $LOCE -eq 0 ] && LICE=0;
+# IOServer used only with Ocean, yet
+[ $LOCE -eq 0 ] && LIOS=0;
+[ $LIOS -eq 1 ] && [ ${NPROC_IOS:-1} -eq 0 ] && LIOS=0
 
 # Some checks related to CREDAS 
 if [ ! -z "$CREDAS" ] ; then
