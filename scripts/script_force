@@ -509,7 +509,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
         TO_ERASE=$TO_ERASE" "{FTEXP}/resdir.$YEAR$MONTH
       fi
     else 
-      OUT_PB=$OUT_PBS" Restarts Arpege"
+      OUT_PBS=$OUT_PBS" Restarts Arpege"
     fi
   fi
   # Output files
@@ -521,7 +521,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       TOPUT noop POST$EXPID$YEAR$MONTH "" ${ATMOUTARCH} $FTEXP/ftputout.${RESDATE} 
       TO_ERASE=$TO_ERASE" "$(pwd)
     else 
-      OUT_PB=$OUT_PBS" Arpege"
+      OUT_PBS=$OUT_PBS" Arpege"
     fi
   fi
   if [ $LLSM -eq 1 ] ; then 
@@ -533,7 +533,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
         TOPUT noop SFXPOST$EXPID$YEAR$MONTH "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} 
         TO_ERASE=$TO_ERASE" "$(pwd)
       else
-        OUT_PB=$OUT_PBS" Surfex"
+        OUT_PBS=$OUT_PBS" Surfex"
       fi   
     fi 
   fi
