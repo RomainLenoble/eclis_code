@@ -319,7 +319,7 @@ fi
     [ ! -z "$FORVOL" ] && ln -sf $( FORCING $FORVOL $YEAR $MONTH $YEAR_VOL ) aero_vo
     [ ! -z "$FOROZO" ] && ln -sf $( FORCING $FOROZO $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
   else 
-    sed -e "s/XSTEP_OUTPUT.*=.*,/XSTEP_OUTPUT  = ${SFXSTEPOUT} ,/" $SFXNAM > sfxnam.tmp
+    sed -e "s/XTSTEP_OUTPUT.*=.*,/XTSTEP_OUTPUT  = ${SFXSTEPOUT} ,/" $SFXNAM > sfxnam.tmp
     mv sfxnam.tmp $SFXNAM 
     YYEFF=$(YEAR_EFF $YEAR $YEAR_ATM)
     ln -sf $SFXFRC/FORCING_${YYEFF}${MONTH}.nc FORCING.nc
@@ -440,11 +440,10 @@ fi
     fi
   fi
   #
-  FTRES=${FTEXP}/resdir.${YYMMDATE}
-  mkdir -p $FTRES
   # If more than the last restart need to be saved, rename and store
   if [ $WRITE_RESTART -eq 1 ] ; then
     if [ $LATM -eq 1 ] ; then 
+      FTRES=${FTEXP}/resdir.${YYMMDATE} ; mkdir -p $FTRES
       REDATE ICMSH0123+IECH \
          $FTRES/$ATMRESGEN $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
     else
@@ -490,7 +489,8 @@ set -e
 #MTOOL include files=cnrm-cm.ftget.[this:frontend]
 
 cd ${FTEXP?}
-OUT_OK=1
+OUT_PBS=""
+TO_ERASE="" # List of directories which were correctly archived and can be erased
 > ftputout.${RESDATE} 
 #MTOOL include files=cnrm-cm.loop_begin 
   #
@@ -501,13 +501,15 @@ OUT_OK=1
       if [ $SAVE_RESTART_PER = "m15" ] ; then
         TOPUT noop $( SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15${HOUR}00 ) ""  \
              $ATMRESARCH $FTEXP/ftputout.${RESDATE} $( SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15 )
+        TO_ERASE=$TO_ERASE" "$(pwd)
       fi
       if [ $SAVE_RESTART_PER = "all"  ] ; then
         tar cf ../RE${EXPID}${YEAR}${MONTH}.tar * ; rm * ; cd ..
         TOPUT noop RE${EXPID}${YEAR}${MONTH}.tar "" $ATMRESARCH $FTEXP/ftputout.${RESDATE} 
+        TO_ERASE=$TO_ERASE" "{FTEXP}/resdir.$YEAR$MONTH
       fi
     else 
-      OUT_OK=0
+      OUT_PB=$OUT_PBS" Restarts Arpege"
     fi
   fi
   # Output files
@@ -517,8 +519,9 @@ OUT_OK=1
       rm -f POST$EXPID$YEAR$MONTH
       tar cf POST$EXPID$YEAR$MONTH *
       TOPUT noop POST$EXPID$YEAR$MONTH "" ${ATMOUTARCH} $FTEXP/ftputout.${RESDATE} 
+      TO_ERASE=$TO_ERASE" "$(pwd)
     else 
-      OUT_OK=0
+      OUT_PB=$OUT_PBS" Arpege"
     fi
   fi
   if [ $LLSM -eq 1 ] ; then 
@@ -528,14 +531,18 @@ OUT_OK=1
         rm -f SFXPOST$EXPID$YEAR$MONTH
         tar cf SFXPOST$EXPID$YEAR$MONTH *
         TOPUT noop SFXPOST$EXPID$YEAR$MONTH "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} 
+        TO_ERASE=$TO_ERASE" "$(pwd)
       else
-        OUT_OK=0
+        OUT_PB=$OUT_PBS" Surfex"
       fi   
     fi 
   fi
   #
-  if [ $OUT_OK -eq 0 ] ; then
+  if [ "$OUT_PBS" ] ; then 
      NEXTDAY=$DAY ; NEXTMONTH=$MONTH ; NEXTYEAR=$YEAR
+     [ $RUNMAIL ] && ( echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. \n
+           But the run will restart automatically from $YEAR$MONTH "  | \
+           mail -s "$EXPID archiving error for $YEAR$MONTH" $RUNMAIL)
   fi
   #
   # Clean forcing files
@@ -562,6 +569,9 @@ EFPUT ftputout.${RESDATE}
 #MTOOL include files=PUT
 RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
+
+# Cleaning all output dirs if archiving OK
+[ -z "$OUT_PBS" ] && rm -fR $TO_ERASE
 
 if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
     # Need to clean every non-necessary restart except a desired buffer
