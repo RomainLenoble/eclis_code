@@ -433,7 +433,7 @@ fi
           REDATE SFX+IECH.fa  ${FTSFXOUT}/"SFX"${EXPID}DDDD.fa $NFRSFXHIS $NSTOP \
            $NDAY $YEAR $MONTH $DAY $HOUR 00 
        else
-          mv SURFOUT*.fa $FTSFXOUT/ 
+          mv SURFOUT.*.fa $FTSFXOUT/ 
        fi
     else
        rm SFX+*
