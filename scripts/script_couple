@@ -165,8 +165,8 @@ fi
 cd $FTEXP
 EFGET ftres
 if [ $LLSM -eq 1 -a $LSFXPGD -eq 1 ] ; then 
-   cd $RESTART/sfx
-  [ ! -f ${SFXINIRES/.gz} ] && gunzip $SFXINIRES
+  cd $RESTART/sfx
+  [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES 
   [ ! -f  PGD.fa          ] && gunzip  PGD.fa.gz
   cd $FTEXP
 fi
@@ -319,15 +319,24 @@ if [[ $LICEREST -eq 1 || ( LICE -eq 1 && $RESDATE -gt $INIDATE ) ]] ; then
 fi
 
 
-# Atm, river, land restarts
+# Atm, river, surface restarts
 cp $RESTART/atm/$( SUBS ${ATMRESGEN} DDDD ${RESDATE}) ${ATMRESIN}
 cp $RESTART/riv/$( SUBS ${RIVRESGEN} DDDD ${RESDATE}) ${RIVRESIN}
 if [ $LLSM -eq 1 ] ; then
-  cp $RESTART/sfx/$( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) ${SFXFRESIN}
   if [ $LSFXPGD -eq 0 ] 
-    then cp $RESTART/sfx/$( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) ${SFXTRESIN}
-    else cp $RESTART/sfx/PGD.fa .
+  then 
+    cp $RESTART/sfx/$( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) ${SFXFRESIN}
+    cp $RESTART/sfx/$( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) ${SFXTRESIN}
+  else 
+    SFXINIRES=$( SUBS $SFXFRESGEN DDDD ${RESDATE}) 
+    # Un-zipping was anticipated in scalar step 1, but zipping 
+    # may have occurred in between if ARCHVING=DURING
+    ( cd $RESTART/fsx ; [ ! -f $SFXINIRES ] && gunzip $SFXINIRES.gz )
+    cp $RESTART/sfx/$SFXINIRES ${SFXFRESIN}
+    [ ! -f  PGD.fa ] && gunzip  PGD.fa.gz
+    cp $RESTART/sfx/PGD.fa .
   fi
+
 fi
 # Initial flux conditions (coupler restarts) need to be copied
 cp $RESTART/cpl/$( SUBS ${CPLATMRESGEN} DDDD ${RESDATE}) ${CPLATMRESIO}

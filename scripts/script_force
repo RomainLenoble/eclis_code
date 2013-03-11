@@ -142,7 +142,7 @@ cd $FTEXP
 EFGET ftres
 if [ $LLSM -eq 1 -a $LSFXPGD -eq 1 ] ; then 
    cd $RESTART/sfx
-   [ ! -f ${SFXINIRES/.gz} ] && gunzip $SFXINIRES 
+   [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES 
    [ ! -f  PGD.fa          ] && gunzip  PGD.fa.gz
    cd $FTEXP
 fi
@@ -265,10 +265,18 @@ if [ $RESDATE -eq $INIDATE ] ; then
 fi
 [ $LATM -eq 1 ] && cp $RESTART/atm/$( SUBS ${ATMRESGEN} DDDD ${RESDATE}) ${ATMRESIN}
 if [ $LLSM -eq 1 ] ; then
-  cp $RESTART/sfx/$( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) ${SFXFRESIN}
   if [ $LSFXPGD -eq 0 ] 
-    then cp $RESTART/sfx/$( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) ${SFXTRESIN}
-    else cp $RESTART/sfx/PGD.fa .
+  then 
+    cp $RESTART/sfx/$( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) ${SFXFRESIN}
+    cp $RESTART/sfx/$( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) ${SFXTRESIN}
+  else 
+    SFXINIRES=$( SUBS $SFXFRESGEN DDDD ${RESDATE}) 
+    # Un-zipping was anticipated in scalar step 1, but zipping 
+    # may have occurred in between if ARCHIVING=DURING
+    ( cd $RESTART/fsx ; [ ! -f $SFXINIRES ] && gunzip $SFXINIRES.gz )
+    cp $RESTART/sfx/$SFXINIRES ${SFXFRESIN}
+    [ ! -f  PGD.fa ] && gunzip  PGD.fa.gz
+    cp $RESTART/sfx/PGD.fa .
   fi
 fi
 #
