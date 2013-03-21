@@ -148,6 +148,7 @@ mkdir -p ${FTFORCING}
 #
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=FETCH_LOOP1,FETCH_LOOP
+cd $FTEXP
 
 # Forcing files 
 for forname in $OCEFORCINGS ; do 
@@ -168,6 +169,7 @@ EFGET ftfor
 
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=FETCH_LOOP2
+cd $FTEXP
 #MTOOL include files=cnrm-cm.loop_end 
 #
 
@@ -255,6 +257,7 @@ elif [ ${NN} -le 1 ]; then
 else
     cd $TMPDIR
 fi
+WDIR=$(pwd)
 #
 #     and run the model
 #
@@ -295,12 +298,14 @@ ln -sf ${OCEEXE} ocean
 [ $TOTAL_PROC_IOS -gt 0 ] && ln -sf ${IOSEXE} ionemo
 #
 #MTOOL include files=COMPUTE_INIT
+cd $WDIR #in case the plugin made a 'cd'
+
 #
 # LOOP on NMONTH
 #
 #MTOOL include files=cnrm-cm.loop_begin 
   OPA_RESTART=".true."
-  [ $RESDATE -eq $INIDATE -a $IMONTH -eq 1 -a LOCEREST -eq 0 ] && OPA_RESTART=".false."
+  [ $RESDATE -eq $INIDATE -a $IMONTH -eq 1 -a $LOCEREST -eq 0 ] && OPA_RESTART=".false."
   # Adaptation of IOS and NEMO namelists
   $UPDNAMOCE  ${OCENAM} $YEAR $MONTH $DAY $NDAY $OPA_RESTART defvars $TOTAL_PROC_OCE $FRQOCE
   . ./defvars && rm defvars
@@ -320,6 +325,7 @@ ln -sf ${OCEEXE} ocean
   done
 
 #MTOOL include files=COMPUTE_BEFORE
+cd $WDIR #in case the plugin made a 'cd'
   #
   #--------------------------------------------------------------
   #  Running the model 
@@ -339,6 +345,7 @@ ln -sf ${OCEEXE} ocean
   #
   set -e
 #MTOOL include files=COMPUTE_AFTER
+  cd $WDIR #in case the plugin made a 'cd'
   #
   #
   #--------------------------------------------------------------
@@ -394,7 +401,7 @@ ln -sf ${OCEEXE} ocean
   #
   # mv sea-ice diagnostics files
   #
-  if [ $LICEOUT -eq 1 ] ; then
+  if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then
     FTICEOUT=${FTEXP}/icedir.${YYMMDATE}
     mkdir -p $FTICEOUT
     # Next case apply only to Gelato. LIM output go with Nemo outputs (except restart)
@@ -454,7 +461,7 @@ cd $FTEXP
 #
 # Save sea-ice diagnostics files
 #
-[ $LICEOUT -eq 1 ] && EFPUT ftputice.${RESDATE}
+[ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] && EFPUT ftputice.${RESDATE}
 #
 #
 OUT_OK=1
@@ -488,8 +495,10 @@ OUT_OK=1
      NEXTYEAR=$YEAR
   fi
 #MTOOL include files=PUT_LOOP
+cd $FTEXP
 #MTOOL include files=cnrm-cm.loop_end 
 #MTOOL include files=PUT
+cd $FTEXP
 
 # Save restart and output files
 EFPUT ftputres.${RESDATE} 

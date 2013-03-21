@@ -164,12 +164,12 @@ fi
 #MTOOL include files=FETCH
 cd $FTEXP
 EFGET ftres
-if [ $LLSM -eq 1 -a $LSFXPGD -eq 1 ] ; then 
+if [ $LLSM -eq 1 ] ; then if [ $LSFXPGD -eq 1 ] ; then 
   cd $RESTART/sfx
   [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES 
   [ ! -f  PGD.fa          ] && gunzip  PGD.fa.gz
   cd $FTEXP
-fi
+fi ; fi
 
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=FETCH_LOOP2
@@ -264,6 +264,7 @@ elif [ ${NN} -le 1 ]; then
 else
     cd ${TMPDIR?} #Exits if TMPDIR is not set 
 fi
+WDIR=$(pwd)
 #
 #
 TOTAL_PROC_ARP=$(( $(echo $NPROC_ARP|sed -e s/","/"+"/g) ))
@@ -354,6 +355,8 @@ cp [DIRREL]/$RIVNAM .
 #
 
 #MTOOL include files=COMPUTE_INIT
+cd $WDIR #in case the plugin made a 'cd'
+
 #
 #     Prepare to run the model
 #
@@ -380,7 +383,7 @@ cp [DIRREL]/$RIVNAM .
   ln -sf ${RIVEXE} trip
   [ $LIOS -eq 1 ] && ln -sf ${IOSEXE} ionemo
   OPA_RESTART=".true."
-  [ $RESDATE -eq $INIDATE -a $IMONTH -eq 1 -a LOCEREST -eq 0 ] && OPA_RESTART=".false."
+  [ $RESDATE -eq $INIDATE -a $IMONTH -eq 1 -a $LOCEREST -eq 0 ] && OPA_RESTART=".false."
   #
   # Adaptation of ARPEGE OPA and OASIS namelists
   #
@@ -405,9 +408,10 @@ cp [DIRREL]/$RIVNAM .
   ln -sf $( FORCING $FORSUL $YEAR $MONTH $YEAR_SUL ) aero_su
   [ ! -z "$FORVOL" ] && ln -sf $( FORCING $FORVOL $YEAR $MONTH $YEAR_VOL ) aero_vo
   [ ! -z "$FOROZO" ] && ln -sf $( FORCING $FOROZO $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
-  [ $LLSM -eq 1 -a $LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
+  [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
 
 #MTOOL include files=COMPUTE_BEFORE
+cd $WDIR #in case the plugin made a 'cd'
   #
   ./updcli > stdo_updcli.lst 2>&1 || { mv stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; ls -l ; ERROR ; }
   mv stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst
@@ -436,6 +440,7 @@ cp [DIRREL]/$RIVNAM .
   ls -l
   collect $YYMMDATE
 #MTOOL include files=COMPUTE_AFTER
+cd $WDIR #in case the plugin made a 'cd'
   set -e
   #
   #
@@ -494,7 +499,7 @@ cp [DIRREL]/$RIVNAM .
   then
      rm -f $RESTART/atm/$( SUBS ${ATMRESGEN}    DDDD ${YEAR}${MONTH}${DAY})
      rm -f $RESTART/sfx/$( SUBS ${SFXFRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
-     [ $LLSM -eq 1 -a $LSFXPGD -eq 0 ] && rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
+     [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 0 ] && rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
      rm -f $RESTART/oce/$( SUBS ${OCERESGEN}    DDDD ${YEAR}${MONTH}${DAY})
      [ $LICE -eq 1 ] && rm -f $RESTART/ice/$( SUBS ${ICERESGEN}    DDDD ${YEAR}${MONTH}${DAY})
      rm -f $RESTART/riv/$( SUBS ${RIVRESGEN}    DDDD ${YEAR}${MONTH}${DAY})
@@ -583,7 +588,7 @@ cp [DIRREL]/$RIVNAM .
   #
   # mv sea-ice diagnostics files
   #
-  if [ $LICE -eq 1 -a $LICEOUT -eq 1 ] ; then
+  if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then
     FTICEOUT=${FTEXP}/icedir.${YYMMDATE}
     mkdir -p $FTICEOUT
     for file in $(ls 2d* 0d* 2>/dev/null) ; do
@@ -714,15 +719,15 @@ fi     #for [ $ARCHIVING != BEFORE ]
 #
 
 # Record to save monthly output dir for Ice
-[ $LICE -eq 1 -a $LICEOUT -eq 1 ] && EFPUT ftputice.${RESDATE} 
+[ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] && EFPUT ftputice.${RESDATE} 
 
 # Record to save monthly output dir for River
-[ $LRIV -eq 1 -a $LRIVOUT -eq 1 ] && EFPUT ftputriv.${RESDATE} 
+[ $LRIV -eq 1 ] && [ $LRIVOUT -eq 1 ] && EFPUT ftputriv.${RESDATE} 
 
 #
 # Save restart files 
 #
-if [ $LLSM -eq 1 -a $LSFXPGD -eq 1 ] ; then 
+if [ $LLSM -eq 1 ] ; then if [ $LSFXPGD -eq 1 ] ; then 
   # Must compress Surfex restarts
   > ftputres2
   while read from to ; do
@@ -732,7 +737,7 @@ if [ $LLSM -eq 1 -a $LSFXPGD -eq 1 ] ; then
     else echo $from $to ; fi
   done < ftputres.${RESDATE} > ftputres2
   mv ftputres2 ftputres.${RESDATE}
-fi
+fi ; fi
 #
 OUT_PBS=""
 cat /dev/null > ftputout.${RESDATE}
@@ -767,7 +772,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       OUT_PBS=$OUT_PBS" Arpege"
     fi
   fi
-  if [ $LLSM -eq 1 ] && [ $LSFXOUT -eq 1 ] && [ $LLSM -eq 1 ] ; then 
+  if [ $LLSM -eq 1 ] && [ $LSFXOUT -eq 1 ] ; then 
     if [ -d ${FTEXP}/sfxdir.$YEAR$MONTH ] ; then
        cd ${FTEXP}/sfxdir.$YEAR$MONTH
        rm -f SFXPOST$EXPID$YEAR$MONTH
@@ -828,9 +833,11 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
   fi
   #
 #MTOOL include files=PUT_LOOP
+cd $FTEXP
 #MTOOL include files=cnrm-cm.loop_end 
 
 #MTOOL include files=PUT
+cd $FTEXP
 EFPUT ftputres.${RESDATE} 
 EFPUT ftputout.${RESDATE} 
 

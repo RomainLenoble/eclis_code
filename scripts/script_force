@@ -140,12 +140,12 @@ fi
 #MTOOL include files=FETCH
 cd $FTEXP
 EFGET ftres
-if [ $LLSM -eq 1 -a $LSFXPGD -eq 1 ] ; then 
+if [ $LLSM -eq 1 ] ; then if [ $LSFXPGD -eq 1 ] ; then 
    cd $RESTART/sfx
    [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES 
    [ ! -f  PGD.fa          ] && gunzip  PGD.fa.gz
    cd $FTEXP
-fi
+fi ; fi
 
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=FETCH_LOOP2
@@ -279,6 +279,7 @@ if [ $LLSM -eq 1 ] ; then
     cp $RESTART/sfx/PGD.fa .
   fi
 fi
+WDIR=$(pwd)
 #
 # if SAVE_RESTART_PER = 'all' then restarts are saved every 6h 
 # if SAVE_RESTART_PER = 'm15' mid-month restart are saved 
@@ -293,6 +294,7 @@ else
   WRITE_RESTART=0
 fi
 #MTOOL include files=COMPUTE_INIT
+cd $WDIR
 > ${FTEXP}/ftputres.${RESDATE}
 #
 # LOOP on NMONTH
@@ -336,7 +338,7 @@ fi
     echo $YYEFF $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa 
     mv Restart $SFXFRESIN
   fi
-  [ LLSM -eq 1 -a LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
+  [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
 
   # To export variables defined in the namelist in the current environment
   [ $LATM -eq 1 ] && . ./defvars && rm defvars
@@ -346,6 +348,7 @@ fi
     ln -sf $( FORCING $FORSST $YEAR $MONTH $YEAR_SST ) SST
   fi
 #MTOOL include files=COMPUTE_BEFORE
+  cd $WDIR #in case the plugin made a 'cd'
   # Mise a jour de la vegetation, des aerosols, des SSTs et de l'ozone
   echo "${YEAR}${MONTH}${DAY}${HOUR} $( NBDAY_MONTH $YEAR $MONTH $DAY) 24" > updtmp
   if [ $LATM -eq 1 ] ; then 
@@ -383,6 +386,7 @@ fi
   #
   set -e 
 #MTOOL include files=COMPUTE_AFTER
+  cd $WDIR #in case the plugin made a 'cd'
   #--------------------------------------------------------------
   # Files stored on FTEXP
   #--------------------------------------------------------------
@@ -557,11 +561,12 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
   [ "$SFXFRC" ] && [ $SFXFRC_KEEP -ne 1 ] && rm -f $SFXFRC/FORCING_$YEAR$MONTH.nc 
 
 #MTOOL include files=PUT_LOOP
+cd $FTEXP
 #MTOOL include files=cnrm-cm.loop_end 
 
 # Save restart and output files 
 cd ${FTEXP?}
-if [ $LSFXPGD -eq 1 ] ; then 
+if [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 1 ] ; then 
   # Must compress Surfex restarts
   > ftputres2
   while read from to ; do
@@ -575,6 +580,7 @@ EFPUT ftputres.${RESDATE}
 EFPUT ftputout.${RESDATE} 
 
 #MTOOL include files=PUT
+cd ${FTEXP}
 RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 
