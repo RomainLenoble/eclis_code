@@ -273,9 +273,11 @@ if [ $LLSM -eq 1 ] ; then
     SFXINIRES=$( SUBS $SFXFRESGEN DDDD ${RESDATE}) 
     # Un-zipping was anticipated in scalar step 1, but zipping 
     # may have occurred in between if ARCHIVING=DURING
-    ( cd $RESTART/fsx ; [ ! -f $SFXINIRES ] && gunzip $SFXINIRES.gz )
+    ( cd $RESTART/sfx ; 
+        [ ! -f $SFXINIRES ] && gunzip $SFXINIRES.gz 
+        [ ! -f  PGD.fa ] && gunzip  PGD.fa.gz 
+    )
     cp $RESTART/sfx/$SFXINIRES ${SFXFRESIN}
-    [ ! -f  PGD.fa ] && gunzip  PGD.fa.gz
     cp $RESTART/sfx/PGD.fa .
   fi
 fi
