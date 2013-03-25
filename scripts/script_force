@@ -523,7 +523,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
         TO_ERASE=$TO_ERASE" "{FTEXP}/resdir.$YEAR$MONTH
       fi
     else 
-      OUT_PBS=$OUT_PBS" Restarts Arpege"
+      [ $WRITE_RESTARTS -eq 1 ] && OUT_PBS=$OUT_PBS" Restarts Arpege"
     fi
   fi
   # Output files
