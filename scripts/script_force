@@ -232,6 +232,7 @@ elif [ ${NN} -le 1 ]; then
 else
     cd ${TMPDIR?}
 fi
+WDIR=$(pwd)
 #
 #     and run the model
 #
@@ -281,7 +282,6 @@ if [ $LLSM -eq 1 ] ; then
     cp $RESTART/sfx/PGD.fa .
   fi
 fi
-WDIR=$(pwd)
 #
 # if SAVE_RESTART_PER = 'all' then restarts are saved every 6h 
 # if SAVE_RESTART_PER = 'm15' mid-month restart are saved 
