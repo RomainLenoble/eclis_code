@@ -12,6 +12,7 @@ FRCPL=$6
 NPROC_ARP=$7
 NPROC_OPA=$8
 NPROC_IOS=${9:-0}
+NPROC_NIS=${10:-0}
 #
 RUNTIME=$(( $NDAY * 86400 ))
 #
@@ -42,10 +43,14 @@ change_entry \$CHANNEL "${NPROC_ARP} ${NPROC_ARP}" 2 $namelist
 change_entry \$CHANNEL "${NPROC_OPA} ${NPROC_OPA}" 3 $namelist
 # Inspecting the namelist for name of Nemo (because of Nemo Med habits)
 nemo=$(grep "arpege *opa" $namelist | awk '{print $3}')
-if [ ${NPROC_IOS} -gt 0 ] ; then
-   change_entry \$CHANNEL "${NPROC_IOS} 0" 4 $namelist
-   change_entry \$NBMODEL "4 arpege $nemo ionemo trip 99 99 99 99" 1 $namelist
-else
-   sed "/_nproc_ios_/d" $namelist > $$.tmpnam ; mv $$.tmpnam $namelist
-   change_entry \$NBMODEL "3 arpege $nemo trip 99 99 99" 1 $namelist
-fi
+numprocs=$(( 3 + NPROC_IOS + NPROC_NIS ))
+[ ${NPROC_IOS} -gt 0 ] && labelios=ionemo && ios99=99
+[ ${NPROC_NIS} -gt 0 ] && labelnis=nis && nis99=99
+change_entry \$NBMODEL "$numprocs arpege $nemo $labelios trip $labelnis 99 99  $ios99 99 $nis99" 1 $namelist
+
+if [ $NPROC_IOS -eq 0 ] ; then sed -i -r -e 's/_nproc_ios_.*/$NPROC_IOS 0/' $namelist
+else sed -i "/_nproc_ios_/d" $namelist ; fi
+if [ $NPROC_NIS -eq 0 ] ; then sed -i -r -e 's/_nproc_nis_.*/$NPROC_NIS 1/' $namelist
+else sed -i "/_nproc_nis_/d" $namelist ; fi
+
+

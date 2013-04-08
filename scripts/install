@@ -30,6 +30,7 @@ FTEXP=${STORE_LOC}/${EXPID} ;
 [ "$ICENAMREF" -o "$ICEREST" ] && LICE=1 
 [ "$IOSEXE" ]    && LIOS=1
 [ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ]    && LRIV=1
+[ "$NISEXE" -o "$NISNAMREF" -o "$NISREST" ]    && LNIS=1
 [ "$CPLEXE" -o "$CPLNAMREF" -o "$CPLATMRES" -o "$CPLOCERES" -o "$CPLRIVRES" ] && LCPL=1
 
 # If a CREDAS is used, set component flags accordingly (if not yet set)
@@ -37,6 +38,7 @@ if [ "$CREDAS" ] ; then
     LATM=${LATM:-1}; LOZO=${LOZO:-1} ; 
     LOCE=${LOCE:-1}; LICE=${LICE:-1}; LIOS=${LIOS:-1}; 
     LRIV=${LRIV:-1} ; LCPL=${LCPL:-1}
+    LNIS=${LNIS:-0}
     [ "$FORSST" ] && LOCE=0 ; [ "$YEAR_SST" ] && LOCE=0 
     [ "$OCEFORCINGS" ] && LATM=0 
 else
@@ -45,6 +47,7 @@ else
     LATM=${LATM:-0}; LOZO=${LOZO:-0} ; 
     LOCE=${LOCE:-0}; LIOS=${LIOS:-0}; 
     LRIV=${LRIV:-0} ; LCPL=${LCPL:-0}
+    LNIS=${LNIS:-0}
 fi
 
 # More induction about coupled simulation
@@ -316,7 +319,7 @@ if [ $LRIV -eq 1 ]; then
     [ -z $RIVRESARCH ] && [ "$EXPARCHDIR" ] && RIVRESARCH=$EXPARCHDIR/riv/restart
     [ -z $RIVRESARCH ] && echo "RIVRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && err=1
     [ -z $RIVOUTARCH ] && [ "$EXPARCHDIR" ] && RIVOUTARCH=$EXPARCHDIR/riv/output
-    [ -z $RIVOUTARCH ] && [ $LRIVOUT -eq 1 ] && echo "RIVOUTARCH variable must be set to a relative directory which will host the atmospheric model diagnostics" && err=1
+    [ -z $RIVOUTARCH ] && [ $LRIVOUT -eq 1 ] && echo "RIVOUTARCH variable must be set to a relative directory which will host the river model diagnostics" && err=1
     [ -z $DATA_RIV ] && echo "$DATA_RIV variable must be set the river model data directory "  && err=1
     [ -z $RIVREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && RIVREST=$CREDAS/riv/restarts/$CREDAS_RESTARTS
     [ -z $RIVREST ] && echo "RIVREST variable must be set to a river model restart filename" && err=1 
@@ -334,6 +337,37 @@ if [ $LRIV -eq 1 ]; then
     # Names of output listings produced by models
     RIVLISTOUT=${RIVLISTOUT:-output.trip}
     RIVARCH=${RIVARCH:-$RIVRESARCH}
+fi
+
+if [ $LNIS -eq 1 ]; then 
+    [ "$CREDAS" ] && EXE=${NISEXE:-$CREDAS/bin/$MACHTYPE/nis/model}  && \
+	NISNAMREF=${NISNAMREF:-$CREDAS/nis/namelist} && \
+	DATA_NIS=${DATA_NIS:-$CREDAS/nis/data} 	
+    LNISOUT=${LNISOUT:-1}
+    [ -z $NISNAMREF ] && echo "NISNAMREF variable must be set to the Norther Ice Sheet model namelist filename" && err=1 
+    [ -z $NISRESARCH ] && [ "$EXPARCHDIR" ] && NISRESARCH=$EXPARCHDIR/nis/restart
+    [ -z $NISRESARCH ] && echo "NISRESARCH variable must be set to a relative directory which will host the Northern Ice Sheet model restart files" && err=1
+    [ -z $NISOUTARCH ] && [ "$EXPARCHDIR" ] && NISOUTARCH=$EXPARCHDIR/nis/output
+    [ -z $NISOUTARCH ] && [ $LNISOUT -eq 1 ] && echo "NISOUTARCH variable must be set to a relative directory which will host the Northern Ice Sheet model diagnostics" && err=1
+    [ -z $DATA_NIS ] && echo "$DATA_NIS variable must be set the Northern Ice Sheet model data directory "  && err=1
+    [ -z $NISREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && NISREST=$CREDAS/nis/restarts/$CREDAS_RESTARTS
+    [ -z $NISREST ] && echo "NISREST variable must be set to a Northern Ice Sheet model restart filename" && err=1 
+    UPDNAMNIS=${UPDNAMNIS:-$TOOL/update_namnis.sh}
+    [ ! -x $UPDNAMNIS ] && [ $UPDNAMNIS != echo ] && echo "UPDNAMNIS script $UPDNAMNIS must be executable" && err=1
+    [ -z "$POSTNIS" ] && [ -x $HOM_TOOL/post_nis.sh ] && POSTNIS=$HOM_TOOL/post_nis.sh
+    [ ! -x $POSTNIS ] && echo "POSTNIS must be set to an executable post-processing script "&& err=1
+    [ ! -x $NISGTT ] && echo "NISGTT must be set to an executable script inspecting NIS namelist for timestep"&& err=1
+    # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
+    NISRESGEN=${NISRESGEN:-$EXPID.rst.nis.PDDDD}
+    # Names of namelists as expected by models
+    NISNAM=${NISNAM:-namnis}
+    # Names of restart inputs as expected by models
+    NISRESIN=${NISRESIN:-restart.nis}
+    # Names of output restart as printed by models
+    NISRESOUT=${NISRESOUT:-restart.nis.new}
+    # Names of output listings produced by models
+    NISLISTOUT=${NISLISTOUT:-output.nis}
+    NISARCH=${NISARCH:-$NISRESARCH}
 fi
 
 LLIM=${LLIM:-0 } ; [ $LLIM -eq 1 ] && LICE=1
@@ -390,18 +424,24 @@ if [ $LCPL -eq 1 ] ; then
     [ -z $CPLOCERES ] && echo "CPLOCERES variable must be set to a coupler ocean restart filename" && err=1 
     [ -z $CPLRIVRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLRIVRES=$CREDAS/cpl/restarts/riv/$CREDAS_RESTARTS
     [ -z $CPLRIVRES ] && echo "CPLRIVRES variable must be set to a coupler river restart filename" && err=1 
+    if [ $LNIS -eq 1 ] ; then 
+	[ -z $CPLNISRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLNISRES=$CREDAS/cpl/restarts/nis/$CREDAS_RESTARTS
+	[ -z $CPLNISRES ] && echo "CPLNISRES variable must be set to a coupler Norther Ice Sheet restart filename" && err=1 
+    fi
     [ -z $DATA_CPL ] && echo "$DATA_CPL variable must be set the coupler data directory "  && err=1
     [ ! -x $TOOL/update_namcpl.sh ] && echo "$TOOL must host an executable update_namcpl.sh script"&& err=1
     # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
     CPLATMRESGEN=${CPLATMRESGEN:-$EXPID.cpl.atm.PDDDD.nc}
     CPLOCERESGEN=${CPLOCERESGEN:-$EXPID.cpl.oce.PDDDD.nc}
     CPLRIVRESGEN=${CPLRIVRESGEN:-$EXPID.cpl.trp.PDDDD.nc}
+    [ $LNIS -eq 1 ] && CPLNISRESGEN=${CPLNISRESGEN:-$EXPID.cpl.nis.PDDDD.nc}
     # Names of namelists as expected by models
     CPLNAM=${CPLNAM:-namcouple}
     # Names of restart inputs as expected by models
     CPLATMRESIO=${CPLATMRESIO:-atm.nc}
     CPLOCERESIO=${CPLOCERESIO:-ocean.nc}
     CPLRIVRESIO=${CPLRIVRESIO:-trip.nc}
+    [ $LNIS -eq 1 ] &&     CPLNISRESIO=${CPLNISRESIO:-nis.nc}
     # Names of output restart as printed by models
     CPLLISTOUT=${CPLLISTOUT:-cplout*}
     CPLARCH=${CPLARCH:-$CPLRESARCH}
@@ -482,6 +522,7 @@ esac
 [ $LICE -eq 1 ] && rm -f $RELDIR/$ICENAM &&  echo "$ACT $machn$ICENAMREF $RELDIR/$ICENAM" >> getnam
 [ $LCPL -eq 1 ] && rm -f $RELDIR/$CPLNAM &&  echo "$ACT $machn$CPLNAMREF $RELDIR/$CPLNAM" >> getnam
 [ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  echo "$ACT $machn$RIVNAMREF $RELDIR/$RIVNAM" >> getnam
+[ $LNIS -eq 1 ] && rm -f $RELDIR/$NISNAM &&  echo "$ACT $machn$NISNAMREF $RELDIR/$NISNAM" >> getnam
 case $MACH_NAMELIST in
    $(uname -n)) chmod +x getnam && ./getnam ;;
    $ARCHIVE) $FTGET < getnam ; break ;;
@@ -502,8 +543,9 @@ if [ $LCPL -eq 1 ] ; then
     set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep arpege $RELDIR/$ATMNAM` $CPLATMRESIO
     set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep nemo   $RELDIR/$OCENAM` $CPLOCERESIO
     set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep trip   $RELDIR/$RIVNAM` $CPLRIVRESIO
+    [ $LNIS -eq 1 ] && set_lag_in_namcouple $RELDIR/$CPLNAM $(NISGTT $RELDIR/$NISNAM) $CPLNISRESIO
     # Setting the coupling period in namcouple, based on anchors=restart filenames 
-    set_coupling_period_in_namcouple $RELDIR/$CPLNAM $FRCPL $CPLATMRESIO $CPLOCERESIO $CPLRIVRESIO
+    set_coupling_period_in_namcouple $RELDIR/$CPLNAM $FRCPL $CPLATMRESIO $CPLOCERESIO $CPLRIVRESIO $CPLNISRESIO
 fi
 
 
@@ -531,6 +573,7 @@ echo -e " ****** \t$RESTART"
 [ $LOCE == 1 ]    && mkdir -p $RESTART/oce && rm -f $RESTART/oce/* 
 [ $LICE == 1 ]    && mkdir -p $RESTART/ice && rm -f $RESTART/ice/* 
 [ $LRIV == 1 ]    && mkdir -p $RESTART/riv && rm -f $RESTART/riv/* 
+[ $LNIS == 1 ]    && mkdir -p $RESTART/nis && rm -f $RESTART/nis/* 
 #
 #
 if [ ${do_install_restarts:-1} -eq 1 ] ; then 
@@ -557,10 +600,12 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     fi
     [ $LICEREST -eq 1 ] && echo "$ACT $machr$ICEREST     $RESTART/ice/$( SUBS $ICERESGEN DDDD ${INIDATE})"    >> getrest
     [ $LRIV -eq 1 ]     && echo "$ACT $machr$RIVREST     $RESTART/riv/$( SUBS $RIVRESGEN DDDD ${INIDATE})"    >> getrest
+    [ $LNIS -eq 1 ]     && echo "$ACT $machr$NISREST     $RESTART/nis/$( SUBS $NISRESGEN DDDD ${INIDATE})"    >> getrest
     if [ $LCPL -eq 1 ] ; then 
         echo "$ACT $machr$CPLATMRES   $RESTART/cpl/$( SUBS $CPLATMRESGEN DDDD ${INIDATE})" >> getrest
         echo "$ACT $machr$CPLOCERES   $RESTART/cpl/$( SUBS $CPLOCERESGEN DDDD ${INIDATE})" >> getrest
         echo "$ACT $machr$CPLRIVRES   $RESTART/cpl/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE})" >> getrest
+        [ $LNIS -eq 1 ] && echo "$ACT $machr$CPLNISRES   $RESTART/cpl/$( SUBS $CPLNISRESGEN DDDD ${INIDATE})" >> getrest
     fi
     if [ -s getrest ] ; then 
 	case $MACH_RESTART in
@@ -607,6 +652,8 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	err=1 && echo "    sea-ice restart $machr$ICEREST" >> $$.diag
     [ $LRIV -eq 1 ]     && [ ! -f  $RESTART/riv/$( SUBS $RIVRESGEN DDDD ${INIDATE}) ] && \
 	err=1 && echo "    river restart $machr$RIVREST" >> $$.diag
+    [ $LNIS -eq 1 ]     && [ ! -f  $RESTART/nis/$( SUBS $NISRESGEN DDDD ${INIDATE}) ] && \
+	err=1 && echo "    Norther ice sheet restart $machr$NISREST" >> $$.diag
     if [ $LCPL -eq 1 ] ; then 
 	[ ! -f  $RESTART/cpl/$( SUBS $CPLATMRESGEN DDDD ${INIDATE}) ] && \
 	    err=1 && echo "    coupler atmospheric restart $machr$CPLATMREST" >> $$.diag
@@ -614,6 +661,9 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    err=1 && echo "    coupler oceanic restart $machr$CPLOCEREST" >> $$.diag    
 	[ ! -f  $RESTART/cpl/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE}) ] && \
 	    err=1 && echo "    coupler river restart $machr$CPLRIVREST" >> $$.diag
+	[ $LNIS -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLNISRESGEN DDDD ${INIDATE}) ] && \
+	    err=1 && echo "    coupler Nothern ice sheet restart $machr$CPLNISREST" >> $$.diag
+
     fi
 #
     echo " ****** Copying restarts to archive (renamed with $EXPID and $INIDATE) "
@@ -631,12 +681,14 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    echo "$RESTART/sfx/PGD.fa.gz   $SFXRESARCH/PGD.fa.gz"   >> putrest
 	fi
     fi
-    [ $LICEREST -eq 1 ] && echo "$RESTART/ice/$( SUBS $ICERESGEN DDDD ${INIDATE})    $ICERESARCH/$( SUBS $ICERESGEN DDDD ${INIDATE})"    >> putrest
-    [ $LRIV -eq 1 ]     && echo "$RESTART/riv/$( SUBS $RIVRESGEN DDDD ${INIDATE})    $RIVRESARCH/$( SUBS $RIVRESGEN DDDD ${INIDATE})"    >> putrest
+    [ $LICEREST -eq 1 ] && echo "$RESTART/ice/$( SUBS $ICERESGEN DDDD ${INIDATE}) $ICERESARCH/$( SUBS $ICERESGEN DDDD ${INIDATE})" >> putrest
+    [ $LRIV -eq 1 ] && echo "$RESTART/riv/$( SUBS $RIVRESGEN DDDD ${INIDATE}) $RIVRESARCH/$( SUBS $RIVRESGEN DDDD ${INIDATE})" >> putrest
+    [ $LNIS -eq 1 ] && echo "$RESTART/nis/$( SUBS $NISRESGEN DDDD ${INIDATE}) $NISRESARCH/$( SUBS $NISRESGEN DDDD ${INIDATE})" >> putrest
     if [ $LCPL -eq 1 ] ; then 
 	echo "$RESTART/cpl/$( SUBS $CPLATMRESGEN DDDD ${INIDATE}) $CPLRESARCH/$( SUBS $CPLATMRESGEN DDDD ${INIDATE})" >> putrest
 	echo "$RESTART/cpl/$( SUBS $CPLOCERESGEN DDDD ${INIDATE}) $CPLRESARCH/$( SUBS $CPLOCERESGEN DDDD ${INIDATE})" >> putrest
 	echo "$RESTART/cpl/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE}) $CPLRESARCH/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE})" >> putrest
+	[ $LNIS -eq 1 ] && echo "$RESTART/cpl/$( SUBS $CPLNISRESGEN DDDD ${INIDATE}) $CPLRESARCH/$( SUBS $CPLNISRESGEN DDDD ${INIDATE})" >> putrest
     fi
     if [ -s putrest ] ; then 
 	$FTPUT < putrest > $$.outftput
@@ -674,6 +726,7 @@ echo " ****** Copying namelists and param_$EXPID on archive "
 [ $LICE -eq 1 ] && echo " $RELDIR/$ICENAM $ICEARCH/namelist.ice" >> putnam
 [ $LCPL -eq 1 ] && echo " $RELDIR/$CPLNAM $CPLARCH/namelist.cpl" >> putnam
 [ $LRIV -eq 1 ] && echo " $RELDIR/$RIVNAM $RIVARCH/namelist.riv" >> putnam
+[ $LNIS -eq 1 ] && echo " $RELDIR/$NISNAM $NISARCH/namelist.nis" >> putnam
 [ $IOXNAMREF ]  && echo " $RELDIR/$IOXNAM $OCEARCH/namelist.iox" >> putnam
 [ ! -z $param_file ] && echo " ${param_file}   $PARAMDIRARCH/param_$EXPID" >> putnam
 $FTPUT < putnam | grep -v "successful" | grep -v "Debut de la demande:"  | \
@@ -690,6 +743,7 @@ write_conf_file_common
 [ $LOCE -eq 1 ] && write_conf_file_oce 
 [ $LICE -eq 1 ] && write_conf_file_ice
 [ $LRIV -eq 1 ] && write_conf_file_riv
+[ $LNIS -eq 1 ] && write_conf_file_nis
 [ $LIOS -eq 1 ] && write_conf_file_ios
 if   [ $LCPL -eq 1 ] ; then write_conf_file_cpl
 elif [ $LATM -eq 1 ] ; then write_conf_file_atm_forcing
