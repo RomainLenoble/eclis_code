@@ -125,7 +125,7 @@ done <<-EOMN
 	arpege  $NPROC_ARP
 	ocean   $NPROC_OCE
 	ionemo  $NPROC_IOS
-	ionemo  $NPROC_NIS
+	nis     $NPROC_NIS
 EOMN
 #
 #  Collecting the restarts to run the model
@@ -148,7 +148,7 @@ RECUP $( SUBS ${RIVRESGEN} DDDD ${RESDATE})    $RESTART/riv ${RIVRESARCH} ftres
 RECUP $( SUBS ${CPLATMRESGEN} DDDD ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
 RECUP $( SUBS ${CPLOCERESGEN} DDDD ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
 RECUP $( SUBS ${CPLRIVRESGEN} DDDD ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
-[ $LNIS -eq 1 ] && RECUP $( SUBS ${CPLNISRESGEN} DDDD ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
+[ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && RECUP $( SUBS ${CPLNISRESGEN} DDDD ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
 if [ $LLSM -eq 1 ] ; then
   if [ $LSFXPGD -eq 0 ] ; then 
     RECUP $( SUBS ${SFXFRESGEN} DDDD ${RESDATE})   $RESTART/sfx ${SFXRESARCH} ftres
@@ -200,13 +200,13 @@ function collect {
   [ $SAVE_LISTING = "all" -o $SAVE_LISTING = "R" ] && LISTINGS="$LISTINGS $RIVLISTOUT" 
   [ $SAVE_LISTING = "all" -o $SAVE_LISTING = "N" ] && LISTINGS="$LISTINGS $NISLISTOUT" 
   for listout in $LISTINGS ; do
-     cp ${listout} $DIR_LISTING/${listout}_$1 >/dev/null 2>&1
+     [ -f $listout ] && cp ${listout} $DIR_LISTING/${listout}_$1 >/dev/null 2>&1
   done
   for listout in ${ATMLISTOUT} ${SFXLISTOUT} ${OCELISTOUT} ${CPLLISTOUT} ${ICELISTOUT} ${RIVLISTOUT} $NISLISTOUT; do
-     [ -f $listout] && mv ${listout} [DIRREL]/last_${listout} >/dev/null 2>&1
+     [ -f $listout ] && mv ${listout} [DIRREL]/last_${listout} >/dev/null 2>&1
   done
   for namout in ${ATMNAM} ${ICENAM} ${CPLNAM} ${OCENAM} ${RIVNAM} ${SFXNAM} ${IOXNAM} ${NISNAM} ; do
-     [ -f $namout] && cp ${namout} [DIRREL]/last_${namout} >/dev/null 2>&1
+     [ -f $namout ] && cp ${namout} [DIRREL]/last_${namout} >/dev/null 2>&1
   done
   if [  ! -f stdall.default.dump ] ; then
     echo """
@@ -354,7 +354,7 @@ fi
 cp $RESTART/cpl/$( SUBS ${CPLATMRESGEN} DDDD ${RESDATE}) ${CPLATMRESIO}
 cp $RESTART/cpl/$( SUBS ${CPLOCERESGEN} DDDD ${RESDATE}) ${CPLOCERESIO}
 cp $RESTART/cpl/$( SUBS ${CPLRIVRESGEN} DDDD ${RESDATE}) ${CPLRIVRESIO}
-[ $LNIS -eq 1 ] && cp $RESTART/cpl/$( SUBS ${CPLNISRESGEN} DDDD ${RESDATE}) ${CPLNISRESIO}
+[ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ]  && cp $RESTART/cpl/$( SUBS ${CPLNISRESGEN} DDDD ${RESDATE}) ${CPLNISRESIO}
 # Namelists
 cp [DIRREL]/$ATMNAM .
 cp [DIRREL]/$OCENAM .
@@ -385,7 +385,7 @@ cd $WDIR #in case the plugin made a 'cd'
   # Data files -linking them each month is due to house-keeping above
   #
   ln -sf $DATA_RIV/* .
-  [ $LNIS -eq 1 ] && ln -sf $DATA_NIS/* .
+  [ "$DATA_NIS" ] && ln -sf $DATA_NIS/* .
   ln -sf $DATA_CPL/* .
   ln -sf $DATA_OCE/* .
   # Executables
@@ -408,9 +408,9 @@ cd $WDIR #in case the plugin made a 'cd'
   . ./defvars
   $UPDNAMOCE ${OCENAM} $YEAR $MONTH $DAY $NDAY $OPA_RESTART defvars $TOTAL_PROC_OCE $FRQOCE
   . ./defvars
-  $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL $TOTAL_PROC_ARP "$TOTAL_PROC_OCE" "$TOTAL_PROC_IOS"
+  $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL $TOTAL_PROC_ARP "$TOTAL_PROC_OCE" "$TOTAL_PROC_IOS" "$TOTAL_PROC_NIS"
   $UPDNAMTRP ${RIVNAM} $YEAR $MONTH $DAY $NDAY
-  $UPDNAMNIS ${NISNAM} $YEAR $MONTH $DAY $NDAY $NPROC_NIS
+  $UPDNAMNIS ${NISNAM} $YEAR $MONTH $DAY $NDAY $TOTAL_PROC_NIS
   [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS
   #
   # Monthly boundary conditions are updated with a
@@ -549,7 +549,7 @@ cd $WDIR #in case the plugin made a 'cd'
   TOPUT cp ${CPLATMRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLATMRESGEN} DDDD ${NEXTDATE})
   TOPUT cp ${CPLOCERESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLOCERESGEN} DDDD ${NEXTDATE})
   TOPUT cp ${CPLRIVRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLRIVRESGEN} DDDD ${NEXTDATE})
-  [ $LNIS -eq 1 ] && TOPUT cp ${CPLNISRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLNISRESGEN} DDDD ${NEXTDATE})
+  [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && TOPUT cp ${CPLNISRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLNISRESGEN} DDDD ${NEXTDATE})
   # Only save on cougar one out of $SAVE_PER restart files 
   if [ $((10#$MONTH%SAVE_PER)) -eq 0 ] ; then
      # If relevant and possible, complement arpege restart with surfex diags

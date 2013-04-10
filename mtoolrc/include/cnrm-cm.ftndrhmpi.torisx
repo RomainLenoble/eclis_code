@@ -46,6 +46,11 @@ for NP in $( echo $NPROC_IOS|sed -e s/","/" "/g ) ; do
   node=$((node + 1 ))
 done
 [ $nb_trip -ne 0 ] && echo "-h 0 -p 1 -e _autowrap_ ./trip" >> exec_list
+node=0
+for NP in $( echo $NPROC_NIS|sed -e s/","/" "/g ) ; do
+  [ $NP -gt 0 ] && echo "-h $node -p $NP -e _autowrap_ ./nis" >> exec_list
+  node=$((node + 1 ))
+done
 }
 
 mpi_launch () {

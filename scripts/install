@@ -258,7 +258,7 @@ if [ $LOCE -eq 1 ] ; then
     [ $LOCEREST -eq 1 ] && [ -z $OCEREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && \
 	OCEREST=$CREDAS/oce/restarts/$CREDAS_RESTARTS
     [ -z $OCEEXE ] || [ ! -x $OCEEXE ]&& echo "OCEEXE variable ($OCEEXE) must be set to an executable ocean model program"  && err=1
-    [ -z $DATA_OCE ] && echo "$DATA_OCE variable must be set the ocean model data directory "  && err=1
+    [ -z $DATA_OCE ] && echo "DATA_OCE variable must be set the ocean model data directory "  && err=1
     UPDNAMOCE=${UPDNAMOCE:-$TOOL/update_namoce.nemo.sh}
     [ ! -x $UPDNAMOCE ] && echo "UPDNAMOCE script $UPDNAMOCE must be executable" && err=1
     # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
@@ -320,7 +320,7 @@ if [ $LRIV -eq 1 ]; then
     [ -z $RIVRESARCH ] && echo "RIVRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && err=1
     [ -z $RIVOUTARCH ] && [ "$EXPARCHDIR" ] && RIVOUTARCH=$EXPARCHDIR/riv/output
     [ -z $RIVOUTARCH ] && [ $LRIVOUT -eq 1 ] && echo "RIVOUTARCH variable must be set to a relative directory which will host the river model diagnostics" && err=1
-    [ -z $DATA_RIV ] && echo "$DATA_RIV variable must be set the river model data directory "  && err=1
+    [ -z $DATA_RIV ] && echo "DATA_RIV variable must be set the river model data directory "  && err=1
     [ -z $RIVREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && RIVREST=$CREDAS/riv/restarts/$CREDAS_RESTARTS
     [ -z $RIVREST ] && echo "RIVREST variable must be set to a river model restart filename" && err=1 
     UPDNAMTRP=${UPDNAMTRP:-$TOOL/update_namtrp.sh}
@@ -349,14 +349,14 @@ if [ $LNIS -eq 1 ]; then
     [ -z $NISRESARCH ] && echo "NISRESARCH variable must be set to a relative directory which will host the Northern Ice Sheet model restart files" && err=1
     [ -z $NISOUTARCH ] && [ "$EXPARCHDIR" ] && NISOUTARCH=$EXPARCHDIR/nis/output
     [ -z $NISOUTARCH ] && [ $LNISOUT -eq 1 ] && echo "NISOUTARCH variable must be set to a relative directory which will host the Northern Ice Sheet model diagnostics" && err=1
-    [ -z $DATA_NIS ] && echo "$DATA_NIS variable must be set the Northern Ice Sheet model data directory "  && err=1
+    [ -z $DATA_NIS ] && echo "DATA_NIS variable must be set to the Northern Ice Sheet model fixed data directory "  && err=1
     [ -z $NISREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && NISREST=$CREDAS/nis/restarts/$CREDAS_RESTARTS
     [ -z $NISREST ] && echo "NISREST variable must be set to a Northern Ice Sheet model restart filename" && err=1 
     UPDNAMNIS=${UPDNAMNIS:-$TOOL/update_namnis.sh}
     [ ! -x $UPDNAMNIS ] && [ $UPDNAMNIS != echo ] && echo "UPDNAMNIS script $UPDNAMNIS must be executable" && err=1
     [ -z "$POSTNIS" ] && [ -x $HOM_TOOL/post_nis.sh ] && POSTNIS=$HOM_TOOL/post_nis.sh
     [ ! -x $POSTNIS ] && echo "POSTNIS must be set to an executable post-processing script "&& err=1
-    [ ! -x $NISGTT ] && echo "NISGTT must be set to an executable script inspecting NIS namelist for timestep"&& err=1
+    [ ! -x $NISGTS ] && echo "NISGTS must be set to an executable script inspecting NIS namelist for timestep"&& err=1
     # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
     NISRESGEN=${NISRESGEN:-$EXPID.rst.nis.PDDDD}
     # Names of namelists as expected by models
@@ -425,8 +425,9 @@ if [ $LCPL -eq 1 ] ; then
     [ -z $CPLRIVRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLRIVRES=$CREDAS/cpl/restarts/riv/$CREDAS_RESTARTS
     [ -z $CPLRIVRES ] && echo "CPLRIVRES variable must be set to a coupler river restart filename" && err=1 
     if [ $LNIS -eq 1 ] ; then 
-	[ -z $CPLNISRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLNISRES=$CREDAS/cpl/restarts/nis/$CREDAS_RESTARTS
-	[ -z $CPLNISRES ] && echo "CPLNISRES variable must be set to a coupler Norther Ice Sheet restart filename" && err=1 
+	#[ -z $CPLNISRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLNISRES=$CREDAS/cpl/restarts/nis/$CREDAS_RESTARTS
+	[ -z $CPLNISRES ] && echo "Assuming that the coupler has no input from component NIS" 
+	# "CPLNISRES variable must be set to a coupler Norther Ice Sheet restart filename" && err=1 
     fi
     [ -z $DATA_CPL ] && echo "$DATA_CPL variable must be set the coupler data directory "  && err=1
     [ ! -x $TOOL/update_namcpl.sh ] && echo "$TOOL must host an executable update_namcpl.sh script"&& err=1
@@ -434,14 +435,14 @@ if [ $LCPL -eq 1 ] ; then
     CPLATMRESGEN=${CPLATMRESGEN:-$EXPID.cpl.atm.PDDDD.nc}
     CPLOCERESGEN=${CPLOCERESGEN:-$EXPID.cpl.oce.PDDDD.nc}
     CPLRIVRESGEN=${CPLRIVRESGEN:-$EXPID.cpl.trp.PDDDD.nc}
-    [ $LNIS -eq 1 ] && CPLNISRESGEN=${CPLNISRESGEN:-$EXPID.cpl.nis.PDDDD.nc}
+    [ $LNIS -eq 1 ] && [ "$CPLNISRES" ] && CPLNISRESGEN=${CPLNISRESGEN:-$EXPID.cpl.nis.PDDDD.nc}
     # Names of namelists as expected by models
     CPLNAM=${CPLNAM:-namcouple}
     # Names of restart inputs as expected by models
     CPLATMRESIO=${CPLATMRESIO:-atm.nc}
     CPLOCERESIO=${CPLOCERESIO:-ocean.nc}
     CPLRIVRESIO=${CPLRIVRESIO:-trip.nc}
-    [ $LNIS -eq 1 ] &&     CPLNISRESIO=${CPLNISRESIO:-nis.nc}
+    [ $LNIS -eq 1 ] && [ "$CPLNISRES" ] && CPLNISRESIO=${CPLNISRESIO:-nis.nc}
     # Names of output restart as printed by models
     CPLLISTOUT=${CPLLISTOUT:-cplout*}
     CPLARCH=${CPLARCH:-$CPLRESARCH}
@@ -500,6 +501,7 @@ create_his_file EEE_his
 [ $LATM -eq 1 ] && add_param EEE_his NPROC_ARP ${NPROC_ARP:-3}
 [ $LOCE -eq 1 ] && add_param EEE_his NPROC_OCE ${NPROC_OCE:-1}
 [ $LIOS -eq 1 ] && add_param EEE_his NPROC_IOS ${NPROC_IOS:-0}
+[ $LNIS -eq 1 ] && add_param EEE_his NPROC_NIS ${NPROC_NIS:-1}
 mv EEE_his ${RELDIR}/${EXPID}_his
 
 #
@@ -543,7 +545,7 @@ if [ $LCPL -eq 1 ] ; then
     set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep arpege $RELDIR/$ATMNAM` $CPLATMRESIO
     set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep nemo   $RELDIR/$OCENAM` $CPLOCERESIO
     set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep trip   $RELDIR/$RIVNAM` $CPLRIVRESIO
-    [ $LNIS -eq 1 ] && set_lag_in_namcouple $RELDIR/$CPLNAM $(NISGTT $RELDIR/$NISNAM) $CPLNISRESIO
+    [ $LNIS -eq 1 ] && set_lag_in_namcouple $RELDIR/$CPLNAM $($NISGTS $RELDIR/$NISNAM) $CPLNISRESIO
     # Setting the coupling period in namcouple, based on anchors=restart filenames 
     set_coupling_period_in_namcouple $RELDIR/$CPLNAM $FRCPL $CPLATMRESIO $CPLOCERESIO $CPLRIVRESIO $CPLNISRESIO
 fi
@@ -605,7 +607,8 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
         echo "$ACT $machr$CPLATMRES   $RESTART/cpl/$( SUBS $CPLATMRESGEN DDDD ${INIDATE})" >> getrest
         echo "$ACT $machr$CPLOCERES   $RESTART/cpl/$( SUBS $CPLOCERESGEN DDDD ${INIDATE})" >> getrest
         echo "$ACT $machr$CPLRIVRES   $RESTART/cpl/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE})" >> getrest
-        [ $LNIS -eq 1 ] && echo "$ACT $machr$CPLNISRES   $RESTART/cpl/$( SUBS $CPLNISRESGEN DDDD ${INIDATE})" >> getrest
+        [ $LNIS -eq 1 ] && [ "$CPLNISRES" ] && \
+	    echo "$ACT $machr$CPLNISRES   $RESTART/cpl/$( SUBS $CPLNISRESGEN DDDD ${INIDATE})" >> getrest
     fi
     if [ -s getrest ] ; then 
 	case $MACH_RESTART in
@@ -661,8 +664,8 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    err=1 && echo "    coupler oceanic restart $machr$CPLOCEREST" >> $$.diag    
 	[ ! -f  $RESTART/cpl/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE}) ] && \
 	    err=1 && echo "    coupler river restart $machr$CPLRIVREST" >> $$.diag
-	[ $LNIS -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLNISRESGEN DDDD ${INIDATE}) ] && \
-	    err=1 && echo "    coupler Nothern ice sheet restart $machr$CPLNISREST" >> $$.diag
+	[ $LNIS -eq 1 ] && [ "$CPLNISRES" ] &&  [ ! -f  $RESTART/cpl/$( SUBS $CPLNISRESGEN DDDD ${INIDATE}) ] && \
+	    err=1 && echo "    coupler Northern ice sheet restart $machr$CPLNISREST" >> $$.diag
 
     fi
 #
@@ -688,7 +691,8 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	echo "$RESTART/cpl/$( SUBS $CPLATMRESGEN DDDD ${INIDATE}) $CPLRESARCH/$( SUBS $CPLATMRESGEN DDDD ${INIDATE})" >> putrest
 	echo "$RESTART/cpl/$( SUBS $CPLOCERESGEN DDDD ${INIDATE}) $CPLRESARCH/$( SUBS $CPLOCERESGEN DDDD ${INIDATE})" >> putrest
 	echo "$RESTART/cpl/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE}) $CPLRESARCH/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE})" >> putrest
-	[ $LNIS -eq 1 ] && echo "$RESTART/cpl/$( SUBS $CPLNISRESGEN DDDD ${INIDATE}) $CPLRESARCH/$( SUBS $CPLNISRESGEN DDDD ${INIDATE})" >> putrest
+	[ $LNIS -eq 1 ] && [ "$CPLNISRES" ] && \
+	    echo "$RESTART/cpl/$( SUBS $CPLNISRESGEN DDDD ${INIDATE}) $CPLRESARCH/$( SUBS $CPLNISRESGEN DDDD ${INIDATE})" >> putrest
     fi
     if [ -s putrest ] ; then 
 	$FTPUT < putrest > $$.outftput

@@ -48,9 +48,11 @@ numprocs=$(( 3 + NPROC_IOS + NPROC_NIS ))
 [ ${NPROC_NIS} -gt 0 ] && labelnis=nis && nis99=99
 change_entry \$NBMODEL "$numprocs arpege $nemo $labelios trip $labelnis 99 99  $ios99 99 $nis99" 1 $namelist
 
-if [ $NPROC_IOS -eq 0 ] ; then sed -i -r -e 's/_nproc_ios_.*/$NPROC_IOS 0/' $namelist
-else sed -i "/_nproc_ios_/d" $namelist ; fi
-if [ $NPROC_NIS -eq 0 ] ; then sed -i -r -e 's/_nproc_nis_.*/$NPROC_NIS 1/' $namelist
-else sed -i "/_nproc_nis_/d" $namelist ; fi
+if [ $NPROC_IOS -ne 0 ] ; then sed -e "s/_nproc_ios_.*/$NPROC_IOS 0/" $namelist > tmp.nam
+else sed "/_nproc_ios_/d" $namelist > tmp.nam ; fi
+mv tmp.nam $namelist
+if [ $NPROC_NIS -ne 0 ] ; then sed -e "s/_nproc_nis_(.*)/$NPROC_NIS \1/" $namelist > tmp.nam
+else sed  "/_nproc_nis_/d" $namelist > tmp.nam ; fi
+mv tmp.nam $namelist
 
 
