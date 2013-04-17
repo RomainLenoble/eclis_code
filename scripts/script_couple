@@ -632,7 +632,7 @@ NEXTDATE=$RESDATE
 #
 $JOBACCT
 cd [this:depot]
-#MTOOL broadcast id=[next:id] vars=exec_error,NEXTDATE
+#MTOOL broadcast id=[next:id] vars=exec_error,NEXTDATE,WRITE_RESTART
 #
 #
 #

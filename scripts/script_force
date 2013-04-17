@@ -472,7 +472,7 @@ cd $WDIR
 $JOBACCT 
 #MTOOL include files=COMPUTE_END
 cd [this:depot]
-#MTOOL broadcast id=[next:id] vars=exec_error
+#MTOOL broadcast id=[next:id] vars=exec_error,WRITE_RESTART
 #
 #
 #MTOOL step id=ftput   target=[this:frontend] proftag=cnrm-cm
