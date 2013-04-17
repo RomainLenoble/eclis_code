@@ -391,7 +391,7 @@ cd $WDIR #in case the plugin made a 'cd'
   #
   YYEFF=$( YEAR_EFF $YEAR $YEAR_GHG )
   $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY \
-              $TOTAL_PROC_ARP $WRITE_RESTART defvars $FORGHG $YYEFF
+              $TOTAL_PROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF
   . ./defvars
   $UPDNAMOCE ${OCENAM} $YEAR $MONTH $DAY $NDAY $OPA_RESTART defvars $TOTAL_PROC_OCE $FRQOCE
   . ./defvars
