@@ -46,7 +46,7 @@ sed -e "s/;.*//"  -e "/^ *$/d" \
     -e "s/NSTRIN=.*,/NSTRIN=$NPROC,/" \
     -e "s/NSTROUT=.*,/NSTROUT=1,/" \
     $Namelist > Namelist.tmp
-if [ $# -ge 10 ] ; then
+if [ $# -ge 11 ] ; then
 set -x
   namscen=${10}
   year_ghg=${11}

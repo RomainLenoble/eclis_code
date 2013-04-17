@@ -830,7 +830,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
      NEXTYEAR=$YEAR
      AT_END=1 # Stop loop at first month with an issue in outputs
      [ $RUNMAIL ] && ( echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. \n
-           But the run will restart automatically from $YEAR$MONTH "  | \
+           But the output before $YEAR$MONTH (if any) were saved "  | \
            mail -s "$EXPID archiving error for $YEAR$MONTH" $RUNMAIL)
   fi
   #
