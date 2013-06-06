@@ -11,11 +11,13 @@ AT_END=0
 while [ $IMONTH -le $NMONTH -a  ${AT_END} -eq 0 ] ;  do
   [ $YEAR -eq $ENDYEAR -a $MONTH -eq $ENDMONTH ] && AT_END=1  
   NEXTDAY=01
-  NEXTMONTH=$( printf "%02d" $(( 10#$MONTH%12 + 1)) )
-
-  # NEXTYEAR/PREVYEAR are the years of next/previous MONTH
-  NEXTYEAR=$YEAR
+  # NEXTYEAR/PREVYEAR and NEXTMONTH/PREVMONTH are the years/month of next/previous day
+  NEXTMONTH=$( printf "%02d" $(( 10#$MONTH%12 + 1)) ) ;  NEXTYEAR=$YEAR 
   [ $NEXTMONTH -eq 01 ] && NEXTYEAR=$( printf "%04d" $((YEAR + 1)) )
+
+  # MONTHP1 is the next month , YEARP1 is its year. Not the same values at end ! 
+  MONTHP1=$NEXTMONTH ;  YEARP1=$NEXTYEAR
+
   PREVMONTH=$( printf "%02d" $(( ( 10#$MONTH + 10)%12 + 1)) )    
   PREVYEAR=$YEAR
   [ $PREVMONTH -eq 12 ] && PREVYEAR=$( printf "%04d" $((YEAR - 1)) )

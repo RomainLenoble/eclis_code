@@ -32,7 +32,7 @@ param_file=$0
 # Setting up CM general environment
 export CM=${SETCM:-$(readlink -f $(dirname $INSTALLER)/..)}
 . $CM/cm_environment
-. $CM_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}tx
+. $CM_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}
 ARCHIVE=${ARCHIVE_FOR_TESTING:-$ARCHIVE}
 TOOL=$(readlink -f ${TOOL:-$CM/toolbox})
 script=$(readlink -f ${script:-$CM/scripts/$defscript})
@@ -52,7 +52,7 @@ read LPREP_RELANRC RELAN_DIR <<< $( awk -v nom=${EXPID} '
    BEGIN {FS="=" ; ok=0} { if($1 == nom) {ok=1 ; dir=$2} } END{printf("%d %s",ok,dir)}' $HOME/.relances/relanrc )
 if [ $LPREP_RELANRC -eq 1 ] ; then 
     #   sed /^${EXPID}=/d $HOME/.relances/relanrc > tmp_relanrc
-    if [ $(readlink -f $RELAN_DIR) !=  $(readlink -f $RELDIR) ] ; then 
+    if [ "$(readlink -f $RELAN_DIR)" !=  $(readlink -f $RELDIR) ] ; then 
 	echo """
         There is already such an experiment at a different place
         ($RELAN_DIR). 
@@ -61,7 +61,7 @@ if [ $LPREP_RELANRC -eq 1 ] ; then
 else
     echo ${EXPID}=${RELDIR} >> $HOME/.relances/relanrc
 fi
-if [[ -d ${RELDIR} && "$*" != *" "-noask* ]] ; then
+if [[ -d ${RELDIR} && "$*" != *-noask* ]] ; then
     echo " "
     echo "This experiment already exists, do you really want to reinstall "
     echo "its environment? y/n"
@@ -170,8 +170,9 @@ function create_his_file () {
 	${TOOL}/PATRON_AAAAMMJJ_his >> $hisfile
 #
     add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job" 
-    add_param $hisfile NN       ${NN:-1} "Number of nodes (if requested by job scheduler)"
-    add_param $hisfile NNP      ${NNP:-4} "Number of processors"
+    add_param $hisfile NN       ${NN:-1} "Number of nodes (mandatory)"
+    add_param $hisfile NNP      ${NNP:-16} "Number of procs per node (on NEC:requested / on Bullx : available)"
+    add_param $hisfile TASKS_PER_NODE ${TASKS_PER_NODE:-${NNP:-16}} "Number of MPI task per node "
     add_param $hisfile ELAPSFRONT ${ELAPSFRONT:-01:00:00} "Elapsed time requested for scalar steps"
     add_param $hisfile MEMFRONT  ${MEMFRONT:-100Mb} "Memory requested for scalar steps"
     add_param $hisfile ELAPS     ${ELAPS:-04:00:00} "Elapsed time requested for vector/parallel steps"

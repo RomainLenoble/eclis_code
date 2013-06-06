@@ -1,4 +1,5 @@
 # -*- mode:shell-script -*-
+#set -x
 # Installing a CNRM-CM experiment (be it coupled or atm only or oce only)
 # Author : Aurore Voldoire CNRM/GMGEC/ASTER
 # Re-design : S.Senesi 2012
@@ -24,13 +25,13 @@ STORE_LOC=${STORE_LOC:-$FTDIR}
 FTEXP=${STORE_LOC}/${EXPID} ; 
 
 # Diagnose active components from binaries/namelists/restarts which are set
-[ "$ATMEXE" -o "$ATMNAMREF" -o "$ATMREST" ] && LATM=1
-[ "$SFXNAMREF" -o "$SFXEXE" -o "$SFXREST" ] && LLSM=1 
-[ "$OCEEXE" -o "$OCENAMREF" -o "$OCEREST" -o ${LOCEREST:-0} -eq 1 ] && LOCE=1
-[ "$ICENAMREF" -o "$ICEREST" ] && LICE=1 
-[ "$IOSEXE" ]    && LIOS=1
-[ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ]    && LRIV=1
-[ "$CPLEXE" -o "$CPLNAMREF" -o "$CPLATMRES" -o "$CPLOCERES" -o "$CPLRIVRES" ] && LCPL=1
+[ "$ATMEXE" -o "$ATMNAMREF" -o "$ATMREST" ] && [ -z "$LATM" ] && LATM=1
+[ "$SFXNAMREF" -o "$SFXEXE" -o "$SFXREST" ] && [ -z "$LLSM" ] && LLSM=1 
+[ "$OCEEXE" -o "$OCENAMREF" -o "$OCEREST" -o ${LOCEREST:-0} -eq 1 ] && [ -z "$LOCE" ] && LOCE=1
+[ "$ICENAMREF" -o "$ICEREST" ] && [ -z "$LICE" ] && LICE=1 
+[ "$IOSEXE" ] && [ -z "$LIOS" ] && LIOS=1
+[ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ] && [ -z "$LRIV" ] && LRIV=1
+[ "$CPLEXE" -o "$CPLNAMREF" -o "$CPLATMRES" -o "$CPLOCERES" -o "$CPLRIVRES" ] && [ -z "$LCPL" ] && LCPL=1
 
 # If a CREDAS is used, set component flags accordingly (if not yet set)
 if [ "$CREDAS" ] ; then 
@@ -273,33 +274,9 @@ if [ $LOCE -eq 1 ] ; then
 	else echo "IOSNAMREF should be specified "  && err=1 ; fi
     fi
     IOSNAM=${IOSNAM:-xmlio_server.def}
-
     if [ $LCPL -eq 0 ] ; then 
         # Diagnose special cases without MPI
-	NO_MPI=1
-	( $NM $OCEEXE | grep -q MPI_Send ) && NO_MPI=0
-        # Requested atmospheric forcings files are processed
-	OCEFORCINGS="${OCEFORCINGS:-U10 V10 Q2M T2M PCP SNW LWR SWR TDF SLP CSW CLW RNF}"
-        # Does Nemo have use of forcing files from previous and next month ?
-	LINTERP_FORCING=$(will_nemo_interpolate_forcings $OCENAMREF)
-        # We will search in Nemo namelist for the forcing data filenames it expects, and use it  
-        # for each forcings field for which the user didn't set it explicitly 
-	declare -a    mnemo=(U10  V10  Q2M  T2M  PCP  SNW  LWR SWR TDF  SLP  CSW  CLW  RNF) #nicknames in script variables
-	declare -a namentry=(wndi wndj humi tair prec snow qlw qsr tdif mslp cosr colw rnf) #nicknames in namelist
-	i=0 ; 
-	while [ $i -le $(( ${#mnemo[@]} - 1 )) ] 
-	do 
-	    mn=${mnemo[$i]}
-	    if [[ $OCEFORCINGS == *$mn* ]]  ; then # This forcing is wished
-		var=FOR${mn} ; eval val=\$$var
-		if [ -z $val ] ; then # The user did not define a value 
-		    nam=namsbc_core ; [ $mn == RNF ] && nam=namsbc_rnf  
-		    name=$(nemo_forcing_filename $OCENAMREF $nam ${namentry[$i]})
-		    [ ! -z $name ] && eval $var=${name}_y${YEAR_PATTERN}.nc ; 
-		fi
-	    fi
-	    i=$(( i + 1 ))
-	done
+	NO_MPI=1 && ( $NM $OCEEXE | grep -q MPI_Send ) && NO_MPI=0
     fi
 else
     LOCEREST=0
@@ -470,7 +447,7 @@ echo " ****** Fetching namelists "
 case $MACH_NAMELIST in
    `uname -n`)  ACT="cp"  ;;
    $ARCHIVE)    ACT=""  ;;
-   *)           ACT=rcp; machn="$MACH_NAMELIST:" ;;
+   *)           ACT=rcp; machn="$MACH_NAMELIST:" ; [ $(uname -n) = login0 ] && ACT=scp;;
 esac
 [ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  echo "$ACT $machn$ATMNAMREF $RELDIR/$ATMNAM" > getnam
 [ $LLSM -eq 1 ] && rm -f $RELDIR/$SFXNAM &&  echo "$ACT $machn$SFXNAMREF $RELDIR/$SFXNAM" >> getnam
@@ -490,6 +467,34 @@ rm -f getnam
 if [ $LOCE -eq 1 ] ; then
     change_var_in_namelist $RELDIR/$OCENAM cexper \"$EXPID\" nemo
     change_var_in_namelist $RELDIR/$OCENAM cn_exp \"$EXPID\" nemo
+    if [ $LCPL -eq 0 ] ; then 
+        # Requested atmospheric forcings files are processed
+	OCEFORCINGS="${OCEFORCINGS:-U10 V10 Q2M T2M PCP SNW LWR SWR TDF SLP CSW CLW RNF}"
+        # Does Nemo have use of forcing files from previous and next month ?
+	LINTERP_FORCING=$(will_nemo_interpolate_forcings $RELDIR/$OCENAM)
+        # We will search in Nemo namelist for the forcing data filenames it expects, and use it  
+        # for each forcings field for which the user didn't set it explicitly 
+
+        #nicknames in script variables
+	declare -a    mnemo=(U10  V10  Q2M  T2M  PCP  SNW  LWR SWR TDF  SLP  CSW  CLW  RNF) 
+        #nicknames in namelist
+	declare -a namentry=(wndi wndj humi tair prec snow qlw qsr tdif mslp cosr colw rnf) 
+	i=0 ; 
+	while [ $i -le $(( ${#mnemo[@]} - 1 )) ] 
+	do 
+	    mn=${mnemo[$i]}
+	    if [[ $OCEFORCINGS == *$mn* ]]  ; then # This forcing is wished
+		var=FOR${mn} ; eval val=\$$var
+		if [ -z $val ] ; then # The user did not define a value 
+		    nam=namsbc_core ; [ $mn == RNF ] && nam=namsbc_rnf  
+		    name=$(nemo_forcing_filename $RELDIR/$OCENAM $nam ${namentry[$i]})
+		    [ ! -z $name ] && eval $var=${name}_y${YEAR_PATTERN}.nc ; 
+		fi
+	    fi
+	    i=$(( i + 1 ))
+	done
+    fi
+
 fi
 if [ $LCPL -eq 1 ] ; then 
     TS=$(get_timestep arpege $RELDIR/$ATMNAM)
@@ -539,7 +544,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     case $MACH_RESTART in
 	`uname -n`)  ACT="cp" ;;
           $ARCHIVE)  ACT=""  ;;
-          *)         ACT=rcp; machr="$MACH_RESTART:" ;;
+          *)         ACT=rcp; machr="$MACH_RESTART:" ; [ $(uname -n) = login0 ] && ACT=scp ;;
     esac
 
     [ $LATM -eq 1 ]     && echo "$ACT $machr$ATMREST   $RESTART/atm/$( SUBS $ATMRESGEN DDDD ${INIDATE})" >> getrest

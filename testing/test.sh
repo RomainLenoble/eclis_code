@@ -26,12 +26,13 @@ install=${install:-yes}
 # Should we rather check their termination 
 check=${check:-no}
 # In case of check, should we re-launch failed cases , or may be reinstall
-retry=${retry:-no} # can be yes, fro simple relan , or 'reinstall'
+retry=${retry:-no} # can be 'yes', fro simple relan , or 'reinstall'
 [ $check = no ] && retry=no
 # Should we just delete the experiments 
 delexp=${delexp:-no}
 
 mach=$(uname -n)
+[ $mach == login0 ] && mach=prefix
 
 dirof () { 
     ENAM=$1 ;

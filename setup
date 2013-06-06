@@ -9,6 +9,7 @@
 # *********
 
 [[ $0 = *cm_setup ]] && echo -e "cm_setup must be sourced">&2 && exit 1
+[ -z $ECLIS ] && echo "You must set \$ECLIS to e.g. $(basename $0)" >&2 && exit 2
 export CM=$ECLIS # for upward compatibility
 
 # Adding dirs to PATH
@@ -16,8 +17,8 @@ export CM=$ECLIS # for upward compatibility
 PATH=$PATH:$ECLIS/scripts
 # For 'relan' the tool managing the jobs loop of an experiment
 PATH=$PATH:$ECLIS/Ext_tools/relan
-# For a tools which waits before assembling job steps output (mtool_grip.pl)
-PATH=$PATH:$ECLIS/Ext_tools/mtool/bin
+# For a tool which waits before assembling job steps output (mtool_grip.pl). Useless from mtool v2
+#PATH=$PATH:$ECLIS/Ext_tools/mtool/bin
 
 [[ $(uname -n) = vargas* ]] && module load python # For use of 'cm_files' script
 
@@ -47,9 +48,12 @@ cde () {
 function cds { cd $FTDIR/mtool/depot/; cd $(ls | grep $1 |tail -1) ;  }
 
 #Miscellaneous
+# shortcut for listing pending jobs
 if [[ $(uname -n) = vargas* ]] ; then 
-    alias qs='llq -u $USER'                       # shortcut for listing pending jobs
+    alias qs='llq -u $USER'     
     alias sed=/opt/freeware/bin/sed
+elif [[ $(uname -n) = login0 ]] ; then 
+    alias qs='squeue'
 else
     alias qs='qstat' 
 fi

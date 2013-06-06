@@ -14,13 +14,17 @@ export MTOOL_NODE=$(uname -n)
 [ -z $WORKDIR ] && export WORKDIR=~/tmp
 
 if [ $(uname -n) = tori  -o $(uname -n) = yuki  ]   ; then 
-    export MTOOL_ROOT=/cnrm/gp/mrpm/mrpm631/public/mtool-1.0.1 # a version of Mtool adequate for CNRM-CM
-    export MTOOL_HOST=$(uname -n)
+    export MTOOL_ROOT=~esevault/public/mtool-1.0.1 # a version of Mtool adequate for CNRM-CM
+    export MTOOL_HOST=$(uname -n)".tx"
+    export CM_ARCHIVE=cougar                      # machine used for archiving model outputs
+elif [ $(uname -n) = login0  ]   ; then 
+    export MTOOL_ROOT=~esevault/public/mtool-2.0.1
+    export MTOOL_HOST=prefixm
     export CM_ARCHIVE=cougar                      # machine used for archiving model outputs
 elif [[ $(uname -n) = vargas* ]] ; then 
     # The current machine has a full CM package, with mtool sources
     export MTOOL_ROOT=$(ls -d $CM/Ext_tools/mtool-* | tail -n 1) # Version of Mtool adequate for CNRM-CM
-    export MTOOL_HOST=vargas                      # nom générique des noeuds vargas, pour mtool
+    export MTOOL_HOST=vargastx
     export CM_ARCHIVE=gaya                        # machine used for archiving model outputs
         # Mtool must know how to submit jobs on $MTOOL_HOST
     export CM_SUBMIT_METHOD="--submitcmd=llsubmit --submitmethod=loadl" 

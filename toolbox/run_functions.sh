@@ -104,17 +104,16 @@
 #
   EFPUT () {
 # =====
-   typeset filelist=$1
-   typeset erase=$2
-   typeset trials=${3:-0}
-   typeset maxtrials=3
-   typeset log=ftputout.$trials.$$
-   typeset rest=ftputin.$trials.$$
-   typeset errs=ftputerrs.$trials.$$
+   if [ -s $1 ] ; then
+     typeset filelist=$1
+     typeset erase=$2
+     typeset trials=${3:-0}
+     typeset maxtrials=3
+     typeset log=ftputout.$trials.$$
+     typeset rest=ftputin.$trials.$$
+     typeset errs=ftputerrs.$trials.$$
 
-   if [ -s $filelist ] ; then
      set +e
-     set -x
      # echo "Trying to transfer:" && cat $filelist
      $FTPUT<$filelist | tee  > $log 2>&1
      cat $log | grep $FTABORT | grep -v "vide" | awk "{print \$$FTFIELDNUMBER}" | sort > $errs
@@ -126,6 +125,7 @@
 	     echo "Trying again for these files (trial #$trials) :" && cat $errs
 	     sort $filelist | join - $errs > $rest ; EFPUT $rest "$erase" $trials ;
 	 fi
+       set -e
      fi
      if [ ${erase:-no} = erase ] ; then
 	 sort $filelist | join -v 1 - $errs | xargs rm 2>/dev/null

@@ -6,9 +6,9 @@
 
 # If elapse is written with the form : HH:MM:SS, then convert in seconds to be able to calculate elaps_warn
 read hh mm ss <<< ${ELAPS//:/ }
-if [ ! -z "${mm}" ] ; then  ELAPS=$(( 10#$hh * 3600 +  10#$mm * 60 + 10#$ss )) ; fi
+if [ ! -z "${mm}" ] ; then  ELAPS=$(( 10#$hh * 60 +  10#$mm  )) ; fi
 read hh mm ss <<< ${ELAPSFRONT//:/ }
-if [ ! -z "${mm}" ] ; then  ELAPSFRONT=$(( 10#$hh * 3600 +  10#$mm * 60 + 10#$ss )); fi
+if [ ! -z "${mm}" ] ; then  ELAPSFRONT=$(( 10#$hh * 60 +  10#$mm  )) ; fi
 
 JOB=$WORK/[MNEMO]_[AN][MOIS]
 cat >$JOB <<EOJ1
@@ -18,21 +18,27 @@ cat >$JOB <<EOJ1
 #MTOOL setconf files=targets.[this:host]
 #MTOOL set jobname=[MNEMO]_[AN][MOIS]
 #MTOOL set jobtag=[this:jobname]
-#MTOOL set nnp=$NNP
-#MTOOL set nn=${NN:-1}
-#MTOOL set nproc=$(( NPROC_OCE + NPROC_IOS )) # Total number of procs (on systems where you do not request details per node)
-#MTOOL set nproc_oce=$NPROC_OCE
+#MTOOL set nnp=$NNP # Number of requested physical procs per node
+#MTOOL set nn=${NN:-1} # Number of requested nodes
+#MTOOL set nproc=$((${NN:-1}*$NNP)) # Total number of (physical) procs to be used
+#MTOOL set tasks_per_node=$TASKS_PER_NODE # Number of tasks per node, not necessarily = number of procs per node
+#MTOOL set tasks_per_core=$(( TASKS_PER_NODE / NNP ))
+#MTOOL set nthreads=1 # No OpenMP for now, for Nemo
+##TOOL set nproc_oce=$((${NN:-1}*$NNP - $NPROC_IOS ))
+#MTOOL set nproc_oce=$((${TASKS_PER_NODE:-16}*$NN - $NPROC_IOS ))
 #MTOOL set nproc_ios=${NPROC_IOS:-0}
 #MTOOL set elapsfront=${ELAPSFRONT}
-#MTOOL set elapsfront_warn=$((ELAPSFRONT-100))
+#MTOOL set elapsfront_warn=$((ELAPSFRONT-2))
 #MTOOL set elaps=${ELAPS}
-#MTOOL set elaps_warn=$((ELAPS-100))
+#MTOOL set elaps_warn=$((ELAPS-2))
 #MTOOL set memfront=${MEMFRONT}
 #MTOOL set mem=${MEM}
 #MTOOL set queue=$QUEUE
 # Specifying stack size is possible at IDRIS
 #MTOOL set stack=${STACK:-0.5gb}
 #MTOOL set fequeue=${FEQUEUE:-ft} 
+# On IBM or Intel, on may wish to activate the Simultaneous Multi Threading (with "yes") :
+#MTOOL set smt=${SMT:-no}
 #MTOOL include files=[MNEMO].conf
 #MTOOL set scalar=[this:frontend]
 #MTOOL set vector=[this:sxtarget]
@@ -52,8 +58,7 @@ set -evx
 # Name of the experiment:
 EXPID=[MNEMO]
 #
-mkdir -p $FTEXP
-cd $FTEXP
+mkdir -p $FTEXP ; cd $FTEXP
 #
 NNP=[this:nnp]
 NN=[this:nn]
@@ -126,7 +131,8 @@ mkdir -p $RESTART ;
 (cd  [DIRREL] ; rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps; )
 cd $HOME/tmp
 cd $FTEXP
-rm -rf !(restart)
+#rm -rf !(restart)
+rm -fR ftres ftfor ftputres.${RESDATE}
 #
 #
 # Restarts
@@ -173,10 +179,11 @@ EFGET ftfor
 
 #
 #
-#MTOOL step id=compute target=[this:sxtarget] proftag=cnrm-cm
+#MTOOL step id=compute target=[this:sxtarget] proftag=cnrm-cm2
 ###########################################################################################################
 # Computing step/job
 ###########################################################################################################
+STEPBEGIN=$(date +%s)
 #MTOOL include files=cnrm-cm.ftndrhmpi.[this:sxtarget]
 export F_ERRCNT=0
 exec_error=0
@@ -295,10 +302,15 @@ ln -sf ${OCEEXE} ocean
 [ $TOTAL_PROC_IOS -gt 0 ] && ln -sf ${IOSEXE} ionemo
 #
 #MTOOL include files=COMPUTE_INIT
+> ${FTEXP}/ftputres.${RESDATE}
 #
 # LOOP on NMONTH
 #
 #MTOOL include files=cnrm-cm.loop_begin 
+
+  # Clean output dirs
+  FTOCEOUT=$FTEXP/ocedir.${YYMMDATE} ; rm -fR $FTOCEOUT
+  [ $LICE -eq 1 ] && FTICEOUT=$FTEXP/icedir.${YYMMDATE} && rm -fR $FTICEOUT 
   OPA_RESTART=".true."
   [ $RESDATE -eq $INIDATE -a $IMONTH -eq 1 -a LOCEREST -eq 0 ] && OPA_RESTART=".false."
   # Adaptation of IOS and NEMO namelists
@@ -363,11 +375,17 @@ ln -sf ${OCEEXE} ocean
      # Begin withg ice restart which have a more specific pattern in filenames
      if [ $LICE -eq 1 ] ; then 
         if [ ${ICERESCUR} != ${ICERES} ] ; then
-	   $HOM_TOOL/rebuild_nemo -o tmpresice $( SUBS ${ICERES} NUMPROC "*")
+           REBBEGIN=$(date +%s)
+	   $HOM_TOOL/rebuild_nemo -o tmpresice $( SUBS ${ICERES} NUMPROC "*") 
+           REBEND=$(date +%s)
+           echo REBUILD_TIME_ICE $((10#$REBEND - 10#$REBBEGIN))
            rm -f $( SUBS ${ICERES} NUMPROC "*")
         fi
      fi
-     $HOM_TOOL/rebuild_nemo -o ${OCERESCUR} $( SUBS ${OCERES} NUMPROC "*")
+     REBBEGIN=$(date +%s)
+     $HOM_TOOL/rebuild_nemo -o ${OCERESCUR} $( SUBS ${OCERES} NUMPROC "*") 
+     REBEND=$(date +%s)
+     echo REBUILD_TIME_OCE $((10#$REBEND - 10#$REBBEGIN))
   fi
   if [ $LICE -eq 1 ] ; then 
     if [ -s tmpresice.nc ] ; then mv tmpresice.nc ${ICERESCUR}
@@ -395,7 +413,6 @@ ln -sf ${OCEEXE} ocean
   # mv sea-ice diagnostics files
   #
   if [ $LICEOUT -eq 1 ] ; then
-    FTICEOUT=${FTEXP}/icedir.${YYMMDATE}
     mkdir -p $FTICEOUT
     # Next case apply only to Gelato. LIM output go with Nemo outputs (except restart)
     for file in $(ls 2d* 0d* 2>/dev/null); do
@@ -406,7 +423,6 @@ ln -sf ${OCEEXE} ocean
   # mv ocean diagnostics files
   #
   if [ $LOCEOUT -eq 1 ] ; then
-    FTOCEOUT=${FTEXP}/ocedir.${YYMMDATE}
     mkdir -p $FTOCEOUT
     DAYF=$( printf "%02d" $((NDAY + DAY - 1)) )
     DATEF=$YEAR$MONTH${DAYF}
@@ -423,6 +439,8 @@ $JOBACCT
 #MTOOL include files=COMPUTE_END
 cd [this:depot]
 #MTOOL broadcast id=[next:id] vars=exec_error
+STEPEND=$(date +%s)
+echo COMPUTE_ELAPSE $(( 10#$STEPEND -  10#$STEPBEGIN ))
 #
 #
 #
@@ -441,10 +459,7 @@ ERROR_TEXT= echo """
  qsub or llsubmit to [DIRREL]/step.03 
  """
 ERROR_SUBJECT="$EXPID ftput error $YEAR$MONTH on [this:host]"
-#[ $RUNMAIL ] && ( echo $ERROR_TEXT | mail -s "$ERROR_SUBJECT" $RUNMAIL)
-#trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
-set -e
-#
+trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 # 
 #    Saving the results on machine $ARCHIV
 #
@@ -468,7 +483,7 @@ OUT_OK=1
     if [ -d ${FTEXP}/ocedir.$YEAR$MONTH ] ; then
       cd ${FTEXP}/ocedir.$YEAR$MONTH
       # Rebuild the outputs if necessary (and possible on frontend)
-      $HOM_TOOL/rebuild_nemo_outputs.sh 
+      $HOM_TOOL/rebuild_nemo_outputs.sh || ERROR
       # Add the correct time axis in grid_T_table2.2.nc
       for file in $(ls *1m*grid_T_table2.2.nc *1d*grid_T_table2.2.nc ) ; do
         $HOM_TOOL/add_time_counter $file || :
@@ -536,9 +551,8 @@ if [ $RESDATE -ge $ENDDATE ] ; then
   DATFC=$ENDDATE
   [ $NEXTEXP != no ] && relan ${NEXTEXP}
   [ "$EXP_END_CMD" ] && $EXP_END_CMD
-else
-   [ ${exec_error:-0} -eq 1 ] && relan_opt='-nogo'
 fi
+[ ${exec_error:-0} -eq 1 ] && relan_opt='-nogo'
 [ ${RESDATE} -gt [DATE] ] && lrelan $relan_opt [MNEMO] ${DATFC}
 #
 # cleaning RELANCES
