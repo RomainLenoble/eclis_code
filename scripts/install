@@ -14,28 +14,26 @@
 #   - creating the re-launch history file 
 #   - saving experiment configuration ${EXPID}.conf for reference 
 #   - storing plugins and executing their PLUGIN_[PRE]INSTALL parts
+[ ${setx:-0} == 1 ] && set -x
 
-[[ $0 != *param_* ]] && echo -e "$0\nThe installer must be sourced from a 'param_' file">&2 && exit 1
+[[ $0 != *param_* ]] && echo -e "$0\nWarn : The installer should be sourced from a 'param_' file">&2 
 [ -z $EXPID ] && echo "You must set EXPID ">&2 && exit 1
 [ -z $INSTALLER ] && echo "You must set INSTALLER to a CNRM-CM experiment installation script path">&2 && exit 1
 INSTALLER=$(readlink -f $INSTALLER) ; INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
 . $INSTALLER_DIR/instexp_funcs
-STORE_LOC=${STORE_LOC:-$FTDIR}
-FTEXP=${STORE_LOC}/${EXPID} ; 
-
 
 # Diagnose active components from binaries/namelists/restarts which are set
-[ "$ATMEXE" -o "$ATMNAMREF" -o "$ATMREST" ] && LATM=1
-[ "$SFXNAMREF" -o "$SFXEXE" -o "$SFXREST" ] && LLSM=1
-[ "$OCEEXE" -o "$OCENAMREF" -o "$OCEREST" -o ${LOCEREST:-0} -eq 1 ] && LOCE=1
-[ "$ICENAMREF" -o "$ICEREST" ] && LICE=1
-[ "$IOSEXE" ]    && LIOS=1
-[ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ]    && LRIV=1
-[ "$CPLEXE" -o "$CPLNAMREF" -o "$CPLATMRES" -o "$CPLOCERES" -o "$CPLRIVRES" ] && LCPL=1
+[ "$LATM" != 0 ] && [ "$ATMEXE" -o "$ATMNAMREF" -o "$ATMREST" ] && LATM=1
+[ "$LLSM" != 0 ] && [ "$SFXNAMREF" -o "$SFXEXE" -o "$SFXREST" ] && LLSM=1
+[ "$LOCE" != 0 ] && [ "$OCEEXE" -o "$OCENAMREF" -o "$OCEREST" -o ${LOCEREST:-0} -eq 1 ] && LOCE=1
+[ "$LICE" != 0 ] && [ "$ICENAMREF" -o "$ICEREST" ] && LICE=1
+[ "$LIOS" != 0 ] && [ "$IOSEXE" ] && LIOS=1
+[ "$LRIV" != 0 ] && [ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ] && LRIV=1
+[ "$LCPL" != 0 ] && [ "$CPLEXE" -o "$CPLNAMREF" -o "$CPLATMRES" -o "$CPLOCERES" -o "$CPLRIVRES" ] && LCPL=1
 
 # If a CREDAS is used, set component flags accordingly (if not yet set)
 if [ "$CREDAS" ] ; then 
-    LATM=${LATM:-1}; LOZO=${LOZO:-1} ; 
+    LATM=${LATM:-1}; LLSM=${LLSM:-1} ; LOZO=${LOZO:-1} ; 
     LOCE=${LOCE:-1}; LICE=${LICE:-1}; LIOS=${LIOS:-1}; 
     LRIV=${LRIV:-1} ; LCPL=${LCPL:-1}
 else
@@ -49,8 +47,12 @@ fi
 # More induction about coupled simulation
 [ $LCPL -eq 1 ] && LATM=1 && LOCE=1 && LRIV=1
 [ $LATM -eq 1 -a $LOCE -eq 1 ] && LCPL=1 
+[ $LCPL -eq 0 ] && [ $LATM -eq 1 -o ${LLSM:-0} -eq 1 ] && LOCE=0 && LICE=0 && LRIV=0
+[ $LCPL -eq 0 ] && [ $LOCE -eq 1 ] && LATM=0 && LRIV=0 && LLSM=0
+
 # Default atmospheric binary does include the Land Surface Model
 [ $LATM -eq 1 ] && LLSM=${LLSM:-1};
+
 # Default ocean binary does include the SeaIce Binary
 [ $LOCE -eq 1 ] && LICE=${LICE:-1};
 [ $LIOS -eq 1 ] && [ ${NPROC_IOS:-1} -eq 0 ] && LIOS=0
@@ -58,7 +60,9 @@ fi
 # Some checks related to CREDAS 
 if [ ! -z "$CREDAS" ] ; then
     [ ! -d $CREDAS ] && echo "Invalid CREDAS : $CREDAS" && exit 1
-    MACHTYPE=$(uname -n) ; [[ $MACHTYPE == lx* ]] && MACHTYPE=unix
+    MACHTYPE=$(uname -n) ; 
+    [[ $MACHTYPE == lx* ]] && MACHTYPE=unix
+    [[ $MACHTYPE == ada* ]] && MACHTYPE=ada
     . $CREDAS/geometry
 fi
 
@@ -70,12 +74,12 @@ elif [ "$SFXEXE" -o ${LLSM:-0} -eq 1 ] ; then default_script=script_force
 else echo "Internal error. Unforeseen binaries combination. Please report to ECLIS manager"
 fi
 
-NO_MPI=0 # Default case is to use MPI
-
 instexp_prolog $default_script $*
+STORE_LOC=${STORE_LOC:-$FTDIR}
+FTEXP=${STORE_LOC}/${EXPID}  
 [ ! -z "$PLUGINS" ] && instexp_process_plugins
 . $TOOL/run_functions.sh
-
+NO_MPI=0 # Default case is to use MPI
 
 ###########################################################
 # Checking that necessary variables are defined and scripts are executables
@@ -97,6 +101,7 @@ MACH_NAMELIST=${MACH_NAMELIST:-$(uname -n)}
 MACH_RESTART=${MACH_RESTART:-$(uname -n)}
 
 if [ $LATM -eq 1 ] ; then 
+    NNP=${NNP:-$NPROC_ARP}
     LATMOUT=${LATMOUT:-1}
     [ "$CREDAS" ] && ATMEXE=${ATMEXE:-$CREDAS/bin/$MACHTYPE/atm/model} && \
 	ATMNAMREF=${ATMNAMREF:-$CREDAS/atm/namelist} && \
@@ -139,17 +144,20 @@ if [ $LATM -eq 1 ] ; then
 	[ -z $FORSST ] && echo "In forced mode, must provide SST forcing filenames pattern using FORSST" && err=1 
 	[ -z $YEAR_SST ] && echo "In forced mode, must provide SST evolution scenario using YEAR_SST" && err=1 
     fi
-    [ -z $BCOND ] && [ "$CREDAS" ] && BCOND=$CREDAS/atm/boundary/MM
-    [ -z $FORGHG ] && [ "$CREDAS" ] && [ "$CREDAS_SCENARIO" ] && FORGHG=$CREDAS/atm/ghg/$CREDAS_SCENARIO
-    [ -z $FOROZO ] && [ "$CREDAS" ] && FOROZO=$CREDAS/atm/ozone/MM
-    AERO=$CREDAS/atm/aerosols ; 
-    [ -z $FORSUL ] && [ "$CREDAS" ] && [ "$CREDAS_SCENARIO" ] && FORSUL=$AERO/sulfates/$CREDAS_SCENARIO/YYYYMM
-    [ -z $FORBCA ] && [ "$CREDAS" ] && [ "$CREDAS_SCENARIO" ] && FORBCA=$AERO/black_carbon/$CREDAS_SCENARIO/YYYYMM
-    [ -z $FORORA ] && [ "$CREDAS" ] && [ "$CREDAS_SCENARIO" ] && FORORA=$AERO/organic_carbon/$CREDAS_SCENARIO/YYYYMM
-    [ -z $FORSSA ] && [ "$CREDAS" ] && [ "$CREDAS_SCENARIO" ] && FORSSA=$AERO/sea_salt/$CREDAS_SCENARIO/YYYYMM
-    [ -z $FORSDA ] && [ "$CREDAS" ] && [ "$CREDAS_SCENARIO" ] && FORSDA=$AERO/sand_dust/$CREDAS_SCENARIO/YYYYMM
-    [ -z $FORVOL ] && [ "$CREDAS" ] && [ "$CREDAS_SCENARIO" ] && FORVOL=$AERO/volcanoes/$CREDAS_SCENARIO/YYYY
-
+    if [ "$CREDAS" ] ; then 
+	[ -z $BCOND ]  && BCOND=$CREDAS/atm/boundary/MM
+	[ -z $FOROZO ] && FOROZO=$CREDAS/atm/ozone/MM
+	if [ "$CREDAS_SCENARIO" ] ; then 
+	    [ -z $FORGHG ] && FORGHG=$CREDAS/atm/ghg/$CREDAS_SCENARIO
+	    AERO=$CREDAS/atm/aerosols ; 
+	    [ -z $FORSUL ] && FORSUL=$AERO/sulfates/$CREDAS_SCENARIO/YYYYMM
+	    [ -z $FORBCA ] && FORBCA=$AERO/black_carbon/$CREDAS_SCENARIO/YYYYMM
+	    [ -z $FORORA ] && FORORA=$AERO/organic_carbon/$CREDAS_SCENARIO/YYYYMM
+	    [ -z $FORSSA ] && FORSSA=$AERO/sea_salt/$CREDAS_SCENARIO/YYYYMM
+	    [ -z $FORSDA ] && FORSDA=$AERO/sand_dust/$CREDAS_SCENARIO/YYYYMM
+	    [ -z $FORVOL ] && FORVOL=$AERO/volcanoes/$CREDAS_SCENARIO/YYYY
+	fi
+    fi
 else
     LATMOUT=0
 fi
@@ -365,7 +373,7 @@ if [ $LCPL -eq 1 ] ; then
     [ -z $CPLRESARCH ] && [ "$EXPARCHDIR" ] && CPLRESARCH=$EXPARCHDIR/cpl/restart
     [ -z $CPLOUTARCH ] && [ "$EXPARCHDIR" ] && CPLOUTARCH=$EXPARCHDIR/cpl/output
     [ -z $CPLRESARCH ] && echo "CPLRESARCH variable must be set to a relative directory which will host the coupler restart files" && err=1
-    [ -z $CPLEXE ] || [ ! -x $CPLEXE ]&& echo "CPLEXE variable must be set to an executable atmospheric model program"  && err=1
+    [ -z $CPLEXE -o ! -x $CPLEXE ] && echo "CPLEXE variable must be set to an executable coupler program"  && err=1
     [ -z $CPLATMRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLATMRES=$CREDAS/cpl/restarts/atm/$CREDAS_RESTARTS
     [ -z $CPLATMRES ] && echo "CPLATMRES variable must be set to a coupler atmospheric restart filename" && err=1 
     [ -z $CPLOCERES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLOCERES=$CREDAS/cpl/restarts/oce/$CREDAS_RESTARTS
@@ -421,6 +429,8 @@ if [ -z $PARAMDIRARCH ] ; then
     PARAMDIRARCH=${PARAMDIRGUESS}/../.. 
 fi
 [ $err -eq 1 ] && exit 1
+
+#instexp_create_archive_dirs
 #
 WRK=$HOME/tmp/cm.$$ ; mkdir $WRK
 ( cd $WRK
@@ -522,6 +532,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
             echo "$ACT $machr$SFXREST.fa  $RESTART/sfx/$( SUBS $SFXFRESGEN DDDD ${INIDATE})"   >> getrest
             echo "$ACT $machr$SFXREST.txt $RESTART/sfx/$( SUBS $SFXTRESGEN DDDD ${INIDATE})"   >> getrest
 	else # From SFX V7.1, a PGD file has to be fecthed
+	    rm -f  $RESTART/sfx/PGD.fa  $RESTART/sfx/SFXREST
 	    echo "$ACT $machr$SFXREST $RESTART/sfx/SFXREST "   >> getrest
 	    echo "$ACT $machr$SFXPGD  $RESTART/sfx/PGD.fa"   >> getrest
 	fi
@@ -554,24 +565,23 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    [ ! -f  $RESTART/sfx/$( SUBS $SFXTRESGEN DDDD ${INIDATE}) ] && \
 		err=1 && echo "    surface txt restart $machr$SFXREST.txt">> $$.diag
 	else
-	    ( cd $RESTART/sfx/
-	    if [ ! -f  SFXREST ] ; then
+	    if [ ! -f  $RESTART/sfx/SFXREST ] ; then
 		err=1 && echo "    surface fa restart $machr$SFXREST" >> $$.diag
 	    else # gzip sfx initial restart if necessary
-		if [ ${SFXREST/.gz}.gz != $SFXREST ] ; then
-		    gzip SFXREST ; mv SFXREST.gz $( SUBS ${SFXFRESGEN}.gz DDDD ${INIDATE}) 
-		else mv SFXREST $( SUBS ${SFXFRESGEN}.gz DDDD ${INIDATE}) 
-		fi
+		( cd $RESTART/sfx/
+		    if [ ${SFXREST/.gz}.gz != $SFXREST ] ; then
+			gzip SFXREST ; mv SFXREST.gz $( SUBS ${SFXFRESGEN}.gz DDDD ${INIDATE}) 
+		    else mv SFXREST $( SUBS ${SFXFRESGEN}.gz DDDD ${INIDATE}) 
+		    fi )
 	    fi
-	    if [ ! -f PGD.fa ] ; then  
-		err=1  
-		echo "    surface PGD file $machr$SFXPGD" >> $$.diag
+	    if [ ! -f $RESTART/sfx/PGD.fa ] ; then  
+		err=1  ; echo "    surface PGD file $machr$SFXPGD" >> $$.diag
 	    else # gzip sfx PGD if necessary
-		if [ ${SFXPGD/.gz}.gz != $SFXPGD ] ; 
-		then gzip PGD.fa 
-		else mv PGD.fa PGD.fa.gz ; fi
+		( cd $RESTART/sfx/
+		    if [ ${SFXPGD/.gz/}.gz != $SFXPGD ] ; 
+		    then gzip PGD.fa 
+		    else mv PGD.fa PGD.fa.gz ; fi )
 	    fi
-	    )
 	fi
     fi
     [ $LICEREST -eq 1 ] && [ ! -f  $RESTART/ice/$( SUBS $ICERESGEN DDDD ${INIDATE}) ] && \
@@ -587,7 +597,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    err=1 && echo "    coupler river restart $machr$CPLRIVREST" >> $$.diag
     fi
 #
-    echo " ****** Copying restarts to archive (renamed with $EXPID and $INIDATE) "
+    echo " ****** Copying restarts to $ARCHIVE (renamed with $EXPID and $INIDATE) "
 #
     [ $LATM -eq 1 ] && echo "$RESTART/atm/$( SUBS $ATMRESGEN DDDD ${INIDATE})    $ATMRESARCH/$( SUBS $ATMRESGEN DDDD ${INIDATE})"    >> putrest
     if [ $LOCEREST -eq 1 ] ; then
@@ -618,7 +628,6 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     fi
     
 else echo " ****** WARN : Skipping restarts install " ; fi
-
 #
 echo " ****** Checking local forcing files for $INIDATE (including size) "
 #
@@ -629,7 +638,7 @@ if [ $LATM -eq 1 ] ; then
 	eval file_pattern=\${FOR$FOR} scen=\${YEAR_$FOR}
 	if [ ! -z $file_pattern ] ; then 
 	    check_forcing_file $FOR $file_pattern $scen $INIDATE $GEOM >> $$.diag
-	    err=$(( err + $? ))
+	    err=$(( $err + $? ))
 	fi
     done
     # Atmospheric forcing (for SFX or Nemo) not checked, because it is on cougar -> more complex 

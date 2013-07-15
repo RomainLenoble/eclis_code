@@ -299,7 +299,7 @@ ln -sf ${OCEEXE} ocean
 #
 #MTOOL include files=cnrm-cm.loop_begin 
   OPA_RESTART=".true."
-  [ $RESDATE -eq $INIDATE -a $IMONTH -eq 1 -a LOCEREST -eq 0 ] && OPA_RESTART=".false."
+  [ $RESDATE -eq $INIDATE -a $IMONTH -eq 1 -a $LOCEREST -eq 0 ] && OPA_RESTART=".false."
   # Adaptation of IOS and NEMO namelists
   $UPDNAMOCE  ${OCENAM} $YEAR $MONTH $DAY $NDAY $OPA_RESTART defvars $TOTAL_PROC_OCE $FRQOCE
   . ./defvars && rm defvars

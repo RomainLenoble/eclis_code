@@ -8,7 +8,7 @@
 
 if [ -z "$ECLIS" ] ; then 
    echo "You must set ECLIS to the directory of an ECLIS version" 
-   echo "Have a look at ~senesi/cnrm-cm or ~rjvg003/cnrm-cm"
+   echo "Have a look at ~senesi/eclis or ~rjvg003/eclis"
    return
 fi
 [ ! -d $ECLIS ] && echo "\$ECLIS ($ECLIS) is not a directory" && return
@@ -44,10 +44,11 @@ cde () {
 function cds { cd $FTDIR/mtool/depot/; cd $(ls | grep $1 |tail -1) ;  }
 
 #Miscellaneous
-if [[ $(uname -n) = vargas* ]] ; then 
+if [[ $(uname -n) == vargas* || $(uname -n) == ada* ]] ; then 
     alias qs='llq -u $USER'                       # shortcut for listing pending jobs
-    alias sed=/opt/freeware/bin/sed
 else
     alias qs='qrun --self' 
 fi
+[[ $(uname -n) = vargas* ]] && alias sed=/opt/freeware/bin/sed
+
 
