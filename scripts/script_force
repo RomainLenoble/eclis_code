@@ -99,7 +99,7 @@ function ERROR {
 }
 trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 set -e
-#MTOOL include files=cnrm-cm.ftget.toritx
+#MTOOL include files=cnrm-cm.ftget.[this:frontend]
 
 #
 #  Collecting the ingredients to run the model
@@ -174,6 +174,7 @@ function collect {
   for namout in ${ATMNAM} ${SFXNAM} ; do
      cp ${namout} [DIRREL]/last_${namout} >/dev/null 2>&1
   done
+  [ ! -f drhook.prof.1 ] && cp drhook.prof.1 [DIRREL]/ >/dev/null 2>&1
   if [  ! -f stdall.default.dump ] ; then
     echo """
                     ****** MODEL STOPPED ABRUPTELY ******
@@ -340,7 +341,13 @@ cd $WDIR
     echo $YYEFF $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa 
     mv Restart $SFXFRESIN
   fi
+<<<<<<< variant A
   [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
+>>>>>>> variant B
+  [ $LLSM -eq 1 -a $LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
+####### Ancestor
+  [ LLSM -eq 1 -a LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
+======= end
 
   # To export variables defined in the namelist in the current environment
   [ $LATM -eq 1 ] && . ./defvars && rm defvars
@@ -362,7 +369,7 @@ cd $WDIR
        mv stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst 
      fi
      cp Const.Clim Const.Clim.$MONTH
-     rm -f aero_bc aero_or aero_sd aero_ss aero_su aero_vo Const.Clim.O3 SST SST_PREV SST_SUIV
+     rm -f aero_bc aero_or aero_sd aero_ss aero_su aero_vo Const.Clim.O3 SST SST_PREC SST_SUIV
   fi
   ls -l
   #
@@ -381,6 +388,7 @@ cd $WDIR
   [ $? -ne 0 ] && ERROR
   # Surfex may end up with 0 status while it hasn't produced an ouput
   [ ! -z "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && ERROR
+  [ ! -f $ATMRESOUT ] && ERROR
   launch=2
   ls -l
   #
@@ -631,7 +639,9 @@ else
    [ ${exec_error:-0} -eq 1 ] && relan_opt='-nogo'
 fi
 # Launch next job
-[ ${RESDATE} -gt [DATE] ] && lrelan $relan_opt [MNEMO] ${DATFC}
+[ ${RESDATE} -gt [DATE] ] && \
+  export PATH=$ECLIS/Ext_tools/relan:$PATH &&\
+  lrelan $relan_opt [MNEMO] ${DATFC}
 #
 # cleaning RELANCES
 #
@@ -654,13 +664,13 @@ cd [DIRREL]
 # et la méthode de submit, et mettre en place l'environnement de mtool. 
 # La version de CM est lue dans le fichier .conf. Si on ne la trouve pas, on marche à l'ancienne
 export $(grep "CM=" [MNEMO].conf)
-if [ ! -z $CM ] ; then 
-    if [ ! -d $CM ] ; then 
-	echo "The version of CM scripts used at experiment setup ($CM) is no more available !"
-	echo "You may try to set variable CM in [DIRREL]/[MENMO].conf to a compatible version" 
+if [ ! -z $ECLIS ] ; then 
+    if [ ! -d $ECLIS ] ; then 
+	echo "The version of ECLIS scripts used at experiment setup ($ECLIS) is no more available !"
+	echo "You may try to set variable ECLIS in [DIRREL]/[MENMO].conf to a compatible version" 
 	exit 1
     fi
-    . $CM/cm_environment
+    . $ECLIS/cm_environment
 fi
 [ -d [DIRREL]/plugins ] && export MTOOL_INCPATH=[DIRREL]/plugins:$MTOOL_INCPATH 
 
