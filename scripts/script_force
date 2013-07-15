@@ -523,7 +523,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
         TO_ERASE=$TO_ERASE" "{FTEXP}/resdir.$YEAR$MONTH
       fi
     else 
-      [ $WRITE_RESTARTS -eq 1 ] && OUT_PBS=$OUT_PBS" Restarts Arpege"
+      [ $WRITE_RESTART -eq 1 ] && OUT_PBS=$OUT_PBS" Restarts Arpege"
     fi
   fi
   # Output files
@@ -554,9 +554,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
   #
   if [ "$OUT_PBS" ] ; then 
      NEXTDAY=$DAY ; NEXTMONTH=$MONTH ; NEXTYEAR=$YEAR
-     [ $RUNMAIL ] && ( echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. \n
-           But the output before $YEAR$MONTH (if any) were saved "  | \
-           mail -s "$EXPID archiving error for $YEAR$MONTH" $RUNMAIL)
+     OUT_PBS_DATE=$YEAR$MONTH
   fi
   #
   # Clean forcing files
@@ -587,7 +585,12 @@ RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 
 # Cleaning all output dirs if archiving OK
-[ -z "$OUT_PBS" ] && rm -fR $TO_ERASE
+if [ -z "$OUT_PBS" ] ; then rm -fR $TO_ERASE
+elif [ $RUNMAIL ] ; then 
+  echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. \n
+     Archiving is OK before that date " | \
+  mail -s "$EXPID archiving error for $ OUT_PBS_DATE" $RUNMAIL
+fi
 
 if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
     # Need to clean every non-necessary restart except a desired buffer

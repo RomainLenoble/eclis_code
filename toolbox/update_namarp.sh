@@ -46,10 +46,10 @@ sed -e "s/;.*//"  -e "/^ *$/d" \
     -e "s/NSTRIN=.*,/NSTRIN=$NPROC,/" \
     -e "s/NSTROUT=.*,/NSTROUT=1,/" \
     $Namelist > Namelist.tmp
-if [ $# -ge 11 ] ; then
 set -x
-  namscen=${10}
-  year_ghg=${11}
+namscen=${10}
+year_ghg=${11}
+if [ ! -z "$namscen" -a ! -z $year_ghg ] ; then
   grep ^$year_ghg $namscen > concent
   read yy CO2 CH4 N2O CFC11 CFC12 SOL CLX < concent
   # Write adequate namscen
