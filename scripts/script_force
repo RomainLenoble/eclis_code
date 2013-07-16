@@ -630,6 +630,7 @@ fi
 # Relance
 #
 DATFC=$((RESDATE-1))
+export PATH=$ECLIS/Ext_tools/relan:$PATH 
 relan_opt=""
 if [ $RESDATE -ge $ENDDATE ] ; then
   DATFC=$ENDDATE
@@ -639,9 +640,7 @@ else
    [ ${exec_error:-0} -eq 1 ] && relan_opt='-nogo'
 fi
 # Launch next job
-[ ${RESDATE} -gt [DATE] ] && \
-  export PATH=$ECLIS/Ext_tools/relan:$PATH &&\
-  lrelan $relan_opt [MNEMO] ${DATFC}
+[ ${RESDATE} -gt [DATE] ] &&  lrelan $relan_opt [MNEMO] ${DATFC}
 #
 # cleaning RELANCES
 #

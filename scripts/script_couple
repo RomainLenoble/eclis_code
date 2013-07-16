@@ -882,7 +882,9 @@ rm -f $FTEXP/a_postpro_is_pending
 #MTOOL clean path=$RESTART/riv old=5 recurse=on
 #MTOOL clean path=$RESTART/cpl old=5 recurse=on
 #
+  
 # If archiving is done before next computations, it's time to launch the latter
+export PATH=$ECLIS/Ext_tools/relan:$PATH 
 if [ $ARCHIVING = BEFORE ]  
 then 
   # Relance

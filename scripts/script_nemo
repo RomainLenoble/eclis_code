@@ -20,7 +20,8 @@ cat >$JOB <<EOJ1
 #MTOOL set jobtag=[this:jobname]
 #MTOOL set nnp=$NNP
 #MTOOL set nn=${NN:-1}
-#MTOOL set nproc=$(( NPROC_OCE + NPROC_IOS )) # Total number of procs (on systems where you do not request details per node)
+# Total number of procs (on systems where you do not request details per node)
+#MTOOL set nproc=$(( NPROC_OCE + NPROC_IOS )) 
 #MTOOL set nproc_oce=$NPROC_OCE
 #MTOOL set nproc_ios=${NPROC_IOS:-0}
 #MTOOL set elapsfront=${ELAPSFRONT}
@@ -370,11 +371,11 @@ cd $WDIR #in case the plugin made a 'cd'
      # Begin withg ice restart which have a more specific pattern in filenames
      if [ $LICE -eq 1 ] ; then 
         if [ ${ICERESCUR} != ${ICERES} ] ; then
-	   $HOM_TOOL/rebuild_nemo -o tmpresice $( SUBS ${ICERES} NUMPROC "*")
+	   $HOM_TOOL/rebuild_nemo -o tmpresice $( SUBS ${ICERES} NUMPROC "*") || ERROR
            rm -f $( SUBS ${ICERES} NUMPROC "*")
         fi
      fi
-     $HOM_TOOL/rebuild_nemo -o ${OCERESCUR} $( SUBS ${OCERES} NUMPROC "*")
+     $HOM_TOOL/rebuild_nemo -o ${OCERESCUR} $( SUBS ${OCERES} NUMPROC "*") || ERROR
   fi
   if [ $LICE -eq 1 ] ; then 
     if [ -s tmpresice.nc ] ; then mv tmpresice.nc ${ICERESCUR}
@@ -475,7 +476,7 @@ OUT_OK=1
     if [ -d ${FTEXP}/ocedir.$YEAR$MONTH ] ; then
       cd ${FTEXP}/ocedir.$YEAR$MONTH
       # Rebuild the outputs if necessary (and possible on frontend)
-      $HOM_TOOL/rebuild_nemo_outputs.sh 
+      $HOM_TOOL/rebuild_nemo_outputs.sh || ERROR
       # Add the correct time axis in grid_T_table2.2.nc
       for file in $(ls *1m*grid_T_table2.2.nc *1d*grid_T_table2.2.nc ) ; do
         $HOM_TOOL/add_time_counter $file || :
@@ -541,6 +542,7 @@ rm -rf  ocedir.* icedir.* ftput*
 #
 DATFC=$((RESDATE-1))
 relan_opt=""
+export PATH=$ECLIS/Ext_tools/relan:$PATH 
 if [ $RESDATE -ge $ENDDATE ] ; then
   DATFC=$ENDDATE
   [ $NEXTEXP != no ] && relan ${NEXTEXP}
@@ -548,7 +550,7 @@ if [ $RESDATE -ge $ENDDATE ] ; then
 else
    [ ${exec_error:-0} -eq 1 ] && relan_opt='-nogo'
 fi
-[ ${RESDATE} -gt [DATE] ] && lrelan $relan_opt [MNEMO] ${DATFC}
+[ ${RESDATE} -gt [DATE] ] &&  lrelan $relan_opt [MNEMO] ${DATFC}
 #
 # cleaning RELANCES
 #
