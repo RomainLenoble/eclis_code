@@ -18,15 +18,15 @@ cat >$JOB <<EOJ1
 #MTOOL setconf files=targets.[this:host]
 #MTOOL set jobname=[MNEMO]_[AN][MOIS]
 #MTOOL set jobtag=[this:jobname]
-# Number of procs per node; NEC only; default fits tori
+# Number of procs per node; NEC only; default fits tori # At IDRIS, proc number is computed automatically
 #MTOOL set nnp=${NNP:-8} 
-# Number of requested nodes; NEC only
+# Number of requested nodes; NEC only; at IDRIS, node number is computed automatically
 #MTOOL set nn=${NN:-1} 
 #MTOOL set nproc_arp=$NPROC_ARP
 #MTOOL set nproc_oce=$NPROC_OCE
 #MTOOL set nproc_ios=${NPROC_IOS:-0}
 # Total number of procs (among nodes)
-#MTOOL set nproc=$(( NPROC_ARP + NPROC_OCE + NPROC_IOS + 2 )) 
+#MTOOL set nprocs=$(( NPROC_ARP + NPROC_OCE + NPROC_IOS + 2 )) 
 #MTOOL set elapsfront=${ELAPSFRONT}
 #MTOOL set elapsfront_warn=$((ELAPSFRONT-2))
 #MTOOL set elaps=${ELAPS}
@@ -41,7 +41,7 @@ cat >$JOB <<EOJ1
 #MTOOL set smt=${SMT:-no}
 #MTOOL include files=[MNEMO].conf
 #MTOOL set scalar=[this:frontend]
-#MTOOL set vector=[this:sxtarget]
+#MTOOL set vector=[this:cpunodes]
 #MTOOL set logtarget=[this:frontend]
 #
 NMONTH=$NMONTH
@@ -154,12 +154,12 @@ fi
 #MTOOL include files=FETCH
 cd $FTEXP
 EFGET ftres
-if [ $LLSM -eq 1 -a $LSFXPGD -eq 1 ] ; then 
-   cd $RESTART/sfx
-  [ ! -f ${SFXINIRES/.gz} ] && gunzip $SFXINIRES
+if [ "$LLSM" -eq 1 -a  "$LSFXPGD" -eq 1 ] ; then 
+  cd $RESTART/sfx
+  [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES 
   [ ! -f  PGD.fa          ] && gunzip  PGD.fa.gz
   cd $FTEXP
-fi
+fi 
 
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=FETCH_LOOP2
@@ -311,15 +311,26 @@ if [[ $LICEREST -eq 1 || ( LICE -eq 1 && $RESDATE -gt $INIDATE ) ]] ; then
 fi
 
 
-# Atm, river, land restarts
+# Atm, river, surface restarts
 cp $RESTART/atm/$( SUBS ${ATMRESGEN} DDDD ${RESDATE}) ${ATMRESIN}
 cp $RESTART/riv/$( SUBS ${RIVRESGEN} DDDD ${RESDATE}) ${RIVRESIN}
 if [ $LLSM -eq 1 ] ; then
-  cp $RESTART/sfx/$( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) ${SFXFRESIN}
   if [ $LSFXPGD -eq 0 ] 
-    then cp $RESTART/sfx/$( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) ${SFXTRESIN}
-    else cp $RESTART/sfx/PGD.fa .
+  then 
+    cp $RESTART/sfx/$( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) ${SFXFRESIN}
+    cp $RESTART/sfx/$( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) ${SFXTRESIN}
+  else 
+    SFXINIRES=$( SUBS $SFXFRESGEN DDDD ${RESDATE}) 
+    # Un-zipping was anticipated in scalar step 1, but zipping 
+    # may have occurred in between if ARCHVING=DURING
+    cd $RESTART/sfx ; 
+      [ ! -f $SFXINIRES ] && gunzip $SFXINIRES.gz 
+      [ ! -f  PGD.fa ] && gunzip  PGD.fa.gz
+    cd $WDIR
+    cp $RESTART/sfx/$SFXINIRES ${SFXFRESIN}
+     [ ! -f  PGD.fa ] && cp $RESTART/sfx/PGD.fa .
   fi
+
 fi
 # Initial flux conditions (coupler restarts) need to be copied
 cp $RESTART/cpl/$( SUBS ${CPLATMRESGEN} DDDD ${RESDATE}) ${CPLATMRESIO}
@@ -377,7 +388,8 @@ cd $WDIR #in case the plugin made a 'cd'
   # Adaptation of ARPEGE OPA and OASIS namelists
   #
   YYEFF=$( YEAR_EFF $YEAR $YEAR_GHG )
-  $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY $TOTAL_PROC_ARP $WRITE_RESTART defvars $FORGHG $YYEFF
+  $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY \
+              $TOTAL_PROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF
   . ./defvars
   $UPDNAMOCE ${OCENAM} $YEAR $MONTH $DAY $NDAY $OPA_RESTART defvars $TOTAL_PROC_OCE $FRQOCE
   . ./defvars
@@ -615,7 +627,7 @@ $JOBACCT
 cd [this:depot]
 #MTOOL broadcast id=[next:id] vars=exec_error,NEXTDATE,WRITE_RESTART
 STEPEND=$(date +%s)
-echo COMPUTE_ELAPSE $(( 10#$STEPBEGIN -  10#$STEPEND ))
+echo COMPUTE_ELAPSE $(( 10#$STEPEND -  10#$STEPBEGIN ))
 #
 #
 #
@@ -790,14 +802,14 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       OUT_PBS=$OUT_PBS" Nemo"
     fi
   fi
-  if [ $LICEOUT -eq 1 ] ; then 
+  if [ ${LICEOUT:-0} -eq 1 ] ; then 
       if [ -d ${FTEXP}/icedir.$YEAR$MONTH ] ; then
         TO_ERASE=$TO_ERASE" "$(cd ${FTEXP}/icedir.$YEAR$MONTH ; pwd)
       else 
         OUT_PBS=$OUT_PBS" SeaIce"
       fi
   fi  
-  if [ $LRIVOUT -eq 1 ] ; then 
+  if [ ${LRIVOUT:-0} -eq 1 ] ; then 
       if [ -d ${FTEXP}/rivdir.$YEAR$MONTH ] ; then
         TO_ERASE=$TO_ERASE" "$(cd ${FTEXP}/rivdir.$YEAR$MONTH ; pwd)
       else
@@ -808,13 +820,9 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
   #
   #
   if [ "$OUT_PBS" ] ; then 
-     NEXTDAY=$DAY
-     NEXTMONTH=$MONTH
-     NEXTYEAR=$YEAR
+     NEXTDAY=$DAY ; NEXTMONTH=$MONTH ; NEXTYEAR=$YEAR
      AT_END=1 # Stop loop at first month with an issue in outputs
-     [ $RUNMAIL ] && ( echo -e "This occurred for the run starting at $RESDATE and for outputs of : $OUT_PBS. \n
-           If re-launched, the run will restart from first issue, at $YEAR$MONTH " | \
-           mail -s "$EXPID archiving error for $YEAR$MONTH" $RUNMAIL)
+     OUT_PBS_DATE=$YEAR$MONTH
   fi
   #
 #MTOOL include files=PUT_LOOP
@@ -830,7 +838,12 @@ RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 
 # Cleaning all output dirs if archiving OK
-[ -z "$OUT_PBS" ] && rm -fR $TO_ERASE
+if [ -z "$OUT_PBS" ] ; then rm -fR $TO_ERASE
+elif [ $RUNMAIL ] ; then 
+  echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. \n
+     Archiving is OK before that date " | \
+  mail -s "$EXPID archiving error for $ OUT_PBS_DATE" $RUNMAIL
+fi
 
 if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
     # Need to clean every non-necessary restart except a desired buffer

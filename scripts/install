@@ -1,5 +1,4 @@
 # -*- mode:shell-script -*-
-#set -x
 # Installing a CNRM-CM experiment (be it coupled or atm only or oce only)
 # Author : Aurore Voldoire CNRM/GMGEC/ASTER
 # Re-design : S.Senesi 2012
@@ -16,13 +15,11 @@
 #   - saving experiment configuration ${EXPID}.conf for reference 
 #   - storing plugins and executing their PLUGIN_[PRE]INSTALL parts
 [[ $0 == *setx* ]] && set -x
-[[ $0 != *param_* ]] && echo -e "$0\nThe installer must be sourced from a 'param_' file">&2 && exit 1
+[[ $0 != *param_* ]] && echo -e "$0\nWarn : The installer should be sourced from a 'param_' file">&2 
 [ -z $EXPID ] && echo "You must set EXPID ">&2 && exit 1
 [ -z $INSTALLER ] && echo "You must set INSTALLER to a CNRM-CM experiment installation script path">&2 && exit 1
 INSTALLER=$(readlink -f $INSTALLER) ; INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
 . $INSTALLER_DIR/instexp_funcs
-STORE_LOC=${STORE_LOC:-$FTDIR}
-FTEXP=${STORE_LOC}/${EXPID} ; 
 
 # Diagnose active components from binaries/namelists/restarts which are set
 [ "$ATMEXE" -o "$ATMNAMREF" -o "$ATMREST" ] && [ -z "$LATM" ] && LATM=1
@@ -36,7 +33,7 @@ FTEXP=${STORE_LOC}/${EXPID} ;
 
 # If a CREDAS is used, set component flags accordingly (if not yet set)
 if [ "$CREDAS" ] ; then 
-    LATM=${LATM:-1}; LOZO=${LOZO:-1} ; 
+    LATM=${LATM:-1}; LLSM=${LLSM:-1} ; LOZO=${LOZO:-1} ; 
     LOCE=${LOCE:-1}; LICE=${LICE:-1}; 
     LIOS=${LIOS:-1}; NPROC_IOS=${NPROC_IOS:-1} 
     LRIV=${LRIV:-1} ; LCPL=${LCPL:-1}
@@ -53,7 +50,9 @@ fi
 # More induction about coupled simulation
 [ $LCPL -eq 1 ] && LATM=1 && LOCE=1 && LRIV=1
 [ $LATM -eq 1 -a $LOCE -eq 1 ] && LCPL=1 
-[ $LATM -eq 0 -o $LOCE -eq 0 ] && LCPL=0
+[ $LCPL -eq 0 ] && [ $LATM -eq 1 -o ${LLSM:-0} -eq 1 ] && LOCE=0 && LICE=0 && LRIV=0
+[ $LCPL -eq 0 ] && [ $LOCE -eq 1 ] && LATM=0 && LRIV=0 && LLSM=0
+[ $LATM -eq 0 -o $LOCE -eq 0 ] && LCPL=0 && LRIV=0 
 if [ $LATM -eq 1 ] ; then 
     # Default atmospheric binary does include the Land Surface Model
     LLSM=${LLSM:-1};
@@ -65,11 +64,16 @@ fi
 [ $LOCE -eq 1 ] && LICE=${LICE:-1};
 # Cannot yet run SeaIce model alone
 [ $LOCE -eq 0 ] && LICE=0;
+# IOServer used only with Ocean, yet
+[ $LOCE -eq 0 ] && LIOS=0;
+[ $LIOS -eq 1 ] && [ ${NPROC_IOS:-1} -eq 0 ] && LIOS=0
 
 # Some checks related to CREDAS 
 if [ ! -z "$CREDAS" ] ; then
     [ ! -d $CREDAS ] && echo "Invalid CREDAS : $CREDAS" && exit 1
-    MACHTYPE=$(uname -n) ; [[ $MACHTYPE == lx* ]] && MACHTYPE=unix
+    MACHTYPE=$(uname -n) ; 
+    [[ $MACHTYPE == lx* ]] && MACHTYPE=unix
+    [[ $MACHTYPE == ada* ]] && MACHTYPE=ada
     . $CREDAS/geometry
 fi
 
@@ -111,6 +115,7 @@ MACH_NAMELIST=${MACH_NAMELIST:-$(uname -n)}
 MACH_RESTART=${MACH_RESTART:-$(uname -n)}
 
 if [ $LATM -eq 1 ] ; then 
+    NNP=${NNP:-$NPROC_ARP}
     LATMOUT=${LATMOUT:-1}
     [ "$CREDAS" ] && ATMEXE=${ATMEXE:-$CREDAS/bin/$MACHTYPE/atm/model} && \
 	ATMNAMREF=${ATMNAMREF:-$CREDAS/atm/namelist} && \
@@ -153,17 +158,20 @@ if [ $LATM -eq 1 ] ; then
 	[ -z $FORSST ] && echo "In forced mode, must provide SST forcing filenames pattern using FORSST" && err=1 
 	[ -z $YEAR_SST ] && echo "In forced mode, must provide SST evolution scenario using YEAR_SST" && err=1 
     fi
-    [ -z $BCOND ] && [ "$CREDAS" ] && BCOND=$CREDAS/atm/boundary/MM
-    [ -z $FORGHG ] && [ "$CREDAS" ] && [ "$CREDAS_SCENARIO" ] && FORGHG=$CREDAS/atm/ghg/$CREDAS_SCENARIO
-    [ -z $FOROZO ] && [ "$CREDAS" ] && FOROZO=$CREDAS/atm/ozone/MM
-    AERO=$CREDAS/atm/aerosols ; 
-    [ -z $FORSUL ] && [ "$CREDAS" ] && [ "$CREDAS_SCENARIO" ] && FORSUL=$AERO/sulfates/$CREDAS_SCENARIO/YYYYMM
-    [ -z $FORBCA ] && [ "$CREDAS" ] && [ "$CREDAS_SCENARIO" ] && FORBCA=$AERO/black_carbon/$CREDAS_SCENARIO/YYYYMM
-    [ -z $FORORA ] && [ "$CREDAS" ] && [ "$CREDAS_SCENARIO" ] && FORORA=$AERO/organic_carbon/$CREDAS_SCENARIO/YYYYMM
-    [ -z $FORSSA ] && [ "$CREDAS" ] && [ "$CREDAS_SCENARIO" ] && FORSSA=$AERO/sea_salt/$CREDAS_SCENARIO/YYYYMM
-    [ -z $FORSDA ] && [ "$CREDAS" ] && [ "$CREDAS_SCENARIO" ] && FORSDA=$AERO/sand_dust/$CREDAS_SCENARIO/YYYYMM
-    [ -z $FORVOL ] && [ "$CREDAS" ] && [ "$CREDAS_SCENARIO" ] && FORVOL=$AERO/volcanoes/$CREDAS_SCENARIO/YYYY
-
+    if [ "$CREDAS" ] ; then 
+	[ -z $BCOND ]  && BCOND=$CREDAS/atm/boundary/MM
+	[ -z $FOROZO ] && FOROZO=$CREDAS/atm/ozone/MM
+	if [ "$CREDAS_SCENARIO" ] ; then 
+	    [ -z $FORGHG ] && FORGHG=$CREDAS/atm/ghg/$CREDAS_SCENARIO
+	    AERO=$CREDAS/atm/aerosols ; 
+	    [ -z $FORSUL ] && FORSUL=$AERO/sulfates/$CREDAS_SCENARIO/YYYYMM
+	    [ -z $FORBCA ] && FORBCA=$AERO/black_carbon/$CREDAS_SCENARIO/YYYYMM
+	    [ -z $FORORA ] && FORORA=$AERO/organic_carbon/$CREDAS_SCENARIO/YYYYMM
+	    [ -z $FORSSA ] && FORSSA=$AERO/sea_salt/$CREDAS_SCENARIO/YYYYMM
+	    [ -z $FORSDA ] && FORSDA=$AERO/sand_dust/$CREDAS_SCENARIO/YYYYMM
+	    [ -z $FORVOL ] && FORVOL=$AERO/volcanoes/$CREDAS_SCENARIO/YYYY
+	fi
+    fi
 else
     LATMOUT=0
 fi
@@ -230,7 +238,13 @@ else
     LSFXPGD=0
 fi
 
-[ -z "$IOSEXE" -a $NPROC_IOS -ne 0 -a "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  
+if [ $LIOS -eq 1 ] ; then 
+    [ "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  
+    NPROC_IOS=${NPROC_IOS:-1} 
+    [ ! -x $IOSEXE ] && echo "IOSERVER must be set executable" && err=1
+else
+    NPROC_IOS=0 
+fi
 
 if [ $LOCE -eq 1 ] ; then 
     [ "$CREDAS" ] && OCEEXE=${OCEEXE:-$CREDAS/bin/$MACHTYPE/oce/model}  && \
@@ -271,7 +285,30 @@ if [ $LOCE -eq 1 ] ; then
     IOSNAM=${IOSNAM:-xmlio_server.def}
     if [ $LCPL -eq 0 ] ; then 
         # Diagnose special cases without MPI
-	NO_MPI=1 && ( $NM $OCEEXE | grep -q MPI_Send ) && NO_MPI=0
+	NO_MPI=1
+	( $NM $OCEEXE | grep -q MPI_Send ) && NO_MPI=0
+        # Requested atmospheric forcings files are processed
+	OCEFORCINGS="${OCEFORCINGS:-U10 V10 Q2M T2M PCP SNW LWR SWR TDF SLP CSW CLW RNF}"
+        # Does Nemo have use of forcing files from previous and next month ?
+	LINTERP_FORCING=$(will_nemo_interpolate_forcings $OCENAMREF)
+        # We will search in Nemo namelist for the forcing data filenames it expects, and use it  
+        # for each forcings field for which the user didn't set the filename
+	declare -a    mnemo=(U10  V10  Q2M  T2M  PCP  SNW  LWR SWR TDF  SLP  CSW  CLW  RNF) #nicknames in script variables
+	declare -a namentry=(wndi wndj humi tair prec snow qlw qsr tdif mslp cosr colw rnf) #nicknames in namelist
+	i=0 ; 
+	while [ $i -le $(( ${#mnemo[@]} - 1 )) ] 
+	do 
+	    mn=${mnemo[$i]}
+	    if [[ $OCEFORCINGS == *$mn* ]]  ; then # This forcing is wished
+		var=FOR${mn} ; eval val=\$$var
+		if [ -z $val ] ; then # The user did not define a value 
+		    nam=namsbc_core ; [ $mn == RNF ] && nam=namsbc_rnf  
+		    name=$(nemo_forcing_filename $OCENAMREF $nam ${namentry[$i]})
+		    [ ! -z $name ] && eval $var=${name}_y${YEAR_PATTERN}.nc ; 
+		fi
+	    fi
+	    i=$(( i + 1 ))
+	done
     fi
 else
     LOCEREST=0
@@ -353,7 +390,7 @@ if [ $LCPL -eq 1 ] ; then
     [ -z $CPLRESARCH ] && [ "$EXPARCHDIR" ] && CPLRESARCH=$EXPARCHDIR/cpl/restart
     [ -z $CPLOUTARCH ] && [ "$EXPARCHDIR" ] && CPLOUTARCH=$EXPARCHDIR/cpl/output
     [ -z $CPLRESARCH ] && echo "CPLRESARCH variable must be set to a relative directory which will host the coupler restart files" && err=1
-    [ -z $CPLEXE ] || [ ! -x $CPLEXE ]&& echo "CPLEXE variable must be set to an executable atmospheric model program"  && err=1
+    [ -z "$CPLEXE" -o ! -x $CPLEXE ] && echo "CPLEXE variable must be set to an executable coupler program"  && err=1
     [ -z $CPLATMRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLATMRES=$CREDAS/cpl/restarts/atm/$CREDAS_RESTARTS
     [ -z $CPLATMRES ] && echo "CPLATMRES variable must be set to a coupler atmospheric restart filename" && err=1 
     [ -z $CPLOCERES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLOCERES=$CREDAS/cpl/restarts/oce/$CREDAS_RESTARTS
@@ -420,6 +457,8 @@ if [ -z $PARAMDIRARCH ] ; then
     PARAMDIRARCH=${PARAMDIRGUESS}/../.. 
 fi
 [ $err -eq 1 ] && exit 1
+
+#instexp_create_archive_dirs
 #
 WRK=$HOME/tmp/cm.$$ ; mkdir $WRK
 ( cd $WRK
@@ -462,34 +501,6 @@ rm -f getnam
 if [ $LOCE -eq 1 ] ; then
     change_var_in_namelist $RELDIR/$OCENAM cexper \"$EXPID\" nemo
     change_var_in_namelist $RELDIR/$OCENAM cn_exp \"$EXPID\" nemo
-    if [ $LCPL -eq 0 ] ; then 
-        # Requested atmospheric forcings files are processed
-	OCEFORCINGS="${OCEFORCINGS:-U10 V10 Q2M T2M PCP SNW LWR SWR TDF SLP CSW CLW RNF}"
-        # Does Nemo have use of forcing files from previous and next month ?
-	LINTERP_FORCING=$(will_nemo_interpolate_forcings $RELDIR/$OCENAM)
-        # We will search in Nemo namelist for the forcing data filenames it expects, and use it  
-        # for each forcings field for which the user didn't set it explicitly 
-
-        #nicknames in script variables
-	declare -a    mnemo=(U10  V10  Q2M  T2M  PCP  SNW  LWR SWR TDF  SLP  CSW  CLW  RNF) 
-        #nicknames in namelist
-	declare -a namentry=(wndi wndj humi tair prec snow qlw qsr tdif mslp cosr colw rnf) 
-	i=0 ; 
-	while [ $i -le $(( ${#mnemo[@]} - 1 )) ] 
-	do 
-	    mn=${mnemo[$i]}
-	    if [[ $OCEFORCINGS == *$mn* ]]  ; then # This forcing is wished
-		var=FOR${mn} ; eval val=\$$var
-		if [ -z $val ] ; then # The user did not define a value 
-		    nam=namsbc_core ; [ $mn == RNF ] && nam=namsbc_rnf  
-		    name=$(nemo_forcing_filename $RELDIR/$OCENAM $nam ${namentry[$i]})
-		    [ ! -z $name ] && eval $var=${name}_y${YEAR_PATTERN}.nc ; 
-		fi
-	    fi
-	    i=$(( i + 1 ))
-	done
-    fi
-
 fi
 if [ $LCPL -eq 1 ] ; then 
     TS=$(get_timestep arpege $RELDIR/$ATMNAM)
@@ -549,6 +560,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
             echo "$ACT $machr$SFXREST.fa  $RESTART/sfx/$( SUBS $SFXFRESGEN DDDD ${INIDATE})"   >> getrest
             echo "$ACT $machr$SFXREST.txt $RESTART/sfx/$( SUBS $SFXTRESGEN DDDD ${INIDATE})"   >> getrest
 	else # From SFX V7.1, a PGD file has to be fecthed
+	    rm -f  $RESTART/sfx/PGD.fa  $RESTART/sfx/SFXREST
 	    echo "$ACT $machr$SFXREST $RESTART/sfx/SFXREST "   >> getrest
 	    echo "$ACT $machr$SFXPGD  $RESTART/sfx/PGD.fa"   >> getrest
 	fi
@@ -614,7 +626,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    err=1 && echo "    coupler river restart $machr$CPLRIVREST" >> $$.diag
     fi
 #
-    echo " ****** Copying restarts to archive (renamed with $EXPID and $INIDATE) "
+    echo " ****** Copying restarts to $ARCHIVE (renamed with $EXPID and $INIDATE) "
 #
     [ $LATM -eq 1 ] && echo "$RESTART/atm/$( SUBS $ATMRESGEN DDDD ${INIDATE})    $ATMRESARCH/$( SUBS $ATMRESGEN DDDD ${INIDATE})"    >> putrest
     if [ $LOCEREST -eq 1 ] ; then
@@ -645,7 +657,6 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     fi
     
 else echo " ****** WARN : Skipping restarts install " ; fi
-
 #
 echo " ****** Checking local forcing files for $INIDATE (including size) "
 #
@@ -656,7 +667,7 @@ if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 ] ; then
 	eval file_pattern=\${FOR$FOR} scen=\${YEAR_$FOR}
 	if [ ! -z $file_pattern ] ; then 
 	    check_forcing_file $FOR $file_pattern "$scen" $INIDATE $GEOM >> $$.diag
-	    err=$(( err + $? ))
+	    err=$(( $err + $? ))
 	fi
     done
     # Atmospheric forcing (for SFX or Nemo) not checked, because it is on cougar -> more complex 

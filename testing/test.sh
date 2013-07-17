@@ -53,24 +53,24 @@ if [ -d $mach ] ; then
     mkdir -p logs
     if [ $install = yes -o $delexp = yes ] ; then 
 	for cas in $test_cases ; do
-	    log=logs/${cas}.log ;     > $log
+	    log=logs/${prefix}${cas}${suffix}.log ;     > $log
 	    export EXPID=${prefix}${cas}${suffix}
+	    printf "Processing  % 30s ..." $EXPID 
 	    delexp $EXPID >> $log 2>&1
 	    if [ $install = yes ] ; then 
-		printf "Installing and launching % 30s ..." $EXPID 
 		./param_${cas} -noask -go >> $log 2>&1
 		install_ret=$?
 		[ $install_ret -ne 0 ] && \
 		    nb_issues=$(( nb_issues + 1 )) && \
 		    echo "problem : " && cat $log >&2 && continue
-		echo " done and apparently OK"
 	    fi
+	    echo " done "
 	done
 	if [ $nb_issues -gt 0 ] ; then echo "Install or launch NOK for $nb_issues / $casesnb cases"
 	else 
 	    echo "Install and relan apparently OK for all cases" ; 
 	fi
-	if [ $mach != vargas ] ; then qstat ; else llq ; fi
+	if [ $mach != vargas ] ; then [ $install = yes ] && qstat ; else llq ; fi
 	exit $nb_issues
     fi
 

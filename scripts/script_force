@@ -150,12 +150,12 @@ fi
 #MTOOL include files=FETCH
 cd $FTEXP
 EFGET ftres
-if [ $LLSM -eq 1 -a $LSFXPGD -eq 1 ] ; then 
+if [ $LLSM -eq 1 ] ; then if [ $LSFXPGD -eq 1 ] ; then 
    cd $RESTART/sfx
-   [ ! -f ${SFXINIRES/.gz} ] && gunzip $SFXINIRES 
+   [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES 
    [ ! -f  PGD.fa          ] && gunzip  PGD.fa.gz
    cd $FTEXP
-fi
+fi ; fi
 
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=FETCH_LOOP2
@@ -185,6 +185,7 @@ function collect {
   for namout in ${ATMNAM} ${SFXNAM} ; do
      cp ${namout} [DIRREL]/last_${namout} >/dev/null 2>&1
   done
+  [ ! -f drhook.prof.1 ] && cp drhook.prof.1 [DIRREL]/ >/dev/null 2>&1
   if [  ! -f stdall.default.dump ] ; then
     echo """
                     ****** MODEL STOPPED ABRUPTELY ******
@@ -242,6 +243,7 @@ elif [ ${NN} -le 1 ]; then
 else
     cd ${TMPDIR?}
 fi
+WDIR=$(pwd)
 #
 #     and run the model
 ##
@@ -271,10 +273,20 @@ if [ $RESDATE -eq $INIDATE ] ; then
 fi
 [ $LATM -eq 1 ] && cp $RESTART/atm/$( SUBS ${ATMRESGEN} DDDD ${RESDATE}) ${ATMRESIN}
 if [ $LLSM -eq 1 ] ; then
-  cp $RESTART/sfx/$( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) ${SFXFRESIN}
   if [ $LSFXPGD -eq 0 ] 
-    then cp $RESTART/sfx/$( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) ${SFXTRESIN}
-    else cp $RESTART/sfx/PGD.fa .
+  then 
+    cp $RESTART/sfx/$( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) ${SFXFRESIN}
+    cp $RESTART/sfx/$( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) ${SFXTRESIN}
+  else 
+    SFXINIRES=$( SUBS $SFXFRESGEN DDDD ${RESDATE}) 
+    # Un-zipping was anticipated in scalar step 1, but zipping 
+    # may have occurred in between if ARCHIVING=DURING
+    cd $RESTART/sfx ; 
+        [ ! -f $SFXINIRES ] && gunzip $SFXINIRES.gz 
+        [ ! -f  PGD.fa ] && gunzip  PGD.fa.gz 
+    cd $WDIR
+    cp $RESTART/sfx/$SFXINIRES ${SFXFRESIN}
+    cp $RESTART/sfx/PGD.fa .
   fi
 fi
 #
@@ -291,6 +303,7 @@ else
   WRITE_RESTART=0
 fi
 #MTOOL include files=COMPUTE_INIT
+cd $WDIR
 > ${FTEXP}/ftputres.${RESDATE}
 #
 # LOOP on NMONTH
@@ -334,7 +347,7 @@ fi
     [ ! -z "$FORVOL" ] && ln -sf $( FORCING $FORVOL $YEAR $MONTH $YEAR_VOL ) aero_vo
     [ ! -z "$FOROZO" ] && ln -sf $( FORCING $FOROZO $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
   else 
-    sed -e "s/XSTEP_OUTPUT.*=.*,/XSTEP_OUTPUT  = ${SFXSTEPOUT} ,/" $SFXNAM > sfxnam.tmp
+    sed -e "s/XTSTEP_OUTPUT.*=.*,/XTSTEP_OUTPUT  = ${SFXSTEPOUT} ,/" $SFXNAM > sfxnam.tmp
     mv sfxnam.tmp $SFXNAM 
     YYEFF=$(YEAR_EFF $YEAR $YEAR_ATM)
     ln -sf $SFXFRC/FORCING_${YYEFF}${MONTH}.nc FORCING.nc
@@ -343,7 +356,7 @@ fi
     echo $YYEFF $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa 
     mv Restart $SFXFRESIN
   fi
-  [ LLSM -eq 1 -a LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
+  [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
 
   # To export variables defined in the namelist in the current environment
   [ $LATM -eq 1 ] && . ./defvars && rm defvars
@@ -354,6 +367,7 @@ fi
     ! readlink -e SST || ! readlink -e SST_PREC || ! readlink -e SST_SUIV && ERROR
   fi
 #MTOOL include files=COMPUTE_BEFORE
+  cd $WDIR #in case the plugin made a 'cd'
   # Mise a jour de la vegetation, des aerosols, des SSTs et de l'ozone
   echo "${YEAR}${MONTH}${DAY}${HOUR} $( NBDAY_MONTH $YEAR $MONTH $DAY) 24" > updtmp
   if [ $LATM -eq 1 ] ; then 
@@ -385,6 +399,7 @@ fi
   [ $? -ne 0 ] && ERROR
   # Surfex may end up with 0 status while it hasn't produced an ouput
   [ ! -z "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && ERROR
+  [ ! -f $ATMRESOUT ] && ERROR
   launch=2
   ls -l
   #
@@ -392,6 +407,7 @@ fi
   #
   set -e 
 #MTOOL include files=COMPUTE_AFTER
+  cd $WDIR #in case the plugin made a 'cd'
   #--------------------------------------------------------------
   # Files stored on FTEXP
   #--------------------------------------------------------------
@@ -448,7 +464,7 @@ fi
           REDATE SFX+IECH.fa  ${FTSFXOUT}/"SFX"${EXPID}DDDD.fa $NFRSFXHIS $NSTOP \
            $NDAY $YEAR $MONTH $DAY $HOUR 00 
        else
-          mv SURFOUT*.fa $FTSFXOUT/ 
+          mv SURFOUT.*.fa $FTSFXOUT/ 
        fi
     else
        rm SFX+*
@@ -473,9 +489,9 @@ fi
 $JOBACCT 
 #MTOOL include files=COMPUTE_END
 cd [this:depot]
-#MTOOL broadcast id=[next:id] vars=exec_error WRITE_RESTART
+#MTOOL broadcast id=[next:id] vars=exec_error,WRITE_RESTART
 STEPEND=$(date +%s)
-echo COMPUTE_ELAPSE $(( 10#$STEPBEGIN -  10#$STEPEND ))
+echo COMPUTE_ELAPSE $(( 10#$STEPEND -  10#$STEPBEGIN ))
 #
 #
 #MTOOL step id=ftput   target=[this:frontend] proftag=cnrm-cm
@@ -506,7 +522,8 @@ set -e
 #MTOOL include files=cnrm-cm.ftget.[this:frontend]
 
 cd ${FTEXP?}
-OUT_OK=1
+OUT_PBS=""
+TO_ERASE="" # List of directories which were correctly archived and can be erased
 > ftputout.${RESDATE} 
 #MTOOL include files=cnrm-cm.loop_begin 
   #
@@ -517,13 +534,15 @@ OUT_OK=1
       if [ $SAVE_RESTART_PER = "m15" ] ; then
         TOPUT noop $( SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15${HOUR}00 ) ""  \
              $ATMRESARCH $FTEXP/ftputout.${RESDATE} $( SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15 )
+        TO_ERASE=$TO_ERASE" "$(pwd)
       fi
       if [ $SAVE_RESTART_PER = "all"  ] ; then
         tar cf ../RE${EXPID}${YEAR}${MONTH}.tar * ; rm * ; cd ..
         TOPUT noop RE${EXPID}${YEAR}${MONTH}.tar "" $ATMRESARCH $FTEXP/ftputout.${RESDATE} 
+        TO_ERASE=$TO_ERASE" "{FTEXP}/resdir.$YEAR$MONTH
       fi
-    elif [ $WRITE_RESTART -eq 1 ] ; then  
-      OUT_OK=0
+    else 
+      [ $WRITE_RESTART -eq 1 ] && OUT_PBS=$OUT_PBS" Restarts Arpege"
     fi
   fi
   # Output files
@@ -533,8 +552,9 @@ OUT_OK=1
       rm -f POST$EXPID$YEAR$MONTH
       tar cf POST$EXPID$YEAR$MONTH *
       TOPUT noop POST$EXPID$YEAR$MONTH "" ${ATMOUTARCH} $FTEXP/ftputout.${RESDATE} 
+      TO_ERASE=$TO_ERASE" "$(pwd)
     else 
-      OUT_OK=0
+      OUT_PBS=$OUT_PBS" Arpege"
     fi
   fi
   if [ $LLSM -eq 1 ] ; then 
@@ -544,25 +564,28 @@ OUT_OK=1
         rm -f SFXPOST$EXPID$YEAR$MONTH
         tar cf SFXPOST$EXPID$YEAR$MONTH *
         TOPUT noop SFXPOST$EXPID$YEAR$MONTH "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} 
+        TO_ERASE=$TO_ERASE" "$(pwd)
       else
-        OUT_OK=0
+        OUT_PBS=$OUT_PBS" Surfex"
       fi   
     fi 
   fi
   #
-  if [ $OUT_OK -eq 0 ] ; then
+  if [ "$OUT_PBS" ] ; then 
      NEXTDAY=$DAY ; NEXTMONTH=$MONTH ; NEXTYEAR=$YEAR
+     OUT_PBS_DATE=$YEAR$MONTH
   fi
   #
   # Clean forcing files
   [ "$SFXFRC" ] && [ $SFXFRC_KEEP -ne 1 ] && rm -f $SFXFRC/FORCING_$YEAR$MONTH.nc 
 
 #MTOOL include files=PUT_LOOP
+cd $FTEXP
 #MTOOL include files=cnrm-cm.loop_end 
 
 # Save restart and output files 
 cd ${FTEXP?}
-if [ $LSFXPGD -eq 1 ] ; then 
+if [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 1 ] ; then 
   # Must compress Surfex restarts
   > ftputres2
   while read from to ; do
@@ -576,8 +599,17 @@ EFPUT ftputres.${RESDATE}
 EFPUT ftputout.${RESDATE} 
 
 #MTOOL include files=PUT
+cd ${FTEXP}
 RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
+
+# Cleaning all output dirs if archiving OK
+if [ -z "$OUT_PBS" ] ; then rm -fR $TO_ERASE
+elif [ $RUNMAIL ] ; then 
+  echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. \n
+     Archiving is OK before that date " | \
+  mail -s "$EXPID archiving error for $ OUT_PBS_DATE" $RUNMAIL
+fi
 
 if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
     # Need to clean every non-necessary restart except a desired buffer
@@ -610,6 +642,7 @@ fi
 #
 DATFC=$((RESDATE-1))
 relan_opt=""
+export PATH=$ECLIS/Ext_tools/relan:$PATH
 if [ $RESDATE -ge $ENDDATE ] ; then
   DATFC=$ENDDATE
   [ $NEXTEXP != no ] && relan ${NEXTEXP}
@@ -640,13 +673,13 @@ cd [DIRREL]
 # et la méthode de submit, et mettre en place l'environnement de mtool. 
 # La version de CM est lue dans le fichier .conf. Si on ne la trouve pas, on marche à l'ancienne
 export $(grep "CM=" [MNEMO].conf)
-if [ ! -z $CM ] ; then 
-    if [ ! -d $CM ] ; then 
-	echo "The version of CM scripts used at experiment setup ($CM) is no more available !"
-	echo "You may try to set variable CM in [DIRREL]/[MENMO].conf to a compatible version" 
+if [ ! -z $ECLIS ] ; then 
+    if [ ! -d $ECLIS ] ; then 
+	echo "The version of ECLIS scripts used at experiment setup ($ECLIS) is no more available !"
+	echo "You may try to set variable ECLIS in [DIRREL]/[MENMO].conf to a compatible version" 
 	exit 1
     fi
-    . $CM/cm_environment
+    . $ECLIS/cm_environment
 fi
 [ -d [DIRREL]/plugins ] && export MTOOL_INCPATH=[DIRREL]/plugins:$MTOOL_INCPATH 
 

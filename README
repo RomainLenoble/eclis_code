@@ -1,3 +1,5 @@
+commit 97be26a * vargas/master master install use default values from CREDAS and from EXPDIRARCH
+
 CNRM-CM technical environment is documented at http:www.cnrm.mete.fr/cm
 
 Directory holding what is necessary to the CNRM-CM organization and scripts
@@ -50,3 +52,4 @@ Ext-tools : sources of Mtool and relan. Mtool is used for experiments
             job splitting, and relan for controlling time loop on 
             multi-month jobs
 mtoolrc  :  input files for Mtool 
+

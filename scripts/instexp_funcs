@@ -3,7 +3,7 @@
 # To be sourced. Set of functions shared by the installation scripts
 # for coupled, atmosphere-only and ocean-only experiments
 
-# From Aurore Voldoire input, by S.Senesi (2009-2012)
+# From Aurore Voldoire inputs, by S.Senesi (2009-2012)
 
 #################################################################################################
 
@@ -31,14 +31,14 @@ param_file=$0
 [[ "$*" == *no_restarts* || "$*" == *nrst* ]] && do_install_restarts=0 
 # Setting up CM general environment
 export CM=${SETCM:-$(readlink -f $(dirname $INSTALLER)/..)}
-. $CM/cm_environment
-. $CM_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}
+. $ECLIS/cm_environment
+. $ECLIS_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}tx
 ARCHIVE=${ARCHIVE_FOR_TESTING:-$ARCHIVE}
-TOOL=$(readlink -f ${TOOL:-$CM/toolbox})
-script=$(readlink -f ${script:-$CM/scripts/$defscript})
+TOOL=$(readlink -f ${TOOL:-$ECLIS/toolbox})
+script=$(readlink -f ${script:-$ECLIS/scripts/$defscript})
 
 echo -e  "Installing experiment $EXPID in group $GROUP"
-#echo -e  "\tECLIS version : $CM \n\tinstaller     : $INSTALLER "
+#echo -e  "\tECLIS version : $ECLIS \n\tinstaller     : $INSTALLER "
 #echo -e "\trun script    : $script \n\ttoolbox       : $TOOL"
 
 loc=$(pwd)
@@ -61,7 +61,7 @@ if [ $LPREP_RELANRC -eq 1 ] ; then
 else
     echo ${EXPID}=${RELDIR} >> $HOME/.relances/relanrc
 fi
-if [[ -d ${RELDIR} && "$*" != *-noask* ]] ; then
+if [[ -d ${RELDIR} && "$*" != *" "-noask* ]] ; then
     echo " "
     echo "This experiment already exists, do you really want to reinstall "
     echo "its environment? y/n"
@@ -93,7 +93,7 @@ instexp_process_plugins () {
     # Find plugins file in various locations, split them according to sections, and 
     # write the sections in 'section files' in [DIRREL]. Sources the PREINSTALL section file
 
-    # Uses : $CM, $PLUGINS, $RELDIR, 
+    # Uses : $ECLIS, $PLUGINS, $RELDIR, 
     # Sets : err
     # Writes in : $$.diag, $RELDIR/$EXPID.conf, $RELDIR/plugins/PLUGIN_xxx
     # 
@@ -111,7 +111,7 @@ instexp_process_plugins () {
     # Finding the plugins file, searching also in param_ file dir and $CM/plugins
 	eval file=$file
 	if [ -f $loc/$file ] ; then commands=$loc/$file ; 
-	elif [ -f $CM/plugins/$file ] ; then commands=$CM/plugins/$file ; 
+	elif [ -f $ECLIS/plugins/$file ] ; then commands=$ECLIS/plugins/$file ; 
 	elif [ -f $file ] ; then commands=$file 
 	else echo "Plugin file $file not found" && err=1 ; fi
 	if [ "$commands" ] ; then 
@@ -122,7 +122,8 @@ instexp_process_plugins () {
                  { section=a[1]; inheader=1 ; 
                    if (match(sections,".*\\y"section"\\y.*")==0) 
                        print "!!!! Warn : Incorrect section "prefix""section" in plugin file "filen" !!!!" 
-                   else print "# Commands from section "section " of plugin "filen >> outdir"/"section }
+                   else print "# Commands from section "section " of plugin "filen >> outdir"/"section 
+                 }
                else inheader=0;
                if (section != "" && inheader==0)  print $0 >> outdir"/"section }
             ' $commands
@@ -166,12 +167,12 @@ function create_his_file () {
 	-e s!^DACT.*!DACT\ $((INIDATE-1))!g \
 	-e s!^DAFC.*!DAFC\ $((INIDATE-1))!g \
 	-e s!^DATF.*!DATF\ ${ENDDATE}! \
-	-e s!^VERS.*!VERS\ ${RELVERS:-$(readlink -f $CM/Ext_tools/relan)}!g \
+	-e s!^VERS.*!VERS\ ${RELVERS:-$(readlink -f $ECLIS/Ext_tools/relan)}!g \
 	${TOOL}/PATRON_AAAAMMJJ_his >> $hisfile
 #
     add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job" 
     add_param $hisfile NN       ${NN:-1} "Number of requested nodes "
-    add_param $hisfile NNP      ${NNP:-16} "Number of physical procs requested per node "
+    add_param $hisfile NNP      ${NNP:-24} "Number of physical procs requested per node "
     add_param $hisfile TASKS_PER_NODE ${TASKS_PER_NODE:-${NNP:-16}} "Number of MPI task per node "
     add_param $hisfile ELAPSFRONT ${ELAPSFRONT:-01:00:00} "Elapsed time requested for scalar steps"
     add_param $hisfile MEMFRONT  ${MEMFRONT:-100Mb} "Memory requested for scalar steps"
@@ -233,7 +234,10 @@ cat << EOF >> ${RELDIR}/${EXPID}.conf
 #   NPROC_ARP=$NPROC_ARP
 #   NPROC_OCE=$NPROC_OCE
 #   NPROC_IOS=$NPROC_IOS
-CM=$CM
+#   NPRGPEW=$NPRGPEW
+#   NPRTRV=$NPRTRV
+ECLIS=$ECLIS
+CM=$ECLIS
 HOM_TOOL=$TOOL
 MTOOL_ROOT=$MTOOL_ROOT
 RELDIR=$RELDIR
@@ -384,6 +388,7 @@ LOCEREST=$LOCEREST
 OCENAM=$OCENAM
 IOXNAM=$IOXNAM
 UPDNAMOCE=$UPDNAMOCE
+FRQOCE=$FRQOCE
 OCERESGEN=$OCERESGEN
 DATA_OCE=$DATA_OCE
 OCEOUTARCH=${OCEOUTARCH}
@@ -555,18 +560,16 @@ instexp_epilog ()
     else
 	instexp_banner
 	echo -e "Experiment $EXPID is now installed in $RELDIR"
-	export PATH=$PATH:$CM/Ext_tools/relan
-	if [[ "$*" != *" "-nogo* ]] ; then 
-	    if [[ "$*" != *" "-go* ]] ; then 
-		echo -e "Do you want to launch it (y/n) ?\n" && read rep
-		if [ ${rep:-n} == 'y' ] ; then relan $EXPID ; ret=$?
-		else
-		    [ -z $(which relan 2>/dev/null) ] && REL=$CM_RELAN/
-		    echo -e "\nFor launching the experiment later, type : \n${REL}relan $EXPID\n"
-		    ret=0
-		fi 
-	    else relan $EXPID ; ret=$? ; fi
-	fi
+	PATH=$PATH:$ECLIS/Ext_tools/relan
+	if [[ "$*" != *" "-go* ]] ; then 
+	    echo -e "Do you want to launch it NOW ? (y/n) \n" && read rep
+	    if [ ${rep:-n} == 'y' ] ; then relan $EXPID ; ret=$?
+	    else
+		echo -e "\nFor launching the experiment later, type : \nrelan $EXPID\n"
+		echo -e "(you may have to add such a dir to your PATH : $ECLIS/Ext_tools/relan)"
+		ret=0
+	    fi 
+	else relan $EXPID ; ret=$? ; fi
     fi
     rm -f $$.diag 
 }
