@@ -1,0 +1,86 @@
+# Setting environment variables for Arpege (Fortran, DrHook), MPI , OpenMP
+# and defining MPI launch functions for CNRM-CM and MF's prefix
+
+JOBACCT="sacct -j $SLURM_JOBID --format=JobName%20,TotalCPU%8,NNodes%6,NCPUS%5,MaxRSS,MaxRSSNode,MaxRSSTask"
+
+# Settings for Arpege
+export EC_PROFILE_HEAP=0
+export EC_MPI_ATEXIT=0  # pour faire fonctionner l' abort collectif de MPI dans IFS
+# Taille de la boite aux lettres MPI d'ODB (pour Arpege : idem en namelist)
+export MPL_MBX_SIZE=1024000000 
+
+# Settings for DRHOOK
+export DR_HOOK=0
+#export DR_HOOK_OPT=prof
+export DR_HOOK_IGNORE_SIGNALS=-1
+export DR_HOOK_SILENT=1
+export DR_HOOK_NOT_MPI=1
+
+export GRIB_SAMPLES_PATH=/home_nfs/mrpm/khatib/opt/i-13.0.1.117/grib_api-1.9.9/ifs_samples/grib1
+export GRIB_DEFINITION_PATH=/home_nfs/mrpm/khatib/opt/i-13.0.1.117/grib_api-1.9.9/share/definitions
+
+# OpenMP
+export OMP_NUM_THREADS=[this:nthreads_per_task]
+#MTOOL include files=smt_[this:smt].prefixc
+# Pour la pile spécifique à OpenMP, le cas échéant
+export KMP_STACKSIZE=128M
+export KMP_MONITOR_STACKSIZE=128M
+
+# No limit for the stack (this is not the default on BullX, while it is for VM and heap)
+ulimit -s unlimited
+
+mpi_list () {
+# Function building the args for mpirun with multiple binaries 
+    set -x
+    nb_oasis=${1:-1}
+    nb_trip=${2:-1}
+    args=""
+    while read model number reste; do 
+	if [ $number -ne 0 ] ; then 
+      	    if [ "$args" ] ;then args=$args" : -np  $number ./$model"
+	    else args=$args" : -np  $number ./$model" ; fi
+	fi
+    done <<-EOMN
+           oasis   $nb_oasis
+           arpege  ${NPROC_ARP:-0}
+           ocean   ${NPROC_OCE:-0}
+           ionemo  ${NPROC_IOS:-0}
+           trip    $nb_trip
+	EOMN
+    echo $args
+}
+
+mpi_launch () {
+
+set +x
+source /opt/modules/3.2.9/Modules/init/ksh
+module unload intel
+#module load intel/13.0.1.117
+module load intel
+module unload intelmpi
+#module load intelmpi/4.1.0.024
+module load intelmpi
+module load hdf5/1.8.10 
+module load netcdf
+#module unload netcdf
+set -x
+
+##export LD_LIBRARY_PATH=/home_nfs/mrpm/khatib/opt/i-13.0.1.117/netcdf/lib
+#export LD_LIBRARY_PATH=/home_nfs/mrpm/khatib/opt/i-13.0.1.117/netcdf/lib:$LD_LIBRARY_PATH
+#export LD_LIBRARY_PATH=/home_nfs/ccfc/dasti/lib:$LD_LIBRARY_PATH
+echo $LD_LIBRARY_PATH
+#/opt/softs/intel/impi/4.1.0.024/intel64/bin/mpirun $(mpi_list $*)
+mpirun $(mpi_list $*) > stdall.default.dump 2>&1 
+}
+
+mpi_launch_single () {
+/home_nfs/mrpm/marguina/SAVE/mpiauto/mpiauto --nn [this:nn] --nnp [this:ntasks_per_node]  \
+  --verbose --wrap --wrap-stdeo -- $1 > stdall.default.dump 2>&1 
+#--openmp [this nthreads] 
+}
+
+mpi_launch_single_2 () {
+export NPROC_ARP=$2
+mpi_launch 0 0 
+}
+

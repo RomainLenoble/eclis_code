@@ -1,0 +1,26 @@
+ARCHIVE=cougar.meteo.fr # Used by run_funcions
+
+#################################################################
+# Functions for emulating MF ftput and ftget, if necessary
+# Here, on beaufix, it is not necessary. CM_FTOPTIONS can take value such as "-h cougar:51000"
+FTGET="ftget $CM_FTOPTIONS"
+FTPUT="ftput $CM_FTOPTIONS -o mkdir" # Option for creating dirs
+
+# Settings for EFPUT
+FTABORT=FT_ABORT #String in FTPUT stderr or stdout for each file with aborted transfer
+FTFIELDNUMBER=10 # Field number for the aborted filename (in FTPUT stdout or stderr)
+
+FTP=ftp
+RCP=scp
+
+# Other settings related to ftget/ftput:
+
+# At Meteo-France, disk space is not that short on $FTEXP. Hence,
+# restarts must not be erased immediately after being saved on
+# ARCHIVE; so they will not have to be fetched again for next job
+
+EFPUT_ERASE_RESTARTS=no
+
+#################################################################
+# Utility for testing a binary vs MPI calls. 
+NM=nm

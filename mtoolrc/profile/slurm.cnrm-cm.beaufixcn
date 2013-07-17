@@ -1,0 +1,11 @@
+#!/bin/ksh
+#SBATCH --verbose
+#SBATCH --job-name=[this:jobname]
+#SBATCH --ntasks=[this:nprocs] 
+#SBATCH --ntasks-per-core=[this:ntasks_per_core]
+#SBATCH --time=[this:elaps]
+#SBATCH --mem=[this:mem]
+#SBATCH --exclusive
+#NO SBATCH --export=NONE
+#SBATCH --partition=[this:queue]
+
