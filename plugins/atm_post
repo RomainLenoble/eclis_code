@@ -53,30 +53,30 @@ if [ "$STANDARD_CORDEX_POST" == 1 ] ; then
     # Post-processing step (inhours)
     NHH=${NHH:-3}
     # File provding the lat and on for all data points in the simulation
-    ALL_LONLAT=${ALL_LONLAT:-~alias/bcond/lonlat_${GEOM}CI}
+    ALL_LONLAT=${ALL_LONLAT:-~alias/aladin/domain/lonlat_$GEOM}
     NPT=$(cat $ALL_LONLAT | wc -l )
     # Number of grid points for sub-domain 'E'
     NPE=$NPT
     #-List of fields to post-process
-    LISTPP=${LISTPP:-~alias/aladin/cordex/diag/pp_${GEOM}_cordex}
+    LISTPP=${LISTPP:-~alias/aladin/diag/pp_${GEOM}_cordex}
     # Script for counting various things from LISTPP
-    compteur=${compteur:-~alias/bin/compte_champs.pl}
+    compteur=${compteur:-~alias/perlscripts/compte_champs.pl}
     # Mask for local series (sub-domain 'F')
-    MSKF=${MSKF:-~alias/aladin/cordex/diag/france_0}
+    MSKF=${MSKF:-~alias/aladin/diag/france_$GEOM}
     # The list of global and hemispheric variables for time series will be constructed dynamically
     GVARS="" ; EVARS=""
 
     # Post-processing binaries (these ones allow tuning of variable renaming )
     postM=${postM:-~alias/bin/postM5c} ; postG=${postG:-~alias/bin/postG5c}
-    postE=${postE:-~alias/bin/postE5c} ; postL=${postL:-~alias/bin/postF5c}
+    postE=${postE:-~alias/bin/postE5c} ; postL=${postL:-~alias/bin/postF5d}
 
     #-Specifying the directories where the diagnostics are saved 
     # for the cordex-type outputs (they will be created)
     # Put value 'no' for de-activating a postpro
-    PATHM=${PATHM:-nec/ifs/CORDEX/${EXPID}/MM} ; 
-    PATHG=${PATHG:-nec/ifs/CORDEX/${EXPID}/${NHH}H}
-    PATHE=${PATHE:-nec/ifs/CORDEX/${EXPID}/DD} ; 
-    PATHL=${PATHL:-nec/ifs/CORDEX/${EXPID}/LIST}
+    PATHM=${PATHM:-bull/ifs/${EXPID}/MM} ; 
+    PATHG=${PATHG:-bull/ifs/${EXPID}/${NHH}H}
+    PATHE=${PATHE:-bull/ifs/${EXPID}/DD} ; 
+    PATHL=${PATHL:-bull/ifs/${EXPID}/LIST}
 
 else
     # Assume that postG and postE do truncate EXPID to 3 characters

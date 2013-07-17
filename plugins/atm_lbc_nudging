@@ -134,20 +134,20 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 (
     cd $FTEXP/atm_nudlbc${YEAR}${MONTH}
     # de-tar nudging dataset
-    if [ -z $ATM_NUDLBC_SIZE ] ; then 
-	tar xvf GRE ; [ -f GRED ] && tar xvf GRED
-    else
-	split -b $ATM_NUDLBC_SIZE GRE RRa
-	[ -f GRED ] && split -b $ATM_NUDLBC_SIZE GRED RRb
-    fi
-    /bin/rm GRE*  
-    if [ ! -z $ATM_NUDLBC_GEN ] ; then 
-	typeset -Z3 stamp=0
-	for i in $(ls $ATM_NUDLBC_LS); do 
-	    mv $i $ATM_NUDLBC_GEN${stamp} ; 
-	    stamp=$((stamp+1))
-	done
-    fi
+    typeset -Z3 stamp=0
+    for LBCTARFILE in GRE GRED ; do
+	if [ -f $LBCTARFILE ] ; then 
+	    if [ -z $ATM_NUDLBC_SIZE ] ; then tar xvf $LBCTARFILE 
+	    else split -b $ATM_NUDLBC_SIZE $LBCTARFILE RRa; fi
+	    /bin/rm $LBCTARFILE  
+	    if [ ! -z $ATM_NUDLBC_GEN ] ; then 
+		for i in $(ls $ATM_NUDLBC_LS); do 
+		    mv $i $ATM_NUDLBC_GEN${stamp} ; 
+		    stamp=$((stamp+1))
+		done
+	    fi
+	fi
+    done
 )
 ###################################################
 [ PLUGIN_COMPUTE_BEFORE ]
