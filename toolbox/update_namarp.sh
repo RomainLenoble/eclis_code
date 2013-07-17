@@ -56,6 +56,7 @@ sed -e "s/;.*//"  -e "/^ *$/d" \
     -e "s/NSTRIN=.*AUTO.*,/NSTRIN=$NPROC,/" \
     -e "s/NSTROUT=.*AUTO.*,/NSTROUT=$NPROC,/" \
     -e "/NPRGPNS=.*AUTO.*,/d" \
+    -e "s/NPRGPNS=.*,/NPRGPNS=$NPROC,/" \
     -e "/NPRGPEW=.*AUTO.*,/d" \
     $Namelist > Namelist.tmp
 

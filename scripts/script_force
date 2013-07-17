@@ -18,11 +18,17 @@ cat >$JOB <<EOJ1
 #MTOOL setconf files=targets.[this:host]
 #MTOOL set jobname=[MNEMO]_[AN][MOIS]
 #MTOOL set jobtag=[this:jobname]
-#MTOOL set nnp=$NNP # Number of (Bull:available / NEC:requested) physical procs per node
-#MTOOL set nn=${NN:-1} # Number of requested nodes
-#MTOOL set nproc=$((${NN:-1}*$NNP)) # Total number of (physical) procs to be used
-#MTOOL set tasks_per_node=$TASKS_PER_NODE # Number of tasks per node
-#MTOOL set nthreads=$(( NNP / TASKS_PER_NODE )) # Number of threads per task
+
+# Number of procs per node. User may have set it using NNP
+#MTOOL set nprocs_per_node=${NNP:-24}
+# Number of requested nodes
+#MTOOL set nn=${NN:-1} 
+# Total number of (physical) procs to be used
+#MTOOL set nprocs=$((${NNP:-16} * ${NN:-1})) 
+#MTOOL set ntasks_per_node=${TASKS_PER_NODE:-$NNP} 
+#MTOOL set nthreads_per_task=$(( ${NNP:-16} / ${TASKS_PER_NODE:-$NNP} )) 
+#MTOOL set ntasks_per_core=1 
+
 #MTOOL set elapsfront=${ELAPSFRONT}
 #MTOOL set elapsfront_warn=$((ELAPSFRONT-2))
 #MTOOL set elaps=${ELAPS}
@@ -33,9 +39,11 @@ cat >$JOB <<EOJ1
 # Specifying stack size is possible at IDRIS
 #MTOOL set stack=${STACK:-0.5gb}
 #MTOOL set fequeue=${FEQUEUE:-ft} 
-# On IBM, on may wish to activate the Simultaneous Multi Threading (with "yes") :
+# On may wish to activate the Simultaneous Multi Threading, or Hyperthreading (with "yes") :
 #MTOOL set smt=${SMT:-no}
 #MTOOL include files=[MNEMO].conf
+#MTOOL set scalar=[this:frontend]
+#MTOOL set vector=[this:cpunodes]
 #MTOOL set logtarget=[this:frontend]
 #
 NMONTH=$NMONTH
@@ -55,7 +63,7 @@ EXPID=[MNEMO]
 #
 mkdir -p $FTEXP ; cd $FTEXP 
 #
-NNP=[this:nnp]
+NNP=[this:nprocs_per_node]
 NN=[this:nn]
 #
 #- Date for this run in the integration (each run consists of a loop on NMONTH) 
@@ -101,7 +109,7 @@ function ERROR {
 }
 trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 set -e
-#MTOOL include files=cnrm-cm.ftget.toritx
+#MTOOL include files=cnrm-cm.ftget.[this:frontend]
 
 #
 #  Collecting the ingredients to run the model
@@ -154,12 +162,12 @@ fi
 #MTOOL include files=cnrm-cm.loop_end 
 
 #
-#MTOOL step id=compute target=[this:sxtarget] proftag=cnrm-cm
+#MTOOL step id=compute target=[this:cpunodes] proftag=cnrm-cm
 ###########################################################################################################
 # Computing step/job
 ###########################################################################################################
 STEPBEGIN=$(date +%s)
-#MTOOL include files=cnrm-cm.ftndrhmpi.[this:sxtarget]
+#MTOOL include files=cnrm-cm.ftndrhmpi.[this:cpunodes]
 export F_ERRCNT=0
 exec_error=0
 launch=0
@@ -222,13 +230,12 @@ trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 #
 #
 # For efficient I/O, choose node-local file system ${TMP_LOC} if no more than one node used
-# Next include may define TMP_LOC, if necessary
-#MTOOL include files=arch.tmploc.[this:sxtarget] 
+# Next include may define TMP_LOC, if necessary, and may define RUNDIR (as $WORKDIR of $FTDIR)
+#MTOOL include files=arch.tmploc.[this:cpunodes] 
 rm -f [DIRREL]/rundir
 if [ ${KEEPTMP} -ne 0 ] ; then
-    mkdir -p $WORKDIR/CM/$EXPID
-    rm -fR $WORKDIR/CM/$EXPID/*
-    cd $WORKDIR/CM/$EXPID
+    RUNDIR=${RUNDIR:-$WORKDIR}/rundirs/$EXPID 
+    mkdir -p $RUNDIR ; rm -fR $RUNDIR/* ; cd $RUNDIR
     ln -sf $(pwd) [DIRREL]/rundir
 elif [ ${NN} -le 1 ]; then
     cd ${TMP_LOC?}
@@ -237,11 +244,7 @@ else
 fi
 #
 #     and run the model
-#
-# Namelist files
-[ $LATM -eq 1 ] && cp [DIRREL]/$ATMNAM .
-[ $LLSM -eq 1 ] && cp [DIRREL]/$SFXNAM .
-#
+##
 [ $RESDATE -eq $INIDATE ] && rm -f $FTEXP/a_postpro_is_pending
 #
 # Change the date of the restart according to RESDATE
@@ -294,8 +297,11 @@ fi
 #
 #MTOOL include files=cnrm-cm.loop_begin 
 #
-#  rm -rf !(${ATMRESIN}|${SFXFRESIN}|${SFXTRESIN}|${ATMNAM}|${SFXNAM})
+#  rm -rf !(${ATMRESIN}|${SFXFRESIN}|${SFXTRESIN})
 
+  # Namelist files
+  [ $LATM -eq 1 ] && cp [DIRREL]/$ATMNAM .
+  [ $LLSM -eq 1 ] && cp [DIRREL]/$SFXNAM .
   # Clean output dirs
   FTSAVE=${FTEXP}/tardir.${YYMMDATE}   ; rm -fR $FTSAVE
   FTSFXOUT=${FTEXP}/sfxdir.${YYMMDATE} ; rm -fR $FTSFXOUT
@@ -316,7 +322,7 @@ fi
     # Update arpege namelist
     #
     YYEFF=$( YEAR_EFF $YEAR $YEAR_GHG )
-    $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY $(([this:nn] * [this:tasks_per_node])) \
+    $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY $(([this:nn] * [this:ntasks_per_node])) \
                                  $WRITE_RESTART defvars "$FORGHG" $YYEFF
     #
     cp $( FORCING $BCOND $YEAR $MONTH $YEAR_BCD ) Const.Clim
@@ -375,7 +381,7 @@ fi
   launch=1
   [ ! -z "$SFXEXE" ] && ln -sf $SFXEXE arpege && rm -f $SFXFRESOUT
   # Next command is defined as a site-specific function in a Mtool include file
-  mpi_launch_single arpege [this:nproc] 
+  mpi_launch_single arpege [this:nprocs] 
   [ $? -ne 0 ] && ERROR
   # Surfex may end up with 0 status while it hasn't produced an ouput
   [ ! -z "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && ERROR

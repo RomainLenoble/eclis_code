@@ -18,15 +18,21 @@ cat >$JOB <<EOJ1
 #MTOOL setconf files=targets.[this:host]
 #MTOOL set jobname=[MNEMO]_[AN][MOIS]
 #MTOOL set jobtag=[this:jobname]
-#MTOOL set nnp=$NNP # Number of requested physical procs per node
-#MTOOL set nn=${NN:-1} # Number of requested nodes
-#MTOOL set nproc=$((${NN:-1}*$NNP)) # Total number of (physical) procs to be used
-#MTOOL set tasks_per_node=$TASKS_PER_NODE # Number of tasks per node, not necessarily = number of procs per node
-#MTOOL set tasks_per_core=$(( TASKS_PER_NODE / NNP ))
-#MTOOL set nthreads=1 # No OpenMP for now, for Nemo
-##TOOL set nproc_oce=$((${NN:-1}*$NNP - $NPROC_IOS ))
-#MTOOL set nproc_oce=$((${TASKS_PER_NODE:-16}*$NN - $NPROC_IOS ))
+
+#MTOOL set nproc_oce=${NPROC_OCE:-16}
 #MTOOL set nproc_ios=${NPROC_IOS:-0}
+# Total number of (physical) procs to be used
+#MTOOL set nprocs=$(( NPROC_OCE + NPROC_IOS )) 
+
+# Next variables are referred to in cnmr-cm.ftndrhmpi.beaufixcn but not used for launching Nemo
+#MTOOL set nthreads_per_task=1
+#MTOOL set nn=bidon
+#MTOOL set ntasks_per_node=bidon
+
+#MTOOL set ntasks_per_core=${NTPC:-1} 
+# No OpenMP for now, for Nemo
+#TOOL set nthreads=1 
+
 #MTOOL set elapsfront=${ELAPSFRONT}
 #MTOOL set elapsfront_warn=$((ELAPSFRONT-2))
 #MTOOL set elaps=${ELAPS}
@@ -41,7 +47,7 @@ cat >$JOB <<EOJ1
 #MTOOL set smt=${SMT:-no}
 #MTOOL include files=[MNEMO].conf
 #MTOOL set scalar=[this:frontend]
-#MTOOL set vector=[this:sxtarget]
+#MTOOL set vector=[this:cpunodes]
 #MTOOL set logtarget=[this:frontend]
 #
 NMONTH=$NMONTH
@@ -60,7 +66,6 @@ EXPID=[MNEMO]
 #
 mkdir -p $FTEXP ; cd $FTEXP
 #
-NNP=[this:nnp]
 NN=[this:nn]
 # Number of procs per node used by NEMO and IOS
 NPROC_OCE=[this:nproc_oce]
@@ -179,12 +184,12 @@ EFGET ftfor
 
 #
 #
-#MTOOL step id=compute target=[this:sxtarget] proftag=cnrm-cm2
+#MTOOL step id=compute target=[this:cpunodes] proftag=cnrm-cm
 ###########################################################################################################
 # Computing step/job
 ###########################################################################################################
 STEPBEGIN=$(date +%s)
-#MTOOL include files=cnrm-cm.ftndrhmpi.[this:sxtarget]
+#MTOOL include files=cnrm-cm.ftndrhmpi.[this:cpunodes]
 export F_ERRCNT=0
 exec_error=0
 launch=0
@@ -250,7 +255,7 @@ trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 #
 # For efficient I/O, choose node-local file system ${TMP_LOC} if no more than one node used
 # Next include may define TMP_LOC, if necessary
-#MTOOL include files=arch.tmploc.[this:sxtarget] 
+#MTOOL include files=arch.tmploc.[this:cpunodes] 
 rm -f [DIRREL]/rundir
 if [ ${KEEPTMP} -ne 0 ] ; then
     mkdir -p $WORKDIR/CM_$EXPID
@@ -376,14 +381,14 @@ ln -sf ${OCEEXE} ocean
      if [ $LICE -eq 1 ] ; then 
         if [ ${ICERESCUR} != ${ICERES} ] ; then
            REBBEGIN=$(date +%s)
-	   $HOM_TOOL/rebuild_nemo -o tmpresice $( SUBS ${ICERES} NUMPROC "*") 
+	   $HOM_TOOL/rebuild_nemo -o tmpresice $( SUBS ${ICERES} NUMPROC "*") || ERROR
            REBEND=$(date +%s)
            echo REBUILD_TIME_ICE $((10#$REBEND - 10#$REBBEGIN))
            rm -f $( SUBS ${ICERES} NUMPROC "*")
         fi
      fi
      REBBEGIN=$(date +%s)
-     $HOM_TOOL/rebuild_nemo -o ${OCERESCUR} $( SUBS ${OCERES} NUMPROC "*") 
+     $HOM_TOOL/rebuild_nemo -o ${OCERESCUR} $( SUBS ${OCERES} NUMPROC "*") || ERROR
      REBEND=$(date +%s)
      echo REBUILD_TIME_OCE $((10#$REBEND - 10#$REBBEGIN))
   fi

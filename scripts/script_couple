@@ -18,14 +18,17 @@ cat >$JOB <<EOJ1
 #MTOOL setconf files=targets.[this:host]
 #MTOOL set jobname=[MNEMO]_[AN][MOIS]
 #MTOOL set jobtag=[this:jobname]
-#MTOOL set nnp=${NNP:-1} # Number of procs per node; NEC only
-#MTOOL set nn=${NN:-1} # Number of requested nodes; NEC only
+# Number of procs per node; NEC only; default fits tori
+#MTOOL set nnp=${NNP:-8} 
+# Number of requested nodes; NEC only
+#MTOOL set nn=${NN:-1} 
 #MTOOL set nproc_arp=$NPROC_ARP
 #MTOOL set nproc_oce=$NPROC_OCE
 #MTOOL set nproc_ios=${NPROC_IOS:-0}
-#MTOOL set nproc=$(( NPROC_ARP + NPROC_OCE + NPROC_IOS + 2 )) # Total number of procs (among nodes)
+# Total number of procs (among nodes)
+#MTOOL set nproc=$(( NPROC_ARP + NPROC_OCE + NPROC_IOS + 2 )) 
 #MTOOL set elapsfront=${ELAPSFRONT}
-#MTOOL set elapsfront_warn=$((ELAPSFRONT-2)
+#MTOOL set elapsfront_warn=$((ELAPSFRONT-2))
 #MTOOL set elaps=${ELAPS}
 #MTOOL set elaps_warn=$((ELAPS-2))
 #MTOOL set memfront=${MEMFRONT}
@@ -34,9 +37,11 @@ cat >$JOB <<EOJ1
 #MTOOL set stack=${STACK:-0.5gb}
 #MTOOL set queue=${QUEUE:-noqueue}
 #MTOOL set fequeue=${FEQUEUE:-ft} 
-# On IBM, on may wish to activate the Simultaneous Multi Threading (with "yes") :
+# On some systems, on may wish to activate the Simultaneous Multi Threading or Hyperthreading (with "yes") :
 #MTOOL set smt=${SMT:-no}
 #MTOOL include files=[MNEMO].conf
+#MTOOL set scalar=[this:frontend]
+#MTOOL set vector=[this:sxtarget]
 #MTOOL set logtarget=[this:frontend]
 #
 NMONTH=$NMONTH
@@ -54,8 +59,6 @@ set -evx
 # Name of the experiment:
 EXPID=[MNEMO]
 #
-NNP=[this:nnp]
-NN=[this:nn]
 # Number of procs per node used by ARPEGE and NEMO
 NPROC_ARP=[this:nproc_arp]
 NPROC_OCE=[this:nproc_oce]
@@ -110,19 +113,6 @@ mkdir -p $RESTART ; (cd $RESTART ; mkdir -p atm oce ice sfx riv cpl)
 (cd  [DIRREL] ; rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps;  )
 cd ${FTEXP?} # Exits if FTEXP is not set
 #
-# Checking consistency of per model requested nodes vs total requested nodes  
-while read model number ; do 
-    node=0
-    for NP in $( echo $number |sed -e s/","/" "/g ) ; do node=$((node + 1 )); done
-    if [ $node -gt $NN ] ; then
-      echo "Number of nodes for $model ($node) is too large w.r.t. the number of nodes for the job ($NN)"
-      exit 1
-    fi
-done <<-EOMN
-	arpege  $NPROC_ARP
-	ocean   $NPROC_OCE
-	ionemo  $NPROC_IOS
-EOMN
 #
 #  Collecting the restarts to run the model
 #
@@ -180,7 +170,7 @@ fi
 # Computing step/job
 ###########################################################################################################
 STEPBEGIN=$(date +%s)
-##MTOOL include files=cnrm-cm.ftndrhmpi.[this:sxtarget]
+#MTOOL include files=cnrm-cm.ftndrhmpi.[this:sxtarget]
 #MTOO include files=path.extras.[this:target]
 exec_error=0
 launch=0
@@ -260,7 +250,7 @@ if [ ${KEEPTMP} -ne 0 ] ; then
     rm -fR $WORKDIR/CM/$EXPID/*
     cd $WORKDIR/CM/$EXPID
     (cd [DIRREL] ; ln -sf $WORKDIR/CM/$EXPID rundir)
-elif [ ${NN} -le 1 ]; then
+elif [ ${NN:-2} -le 1 ]; then
     cd ${TMP_LOC?} #Exits if TMP_LOC is not set 
 else
     cd ${TMPDIR?} #Exits if TMPDIR is not set 
@@ -335,16 +325,6 @@ fi
 cp $RESTART/cpl/$( SUBS ${CPLATMRESGEN} DDDD ${RESDATE}) ${CPLATMRESIO}
 cp $RESTART/cpl/$( SUBS ${CPLOCERESGEN} DDDD ${RESDATE}) ${CPLOCERESIO}
 cp $RESTART/cpl/$( SUBS ${CPLRIVRESGEN} DDDD ${RESDATE}) ${CPLRIVRESIO}
-# Namelists
-cp [DIRREL]/$ATMNAM .
-cp [DIRREL]/$OCENAM .
-cp [DIRREL]/$CPLNAM .
-[ $LICE -eq 1 ] && cp [DIRREL]/$ICENAM .
-cp [DIRREL]/$RIVNAM .
-[ "$IOXNAM" ] && cp [DIRREL]/$IOXNAM .
-[ "$IOSNAM" ] && cp [DIRREL]/$IOSNAM . 
-[ $LLSM  -eq 1 ] && cp [DIRREL]/$SFXNAM .
-#
 
 #MTOOL include files=COMPUTE_INIT
 cd $WDIR #in case the plugin made a 'cd'
@@ -357,9 +337,19 @@ cd $WDIR #in case the plugin made a 'cd'
 # LOOP on NMONTH
 #
 #MTOOL include files=cnrm-cm.loop_begin 
-  rm -fr !(${ATMRESIN}|${SFXFRESIN}|${SFXTRESIN}|PGD.fa|${OCERESIN}|${ICERESIN}|${RIVRESIN}|${CPLATMRESIO}|${CPLOCERESIO}|${CPLRIVRESIO}|${ATMNAM}|${SFXNAM}|${RIVNAM}|${CPLNAM}|${OCENAM}|${ICENAM}|${IOXNAM}|${IOSNAM}|plugins)
+  rm -fr !(${ATMRESIN}|${SFXFRESIN}|${SFXTRESIN}|PGD.fa|${OCERESIN}|${ICERESIN}|${RIVRESIN}|${CPLATMRESIO}|${CPLOCERESIO}|${CPLRIVRESIO}|plugins)
 
-  # Clianing output dirs
+  # Getting base namelists
+  cp [DIRREL]/$ATMNAM .
+  cp [DIRREL]/$OCENAM .
+  cp [DIRREL]/$CPLNAM .
+  [ $LICE -eq 1 ] && cp [DIRREL]/$ICENAM .
+  cp [DIRREL]/$RIVNAM .
+  [ "$IOXNAM" ] && cp [DIRREL]/$IOXNAM .
+  [ "$IOSNAM" ] && cp [DIRREL]/$IOSNAM . 
+  [ $LLSM  -eq 1 ] && cp [DIRREL]/$SFXNAM .
+  #
+  # Cleaning output dirs
   FTATMOUT=${FTEXP}/tardir.${YYMMDATE} ; FTSFXOUT=${FTEXP}/sfxdir.${YYMMDATE} 
   FTRES=${FTEXP}/resdir.${YYMMDATE}    ; FTRIVOUT=${FTEXP}/rivdir.${YYMMDATE}
   FTICEOUT=${FTEXP}/icedir.${YYMMDATE} ;  FTOCEOUT=${FTEXP}/ocedir.${YYMMDATE} 
@@ -822,8 +812,8 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
      NEXTMONTH=$MONTH
      NEXTYEAR=$YEAR
      AT_END=1 # Stop loop at first month with an issue in outputs
-     [ $RUNMAIL ] && ( echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. \n
-           But the run will restart automatically from $YEAR$MONTH "  | \
+     [ $RUNMAIL ] && ( echo -e "This occurred for the run starting at $RESDATE and for outputs of : $OUT_PBS. \n
+           If re-launched, the run will restart from first issue, at $YEAR$MONTH " | \
            mail -s "$EXPID archiving error for $YEAR$MONTH" $RUNMAIL)
   fi
   #

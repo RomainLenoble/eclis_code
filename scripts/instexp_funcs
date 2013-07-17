@@ -170,15 +170,15 @@ function create_his_file () {
 	${TOOL}/PATRON_AAAAMMJJ_his >> $hisfile
 #
     add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job" 
-    add_param $hisfile NN       ${NN:-1} "Number of nodes (mandatory)"
-    add_param $hisfile NNP      ${NNP:-16} "Number of procs per node (on NEC:requested / on Bullx : available)"
+    add_param $hisfile NN       ${NN:-1} "Number of requested nodes "
+    add_param $hisfile NNP      ${NNP:-16} "Number of physical procs requested per node "
     add_param $hisfile TASKS_PER_NODE ${TASKS_PER_NODE:-${NNP:-16}} "Number of MPI task per node "
     add_param $hisfile ELAPSFRONT ${ELAPSFRONT:-01:00:00} "Elapsed time requested for scalar steps"
     add_param $hisfile MEMFRONT  ${MEMFRONT:-100Mb} "Memory requested for scalar steps"
     add_param $hisfile ELAPS     ${ELAPS:-04:00:00} "Elapsed time requested for vector/parallel steps"
     add_param $hisfile MEM       ${MEM:-10gb} "Memory requested for vector/parallel steps"
-    add_param $hisfile STACK     ${STACK:-0.5gb} "Stack memory requested per process (at IDRIS)"
-    add_param $hisfile QUEUE     ${QUEUE:-vector} "Number crunching job queue (if applicable)"
+#    add_param $hisfile STACK     ${STACK:-0.5gb} "Stack memory requested per process (at IDRIS)"
+    add_param $hisfile QUEUE     ${QUEUE:-normal32} "Partition / job queue (if applicable)"
     #add_param $hisfile FEQUEUE   ${FEQUEUE:-ft}
     add_param $hisfile ARCHIVING ${ARCHIVING:-BEFORE} \
 	"ARCHIVING = DURING allows to archive outputs during next compute phase (complicates recovering from crashes)" 
@@ -248,7 +248,7 @@ SAVE_LISTING=$SAVE_LISTING
 DIR_LISTING=$DIR_LISTING
 RESTART=$RESTART
 FTEXP=$FTEXP
-KEEPTMP=${KEEPTMP:-0}
+KEEPTMP=${KEEPTMP:-${CM_KEEPTMP:-0}}
 LCPL=$LCPL
 LATM=$LATM
 LLSM=$LLSM
@@ -550,6 +550,7 @@ instexp_epilog ()
     if [ $err -ne 0 ] ; then 
 	echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" >> $$.diag
 	cat $$.diag ;     rm -f $$.diag 
+	echo -e "Note : If you have non-standard forcing files, you may bypass all checks by setting LCHECKFOR=0 in the param_ file"
 	return 1
     else
 	instexp_banner
