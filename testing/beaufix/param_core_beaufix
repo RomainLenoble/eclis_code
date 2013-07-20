@@ -1,0 +1,35 @@
+#!/bin/bash
+[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+TITRE="NEMO-GLT with AR5 version, on beaufix"
+GROUP=TEST/NEMO
+
+INIDATE=19490101 ; ENDDATE=19521231 ; INITIME=0
+NPROC_OCE=24 ; NPROC_IOS=0 ; NMONTH=12 ; ELAPS=00:30:00 ; MEM=30gb 
+ELAPSFRONT=00:30:00 ; MEMFRONT=3gb ; 
+
+#OCEEXE=~senesi/SAVE/nemo/bin/nemo3.3_o1.6.0.1b.v11.4p.24P.GLT.FRC
+OCEEXE=~senesi/SAVE/nemo/bin/nemo3.3_o1.5.47g.v11.4p.24P.GLT.FRC
+DATA_OCE=~senesi/SAVE/nemo/data_frc
+IOSEXE=~senesi/SAVE/nemo/bin/ioserverFRC
+
+nams=~senesi/SAVE/dev/eclis/testing/beaufix/namelists
+OCENAMREF=$nams/namelist_FRCGLT        ; ICENAMREF=$nams/namgel_sc_timers
+IOXNAMREF=$nams/iodef_frccoreglt.3.xml ; IOSNAMREF=$nams/xmlio_server.def_frccore_1Gb
+
+MACH_RESTART=cougar.meteo.fr
+LOCEREST=0 ; ICEREST="~mgie003/AR5/PICTL/oce/restart/PICTL.rst.ice.P18500101"
+
+OCEFORCINGS="U10 V10 Q2M T2M PCP SNW LWR RNF" 
+FORYEAR=SCEN_1948_2007 # Default value for YEAR_U10, YEAR_V10, ..(all forcings)
+FORGEN=/home/c/cglo/cglo765/COREv2/OONLY/xxx_core_yYYYY_oonly.nc
+FORU10GEN=${FORGEN/xxx/u10} ; FORV10GEN=${FORGEN/xxx/v10}     ; FORQ2MGEN=${FORGEN/xxx/q10} ; 
+FORT2MGEN=${FORGEN/xxx/t10} ; FORPCPGEN=${FORGEN/xxx/tprecip} ; FORSNWGEN=${FORGEN/xxx/precip} ; 
+FORLWRGEN=${FORGEN/xxx/rad} ; 
+FORRNFGEN=/home/c/cglo/cglo765/DaiTrenberthSummer/runoff_1m_yYYYY.nc
+
+RELDIR=$HOME/relances/${GROUP%/}/$EXPID  ; RUNMAIL=senesi@meteo.fr ; 
+QUEUE=normal32 ; ARCHIVING=DURING ; 
+EXPARCHDIR=CM/ARCHIVE/${GROUP%/}/$EXPID  
+
+INSTALLER=${ECLIS?}/scripts/install
+. $INSTALLER $*
