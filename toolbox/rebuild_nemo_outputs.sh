@@ -22,7 +22,7 @@ if [ "$filenames" ] ; then
   	    if $(dirname $0)/rebuild_nemo -f -o ${pat}.nc $tomerge 
 	    then 
 		if [ -f ${pat}.nc ] ; 
-		then exit 0 ; rm $tomerge ; 
+		then  rm $tomerge ; exit 0
 		else echo "Issue while rebuilding $pat" >&2 ; exit 1 ; fi
 	    else echo "Cannot rebuild on $pat" >&2 ; exit 1 ; fi
 	fi

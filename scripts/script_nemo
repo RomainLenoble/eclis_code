@@ -256,18 +256,17 @@ trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 #
 #
 # For efficient I/O, choose node-local file system ${TMP_LOC} if no more than one node used
-# Next include may define TMP_LOC, if necessary
+# Next include may define TMP_LOC, if necessary, and may define RUNDIR (as $WORKDIR of $FTDIR)
 #MTOOL include files=arch.tmploc.[this:cpunodes] 
 rm -f [DIRREL]/rundir
 if [ ${KEEPTMP} -ne 0 ] ; then
-    mkdir -p $WORKDIR/CM_$EXPID
-    rm -fR $WORKDIR/CM_$EXPID/*
-    cd $WORKDIR/CM_$EXPID
+    RUNDIR=${RUNDIR:-$WORKDIR}/rundirs/$EXPID 
+    mkdir -p $RUNDIR ; rm -fR $RUNDIR/* ; cd $RUNDIR
     ln -sf $(pwd) [DIRREL]/rundir
-elif [ ${NN} -le 1 ]; then
-    cd ${TMP_LOC}
+elif [ ${NN:-2} -le 1 ]; then
+    cd ${TMP_LOC?}
 else
-    cd $TMPDIR
+    cd ${TMPDIR?}
 fi
 WDIR=$(pwd)
 #
@@ -325,7 +324,7 @@ cd $WDIR #in case the plugin made a 'cd'
   # Adaptation of IOS and NEMO namelists
   $UPDNAMOCE  ${OCENAM} $YEAR $MONTH $DAY $NDAY $OPA_RESTART defvars $TOTAL_PROC_OCE $FRQOCE
   . ./defvars && rm defvars
-  [ $LIOS -eq 1 ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS
+  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS
 
   #
   # Forcing files
@@ -499,7 +498,7 @@ OUT_OK=1
       # Rebuild the outputs if necessary (and possible on frontend)
       $HOM_TOOL/rebuild_nemo_outputs.sh || ERROR
       # Add the correct time axis in grid_T_table2.2.nc
-      for file in $(ls *1m*grid_T_table2.2.nc *1d*grid_T_table2.2.nc ) ; do
+      for file in $(ls *1m*grid_T_table2.2.nc *1d*grid_T_table2.2.nc 2>/dev/null) ; do
         $HOM_TOOL/add_time_counter $file || :
       done
       tar cf OCE$EXPID$YEAR$MONTH.tar *

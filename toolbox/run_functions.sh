@@ -428,7 +428,7 @@ fi ; }
 forcing_names ()
 { 
 # Computes forcing filename and linkname , from their patterns, the forcing_scenario pattern, 
-# and a year, month and a shift
+# and a year, month and a shift (in months)
 # The shift is interpreted in years if the pattern doesn't match $MONTH_PATTERN, 
 # and in month in the other case
 # Both names are echoed on standard output

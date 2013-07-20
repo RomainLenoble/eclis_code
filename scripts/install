@@ -14,7 +14,7 @@
 #   - creating the re-launch history file 
 #   - saving experiment configuration ${EXPID}.conf for reference 
 #   - storing plugins and executing their PLUGIN_[PRE]INSTALL parts
-[[ $0 == *setx* ]] && set -x
+[[ $* == *setx* ]] && set -x
 [[ $0 != *param_* ]] && echo -e "$0\nWarn : The installer should be sourced from a 'param_' file">&2 
 [ -z $EXPID ] && echo "You must set EXPID ">&2 && exit 1
 [ -z $INSTALLER ] && echo "You must set INSTALLER to a CNRM-CM experiment installation script path">&2 && exit 1
@@ -91,6 +91,8 @@ fi
 NO_MPI=0 # Default case is to use MPI
 
 instexp_prolog $default_script $*
+STORE_LOC=${STORE_LOC:-$FTDIR}
+FTEXP=${STORE_LOC}/${EXPID}  
 [ ! -z "$PLUGINS" ] && instexp_process_plugins
 . $TOOL/run_functions.sh
 
@@ -301,11 +303,13 @@ if [ $LOCE -eq 1 ] ; then
 	    mn=${mnemo[$i]}
 	    if [[ $OCEFORCINGS == *$mn* ]]  ; then # This forcing is wished
 		var=FOR${mn} ; eval val=\$$var
-		if [ -z $val ] ; then # The user did not define a value 
+		if [ -z $val ] ; then # The user did not define a value for local filename
 		    nam=namsbc_core ; [ $mn == RNF ] && nam=namsbc_rnf  
 		    name=$(nemo_forcing_filename $OCENAMREF $nam ${namentry[$i]})
 		    [ ! -z $name ] && eval $var=${name}_y${YEAR_PATTERN}.nc ; 
 		fi
+		yearp=YEAR_${mn} ; eval yearv=\$$yearp
+		[ -z $yearv ] && eval $yearp=${FORYEAR?}
 	    fi
 	    i=$(( i + 1 ))
 	done
@@ -700,7 +704,7 @@ write_conf_file_common
 [ $LOCE -eq 1 ] && write_conf_file_oce 
 [ $LICE -eq 1 ] && write_conf_file_ice
 [ $LRIV -eq 1 ] && write_conf_file_riv
-[ $LIOS -eq 1 ] && write_conf_file_ios
+write_conf_file_ios
 if   [ $LCPL -eq 1 ] ; then write_conf_file_cpl
 elif [ $LATM -eq 1 ] ; then write_conf_file_atm_forcing
 elif [ $LOCE -eq 1 ] ; then write_conf_file_oce_forcing

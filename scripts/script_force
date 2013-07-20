@@ -238,7 +238,7 @@ if [ ${KEEPTMP} -ne 0 ] ; then
     RUNDIR=${RUNDIR:-$WORKDIR}/rundirs/$EXPID 
     mkdir -p $RUNDIR ; rm -fR $RUNDIR/* ; cd $RUNDIR
     ln -sf $(pwd) [DIRREL]/rundir
-elif [ ${NN} -le 1 ]; then
+elif [ ${NN:-2} -le 1 ]; then
     cd ${TMP_LOC?}
 else
     cd ${TMPDIR?}
