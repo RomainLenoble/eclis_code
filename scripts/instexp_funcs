@@ -32,7 +32,7 @@ param_file=$0
 # Setting up CM general environment
 export CM=${SETCM:-$(readlink -f $(dirname $INSTALLER)/..)}
 . $ECLIS/cm_environment
-. $ECLIS_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}tx
+. $ECLIS_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}
 ARCHIVE=${ARCHIVE_FOR_TESTING:-$ARCHIVE}
 TOOL=$(readlink -f ${TOOL:-$ECLIS/toolbox})
 script=$(readlink -f ${script:-$ECLIS/scripts/$defscript})
