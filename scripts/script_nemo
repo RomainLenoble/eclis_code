@@ -120,7 +120,7 @@ function ERROR {
    Retrieve of input files on [this:host] has not finished properly (see 
   $MTOOL_STEP_DEPOT/step.[this:number].out)
    It can also be a problem of ELAPSFRONT too small 
- """>filemssg.txt
+ """ > filemssg.txt
  [ $RUNMAIL ] && mail -s "$EXPID ftget error $RESDATE"  $RUNMAIL < filemssg.txt
 #MTOOL include files=epilog.clean.step,epilog.emergency.[this:autolog]
  exit 0
@@ -175,8 +175,8 @@ done
 
 #MTOOL include files=FETCH
 cd $FTEXP
-EFGET ftres
-EFGET ftfor
+EFGET ftres 
+EFGET ftfor 
 
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=FETCH_LOOP2
@@ -496,7 +496,11 @@ OUT_OK=1
     if [ -d ${FTEXP}/ocedir.$YEAR$MONTH ] ; then
       cd ${FTEXP}/ocedir.$YEAR$MONTH
       # Rebuild the outputs if necessary (and possible on frontend)
+      REBBEG=$(date +%s)
       $HOM_TOOL/rebuild_nemo_outputs.sh || ERROR
+      REBEND=$(date +%s)
+      echo REBUILD_ELAPSE $(( 10#$REBEND -  10#$REBBEG ))
+
       # Add the correct time axis in grid_T_table2.2.nc
       for file in $(ls *1m*grid_T_table2.2.nc *1d*grid_T_table2.2.nc 2>/dev/null) ; do
         $HOM_TOOL/add_time_counter $file || :
