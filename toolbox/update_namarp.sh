@@ -21,16 +21,20 @@ year_ghg=${11}
 
 # Some namelist variables are transformed into UNIX variables
 grep "TSTEP=" $Namelist >cc1
-grep "NFLEVG=" $Namelist >>cc1
 grep "NDGLG="  $Namelist >>cc1
 grep "NFRPOS="  $Namelist >>cc1
-grep "NFRSFXHIS="  $Namelist >>cc1
 sed -e "s/,/ #/" -e "s/= */=/" cc1 >cc2
 . ./cc2
-#NFRPOS=$(( ARPOUTSTEP * 3600 / TSTEP ))
-#NFRSFXHIS=$(( SFXOUTSTEP * 3600 / TSTEP ))
 
 ISTEP=${TSTEP%*.}
+# EAC fixe NFRPOS par HH et TSTEP, ASTER met NFRPOS dans la namelist ...
+if [[ $NFRPOS = *AUTO* ]] ; then 
+    NFRPOS=$(( NHH * 3600 ))
+    NFRPOS=$(( NFRPOS / ISTEP ))
+fi
+#NFRPOS=$(( ARPOUTSTEP * 3600 / TSTEP ))
+#NFRSFXHIS=$(( SFXOUTSTEP * 3600 / TSTEP ))
+NFRSFXHIS=$NFRPOS
 NSTOP=$(( NDAY * 86400 / ISTEP ))
 if [ $save_all_restart -ne 0 ] ; then NFRHIS=$NFRPOS ; else NFRHIS=$NSTOP; fi
 NSTEP_ATM=$( printf "%04d" $NSTOP )
@@ -47,17 +51,19 @@ sed -e "s/;.*//"  -e "/^ *$/d" \
     -e "s/NINDAT=.*/NINDAT=${YEAR}${MONTH}${DAY},/" \
     -e "s/NSSSSS=.*/NSSSSS=$NSSSSS,/" \
     -e "s/NSTOP=.*/NSTOP=$NSTOP,/" \
-    -e "s/NFRHIS=.*AUTO.*,/NFRHIS=$NFRHIS,/" \
-    -e "s/NFRCORM=.*AUTO.*,/NFRCORM=$NFRPOS,/" \
-    -e "s/NFRRAZ=.*AUTO.*,/NFRRAZ=$NFRPOS,/" \
-    -e "s/NPROC=.*AUTO.*,/NPROC=$NPROC,/" \
-    -e "s/NPRTRW=.*AUTO.*,/NPRTRW=$NPRTRW,/" \
-    -e "s/NPRTRV=.*AUTO.*,/NPRTRV=$NPRTRV,/" \
-    -e "s/NSTRIN=.*AUTO.*,/NSTRIN=$NPROC,/" \
-    -e "s/NSTROUT=.*AUTO.*,/NSTROUT=$NPROC,/" \
-    -e "/NPRGPNS=.*AUTO.*,/d" \
-    -e "s/NPRGPNS=.*,/NPRGPNS=$NPROC,/" \
-    -e "/NPRGPEW=.*AUTO.*,/d" \
+    -e "s/NFRHIS=.*/NFRHIS=$NFRHIS,/" \
+    -e "s/NFRSFXHIS=.*/NFRSFXHIS=$NFRPOS,/" \
+    -e "s/NFRCORM=.*AUTO.*/NFRCORM=$NFRPOS,/" \
+    -e "s/NFRRAZ=.*AUTO.*/NFRRAZ=$NFRPOS,/" \
+    -e "s/NPROC=.*/NPROC=$NPROC,/" \
+    -e "s/NPRTRW=.*AUTO.*/NPRTRW=$NPRTRW,/" \
+    -e "s/NPRTRV=.*AUTO.*/NPRTRV=$NPRTRV,/" \
+    -e "s/NPRGPNS=.*AUTO.*/NPRGPNS=$NPROC,/" \
+    -e "/NPRGPEW=.*AUTO.*/d" \
+    -e "s/NSTRIN=.*AUTO.*/NSTRIN=$NPROC,/" \
+    -e "s/NSTROUT=.*AUTO.*/NSTROUT=$NPROC,/" \
+    -e "s/NSTRIN=.*NPROC.*/NSTRIN=$NPROC,/" \
+    -e "s/NSTROUT=.*NPROC.*/NSTROUT=$NPROC,/" \
     $Namelist > Namelist.tmp
 
 # Updating GHG and solar irradiance if forcing file provided

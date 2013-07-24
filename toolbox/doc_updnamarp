@@ -1,0 +1,20 @@
+Behaviour of the standard script used by ECLIS for updating Arpege namelist
+(but every ECLIS run can easily use a modified script)
+
+NSTOP    ECLIS will force it anyway, according to first and last dates ,
+NPROC    ECLIS will set it anyway, based on relan _his file,
+NINDAT   ECLIS will set it anyway, 
+NSSSSS   ECLIS will set it anyway, 
+
+NFRHIS   ECLIS will set it to NFRPOS or NSTOP depending on the flag for saving all restarts,
+
+NFRPOS   if AUTO, ECLIS will derive it from NHH and TSTEP; but you can set your own value
+NFRCORM  if AUTO, ECLIS will set to NFRPOS ; but you can set your own value
+NFRRAZ   if AUTO, ECLIS will set to NFRPOS, but you can set your own value,
+NPRTRW   if AUTO, ECLIS will set it as the largest divider of NPROC less than NDGLG,
+NPRTRV   if AUTO, ECLIS will set it to NPROC/NPRTRW,
+NPRGPNS  if AUTO, ECLIS will set it to NPROC
+NPRGPEW  if AUTO, ECLIS will unset it, in order that Arpege chooses it, based on NPRGPNS and what its Cycle allows,
+
+NSTRIN   if AUTO or NPROC , ECLIS will set it to NPROC; but you can set you own value 
+NSTROUT  if AUTO or NPROC , ECLIS will set it to NPROC; but you can set you own value 
