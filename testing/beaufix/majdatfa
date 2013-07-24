@@ -1,0 +1,10 @@
+[ PLUGIN_COMPUTE_BEFORE ]
+
+# This plugin implements a dirty fix on LBC files date in the case of 
+# LBC provided by Arpege (which does use the 'lead time' field, while 
+# the check on reading LBC cannot use it)
+
+# Warn : this plugin MUST be invoked AFTER plugin atm_lbc_nudging
+
+cp ~deque/bin/majdatfa .
+for f in RX?????????? ; do   echo $f | ./majdatfa  ; done

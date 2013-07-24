@@ -1,0 +1,82 @@
+#!/bin/bash
+# Arpege-only test run. global on BEAUFIX. Based on Antoinette s ZZW
+
+[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+GROUP=ECLIS
+GEOM=tl63l31r ; GEOMH=tl63
+TITRE="Testing Arpege V6, with Sfx , global on BEAUFIX. Based on AA ZZW"
+RUNMAIL=senesi@meteo.fr
+INIDATE=19780101 ; ENDDATE=19780101 ; INITIME=0
+
+#              MODEL BINARY and NAMELISTS USED. 
+ATMEXE=~alias/public/packs/arp601_export.00.IMPI411IFC1301.cx/bin/MASTER
+LLSM=0
+#ATMNAMREF=~senesi/dev/eclis/testing/beaufix/namelists/nameac_V6.1.${GEOM}_std_1_rrtm.eclis
+ATMNAMREF=~alias/arpege/namelist/nameac_V6.1.${GEOM}_std_1_rrtm
+UPDCLI=~alias/bin/updclig6a ; UPDOZO=~alias/bin/updozo6a
+
+#               RESTART FILES. 
+ATMREST=~alias/restart/${GEOM}_78010100.TKE # pour physique prog et sfx
+
+#              BC
+BCOND=~alias/bcond/nclim4_${GEOM}_mMM ; YEAR_BCD=no     
+
+#              FORCINGS
+aerosols=~alias/clim/aero_$GEOM/aero_tegen_BC.MM.ieee
+YEAR_SUL=no ;   FORSUL=${aerosols/BC/su}
+YEAR_BCA=no ;   FORBCA=${aerosols/BC/bc} 
+YEAR_ORA=no ;   FORORA=${aerosols/BC/or}
+YEAR_SDA=no ;   FORSDA=${aerosols/BC/sd}
+YEAR_SSA=no ;   FORSSA=${aerosols/BC/ss}
+
+YEAR_OZO=no   ; FOROZO=~alias/clim/ozone_$GEOM/EA1MM.ieee 
+YEAR_SST=SCEN_1977_1978 ; FORSST=~alias/clim/sst_$GEOM/sst_era40sfx_YYYYMM.ieee
+
+
+#            EAC specials : post-processing , and updcli
+##############################################################
+PLUGINS+=" atm_post"
+# Each of the parameters below has a default value in the plugin file
+# quoted above (which is found in directory 'plugins', close to the
+# INSTALLER quoted further below). This may save setting values here
+
+ALL_LONLAT=~alias/arpege/domain/lonlat_${GEOM}
+LISTPP=~alias/arpege/diag/pp_${GEOM} # List of fields to post-process
+GLOB_LONLAT=~alias/arpege/domain/lonlat_${GEOM} # Global latlon file
+MSKF=~alias/arpege/diag/france_0 # Mask for local series
+compteur=~alias/perlscripts/compte_champs.pl # Script for counting various things from LISTPP
+NHH=6 # Postprocessing time step (in hours)
+
+# Post-processing binaries 
+postL=~alias/bin/postF6a ; postM=~alias/bin/postM6a
+postE=~alias/bin/postE6a ; postG=~alias/bin/postG6a
+
+#-Specifying the directories where the diagnostics are saved (they will be created)
+# Put value 'no' for de-activating a postpro
+PATHM=bull/ifs/${EXPID}/MM        ;  PATHG=bull/ifs/${EXPID}/${NHH}H
+PATHE=bull/ifs/${EXPID}/DD        ;  PATHL=bull/ifs/${EXPID}/LIST
+
+# updclig6a seeks its namelist as fort.110, which is not standard for Eclis
+PLUGINS+=" ~senesi/dev/eclis/testing/beaufix/pour_updcli6a"
+
+#              JOBS CHARACTERISTICS
+########################################################
+NMONTH=1 ; QUEUE=normal32 ; 
+# On BullX you request a number of nodes
+NN=1
+# On BullX, for now, you indicate how many procs to use per nodes
+NNP=16
+ELAPSFRONT=00:20:00 ; MEMFRONT=100Mb
+ELAPS=${ELAPS:-"00:59:00"} ; MEM=30Gb
+# On BullX, you may say how many MPI tasks per node (thread number will be adjusted)
+TASKS_PER_NODE=${TASKS_PER_NODE:-16}
+
+
+ATMRESARCH=bull/ifs/restart/$EXPID
+SFXRESARCH=bull/ifs/restart/$EXPID
+RELDIR=$HOME/relances/${GROUP%/}/$EXPID 
+
+# Let us launch the preparation ('install') of the experiment
+INSTALLER=${ECLIS?}/scripts/install
+[[  "$*"  != *nogo* ]] && . $INSTALLER $*
+

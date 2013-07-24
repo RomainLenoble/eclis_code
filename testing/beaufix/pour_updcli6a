@@ -1,0 +1,2 @@
+[ PLUGIN_COMPUTE_BEFORE ]
+ln -sf EXSEG1.nam fort.100
