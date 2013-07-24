@@ -126,7 +126,7 @@ function ERROR {
  exit 0
 }
 trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
-#MTOOL include files=cnrm-cm.ftget.[this:host]
+#MTOOL include files=cnrm-cm.ftget.[this:frontend]
 #
 #  Collecting the ingredients to run the model
 #
@@ -476,7 +476,7 @@ trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 # 
 #    Saving the results on machine $ARCHIV
 #
-#MTOOL include files=cnrm-cm.ftget.[this:host]
+#MTOOL include files=cnrm-cm.ftget.[this:frontend]
 cd $FTEXP
 #
 #
