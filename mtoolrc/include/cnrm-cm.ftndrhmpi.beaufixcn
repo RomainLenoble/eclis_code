@@ -16,12 +16,12 @@ export DR_HOOK_IGNORE_SIGNALS=-1
 export DR_HOOK_SILENT=1
 export DR_HOOK_NOT_MPI=1
 
-export GRIB_SAMPLES_PATH=/home_nfs/mrpm/khatib/opt/i-13.0.1.117/grib_api-1.9.9/ifs_samples/grib1
-export GRIB_DEFINITION_PATH=/home_nfs/mrpm/khatib/opt/i-13.0.1.117/grib_api-1.9.9/share/definitions
+export GRIB_SAMPLES_PATH=/home/gmap/mrpm/khatib/opt/i-13.1.4.183/grib_api/share/grib_api/ifs_samples/grib1
+export GRIB_DEFINITION_PATH=/home/gmap/mrpm/khatib/opt/i-13.1.4.183/grib_api/share/grib_api/definitions 
 
 # OpenMP
 export OMP_NUM_THREADS=[this:nthreads_per_task]
-#MTOOL include files=smt_[this:smt].prefixc
+#NOMTOOL include files=smt_[this:smt].prefixc
 # Pour la pile spécifique à OpenMP, le cas échéant
 export KMP_STACKSIZE=128M
 export KMP_MONITOR_STACKSIZE=128M
@@ -69,8 +69,9 @@ mpirun $(mpi_list $*) > stdall.default.dump 2>&1
 }
 
 mpi_launch_single () {
-/home/gmap/mrpm/marguina/SAVE/mpiauto/mpiauto --nn [this:nn] --nnp [this:ntasks_per_node]  \
-  --verbose --wrap --wrap-stdeo -- $1 > stdall.default.dump 2>&1 
+# mpiauto does a job similat to "module load" for the relevant
+# versions of 'intel' and 'intelmpi' (which it finds in the binary)
+/home/gmap/mrpm/marguina/SAVE/mpiauto/mpiauto --nn [this:nn] --nnp [this:ntasks_per_node] --verbose --wrap --wrap-stdeo -- $1 > stdall.default.dump 2>&1 
 #--openmp [this nthreads] 
 }
 

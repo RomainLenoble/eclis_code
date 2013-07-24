@@ -565,8 +565,8 @@ instexp_epilog ()
 	    echo -e "Do you want to launch it NOW ? (y/n) \n" && read rep
 	    if [ ${rep:-n} == 'y' ] ; then relan $EXPID ; ret=$?
 	    else
-		echo -e "\nFor launching the experiment later, type : \nrelan $EXPID\n"
-		echo -e "(you may have to add such a dir to your PATH : $ECLIS/Ext_tools/relan)"
+		echo -e "\nFor launching the experiment later, type : \n\trelan $EXPID"
+		echo -e "If relan is not in your \$PATH, you may use : \n\t\$ECLIS/Ext_tools/relan"
 		ret=0
 	    fi 
 	else relan $EXPID ; ret=$? ; fi

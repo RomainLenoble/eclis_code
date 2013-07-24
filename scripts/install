@@ -27,7 +27,7 @@ INSTALLER=$(readlink -f $INSTALLER) ; INSTALLER_DIR=$(cd $(dirname $INSTALLER); 
 [ "$OCEEXE" -o "$OCENAMREF" -o "$OCEREST" -o ${LOCEREST:-0} -eq 1 ] && [ -z "$LOCE" ] && LOCE=1
 [ "$ICENAMREF" -o "$ICEREST" ] && [ -z "$LICE" ] && LICE=1 
 [ "$IOSEXE" -o "$IOXNAMREF" -o "$IOSNAMREF" ] && LIOS=${LIOS:-1}
-[ $LIOS -eq 1  ] && NPROC_IOS=${NPROC_IOS:-1}
+[ ${LIOS:-0} -eq 1  ] && NPROC_IOS=${NPROC_IOS:-1}
 [ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ] && [ -z "$LRIV" ] && LRIV=1
 [ "$CPLEXE" -o "$CPLNAMREF" -o "$CPLATMRES" -o "$CPLOCERES" -o "$CPLRIVRES" ] && [ -z "$LCPL" ] && LCPL=1
 

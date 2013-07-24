@@ -255,7 +255,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
      cp ${RESTART}/atm/$( SUBS $ATMRESGEN DDDD ${RESDATE}) Restart
      echo "$YEAR $MONTH $DAY $HOUR"  > bidon_datres
      ${HOM_TOOL}/datres > stdo_datres.lst 2>&1 || { cat stdo_datres.lst ; ls -l ; ERROR ; }
-     mv stdo_datres.lst $FTEXP/last_stdo_datres.lst
+     mv stdo_datres.lst [DIRREL]/last_stdo_datres.lst
      mv Restart ${RESTART}/atm/$( SUBS $ATMRESGEN DDDD ${RESDATE})
    fi
    if [ $LLSM -eq 1 ] ; then
@@ -395,11 +395,10 @@ cd $WDIR
   launch=1
   [ ! -z "$SFXEXE" ] && ln -sf $SFXEXE arpege && rm -f $SFXFRESOUT
   # Next command is defined as a site-specific function in a Mtool include file
-  mpi_launch_single arpege [this:nprocs] 
+  mpi_launch_single arpege 
   [ $? -ne 0 ] && ERROR
   # Surfex may end up with 0 status while it hasn't produced an ouput
   [ ! -z "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && ERROR
-  [ ! -f $ATMRESOUT ] && ERROR
   launch=2
   ls -l
   #
@@ -440,7 +439,12 @@ cd $WDIR
 
   [ $LATM -eq 1 ] && cp Const.Clim.$MONTH $RESTART/${EXPID}.clim.P$YEAR$MONTH
   # Only save on cougar one out of $SAVE_PER restart files 
-  [ $((10#$MONTH%SAVE_PER)) -eq 0 ] && cat ftputres >> $FTEXP/ftputres.${RESDATE}
+  if [ $((10#$MONTH%SAVE_PER)) -eq 0 ] ; then 
+     if [ $LLSM -eq 1 -a ${ASCEXE?} != no ]  ; then 
+         $ASCEXE $(printf "SFX+%04d.fa" $NSTOP) $RESTART/atm/$( SUBS ${ATMRESGEN} DDDD ${NEXTDATE})
+     fi
+     cat ftputres >> $FTEXP/ftputres.${RESDATE}
+  fi
   #
   if [ $LATM -eq 1 ] ; then 
     if [ $LATMOUT -eq 1 ] ; then
@@ -669,10 +673,10 @@ fi
 EOJ
 # Placement dans le repertoire ok pour le retour des listings
 cd [DIRREL]
-# Mise en place de l'environnement de CM pour choisir la version de mtool
+# Mise en place de l'environnement ECLIS pour choisir la version de mtool
 # et la méthode de submit, et mettre en place l'environnement de mtool. 
-# La version de CM est lue dans le fichier .conf. Si on ne la trouve pas, on marche à l'ancienne
-export $(grep "CM=" [MNEMO].conf)
+# La version ECLIS est lue dans le fichier .conf. Si on ne la trouve pas, on marche à l'ancienne
+export $(grep "ECLIS=" [MNEMO].conf)
 if [ ! -z $ECLIS ] ; then 
     if [ ! -d $ECLIS ] ; then 
 	echo "The version of ECLIS scripts used at experiment setup ($ECLIS) is no more available !"
