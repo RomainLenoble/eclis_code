@@ -2,7 +2,7 @@
 # Script for running Arpege or SUrfex , derived form CNRM-CM5 Climate Coupled Model script
 # Must be executed by 'relan', which instantiates some values between square brackets
 # Original version by Aurore Voldoire, 
-# Changes 2009-2012 : Stéphane Sénési
+# Changes 2009-2013 : Stéphane Sénési
 #
 # If elapse is written with the form : HH:MM:SS, then convert in seconds to be able to calculate elaps_warn
 read hh mm ss <<< ${ELAPS//:/ }
@@ -24,9 +24,9 @@ cat >$JOB <<EOJ1
 # Number of requested nodes
 #MTOOL set nn=${NN:-1} 
 # Total number of (physical) procs to be used
-#MTOOL set nprocs=$((${NNP:-16} * ${NN:-1})) 
+#MTOOL set nprocs=$((${NNP:-24} * ${NN:-1})) 
 #MTOOL set ntasks_per_node=${TASKS_PER_NODE:-$NNP} 
-#MTOOL set nthreads_per_task=$(( ${NNP:-16} / ${TASKS_PER_NODE:-$NNP} )) 
+#MTOOL set nthreads_per_task=$(( ${NNP:-24} / ${TASKS_PER_NODE:-$NNP} )) 
 #MTOOL set ntasks_per_core=1 
 
 #MTOOL set elapsfront=${ELAPSFRONT}
@@ -40,7 +40,7 @@ cat >$JOB <<EOJ1
 #MTOOL set stack=${STACK:-0.5gb}
 #MTOOL set fequeue=${FEQUEUE:-ft} 
 # On may wish to activate the Simultaneous Multi Threading, or Hyperthreading (with "yes") :
-#MTOOL set smt=${SMT:-no}
+#MTOOL set smt=${HYPERTHREADING:-no}
 #MTOOL include files=[MNEMO].conf
 #MTOOL set scalar=[this:frontend]
 #MTOOL set vector=[this:cpunodes]
@@ -168,6 +168,8 @@ fi ; fi
 ###########################################################################################################
 STEPBEGIN=$(date +%s)
 #MTOOL include files=cnrm-cm.ftndrhmpi.[this:cpunodes]
+#MTOOL include files=smt_[this:smt].[this:cpunodes]
+#MTOOL include files=COMPUTE_EARLY_INIT
 export F_ERRCNT=0
 exec_error=0
 launch=0
@@ -350,14 +352,17 @@ cd $WDIR
     sed -e "s/XTSTEP_OUTPUT.*=.*,/XTSTEP_OUTPUT  = ${SFXSTEPOUT} ,/" $SFXNAM > sfxnam.tmp
     mv sfxnam.tmp $SFXNAM 
     YYEFF=$(YEAR_EFF $YEAR $YEAR_ATM)
-    ln -sf $SFXFRC/FORCING_${YYEFF}${MONTH}.nc FORCING.nc
+#    ln -sf $SFXFRC/FORCING_${YYEFF}${MONTH}.nc FORCING.nc
+    cp $SFXFRC/FORCING_${YYEFF}${MONTH}.nc FORCING.nc
     # Must change offline sfx restart date to forcing date
     mv $SFXFRESIN Restart
     echo $YYEFF $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa 
     mv Restart $SFXFRESIN
   fi
-  [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
-
+  if [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 1 ] ; then 
+        eval DSFX=$DATA_SFX 
+        ln -sf $(ls $DSFX) . || ERROR
+  fi
   # To export variables defined in the namelist in the current environment
   [ $LATM -eq 1 ] && . ./defvars && rm defvars
   if [ ! -z "$FORSST" ] ; then # No FORSST applies only to offline Surfex
@@ -393,9 +398,12 @@ cd $WDIR
   set -vx
   #
   launch=1
-  [ ! -z "$SFXEXE" ] && ln -sf $SFXEXE arpege && rm -f $SFXFRESOUT
-  # Next command is defined as a site-specific function in a Mtool include file
-  mpi_launch_single arpege 
+  if [ -z "$SFXEXE" ] ; then 
+      mpi_launch_single arpege 
+  else 
+      rm -f $SFXFRESOUT
+      mpi_launch_single $SFXEXE 
+  fi
   [ $? -ne 0 ] && ERROR
   # Surfex may end up with 0 status while it hasn't produced an ouput
   [ ! -z "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && ERROR
@@ -440,7 +448,7 @@ cd $WDIR
   [ $LATM -eq 1 ] && cp Const.Clim.$MONTH $RESTART/${EXPID}.clim.P$YEAR$MONTH
   # Only save on cougar one out of $SAVE_PER restart files 
   if [ $((10#$MONTH%SAVE_PER)) -eq 0 ] ; then 
-     if [ $LLSM -eq 1 -a ${ASCEXE?} != no ]  ; then 
+     if [ $LLSM -eq 1 -a ${ASCEXE:-no} != no ]  ; then 
          $ASCEXE $(printf "SFX+%04d.fa" $NSTOP) $RESTART/atm/$( SUBS ${ATMRESGEN} DDDD ${NEXTDATE})
      fi
      cat ftputres >> $FTEXP/ftputres.${RESDATE}

@@ -1,4 +1,3 @@
-#!/bin/ksh
 #SBATCH --verbose
 #SBATCH --job-name=[this:jobname]
 #SBATCH --ntasks=[this:nprocs] 

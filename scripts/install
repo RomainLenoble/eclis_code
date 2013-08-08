@@ -93,7 +93,7 @@ NO_MPI=0 # Default case is to use MPI
 instexp_prolog $default_script $*
 STORE_LOC=${STORE_LOC:-$FTDIR}
 FTEXP=${STORE_LOC}/${EXPID}  
-[ ! -z "$PLUGINS" ] && instexp_process_plugins
+instexp_process_plugins
 . $TOOL/run_functions.sh
 
 
@@ -265,14 +265,19 @@ if [ $LOCE -eq 1 ] ; then
     [ $LOCEREST -eq 1 ] && [ -z $OCEREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && \
 	OCEREST=$CREDAS/oce/restarts/$CREDAS_RESTARTS
     [ -z $OCEEXE ] || [ ! -x $OCEEXE ]&& echo "OCEEXE variable ($OCEEXE) must be set to an executable ocean model program"  && err=1
-    [ -z $DATA_OCE ] && echo "$DATA_OCE variable must be set the ocean model data directory "  && err=1
+    # Names of namelists as expected by models
+    OCENAM=${OCENAM:-namelist}
+    [ "$IOXNAMREF" ] && IOXNAM=${IOXNAM:-iodef.xml}
+    IOSNAM=${IOSNAM:-xmlio_server.def}
+    if [ -z $DATA_OCE ] ; then 
+	echo "DATA_OCE variable must be set the ocean model data directory "  && err=1
+    elif [ -f $DATA_OCE/$IOXNAM -o -f $DATA_OCE/$IOSNAM ] ; then
+	echo "DATA_OCE ($DATA_OCE) must not contain any file named $IOXNAM or $IOSNAM "  && err=1
+    fi
     UPDNAMOCE=${UPDNAMOCE:-$TOOL/update_namoce.nemo.sh}
     [ ! -x $UPDNAMOCE ] && echo "UPDNAMOCE script $UPDNAMOCE must be executable" && err=1
     # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
     OCERESGEN=${OCERESGEN:-$EXPID.rst.oce.PDDDD.nc}
-    # Names of namelists as expected by models
-    OCENAM=${OCENAM:-namelist}
-    [ "$IOXNAMREF" ] && IOXNAM=${IOXNAM:-iodef.xml}
     # Names of restart inputs as expected by models
     OCERESIN=${OCERESIN:-restart.nc}
     # Names of output restart as printed by models
@@ -284,7 +289,6 @@ if [ $LOCE -eq 1 ] ; then
 	if [ "$CREDAS" ] ; then IOSNAMREF=${IOSNAMREF:-$CREDAS/ios/namelist}
 	else echo "IOSNAMREF should be specified "  && err=1 ; fi
     fi
-    IOSNAM=${IOSNAM:-xmlio_server.def}
     if [ $LCPL -eq 0 ] ; then 
         # Diagnose special cases without MPI
 	NO_MPI=1
@@ -470,9 +474,6 @@ echo -e "\n\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" >> $$.diag
 echo "There are install issues to be solved, some may show above, some below " >> $$.diag
 #
 create_his_file EEE_his
-[ $LATM -eq 1 -a $LCPL -eq 1 ] && add_param EEE_his NPROC_ARP $NPROC_ARP
-[ $LOCE -eq 1 ] && add_param EEE_his NPROC_OCE $NPROC_OCE
-[ $LIOS -eq 1 ] && add_param EEE_his NPROC_IOS $NPROC_IOS
 mv EEE_his ${RELDIR}/${EXPID}_his
 
 #

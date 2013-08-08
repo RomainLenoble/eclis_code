@@ -1,2 +1,1 @@
-# Activating Intel Hyperthreading 
-export OMP_NUM_THREADS=$(( 2 * OMP_NUM_THREADS))
+smt_yes.twice_omp

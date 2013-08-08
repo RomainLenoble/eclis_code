@@ -210,7 +210,6 @@ for d in $PATHSOM $PATHSOG $PATHSOE $PATHSOL ; do mkdir -p $d ; done
 [ $PATHL !=  no ] && ln -sf $MSKF local_domain ; 
 ln -sf $LISTPP fort.40 
 
-    # Applying each post-processing binary to Arpege outputs for one month
 #################################################################################
 [ PLUGIN_COMPUTE_AFTER ]
 

@@ -21,7 +21,6 @@ export GRIB_DEFINITION_PATH=/home/gmap/mrpm/khatib/opt/i-13.1.4.183/grib_api/sha
 
 # OpenMP
 export OMP_NUM_THREADS=[this:nthreads_per_task]
-#NOMTOOL include files=smt_[this:smt].prefixc
 # Pour la pile spécifique à OpenMP, le cas échéant
 export KMP_STACKSIZE=128M
 export KMP_MONITOR_STACKSIZE=128M
@@ -60,10 +59,7 @@ module load intel/13.1.4.183
 module load intelmpi/4.1.1.036
 module load hdf5/1.8.10 
 module load netcdf
-#set -x
 
-#export LD_LIBRARY_PATH=/home_nfs/mrpm/khatib/opt/i-13.0.1.117/netcdf/lib:$LD_LIBRARY_PATH
-#export LD_LIBRARY_PATH=/home_nfs/ccfc/dasti/lib:$LD_LIBRARY_PATH
 echo $LD_LIBRARY_PATH
 mpirun $(mpi_list $*) > stdall.default.dump 2>&1 
 }

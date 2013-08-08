@@ -103,7 +103,7 @@ instexp_process_plugins () {
     #
     plugins_dir=$RELDIR/plugins ; rm -fR $plugins_dir ; mkdir -p $plugins_dir 
     prefix="PLUGIN_"
-    sections="PREINSTALL INSTALL FETCH FETCH_LOOP FETCH_LOOP1 FETCH_LOOP2 COMPUTE_INIT COMPUTE_BEFORE COMPUTE_AFTER COMPUTE_END PUT_LOOP PUT "
+    sections="PREINSTALL INSTALL FETCH FETCH_LOOP FETCH_LOOP1 FETCH_LOOP2 COMPUTE_EARLY_INIT COMPUTE_INIT COMPUTE_BEFORE COMPUTE_AFTER COMPUTE_END PUT_LOOP PUT "
     
     for section in $sections ; do cat /dev/null > $plugins_dir/$section ; done
     
@@ -129,6 +129,16 @@ instexp_process_plugins () {
             ' $commands
 	fi
     done
+
+    # Also take into account environment variables like COMPUTE_BEFORE_ADD ...
+    for section in $sections ; do 
+	eval val=\$${section}_ADD
+	[ "$val" ] && \
+	    echo -e "\n#Commands from ${section}_ADD"  >> $plugins_dir/$section && \
+	    echo -e $val >> $plugins_dir/$section
+    done
+
+    #
     echo "PLUGINS=\"$PLUGINS_EXPANDED\"" >> ${RELDIR}/${EXPID}.conf
     # Sourcing the plugins pre-installation commands
     [ -f $plugins_dir/PREINSTALL ] && . $plugins_dir/PREINSTALL 
@@ -170,22 +180,30 @@ function create_his_file () {
 	-e s!^VERS.*!VERS\ ${RELVERS:-$(readlink -f $ECLIS/Ext_tools/relan)}!g \
 	${TOOL}/PATRON_AAAAMMJJ_his >> $hisfile
 #
-    add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job" 
-    add_param $hisfile NN       ${NN:-1} "Number of requested nodes "
-    add_param $hisfile NNP      ${NNP:-24} "Number of physical procs requested per node "
-    add_param $hisfile TASKS_PER_NODE ${TASKS_PER_NODE:-${NNP:-16}} "Number of MPI task per node "
-    add_param $hisfile ELAPSFRONT ${ELAPSFRONT:-01:00:00} "Elapsed time requested for scalar steps"
-    add_param $hisfile MEMFRONT  ${MEMFRONT:-100Mb} "Memory requested for scalar steps"
-    add_param $hisfile ELAPS     ${ELAPS:-04:00:00} "Elapsed time requested for vector/parallel steps"
-    add_param $hisfile MEM       ${MEM:-10gb} "Memory requested for vector/parallel steps"
-#    add_param $hisfile STACK     ${STACK:-0.5gb} "Stack memory requested per process (at IDRIS)"
-    add_param $hisfile QUEUE     ${QUEUE:-normal32} "Partition / job queue (if applicable)"
-    #add_param $hisfile FEQUEUE   ${FEQUEUE:-ft}
-    add_param $hisfile ARCHIVING ${ARCHIVING:-BEFORE} \
-	"ARCHIVING = DURING allows to archive outputs during next compute phase (complicates recovering from crashes)" 
+    add_param $hisfile NEXTEXP   ${NEXTEXP}
     add_param $hisfile RESTARTS_BUFFER_LENGTH ${RESTARTS_BUFFER_LENGTH} \
 	"The 'restarts buffer' allows to recover from any month within this limit (in months):" 
-    add_param $hisfile NEXTEXP   ${NEXTEXP}
+    add_param $hisfile ARCHIVING ${ARCHIVING:-BEFORE} \
+	"ARCHIVING = DURING allows to archive outputs during next compute phase (complicates recovering from crashes)" 
+    add_param $hisfile TASKS_PER_NODE ${TASKS_PER_NODE:-${NNP:-24}} "Number of MPI task per node "
+    add_param $hisfile MEMFRONT  ${MEMFRONT:-100Mb} "Memory requested for scalar steps"
+    add_param $hisfile ELAPSFRONT ${ELAPSFRONT:-01:00:00} "Elapsed time requested for scalar steps"
+    add_param $hisfile MEM       ${MEM:-10gb} "Memory requested for vector/parallel steps"
+    add_param $hisfile ELAPS     ${ELAPS:-04:00:00} "Elapsed time requested for vector/parallel steps"
+    add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job" 
+    add_param $hisfile QUEUE     ${QUEUE:-normal32} "Partition / job queue (if applicable)"
+    if [ $LATM -eq 1 -o $LLSM -eq 1 ] ; then 
+	if [ $LCPL -eq 1 ] ; then add_param EEE_his NPROC_ARP $NPROC_ARP
+	else
+	    add_param $hisfile NN       ${NN:-1} "Number of requested nodes "
+	    add_param $hisfile NNP      ${NNP:-24} "Number of physical procs requested per node "
+	    add_param $hisfile HYPERTHREADING   ${HYPERTHREADING:-yes} "Use two threads on each proc ?"
+	fi
+    fi
+    [ $LOCE -eq 1 ] && add_param EEE_his NPROC_OCE $NPROC_OCE
+    [ $LIOS -eq 1 ] && add_param EEE_his NPROC_IOS $NPROC_IOS
+#    add_param $hisfile STACK     ${STACK:-0.5gb} "Stack memory requested per process (at IDRIS)"
+    #add_param $hisfile FEQUEUE   ${FEQUEUE:-ft}
 #
 }
 

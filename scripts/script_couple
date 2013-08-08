@@ -38,7 +38,7 @@ cat >$JOB <<EOJ1
 #MTOOL set queue=${QUEUE:-noqueue}
 #MTOOL set fequeue=${FEQUEUE:-ft} 
 # On some systems, on may wish to activate the Simultaneous Multi Threading or Hyperthreading (with "yes") :
-#MTOOL set smt=${SMT:-no}
+#MTOOL set smt=${HYPERTHREADING:-no}
 #MTOOL include files=[MNEMO].conf
 #MTOOL set scalar=[this:frontend]
 #MTOOL set vector=[this:cpunodes]
@@ -170,8 +170,10 @@ fi
 # Computing step/job
 ###########################################################################################################
 STEPBEGIN=$(date +%s)
-#MTOOL include files=cnrm-cm.ftndrhmpi.[this:sxtarget]
+#MTOOL include files=cnrm-cm.ftndrhmpi.[this:cpunodes]
+#MTOOL include files=smt_[this:smt].[this:cpunodes]
 #MTOO include files=path.extras.[this:target]
+#MTOOL include files=COMPUTE_EARLY_INIT
 exec_error=0
 launch=0
 function collect {
@@ -532,7 +534,7 @@ cd $WDIR #in case the plugin made a 'cd'
   # Only save on cougar one out of $SAVE_PER restart files 
   if [ $((10#$MONTH%SAVE_PER)) -eq 0 ] ; then
      # If relevant and possible, complement arpege restart with surfex diags
-     if [ $LLSM -eq 1 -a ${ASCEXE?} != no ]  ; then 
+     if [ $LLSM -eq 1 -a ${ASCEXE:-no} != no ]  ; then 
          $ASCEXE $(printf "SFX+%04d.fa" $NSTOP) $RESTART/atm/$( SUBS ${ATMRESGEN} DDDD ${NEXTDATE})
      fi
      cat ftputres.${RESDATE} >> $FTEXP/ftputres.${RESDATE}

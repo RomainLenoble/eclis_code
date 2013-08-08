@@ -192,6 +192,7 @@ cd $FTEXP
 ###########################################################################################################
 STEPBEGIN=$(date +%s)
 #MTOOL include files=cnrm-cm.ftndrhmpi.[this:cpunodes]
+#MTOOL include files=COMPUTE_EARLY_INIT
 export F_ERRCNT=0
 exec_error=0
 launch=0
