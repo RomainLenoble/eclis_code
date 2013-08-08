@@ -14,6 +14,7 @@ save_all_restart=$8
 namvars=$9
 namscen=${10}
 year_ghg=${11}
+LCPL=${12:-0}
 #shift
 #ARPOUTSTEP=$9 # Interval between two ARpege diagnostics output (hours)
 #shift
@@ -65,6 +66,12 @@ sed -e "s/;.*//"  -e "/^ *$/d" \
     -e "s/NSTRIN=.*NPROC.*/NSTRIN=$NPROC,/" \
     -e "s/NSTROUT=.*NPROC.*/NSTROUT=$NPROC,/" \
     $Namelist > Namelist.tmp
+
+if egrep -q "LMCC03=.*AUTO" Namelist.tmp ; then
+    LMCC03=.FALSE. ; [ $LCPL -eq 1 ] && LMCC03=.TRUE.
+    sed -e  "s/LMCC03=.*AUTO.*/LMCC03=$LMCC03,/" Namelist.tmp >  Namelist.tmp2
+    mv -f Namelist.tmp2  Namelist.tmp 
+fi
 
 # Updating GHG and solar irradiance if forcing file provided
 if [ ! -z "$namscen" -a ! -z "$yearghg" ] ; then

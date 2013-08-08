@@ -338,7 +338,7 @@ cd $WDIR
     #
     YYEFF=$( YEAR_EFF $YEAR $YEAR_GHG )
     $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY $(([this:nn] * [this:ntasks_per_node])) \
-                                 $WRITE_RESTART defvars "$FORGHG" $YYEFF
+                                 $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL
     #
     cp $( FORCING $BCOND $YEAR $MONTH $YEAR_BCD ) Const.Clim
     ln -sf $( FORCING $FORBCA $YEAR $MONTH $YEAR_BCA ) aero_bc
