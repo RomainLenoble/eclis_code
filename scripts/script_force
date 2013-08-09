@@ -662,7 +662,7 @@ cd [DIRREL]
 # Mise en place de l'environnement de CM pour choisir la version de mtool
 # et la méthode de submit, et mettre en place l'environnement de mtool. 
 # La version de CM est lue dans le fichier .conf. Si on ne la trouve pas, on marche à l'ancienne
-export $(grep "CM=" [MNEMO].conf)
+export $(grep "ECLIS=" [MNEMO].conf)
 if [ ! -z $ECLIS ] ; then 
     if [ ! -d $ECLIS ] ; then 
 	echo "The version of ECLIS scripts used at experiment setup ($ECLIS) is no more available !"

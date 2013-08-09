@@ -927,15 +927,15 @@ cd [DIRREL]
 # Mise en place de l'environnement de CM pour choisir la version de mtool
 # et la méthode de submit, et mettre en place l'environnement de mtool. 
 # La version de CM est déduite du fichier .conf. SI absente, on fait a l ancienne
-export $(grep "CM=" [MNEMO].conf)
-if [ ! -z $CM ] ; then 
-    if [ ! -d $CM ] ; then 
+export $(grep "ECLIS=" [MNEMO].conf)
+if [ ! -z $ECLIS ] ; then 
+    if [ ! -d $ECLIS ] ; then 
 	echo "The version of CM scripts used at experiment setup is no more available !"
-	echo "It was : $CM "
+	echo "It was : $ECLIS "
 	echo "You may try to set variable CM in [DIRREL]/[MNEMO].conf to a more recent version" 
 	exit 1
     fi
-    . $CM/cm_environment
+    . $ECLIS/cm_environment
 fi
 export MTOOL_INCPATH=[DIRREL]/plugins:$MTOOL_INCPATH 
 
