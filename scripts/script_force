@@ -124,13 +124,13 @@ rm -fR ftres ftputres.${RESDATE}
 #
 #
 # Restart files
-[ $LATM -eq 1 ] && RECUP $( SUBS ${ATMRESGEN} DDDD ${RESDATE}) $RESTART/atm $ATMRESARCH ftres
+[ $LATM -eq 1 ] && RECUP $( SUBS ${ATMRESGEN} _DDDD_ ${RESDATE}) $RESTART/atm $ATMRESARCH ftres
 if [ $LLSM -eq 1 ] ; then
   if [ $LSFXPGD -eq 0 ] ; then 
-    RECUP $( SUBS ${SFXFRESGEN} DDDD ${RESDATE})   $RESTART/sfx ${SFXRESARCH} ftres
-    RECUP $( SUBS ${SFXTRESGEN} DDDD ${RESDATE})   $RESTART/sfx ${SFXRESARCH} ftres
+    RECUP $( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE})   $RESTART/sfx ${SFXRESARCH} ftres
+    RECUP $( SUBS ${SFXTRESGEN} _DDDD_ ${RESDATE})   $RESTART/sfx ${SFXRESARCH} ftres
   else 
-    SFXINIRES=$( SUBS ${SFXFRESGEN}.gz DDDD ${RESDATE}) 
+    SFXINIRES=$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${RESDATE}) 
     RECUP $SFXINIRES $RESTART/sfx ${SFXRESARCH} ftres
     RECUP PGD.fa.gz $RESTART/sfx ${SFXRESARCH} ftres
   fi
@@ -254,33 +254,33 @@ WDIR=$(pwd)
 # Change the date of the restart according to RESDATE
 if [ $RESDATE -eq $INIDATE ] ; then
    if [ $LATM -eq 1  ] ; then
-     cp ${RESTART}/atm/$( SUBS $ATMRESGEN DDDD ${RESDATE}) Restart
+     cp ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE}) Restart
      echo "$YEAR $MONTH $DAY $HOUR"  > bidon_datres
      ${HOM_TOOL}/datres > stdo_datres.lst 2>&1 || { cat stdo_datres.lst ; ls -l ; ERROR ; }
      mv stdo_datres.lst [DIRREL]/last_stdo_datres.lst
-     mv Restart ${RESTART}/atm/$( SUBS $ATMRESGEN DDDD ${RESDATE})
+     mv Restart ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE})
    fi
    if [ $LLSM -eq 1 ] ; then
-     cp ${RESTART}/sfx/$( SUBS $SFXFRESGEN DDDD ${RESDATE}) Restart
+     cp ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) Restart
      if [ $LSFXPGD -eq 0 ] ; then 
        $HOM_TOOL/datres > stdo_datres_sfx.lst 2>&1 || { cat stdo_datres_sfx.lst ; ls -l ; ERROR ; }
-       change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN DDDD ${RESDATE}) $YEAR $MONTH $DAY $HOUR
+       change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR
      else
        echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1 
      fi
      mv stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst
-     mv Restart ${RESTART}/sfx/$( SUBS $SFXFRESGEN DDDD ${RESDATE})
+     mv Restart ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE})
    fi
    rm -f bidon_datres
 fi
-[ $LATM -eq 1 ] && cp $RESTART/atm/$( SUBS ${ATMRESGEN} DDDD ${RESDATE}) ${ATMRESIN}
+[ $LATM -eq 1 ] && cp $RESTART/atm/$( SUBS ${ATMRESGEN} _DDDD_ ${RESDATE}) ${ATMRESIN}
 if [ $LLSM -eq 1 ] ; then
   if [ $LSFXPGD -eq 0 ] 
   then 
-    cp $RESTART/sfx/$( SUBS ${SFXFRESGEN} DDDD ${RESDATE}) ${SFXFRESIN}
-    cp $RESTART/sfx/$( SUBS ${SFXTRESGEN} DDDD ${RESDATE}) ${SFXTRESIN}
+    cp $RESTART/sfx/$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE}) ${SFXFRESIN}
+    cp $RESTART/sfx/$( SUBS ${SFXTRESGEN} _DDDD_ ${RESDATE}) ${SFXTRESIN}
   else 
-    SFXINIRES=$( SUBS $SFXFRESGEN DDDD ${RESDATE}) 
+    SFXINIRES=$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) 
     # Un-zipping was anticipated in scalar step 1, but zipping 
     # may have occurred in between if ARCHIVING=DURING
     cd $RESTART/sfx ; 
@@ -323,11 +323,11 @@ cd $WDIR
   FTRES=${FTEXP}/resdir.${YYMMDATE}    ; rm -fR $FTRES
 
   if [ $LATM -eq 1 ] ; then 
-     rm -rf $(SUBS $ATMRESOUT DDDD 0000) 
+     rm -rf $(SUBS $ATMRESOUT _DDDD_ 0000) 
      rm -rf  ncf927 hiwif ifs.stat 
   fi
   if [ $LLSM -eq 1 ] ; then 
-    rm -f $(SUBS $SFXFRESOUT DDDD 0000) $(SUBS $SFXTRESOUT DDDD 0000) 
+    rm -f $(SUBS $SFXFRESOUT _DDDD_ 0000) $(SUBS $SFXTRESOUT _DDDD_ 0000) 
   fi
 
   [ ! -z "$UPDOZO" ] && ln -sf ${UPDOZO} updozo
@@ -420,27 +420,27 @@ cd $WDIR
   # Erase input restarts from FTDIR if they are not requested as saved output 
   # restarts or by the desired restart buffer length (short diskspace at IDRIS)
   if [ $((10#$MONTH%SAVE_PER)) -ne 1  -a  $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -eq 0 ] ; then
-     [ $LATM -eq 1 ] && rm -f $RESTART/atm/$( SUBS ${ATMRESGEN}    DDDD ${YEAR}${MONTH}${DAY})
+     [ $LATM -eq 1 ] && rm -f $RESTART/atm/$( SUBS ${ATMRESGEN}    _DDDD_ ${YEAR}${MONTH}${DAY})
      if [ $LLSM -eq 1 ]  ; then 
-	 rm -f $RESTART/sfx/$( SUBS ${SFXFRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
-	 [ $LSFXPGD -eq 0 ] && rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   DDDD ${YEAR}${MONTH}${DAY})
+	 rm -f $RESTART/sfx/$( SUBS ${SFXFRESGEN}   _DDDD_ ${YEAR}${MONTH}${DAY})
+	 [ $LSFXPGD -eq 0 ] && rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   _DDDD_ ${YEAR}${MONTH}${DAY})
      fi
   fi
   # Save and rename final restart file for next execution 
   > ftputres
   if [ $LATM -eq 1 ] ; then 
-    ATMRES=$( SUBS ${ATMRESOUT} DDDD ${NSTEP_ATM})
-    TOPUT cp ${ATMRES} $RESTART/atm $ATMRESARCH ftputres $( SUBS ${ATMRESGEN} DDDD ${NEXTDATE})
+    ATMRES=$( SUBS ${ATMRESOUT} _DDDD_ ${NSTEP_ATM})
+    TOPUT cp ${ATMRES} $RESTART/atm $ATMRESARCH ftputres $( SUBS ${ATMRESGEN} _DDDD_ ${NEXTDATE})
     cp ${ATMRES} ${ATMRESIN}
   fi
   if [ $LLSM -eq 1 ] ; then
-     SFXFRES=$( SUBS ${SFXFRESOUT} DDDD ${NSTEP_ATM})
+     SFXFRES=$( SUBS ${SFXFRESOUT} _DDDD_ ${NSTEP_ATM})
      cp ${SFXFRES} ${SFXFRESIN}
-     TOPUT cp ${SFXFRES} $RESTART/sfx $SFXRESARCH ftputres $( SUBS ${SFXFRESGEN} DDDD ${NEXTDATE})
+     TOPUT cp ${SFXFRES} $RESTART/sfx $SFXRESARCH ftputres $( SUBS ${SFXFRESGEN} _DDDD_ ${NEXTDATE})
      if [ $LSFXPGD -eq 0 ] ; then 
-       SFXTRES=$( SUBS ${SFXTRESOUT} DDDD ${NSTEP_ATM})
+       SFXTRES=$( SUBS ${SFXTRESOUT} _DDDD_ ${NSTEP_ATM})
        cp ${SFXTRES} ${SFXTRESIN}
-       TOPUT cp ${SFXTRES} $RESTART/sfx $SFXRESARCH ftputres $( SUBS ${SFXTRESGEN} DDDD ${NEXTDATE})
+       TOPUT cp ${SFXTRES} $RESTART/sfx $SFXRESARCH ftputres $( SUBS ${SFXTRESGEN} _DDDD_ ${NEXTDATE})
      fi
   fi
 
@@ -448,7 +448,7 @@ cd $WDIR
   # Only save on cougar one out of $SAVE_PER restart files 
   if [ $((10#$MONTH%SAVE_PER)) -eq 0 ] ; then 
      if [ $LLSM -eq 1 -a ${ASCEXE:-no} != no ]  ; then 
-         $ASCEXE $(printf "SFX+%04d.fa" $NSTOP) $RESTART/atm/$( SUBS ${ATMRESGEN} DDDD ${NEXTDATE})
+         $ASCEXE $(printf "SFX+%04d.fa" $NSTOP) $RESTART/atm/$( SUBS ${ATMRESGEN} _DDDD_ ${NEXTDATE})
      fi
      cat ftputres >> $FTEXP/ftputres.${RESDATE}
   fi
@@ -459,7 +459,7 @@ cd $WDIR
       cp ${ATMNAM} $FTSAVE/NAM${EXPID}${YYMMDATE}
       #
       # Change name and mv output PL files
-      REDATE PF0123000+IECH $FTSAVE/"PL"${EXPID}DDDD $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
+      REDATE PF0123000+IECH $FTSAVE/"PL"${EXPID}_DDDD_ $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
       rm -f PF0123000+0000
     else
       rm -f PF0123000+*
@@ -470,9 +470,9 @@ cd $WDIR
      if [ $LSFXOUT -eq 1 ] ; then
        mkdir -p $FTSFXOUT
        cp ${SFXNAM} $FTSFXOUT/NAMSFX${EXPID}${YYMMDATE}
-       [ $LSFXPGD -eq 0 ]  && cp ${SFXTRES} $FTSFXOUT/$( SUBS ${SFXTRESGEN} DDDD ${NEXTDATE}) 
+       [ $LSFXPGD -eq 0 ]  && cp ${SFXTRES} $FTSFXOUT/$( SUBS ${SFXTRESGEN} _DDDD_ ${NEXTDATE}) 
        if [ $LATM -eq 1 ] ; then 
-          REDATE SFX+IECH.fa  ${FTSFXOUT}/"SFX"${EXPID}DDDD.fa $NFRSFXHIS $NSTOP \
+          REDATE SFX+IECH.fa  ${FTSFXOUT}/"SFX"${EXPID}_DDDD_.fa $NFRSFXHIS $NSTOP \
            $NDAY $YEAR $MONTH $DAY $HOUR 00 
        else
           mv SURFOUT.*.fa $FTSFXOUT/ 
@@ -543,8 +543,8 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       cd ${FTEXP}/resdir.$YEAR$MONTH
       # All restarts
       if [ $SAVE_RESTART_PER = "m15" ] ; then
-        TOPUT noop $( SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15${HOUR}00 ) ""  \
-             $ATMRESARCH $FTEXP/ftputout.${RESDATE} $( SUBS $ATMRESGEN DDDD ${YEAR}${MONTH}15 )
+        TOPUT noop $( SUBS $ATMRESGEN _DDDD_ ${YEAR}${MONTH}15${HOUR}00 ) ""  \
+             $ATMRESARCH $FTEXP/ftputout.${RESDATE} $( SUBS $ATMRESGEN _DDDD_ ${YEAR}${MONTH}15 )
         TO_ERASE=$TO_ERASE" "$(pwd)
       fi
       if [ $SAVE_RESTART_PER = "all"  ] ; then

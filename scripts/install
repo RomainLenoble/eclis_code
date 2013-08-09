@@ -144,14 +144,14 @@ if [ $LATM -eq 1 ] ; then
     [ ! -x $TOOL/datres ] && echo "$TOOL must host an executable datres "&& err=1
     UPDNAMARP=${UPDNAMARP:-$TOOL/update_namarp.sh}
     [ ! -x $UPDNAMARP ] && echo "UPDNAMARP script $UPDNAMARP must be executable" && err=1
-    # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
-    ATMRESGEN=${ATMRESGEN:-$EXPID.rst.atm.PDDDD}
+    # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
+    ATMRESGEN=${ATMRESGEN:-$EXPID.rst.atm.P_DDDD_}
     # Names of namelists as expected by models
     ATMNAM=${ATMNAM:-fort.4}
     # Names of restart inputs as expected by models
     ATMRESIN=${ATMRESIN:-ICMSH0123INIT}
     # Names of output restart as printed by models
-    ATMRESOUT=${ATMRESOUT:-ICMSH0123+DDDD}
+    ATMRESOUT=${ATMRESOUT:-ICMSH0123+_DDDD_}
     # Names of output listings produced by models
     ATMLISTOUT=${ATMLISTOUT:-NODE.001_01}
     ATMARCH=${ATMARCH:-$ATMRESARCH}
@@ -196,10 +196,10 @@ if [ $LLSM -eq 1 ] ; then
 	echo "SFXOUTARCH variable must be set to a relative directory which will host the surface model diagnostics" && err=1
     SFXARCH=${SFXARCH:-$SFXRESARCH}
     if [ $LSFXPGD -eq 0 ] ; then 
-	SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.PDDDD.fa}
-	SFXTRESGEN=${SFXTRESGEN:-$EXPID.rst.sfx.PDDDD.txt}
+	SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.P_DDDD_.fa}
+	SFXTRESGEN=${SFXTRESGEN:-$EXPID.rst.sfx.P_DDDD_.txt}
     else 
-	SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.PDDDD}
+	SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.P_DDDD_}
 	DATA_SFX=${DATA_SFX:-~decharme/ecoclimap_gmgec/ecoclimap*.bin}
 	[ -z "$SFXPGD" ] && SFXPGD=$(dirname $SFXREST)/PGD.fa.gz
     fi
@@ -276,12 +276,12 @@ if [ $LOCE -eq 1 ] ; then
     fi
     UPDNAMOCE=${UPDNAMOCE:-$TOOL/update_namoce.nemo.sh}
     [ ! -x $UPDNAMOCE ] && echo "UPDNAMOCE script $UPDNAMOCE must be executable" && err=1
-    # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
-    OCERESGEN=${OCERESGEN:-$EXPID.rst.oce.PDDDD.nc}
+    # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
+    OCERESGEN=${OCERESGEN:-$EXPID.rst.oce.P_DDDD_.nc}
     # Names of restart inputs as expected by models
     OCERESIN=${OCERESIN:-restart.nc}
     # Names of output restart as printed by models
-    OCERESOUT=${OCERESOUT:-${EXPID}_DDDD_restartNUMPROC.nc}
+    OCERESOUT=${OCERESOUT:-${EXPID}__DDDD__restartNUMPROC.nc}
     # Names of output listings produced by models
     OCELISTOUT=${OCELISTOUT:-ocean.output}
     OCEARCH=${OCEARCH:-$OCERESARCH}
@@ -338,8 +338,8 @@ if [ $LRIV -eq 1 ]; then
     UPDNAMTRP=${UPDNAMTRP:-$TOOL/update_namtrp.sh}
     [ ! -x $UPDNAMTRP ] && [ $UPDNAMTRP != echo ] && echo "UPDNAMTRP script $UPDNAMTRP must be executable" && err=1
     [ ! -x $TOOL/post_river.sh ] && echo "$TOOL must host an executable post_river.sh script"&& err=1
-    # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
-    RIVRESGEN=${RIVRESGEN:-$EXPID.rst.trp.PDDDD}
+    # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
+    RIVRESGEN=${RIVRESGEN:-$EXPID.rst.trp.P_DDDD_}
     # Names of namelists as expected by models
     RIVNAM=${RIVNAM:-namtrp}
     # Names of restart inputs as expected by models
@@ -366,9 +366,9 @@ if [ $LICE -eq 1 ] ; then
     [ $LICEREST -eq 1 ] && [ -z $ICEREST ] && [ $LLIM -eq 0 ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && \
 	ICEREST=$CREDAS/ice/restarts/$CREDAS_RESTARTS
     [ $LICEREST -eq 1 -a -z "$ICEREST" ] && echo "ICEREST variable must be set to an ice model restart filename" && err=1 
-    # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
-    if [ $LLIM -eq 1 ] ; then ICERESGEN=${ICERESGEN:-$EXPID.rst.lim.PDDDD.nc}
-    else ICERESGEN=${ICERESGEN:-$EXPID.rst.ice.PDDDD} ; fi
+    # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
+    if [ $LLIM -eq 1 ] ; then ICERESGEN=${ICERESGEN:-$EXPID.rst.lim.P_DDDD_.nc}
+    else ICERESGEN=${ICERESGEN:-$EXPID.rst.ice.P_DDDD_} ; fi
     # Names of namelists as expected by models
     if [ $LLIM -eq 1 ] ; then ICENAM=${ICENAM:-namelist_ice}
     else ICENAM=${ICENAM:-gltpar} ; fi
@@ -376,7 +376,7 @@ if [ $LICE -eq 1 ] ; then
     if [ $LLIM -eq 1 ] ; then ICERESIN=${ICERESIN:-restart_ice_in.nc}
     else ICERESIN=${ICERESIN:-restart.glt} ; fi
     # Names of output restart as printed by models
-    if [ $LLIM -eq 1 ] ; then ICERESOUT=${ICERESOUT:-${EXPID}_DDDD_restart_ice_NUMPROC.nc}
+    if [ $LLIM -eq 1 ] ; then ICERESOUT=${ICERESOUT:-${EXPID}__DDDD__restart_ice_NUMPROC.nc}
     else ICERESOUT=${ICERESOUT:-restart.glt.out} ; fi
     # Names of output listings produced by models
     ICELISTOUT=${ICELISTOUT:-gltout_000}
@@ -407,10 +407,10 @@ if [ $LCPL -eq 1 ] ; then
     [ -z $CPLRIVRES ] && echo "CPLRIVRES variable must be set to a coupler river restart filename" && err=1 
     [ -z $DATA_CPL ] && echo "$DATA_CPL variable must be set the coupler data directory "  && err=1
     [ ! -x $TOOL/update_namcpl.sh ] && echo "$TOOL must host an executable update_namcpl.sh script"&& err=1
-    # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
-    CPLATMRESGEN=${CPLATMRESGEN:-$EXPID.cpl.atm.PDDDD.nc}
-    CPLOCERESGEN=${CPLOCERESGEN:-$EXPID.cpl.oce.PDDDD.nc}
-    CPLRIVRESGEN=${CPLRIVRESGEN:-$EXPID.cpl.trp.PDDDD.nc}
+    # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
+    CPLATMRESGEN=${CPLATMRESGEN:-$EXPID.cpl.atm.P_DDDD_.nc}
+    CPLOCERESGEN=${CPLOCERESGEN:-$EXPID.cpl.oce.P_DDDD_.nc}
+    CPLRIVRESGEN=${CPLRIVRESGEN:-$EXPID.cpl.trp.P_DDDD_.nc}
     # Names of namelists as expected by models
     CPLNAM=${CPLNAM:-namcouple}
     # Names of restart inputs as expected by models
@@ -558,24 +558,24 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
           *)         ACT=${RCP:-rcp}; machr="$MACH_RESTART:" ; [ $(uname -n) = login0 ] && ACT=scp ;;
     esac
 
-    [ $LATM -eq 1 ]     && echo "$ACT $machr$ATMREST   $RESTART/atm/$( SUBS $ATMRESGEN DDDD ${INIDATE})" >> getrest
-    [ $LOCEREST -eq 1 ] && echo "$ACT $machr$OCEREST   $RESTART/oce/$( SUBS $OCERESGEN DDDD ${INIDATE})" >> getrest
+    [ $LATM -eq 1 ]     && echo "$ACT $machr$ATMREST   $RESTART/atm/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})" >> getrest
+    [ $LOCEREST -eq 1 ] && echo "$ACT $machr$OCEREST   $RESTART/oce/$( SUBS $OCERESGEN _DDDD_ ${INIDATE})" >> getrest
     if [ $LLSM == 1 ] ; then
 	if [ $LSFXPGD -eq 0 ] ; then 
-            echo "$ACT $machr$SFXREST.fa  $RESTART/sfx/$( SUBS $SFXFRESGEN DDDD ${INIDATE})"   >> getrest
-            echo "$ACT $machr$SFXREST.txt $RESTART/sfx/$( SUBS $SFXTRESGEN DDDD ${INIDATE})"   >> getrest
+            echo "$ACT $machr$SFXREST.fa  $RESTART/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE})"   >> getrest
+            echo "$ACT $machr$SFXREST.txt $RESTART/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${INIDATE})"   >> getrest
 	else # From SFX V7.1, a PGD file has to be fecthed
 	    rm -f  $RESTART/sfx/PGD.fa  $RESTART/sfx/SFXREST
 	    echo "$ACT $machr$SFXREST $RESTART/sfx/SFXREST "   >> getrest
 	    echo "$ACT $machr$SFXPGD  $RESTART/sfx/PGD.fa"   >> getrest
 	fi
     fi
-    [ $LICEREST -eq 1 ] && echo "$ACT $machr$ICEREST     $RESTART/ice/$( SUBS $ICERESGEN DDDD ${INIDATE})"    >> getrest
-    [ $LRIV -eq 1 ]     && echo "$ACT $machr$RIVREST     $RESTART/riv/$( SUBS $RIVRESGEN DDDD ${INIDATE})"    >> getrest
+    [ $LICEREST -eq 1 ] && echo "$ACT $machr$ICEREST     $RESTART/ice/$( SUBS $ICERESGEN _DDDD_ ${INIDATE})"    >> getrest
+    [ $LRIV -eq 1 ]     && echo "$ACT $machr$RIVREST     $RESTART/riv/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE})"    >> getrest
     if [ $LCPL -eq 1 ] ; then 
-        echo "$ACT $machr$CPLATMRES   $RESTART/cpl/$( SUBS $CPLATMRESGEN DDDD ${INIDATE})" >> getrest
-        echo "$ACT $machr$CPLOCERES   $RESTART/cpl/$( SUBS $CPLOCERESGEN DDDD ${INIDATE})" >> getrest
-        echo "$ACT $machr$CPLRIVRES   $RESTART/cpl/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE})" >> getrest
+        echo "$ACT $machr$CPLATMRES   $RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" >> getrest
+        echo "$ACT $machr$CPLOCERES   $RESTART/cpl/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" >> getrest
+        echo "$ACT $machr$CPLRIVRES   $RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" >> getrest
     fi
     if [ -s getrest ] ; then 
 	case $MACH_RESTART in
@@ -587,15 +587,15 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	rm getrest $$.ftgetout || :
     fi
 
-    [ $LATM -eq 1 ]     && [ ! -f  $RESTART/atm/$( SUBS $ATMRESGEN DDDD ${INIDATE}) ] && \
+    [ $LATM -eq 1 ]     && [ ! -f  $RESTART/atm/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE}) ] && \
 	err=1 && echo "    atmospheric restart $machr$ATMREST" >> $$.diag
-    [ $LOCEREST -eq 1 ] && [ ! -f  $RESTART/oce/$( SUBS $OCERESGEN DDDD ${INIDATE}) ] && \
+    [ $LOCEREST -eq 1 ] && [ ! -f  $RESTART/oce/$( SUBS $OCERESGEN _DDDD_ ${INIDATE}) ] && \
 	err=1 && echo "    oceanic restart $machr$OCEREST" >> $$.diag
     if [ $LLSM == 1 ] ; then 
 	if [ $LSFXPGD -eq 0 ] ; then 
-	    [ ! -f  $RESTART/sfx/$( SUBS $SFXFRESGEN DDDD ${INIDATE}) ] && \
+	    [ ! -f  $RESTART/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE}) ] && \
 		err=1 && echo "    surface fa restart $machr$SFXREST.fa" >> $$.diag
-	    [ ! -f  $RESTART/sfx/$( SUBS $SFXTRESGEN DDDD ${INIDATE}) ] && \
+	    [ ! -f  $RESTART/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${INIDATE}) ] && \
 		err=1 && echo "    surface txt restart $machr$SFXREST.txt">> $$.diag
 	else
 	    ( cd $RESTART/sfx/
@@ -603,8 +603,8 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 		err=1 && echo "    surface fa restart $machr$SFXREST" >> $$.diag
 	    else # gzip sfx initial restart if necessary
 		if [ ${SFXREST/.gz}.gz != $SFXREST ] ; then
-		    gzip SFXREST ; mv SFXREST.gz $( SUBS ${SFXFRESGEN}.gz DDDD ${INIDATE}) 
-		else mv SFXREST $( SUBS ${SFXFRESGEN}.gz DDDD ${INIDATE}) 
+		    gzip SFXREST ; mv SFXREST.gz $( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE}) 
+		else mv SFXREST $( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE}) 
 		fi
 	    fi
 	    if [ ! -f PGD.fa ] ; then  
@@ -618,40 +618,40 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    )
 	fi
     fi
-    [ $LICEREST -eq 1 ] && [ ! -f  $RESTART/ice/$( SUBS $ICERESGEN DDDD ${INIDATE}) ] && \
+    [ $LICEREST -eq 1 ] && [ ! -f  $RESTART/ice/$( SUBS $ICERESGEN _DDDD_ ${INIDATE}) ] && \
 	err=1 && echo "    sea-ice restart $machr$ICEREST" >> $$.diag
-    [ $LRIV -eq 1 ]     && [ ! -f  $RESTART/riv/$( SUBS $RIVRESGEN DDDD ${INIDATE}) ] && \
+    [ $LRIV -eq 1 ]     && [ ! -f  $RESTART/riv/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE}) ] && \
 	err=1 && echo "    river restart $machr$RIVREST" >> $$.diag
     if [ $LCPL -eq 1 ] ; then 
-	[ ! -f  $RESTART/cpl/$( SUBS $CPLATMRESGEN DDDD ${INIDATE}) ] && \
+	[ ! -f  $RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) ] && \
 	    err=1 && echo "    coupler atmospheric restart $machr$CPLATMREST" >> $$.diag
-	[ ! -f  $RESTART/cpl/$( SUBS $CPLOCERESGEN DDDD ${INIDATE}) ] && \
+	[ ! -f  $RESTART/cpl/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE}) ] && \
 	    err=1 && echo "    coupler oceanic restart $machr$CPLOCEREST" >> $$.diag    
-	[ ! -f  $RESTART/cpl/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE}) ] && \
+	[ ! -f  $RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE}) ] && \
 	    err=1 && echo "    coupler river restart $machr$CPLRIVREST" >> $$.diag
     fi
 #
     echo " ****** Copying restarts to $ARCHIVE (renamed with $EXPID and $INIDATE) "
 #
-    [ $LATM -eq 1 ] && echo "$RESTART/atm/$( SUBS $ATMRESGEN DDDD ${INIDATE})    $ATMRESARCH/$( SUBS $ATMRESGEN DDDD ${INIDATE})"    >> putrest
+    [ $LATM -eq 1 ] && echo "$RESTART/atm/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})    $ATMRESARCH/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})"    >> putrest
     if [ $LOCEREST -eq 1 ] ; then
-	echo "$RESTART/oce/$( SUBS $OCERESGEN DDDD ${INIDATE})    $OCERESARCH/$( SUBS $OCERESGEN DDDD ${INIDATE})"    >> putrest
+	echo "$RESTART/oce/$( SUBS $OCERESGEN _DDDD_ ${INIDATE})    $OCERESARCH/$( SUBS $OCERESGEN _DDDD_ ${INIDATE})"    >> putrest
     fi
     if [ $LLSM == 1 ] ; then
 	if [ $LSFXPGD -eq 0 ] ; then 
-	    echo "$RESTART/sfx/$( SUBS $SFXFRESGEN DDDD ${INIDATE})   $SFXRESARCH/$( SUBS $SFXFRESGEN DDDD ${INIDATE})"   >> putrest
-	    echo "$RESTART/sfx/$( SUBS $SFXTRESGEN DDDD ${INIDATE})   $SFXRESARCH/$( SUBS $SFXTRESGEN DDDD ${INIDATE})"   >> putrest
+	    echo "$RESTART/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE})   $SFXRESARCH/$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE})"   >> putrest
+	    echo "$RESTART/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${INIDATE})   $SFXRESARCH/$( SUBS $SFXTRESGEN _DDDD_ ${INIDATE})"   >> putrest
 	else
-	    echo "$RESTART/sfx/$( SUBS ${SFXFRESGEN}.gz DDDD ${INIDATE})   $SFXRESARCH/$( SUBS ${SFXFRESGEN}.gz DDDD ${INIDATE})"   >> putrest
+	    echo "$RESTART/sfx/$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})   $SFXRESARCH/$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})"   >> putrest
 	    echo "$RESTART/sfx/PGD.fa.gz   $SFXRESARCH/PGD.fa.gz"   >> putrest
 	fi
     fi
-    [ $LICEREST -eq 1 ] && echo "$RESTART/ice/$( SUBS $ICERESGEN DDDD ${INIDATE})    $ICERESARCH/$( SUBS $ICERESGEN DDDD ${INIDATE})"    >> putrest
-    [ $LRIV -eq 1 ]     && echo "$RESTART/riv/$( SUBS $RIVRESGEN DDDD ${INIDATE})    $RIVRESARCH/$( SUBS $RIVRESGEN DDDD ${INIDATE})"    >> putrest
+    [ $LICEREST -eq 1 ] && echo "$RESTART/ice/$( SUBS $ICERESGEN _DDDD_ ${INIDATE})    $ICERESARCH/$( SUBS $ICERESGEN _DDDD_ ${INIDATE})"    >> putrest
+    [ $LRIV -eq 1 ]     && echo "$RESTART/riv/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE})    $RIVRESARCH/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE})"    >> putrest
     if [ $LCPL -eq 1 ] ; then 
-	echo "$RESTART/cpl/$( SUBS $CPLATMRESGEN DDDD ${INIDATE}) $CPLRESARCH/$( SUBS $CPLATMRESGEN DDDD ${INIDATE})" >> putrest
-	echo "$RESTART/cpl/$( SUBS $CPLOCERESGEN DDDD ${INIDATE}) $CPLRESARCH/$( SUBS $CPLOCERESGEN DDDD ${INIDATE})" >> putrest
-	echo "$RESTART/cpl/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE}) $CPLRESARCH/$( SUBS $CPLRIVRESGEN DDDD ${INIDATE})" >> putrest
+	echo "$RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" >> putrest
+	echo "$RESTART/cpl/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" >> putrest
+	echo "$RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" >> putrest
     fi
     if [ -s putrest ] ; then 
 	$FTPUT < putrest > $$.outftput

@@ -188,7 +188,7 @@
       STEP_DUR_ANNEE=$(( MOISTOT / 13 ))
       MOIS=$( printf "%02d" $(( MOISTOT - STEP_DUR_ANNEE * 12 )) )
       ANNEE=$( printf "%04d" $(( ANNEE + STEP_DUR_ANNEE)) )
-      mv $( SUBS $PATTERN +IECH +${IECH} ) $( SUBS ${PATTERNOUT} DDDD $ANNEE$MOIS$JOUR$HEURE$MIN )
+      mv $( SUBS $PATTERN +IECH +${IECH} ) $( SUBS ${PATTERNOUT} _DDDD_ $ANNEE$MOIS$JOUR$HEURE$MIN )
     done ; }
 #
 #
@@ -249,7 +249,7 @@
       IFL=$(( IFL + 1 ))
       IECH=$( printf "%04d" $(( STEP_DUR * IFL )) )
       DATE=$(ON2DATE $IFL $STEP_DUR_MIN $ANNEE $MOIS $JOUR $HEURE $MIN )
-      mv $( SUBS $PATTERN +IECH +${IECH} ) $( SUBS ${PATTERNOUT} DDDD $DATE)
+      mv $( SUBS $PATTERN +IECH +${IECH} ) $( SUBS ${PATTERNOUT} _DDDD_ $DATE)
     done ; }
 #
 #
@@ -267,8 +267,8 @@
 # ========
     OPERATOR=$1      # recombination operation
     PATTERN_ARP=$2     # Pattern for Arpege file in input - should include "+IECH"
-    PATTERN_ARP_OUT=$3 # Pattern for naming Arpege file in output - should include "DDDD"
-    PATTERN_SFX=$4     # Pattern for Surfex file - should include "DDDD"
+    PATTERN_ARP_OUT=$3 # Pattern for naming Arpege file in output - should include "_DDDD_"
+    PATTERN_SFX=$4     # Pattern for Surfex file - should include "_DDDD_"
     STEP_DUR=$5 # length of the time interval between to ouptputs, in the unit
                 # used for numbering the files (can receive NFRHIS, for instance)
     DUR=$6      # total duration for the run, in the same unit. Must be larger than STEP_DUR. NSTOP
@@ -291,7 +291,7 @@
       SFX_DIAG_FILE=$( SUBS ${PATTERN_SFX} +IECH +${IECH} ) 
       # First arpege restart do not need to be updated
       [ $IFL -ne 0 ] && $OPERATOR $SFX_DIAG_FILE $ARP_RES_FILE 
-      mv $ARP_RES_FILE $( SUBS ${PATTERN_ARP_OUT} DDDD $DATE)
+      mv $ARP_RES_FILE $( SUBS ${PATTERN_ARP_OUT} _DDDD_ $DATE)
       IFL=$(( IFL + 1 ))
     done ; }
 #

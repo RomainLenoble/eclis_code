@@ -145,10 +145,10 @@ rm -fR ftres ftfor ftputres.${RESDATE}
 # Oceanic restarts are useless in case the oce restart from levitus
 if [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
   # Let us  get a unique restart file
-  RECUPD ${OCERESARCH}/$( SUBS ${OCERESGEN} DDDD ${RESDATE})  $RESTART/oce  ftres
+  RECUPD ${OCERESARCH}/$( SUBS ${OCERESGEN} _DDDD_ ${RESDATE})  $RESTART/oce  ftres
 fi
 if [[ $LICEREST -eq 1 || ( $LICE -eq 1 && $RESDATE -gt $INIDATE ) ]] ; then
-  RECUPD ${ICERESARCH}/$( SUBS ${ICERESGEN} DDDD ${RESDATE})    $RESTART/ice  ftres
+  RECUPD ${ICERESARCH}/$( SUBS ${ICERESGEN} _DDDD_ ${RESDATE})    $RESTART/ice  ftres
 fi
 
 # Forcing files dir
@@ -288,12 +288,12 @@ SAVE_PER=$SAVE_RESTART_PER
 #
 # Ocean restart if starting from a restart
 if [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
-  cp $RESTART/oce/$( SUBS ${OCERESGEN} DDDD ${RESDATE}) ${OCERESIN}
+  cp $RESTART/oce/$( SUBS ${OCERESGEN} _DDDD_ ${RESDATE}) ${OCERESIN}
 fi
 
 # Ice, atm, river, land restarts
 if [[ $LICEREST -eq 1 || ( LICE -eq 1 && $RESDATE -gt $INIDATE ) ]] ; then
-  cp $RESTART/ice/$( SUBS ${ICERESGEN} DDDD ${RESDATE}) ${ICERESIN}
+  cp $RESTART/ice/$( SUBS ${ICERESGEN} _DDDD_ ${RESDATE}) ${ICERESIN}
 fi
 # Namelists
 cp [DIRREL]/$OCENAM .
@@ -373,11 +373,11 @@ cd $WDIR #in case the plugin made a 'cd'
   #-------------------------------------------------------------------------
   if [ $((10#$MONTH%SAVE_PER)) -ne 1 -a $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -eq 0 ] 
   then
-     rm -f $RESTART/oce/$( SUBS ${OCERESGEN}    DDDD ${YEAR}${MONTH}${DAY})
-     [ $LICE -eq 1 ] && rm -f $RESTART/ice/$( SUBS ${ICERESGEN}    DDDD ${YEAR}${MONTH}${DAY})
+     rm -f $RESTART/oce/$( SUBS ${OCERESGEN}    _DDDD_ ${YEAR}${MONTH}${DAY})
+     [ $LICE -eq 1 ] && rm -f $RESTART/ice/$( SUBS ${ICERESGEN}    _DDDD_ ${YEAR}${MONTH}${DAY})
   fi
-  OCERES=$( SUBS ${OCERESOUT} DDDD $(printf "%08d" ${NSTEP_OCE}))
-  [ $LICE -eq 1 ] && ICERES=$( SUBS ${ICERESOUT} DDDD $(printf "%08d" ${NSTEP_OCE}))
+  OCERES=$( SUBS ${OCERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_OCE}))
+  [ $LICE -eq 1 ] && ICERES=$( SUBS ${ICERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_OCE}))
   #
   # Rebuild a restart from multiple restarts
   OCERESCUR=$( SUBS ${OCERES} NUMPROC "")
@@ -412,8 +412,8 @@ cd $WDIR #in case the plugin made a 'cd'
   # save restarts on FTEXP
   #
   cat /dev/null > ftputres.${RESDATE}
-  TOPUT mv ${OCERESCUR}  $RESTART/oce $OCERESARCH ftputres.${RESDATE} $( SUBS ${OCERESGEN} DDDD ${NEXTDATE})
-  [ $LICE -eq 1 ] &&  TOPUT mv ${ICERESCUR}  $RESTART/ice $ICERESARCH ftputres.${RESDATE} $( SUBS ${ICERESGEN} DDDD ${NEXTDATE})
+  TOPUT mv ${OCERESCUR}  $RESTART/oce $OCERESARCH ftputres.${RESDATE} $( SUBS ${OCERESGEN} _DDDD_ ${NEXTDATE})
+  [ $LICE -eq 1 ] &&  TOPUT mv ${ICERESCUR}  $RESTART/ice $ICERESARCH ftputres.${RESDATE} $( SUBS ${ICERESGEN} _DDDD_ ${NEXTDATE})
   # Only save on $ARCHIVE one out of $SAVE_PER restart files 
   [ $((10#$MONTH%SAVE_PER)) -eq 0 ] && cat ftputres.${RESDATE} >> $FTEXP/ftputres.${RESDATE}
   [ $TOTAL_PROC_OCE -gt 1 ] && rm -f $( SUBS ${OCERES} NUMPROC "*")
