@@ -352,8 +352,7 @@ cd $WDIR
     sed -e "s/XTSTEP_OUTPUT.*=.*,/XTSTEP_OUTPUT  = ${SFXSTEPOUT} ,/" $SFXNAM > sfxnam.tmp
     mv sfxnam.tmp $SFXNAM 
     YYEFF=$(YEAR_EFF $YEAR $YEAR_ATM)
-#    ln -sf $SFXFRC/FORCING_${YYEFF}${MONTH}.nc FORCING.nc
-    cp $SFXFRC/FORCING_${YYEFF}${MONTH}.nc FORCING.nc
+    ln -sf $SFXFRC/FORCING_${YYEFF}${MONTH}.nc FORCING.nc
     # Must change offline sfx restart date to forcing date
     mv $SFXFRESIN Restart
     echo $YYEFF $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa 

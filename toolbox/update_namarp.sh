@@ -33,8 +33,7 @@ if [[ $NFRPOS = *AUTO* ]] ; then
     NFRPOS=$(( NHH * 3600 ))
     NFRPOS=$(( NFRPOS / ISTEP ))
 fi
-#NFRPOS=$(( ARPOUTSTEP * 3600 / TSTEP ))
-#NFRSFXHIS=$(( SFXOUTSTEP * 3600 / TSTEP ))
+#NFRSFXHIS=$(( SFXOUTSTEP * 3600 / ISTEP ))
 NFRSFXHIS=$NFRPOS
 NSTOP=$(( NDAY * 86400 / ISTEP ))
 if [ $save_all_restart -ne 0 ] ; then NFRHIS=$NFRPOS ; else NFRHIS=$NSTOP; fi
