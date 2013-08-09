@@ -1,4 +1,4 @@
-ARCHIVE=cougar.meteo.fr # Used by run_funcions
+ARCHIVE=cougar # Used by run_funcions
 
 #################################################################
 # Functions for emulating MF ftput and ftget, if necessary
