@@ -119,7 +119,7 @@ mkdir -p $RESTART
 cd $HOME/tmp
 cd ${FTEXP?}
 # rm -rf !(restart)  # Nuisible pour le cas des plugins
-rm -fR ftres ftputres.${RESDATE} 
+rm -fR ftres ftputres.${RESDATE} ftputriv.${RESDATE} 
 [ "$SFXFRC" ] && mkdir -p $SFXFRC 
 #
 #
@@ -135,6 +135,7 @@ if [ $LLSM -eq 1 ] ; then
     RECUP PGD.fa.gz $RESTART/sfx ${SFXRESARCH} ftres
   fi
 fi
+[ $LRIV -eq 1 ] && RECUP $( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE})    $RESTART/riv ${RIVRESARCH} ftres
 #
 # Two loops on months for plugins 
 #
@@ -178,13 +179,14 @@ function collect {
   LISTINGS=""
   [ $SAVE_LISTING = "all" -o $SAVE_LISTING = "A" ] && LISTINGS="$LISTINGS $ATMLISTOUT" 
   [ $SAVE_LISTING = "all" -o $SAVE_LISTING = "S" ] && LISTINGS="$LISTINGS $SFXLISTOUT" 
+  [ $SAVE_LISTING = "all" -o $SAVE_LISTING = "R" ] && LISTINGS="$LISTINGS $RIVLISTOUT" 
   for listout in $LISTINGS ; do
      cp ${listout} $DIR_LISTING/${listout}_$1 >/dev/null 2>&1
   done
-  for listout in ${ATMLISTOUT} ${SFXLISTOUT} ; do 
+  for listout in ${ATMLISTOUT} ${SFXLISTOUT} ${RIVLISTOUT} ; do 
      mv ${listout} [DIRREL]/last_${listout} >/dev/null 2>&1
   done 
-  for namout in ${ATMNAM} ${SFXNAM} ; do
+  for namout in ${ATMNAM} ${SFXNAM} ${RIVNAM} ; do
      cp ${namout} [DIRREL]/last_${namout} >/dev/null 2>&1
   done
   [ ! -f drhook.prof.1 ] && cp drhook.prof.1 [DIRREL]/ >/dev/null 2>&1
@@ -291,6 +293,8 @@ if [ $LLSM -eq 1 ] ; then
     cp $RESTART/sfx/PGD.fa .
   fi
 fi
+[ $LRIV -eq 1 ] && cp $RESTART/riv/$( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE}) ${RIVRESIN}
+
 #
 # if SAVE_RESTART_PER = 'all' then restarts are saved every 6h 
 # if SAVE_RESTART_PER = 'm15' mid-month restart are saved 
@@ -317,10 +321,13 @@ cd $WDIR
   # Namelist files
   [ $LATM -eq 1 ] && cp [DIRREL]/$ATMNAM .
   [ $LLSM -eq 1 ] && cp [DIRREL]/$SFXNAM .
+  [ $LRIV -eq 1 ] && cp [DIRREL]/$RIVNAM .
   # Clean output dirs
   FTSAVE=${FTEXP}/tardir.${YYMMDATE}   ; rm -fR $FTSAVE
   FTSFXOUT=${FTEXP}/sfxdir.${YYMMDATE} ; rm -fR $FTSFXOUT
   FTRES=${FTEXP}/resdir.${YYMMDATE}    ; rm -fR $FTRES
+  [ $LRIV -eq 1 ] && FTRIVOUT=${FTEXP}/rivdir.${YYMMDATE} && rm -fR $FTRIVOUT
+  [ $LRIV -eq 1 ] && ln -sf $DATA_RIV/* .
 
   if [ $LATM -eq 1 ] ; then 
      rm -rf $(SUBS $ATMRESOUT _DDDD_ 0000) 
@@ -339,6 +346,7 @@ cd $WDIR
     YYEFF=$( YEAR_EFF $YEAR $YEAR_GHG )
     $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY $(([this:nn] * [this:ntasks_per_node])) \
                                  $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL
+   [ $LRIV -eq 1 ] &&   $UPDNAMTRP ${RIVNAM} $YEAR $MONTH $DAY $NDAY
     #
     cp $( FORCING $BCOND $YEAR $MONTH $YEAR_BCD ) Const.Clim
     ln -sf $( FORCING $FORBCA $YEAR $MONTH $YEAR_BCA ) aero_bc
@@ -443,6 +451,9 @@ cd $WDIR
        TOPUT cp ${SFXTRES} $RESTART/sfx $SFXRESARCH ftputres $( SUBS ${SFXTRESGEN} _DDDD_ ${NEXTDATE})
      fi
   fi
+  [ $LRIV -eq 1 ] && RIVRES=${RIVRESOUT} &&   cp ${RIVRES} ${RIVRESIN} &&\
+      TOPUT mv ${RIVRES}  $RESTART/riv $RIVRESARCH ftputres} $( SUBS ${RIVRESGEN} _DDDD_ ${NEXTDATE})
+
 
   [ $LATM -eq 1 ] && cp Const.Clim.$MONTH $RESTART/${EXPID}.clim.P$YEAR$MONTH
   # Only save on cougar one out of $SAVE_PER restart files 
@@ -493,8 +504,18 @@ cd $WDIR
     fi
   fi
   #
-  # End of loop on NMONTH
+  # mv trip diagnostics files after monthly average
+  if [ $LRIV -eq 1 -a ${LRIVOUT:-0} -eq 1 ] ; then
+    VEL0='05'
+    echo DL.${VEL0}.${DATEF}.out > list_files_DL
+    $HOM_TOOL/post_river.sh ${EXPID} ${YYMMDATE} $VEL0 $HOM_TOOL
+    rm DL.${VEL0}.${DATEF}.out
+    mkdir -p $FTRIVOUT
+    TOPUT mv ${EXPID}.DA.${VEL0}.${YYMMDATE} $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RESDATE}
+    TOPUT mv ${EXPID}.MO.${VEL0}.${YYMMDATE} $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RESDATE}
+  fi
   rm -f Const.Clim.$MONTH 
+  # End of loop on NMONTH
 #MTOOL include files=cnrm-cm.loop_end 
 
 $JOBACCT 
@@ -581,6 +602,13 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       fi   
     fi 
   fi
+  if [ ${LRIVOUT:-0} -eq 1 ] ; then 
+      if [ -d ${FTEXP}/rivdir.$YEAR$MONTH ] ; then
+        TO_ERASE=$TO_ERASE" "$(cd ${FTEXP}/rivdir.$YEAR$MONTH ; pwd)
+      else
+        OUT_PBS=$OUT_PBS" Trip"
+      fi
+  fi  
   #
   if [ "$OUT_PBS" ] ; then 
      NEXTDAY=$DAY ; NEXTMONTH=$MONTH ; NEXTYEAR=$YEAR
@@ -608,6 +636,7 @@ if [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 1 ] ; then
 fi
 EFPUT ftputres.${RESDATE} 
 EFPUT ftputout.${RESDATE} 
+[ $LRIV -eq 1 ] && [ $LRIVOUT -eq 1 ] && EFPUT ftputriv.${RESDATE} 
 
 #MTOOL include files=PUT
 cd ${FTEXP}
@@ -627,7 +656,7 @@ if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
     # And also avoiding to erase restarts for later dates (because post-processing 
     # may occur concurrently with the processing for later dates)
     earliest=$(YYYYMMDD_plus_MM $RESDATE -$RESTARTS_BUFFER_LENGTH )  
-    (cd $RESTART ; for subdir in atm sfx  ; 
+    (cd $RESTART ; for subdir in atm sfx riv ; 
         do if [ -d $subdir ] ; then 
   	    cd $subdir ; 
             for f in $(ls $EXPID.rst.* ) 

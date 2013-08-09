@@ -50,9 +50,9 @@ fi
 # More induction about coupled simulation
 [ $LCPL -eq 1 ] && LATM=1 && LOCE=1 && LRIV=1
 [ $LATM -eq 1 -a $LOCE -eq 1 ] && LCPL=1 
-[ $LCPL -eq 0 ] && [ $LATM -eq 1 -o ${LLSM:-0} -eq 1 ] && LOCE=0 && LICE=0 && LRIV=0
+[ $LCPL -eq 0 ] && [ $LATM -eq 1 -o ${LLSM:-0} -eq 1 ] && LOCE=0 && LICE=0 
 [ $LCPL -eq 0 ] && [ $LOCE -eq 1 ] && LATM=0 && LRIV=0 && LLSM=0
-[ $LATM -eq 0 -o $LOCE -eq 0 ] && LCPL=0 && LRIV=0 
+[ $LATM -eq 0 -o $LOCE -eq 0 ] && LCPL=0  
 if [ $LATM -eq 1 ] ; then 
     # Default atmospheric binary does include the Land Surface Model
     LLSM=${LLSM:-1};
