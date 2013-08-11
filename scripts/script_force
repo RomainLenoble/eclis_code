@@ -142,8 +142,8 @@ fi
 #MTOOL include files=cnrm-cm.loop_begin 
 if [ "$SFXFRC" ] ; then 
    YYEFF=$(YEAR_EFF $YEAR $YEAR_ATM)
-   echo $(SUBM $FORATM $YEAR_PATTERN $YYEFF $MONTH_PATTERN $MONTH) \
-         $SFXFRC/FORCING_$YYEFF$MONTH.nc >> ftres
+   [ SFXFRC_KEEP -ne 1 ] && rm $SFXFRC/FORCING_$YYEFF$MONTH.nc 
+   RECUP $(SUBM $FORATM $YEAR_PATTERN $YYEFF $MONTH_PATTERN $MONTH) $SFXFRC ftres FORCING_$YYEFF$MONTH.nc
 fi
 #MTOOL include files=FETCH_LOOP1,FETCH_LOOP
 #MTOOL include files=cnrm-cm.loop_end 
