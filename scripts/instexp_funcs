@@ -200,7 +200,7 @@ function create_his_file () {
 	    add_param $hisfile HYPERTHREADING   ${HYPERTHREADING:-no} "Use two threads on each proc ?"
 	fi
     fi
-    [ $LCPL -eq 1 ] && add_param EEE_his NPROC_OCE $NPROC_OCE
+    [ $LCPL -eq 1 -o $LOCE -eq 1 ] && add_param EEE_his NPROC_OCE $NPROC_OCE
     [ $LIOS -eq 1 ] && add_param EEE_his NPROC_IOS $NPROC_IOS
 #    add_param $hisfile STACK     ${STACK:-0.5gb} "Stack memory requested per process (at IDRIS)"
     #add_param $hisfile FEQUEUE   ${FEQUEUE:-ft}
