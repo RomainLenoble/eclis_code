@@ -30,7 +30,7 @@ param_file=$0
 [[ $0 != /* ]] && param_file=$(pwd)/$param_file
 [[ "$*" == *no_restarts* || "$*" == *nrst* ]] && do_install_restarts=0 
 # Setting up CM general environment
-export CM=${SETCM:-$(readlink -f $(dirname $INSTALLER)/..)}
+export ECLIS=${SETCM:-$(readlink -f $(dirname $INSTALLER)/..)}
 . $ECLIS/cm_environment
 . $ECLIS_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}fe
 ARCHIVE=${ARCHIVE_FOR_TESTING:-$ARCHIVE}
