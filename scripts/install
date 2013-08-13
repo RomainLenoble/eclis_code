@@ -31,8 +31,8 @@ INSTALLER=$(readlink -f $INSTALLER) ; INSTALLER_DIR=$(cd $(dirname $INSTALLER); 
 [ "$CPLEXE" -o "$CPLNAMREF" -o "$CPLATMRES" -o "$CPLOCERES" -o "$CPLRIVRES" ] && LCPL=${LCPL:-1}
 
 [ "$IOSEXE" -o "$IOXNAMREF" -o "$IOSNAMREF" ] && LIOS=${LIOS:-1}
-[ $LIOS -eq 1 ] && NPROC_IOS=${NPROC_IOS:-1}
-[ $LIOS -eq 1 ] && [ $NPROC_IOS -eq 0 ] && LIOS=0
+[ ${LIOS:-0} -eq 1 ] && NPROC_IOS=${NPROC_IOS:-1}
+[ ${LIOS:-0} -eq 1 ] && [ $NPROC_IOS -eq 0 ] && LIOS=0
 
 # If a CREDAS is used, set component flags accordingly (if not yet set)
 if [ "$CREDAS" ] ; then 
@@ -56,7 +56,7 @@ fi
 [ $LATM -eq 1 -a $LOCE -eq 1 ] && LCPL=1 
 [ $LCPL -eq 0 ] && [ $LATM -eq 1 -o ${LLSM:-0} -eq 1 ] && LOCE=0 && LICE=0 
 [ $LCPL -eq 0 ] && [ $LOCE -eq 1 ] && LATM=0 && LRIV=0 && LLSM=0
-[ $LATM -eq 0 -o $LOCE -eq 0 && -z "$SFXEXE" ] && LCPL=0  
+[ $LATM -eq 0 -o $LOCE -eq 0 ] && [ -z "$SFXEXE" ] && LCPL=0  
 if [ $LATM -eq 1 ] ; then # Should analyze its namelist now
     # Default atmospheric binary does include the Land Surface Model
     LLSM=${LLSM:-1};
@@ -213,8 +213,11 @@ if [ $LLSM -eq 1 ] ; then
     fi
     if [ $LATM -eq 0 ] ; then 
 	[ -z $SFXEXE ] || [ ! -x $SFXEXE ]&& echo "SFXEXE variable ($SFXEXE) must be set to an executable Surfex offline binary"  && err=1
-	[ -z "$SFXSTEPOUT" ] && err=1 && echo "Must specify SXFSTEPOUT "
-	SFXLISTOUT=${SFXLISTOUT:-LISTING_OFFLINE.txt}
+	if [ -z "$SFXSTEPOUT" ] ;then 
+	    if [ "$HH" ] ; then SFXSTEPOUT=$(( HH * 3600 ))
+	    else err=1 && echo "Must specify SXFSTEPOUT or HH " ; fi
+	fi
+	SFXLISTOUT=${SFXLISTOUT:-"LISTING_OFFLINE0.txt LISTING_OFFLINE.txt"}
 	SFXFRESIN=PREP.fa
 	SFXTRESIN=PREP.txt
 	SFXFRESOUT=SURFOUT.fa
@@ -548,18 +551,18 @@ RESTART=$FTEXP/restart
 mkdir -p $RESTART
 (cd $RELDIR ; rm -f ftexp ; ln -sf ${FTEXP} ftexp )
 #
-echo -e " ****** Creating restart directories needed on "
-echo -e " ****** \t$RESTART"
-#
-[ $LCPL == 1 ]    && mkdir -p $RESTART/cpl && rm -f $RESTART/cpl/* 
-[ $LATM == 1 ]    && mkdir -p $RESTART/atm && rm -f $RESTART/atm/* 
-[ $LLSM == 1 ]    && mkdir -p $RESTART/sfx && rm -f $RESTART/sfx/* 
-[ $LOCE == 1 ]    && mkdir -p $RESTART/oce && rm -f $RESTART/oce/* 
-[ $LICE == 1 ]    && mkdir -p $RESTART/ice && rm -f $RESTART/ice/* 
-[ $LRIV == 1 ]    && mkdir -p $RESTART/riv && rm -f $RESTART/riv/* 
-#
-#
 if [ ${do_install_restarts:-1} -eq 1 ] ; then 
+    echo -e " ****** Creating restart directories needed on "
+    echo -e " ****** \t$RESTART"
+#
+    [ $LCPL == 1 ]    && mkdir -p $RESTART/cpl && rm -f $RESTART/cpl/* 
+    [ $LATM == 1 ]    && mkdir -p $RESTART/atm && rm -f $RESTART/atm/* 
+    [ $LLSM == 1 ]    && mkdir -p $RESTART/sfx && rm -f $RESTART/sfx/* 
+    [ $LOCE == 1 ]    && mkdir -p $RESTART/oce && rm -f $RESTART/oce/* 
+    [ $LICE == 1 ]    && mkdir -p $RESTART/ice && rm -f $RESTART/ice/* 
+    [ $LRIV == 1 ]    && mkdir -p $RESTART/riv && rm -f $RESTART/riv/* 
+#
+#
     
     echo " ****** Retrieving restarts from $MACH_RESTART "
 #

@@ -197,7 +197,7 @@ function create_his_file () {
 	else
 	    add_param $hisfile NN       ${NN:-1} "Number of requested nodes "
 	    add_param $hisfile NNP      ${NNP:-24} "Number of physical procs requested per node "
-	    add_param $hisfile HYPERTHREADING   ${HYPERTHREADING:-yes} "Use two threads on each proc ?"
+	    add_param $hisfile HYPERTHREADING   ${HYPERTHREADING:-no} "Use two threads on each proc ?"
 	fi
     fi
     [ $LCPL -eq 1 ] && add_param EEE_his NPROC_OCE $NPROC_OCE
@@ -363,7 +363,7 @@ SFXFRESIN=${SFXFRESIN}
 SFXTRESIN=${SFXTRESIN}
 SFXFRESOUT=${SFXFRESOUT}
 SFXTRESOUT=${SFXTRESOUT}
-SFXLISTOUT=${SFXLISTOUT}
+SFXLISTOUT="${SFXLISTOUT}"
 LSFXOUT=$LSFXOUT
 LSFXPGD=$LSFXPGD
 DATA_SFX=$DATA_SFX
