@@ -10,7 +10,7 @@ RUNMAIL=senesi@meteo.fr # CHANGE IT !!!!
 
 #              PERIOD TO PROCESS, and BASICS about jobs
 ########################################################
-INIDATE=19800101 ; ENDDATE=19800131 
+INIDATE=19800101 ; ENDDATE=19800101 # Actually, forcing set length may lead to a longer run
 # How do we split the period among jobs ? 
 NMONTH=2 ; 
 # How many nodes do you want to use ? Adapt QUEUE if NN is very high
@@ -42,7 +42,9 @@ DATA_SFX="~decharme/ecoclimap_cnrm_cm6/ecoclimap*_covers_param.bin"
 ########################################################
 # ATM data is assumed to be on archive (e.g. cougar)
 YEAR_ATM=SCEN_1979_2008 ; # 1979 forcing will be applied up to 1979
-FORATM="~decharme/surfex/forcings/GLO_ERAI_GPCC_05D/FORCING_YYYYMM.nc"
+#FORATM="~decharme/surfex/forcings/GLO_ERAI_GPCC_05D/FORCING_YYYYMM.nc"
+# A one-day only forcing file exists for 19790101, for test purpose
+FORATM="~senesi/surfex/forcing/GLO_ERAI_GPCC_05D/FORCING_YYYYMM01.nc"
 SFXFRC=  # optional; dir on $FTIDR or $WORKDIR for forcing files; defaults to '$FTEXP/forcings'
 SFXFRC_KEEP=1 # Use $SFXFRC as a cache? (implies hand-cleaning)
 

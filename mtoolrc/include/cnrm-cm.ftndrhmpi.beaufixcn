@@ -28,6 +28,9 @@ export KMP_MONITOR_STACKSIZE=128M
 # No limit for the stack (this is not the default on BullX, while it is for VM and heap)
 ulimit -s unlimited
 
+# Control used modules
+source /opt/modules/3.2.9/Modules/init/ksh && module purge
+
 mpi_list () {
 # Function building the args for mpirun with multiple binaries 
     set -x
