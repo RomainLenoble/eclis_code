@@ -28,13 +28,15 @@ sed -e "s/,/ #/" -e "s/= */=/" cc1 >cc2
 . ./cc2
 
 ISTEP=${TSTEP%*.}
-# EAC fixe NFRPOS par HH et TSTEP, ASTER met NFRPOS dans la namelist ...
+# EAC fixe NFRPOS par NHH et TSTEP, ASTER met NFRPOS dans la namelist ...
 if [[ $NFRPOS = *AUTO* ]] ; then 
     NFRPOS=$(( NHH * 3600 ))
     NFRPOS=$(( NFRPOS / ISTEP ))
 fi
-#NFRSFXHIS=$(( SFXOUTSTEP * 3600 / ISTEP ))
-NFRSFXHIS=$NFRPOS
+if [[ $NFRSFXHIS = *AUTO* ]] ; then 
+    if [ "$SFXSTEPOUT" ] ; then NFRSFXHIS=$(( SFXSTEPOUT / ISTEP ))
+    else NFRSFXHIS=$NFRPOS ; fi
+fi
 NSTOP=$(( NDAY * 86400 / ISTEP ))
 if [ $save_all_restart -ne 0 ] ; then NFRHIS=$NFRPOS ; else NFRHIS=$NSTOP; fi
 NSTEP_ATM=$( printf "%04d" $NSTOP )
