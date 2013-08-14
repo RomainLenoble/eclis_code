@@ -63,7 +63,7 @@ export ECLIS_MTOOL=$ECLIS/mtoolrc                   # Mtool config files for CNR
 export MTOOL_INCPATH=$ECLIS_MTOOL:$ECLIS_MTOOL/include:$ECLIS_MTOOL/include/ksh:.:$MTOOL_INCPATH 
 
 # Mtool do use ~/tmp. If must create it, actually put it on WORKDIR
-[ ! -d $HOME/tmp ] && mkdir -p $WORKDIR/tmp && ln -s $WORKDIR/tmp $HOME
+[ ! -d $HOME/tmp ] && mkdir -p $FTDIR/tmp && ln -s $FTDIR/tmp $HOME
 
 # Next lines allow emacs to fontify this file according to shell syntax
 # Local Variables:

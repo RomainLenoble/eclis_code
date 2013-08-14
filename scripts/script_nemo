@@ -261,7 +261,7 @@ trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 #MTOOL include files=arch.tmploc.[this:cpunodes] 
 rm -f [DIRREL]/rundir
 if [ ${KEEPTMP} -ne 0 ] ; then
-    RUNDIR=${RUNDIR:-$WORKDIR}/rundirs/$EXPID 
+    RUNDIR=${RUNDIR:-$FTDIR}/RUNDIRS/$EXPID 
     mkdir -p $RUNDIR ; rm -fR $RUNDIR/* ; cd $RUNDIR
     ln -sf $(pwd) [DIRREL]/rundir
 elif [ ${NN:-2} -le 1 ]; then

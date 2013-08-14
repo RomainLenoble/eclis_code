@@ -187,7 +187,7 @@ eval $($compteur < $LISTPP )
 for var in NPF NFO NFM NFT NFC NFG NFE NFF ; do eval val=$var ; echo -e "$var=$val" ; done 
 
 # Creating transient directories and letting ftput step know about it
-PATHWRK=$WORKDIR/$EXPID/plugins/post_atm # 'plugins' is not cleaned by CM
+PATHWRK=$FTDIR/$EXPID/plugins/post_atm # 'plugins' is not cleaned by CM
 PATHSOM=$PATHWRK/moyennes
 PATHSOG=$PATHWRK/series
 PATHSOE=$PATHWRK/prudence

@@ -240,7 +240,7 @@ trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 #MTOOL include files=arch.tmploc.[this:cpunodes] 
 rm -f [DIRREL]/rundir
 if [ ${KEEPTMP} -ne 0 ] ; then
-    RUNDIR=${RUNDIR:-$WORKDIR}/rundirs/$EXPID 
+    RUNDIR=${RUNDIR:-$FTDIR}/RUNDIRS/$EXPID 
     mkdir -p $RUNDIR ; rm -fR $RUNDIR/* ; cd $RUNDIR
     ln -sf $(pwd) [DIRREL]/rundir
 elif [ ${NN:-2} -le 1 ]; then
@@ -341,13 +341,15 @@ cd $WDIR
   [ ! -z "$UPDOZO" ] && ln -sf ${UPDOZO} updozo
   [ $LATM -eq 1 ] && ln -sf ${ATMEXE} arpege && ln -sf ${UPDCLI} updcli
   
+  [ $LRIV -eq 1 ] &&   $UPDNAMTRP ${RIVNAM} $YEAR $MONTH $DAY $NDAY
   if [ $LATM -eq 1 ]; then 
     # Update arpege namelist
     #
     YYEFF=$( YEAR_EFF $YEAR $YEAR_GHG )
     $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY $(([this:nn] * [this:ntasks_per_node])) \
                                  $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL
-   [ $LRIV -eq 1 ] &&   $UPDNAMTRP ${RIVNAM} $YEAR $MONTH $DAY $NDAY
+    # To export variables defined in the namelist in the current environment
+    . ./defvars && rm defvars
     #
     cp $( FORCING $BCOND $YEAR $MONTH $YEAR_BCD ) Const.Clim
     ln -sf $( FORCING $FORBCA $YEAR $MONTH $YEAR_BCA ) aero_bc
@@ -371,8 +373,6 @@ cd $WDIR
         eval DSFX=$DATA_SFX 
         ln -sf $(ls $DSFX) . || ERROR
   fi
-  # To export variables defined in the namelist in the current environment
-  [ $LATM -eq 1 ] && . ./defvars && rm defvars
   if [ ! -z "$FORSST" ] ; then # No FORSST applies only to offline Surfex
     ln -sf $( FORCING $FORSST $PREVYEAR $PREVMONTH $YEAR_SST ) SST_PREC
     ln -sf $( FORCING $FORSST $YEARP1   $MONTHP1   $YEAR_SST ) SST_SUIV

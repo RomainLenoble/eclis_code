@@ -33,9 +33,11 @@ if [[ $NFRPOS = *AUTO* ]] ; then
     NFRPOS=$(( NHH * 3600 ))
     NFRPOS=$(( NFRPOS / ISTEP ))
 fi
-if [[ $NFRSFXHIS = *AUTO* ]] ; then 
+if [[ "$(grep "NFRSFXHIS=" $Namelist)" = *AUTO* ]] ; then 
     if [ "$SFXSTEPOUT" ] ; then NFRSFXHIS=$(( SFXSTEPOUT / ISTEP ))
     else NFRSFXHIS=$NFRPOS ; fi
+else
+    export $(grep "NFRSFXHIS=" $Namelist)
 fi
 NSTOP=$(( NDAY * 86400 / ISTEP ))
 if [ $save_all_restart -ne 0 ] ; then NFRHIS=$NFRPOS ; else NFRHIS=$NSTOP; fi
@@ -54,7 +56,7 @@ sed -e "s/;.*//"  -e "/^ *$/d" \
     -e "s/NSSSSS=.*/NSSSSS=$NSSSSS,/" \
     -e "s/NSTOP=.*/NSTOP=$NSTOP,/" \
     -e "s/NFRHIS=.*/NFRHIS=$NFRHIS,/" \
-    -e "s/NFRSFXHIS=.*/NFRSFXHIS=$NFRPOS,/" \
+    -e "s/NFRSFXHIS=.*/NFRSFXHIS=$NFRSFXHIS,/" \
     -e "s/NFRCORM=.*AUTO.*/NFRCORM=$NFRPOS,/" \
     -e "s/NFRRAZ=.*AUTO.*/NFRRAZ=$NFRPOS,/" \
     -e "s/NPROC=.*/NPROC=$NPROC,/" \

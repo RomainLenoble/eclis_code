@@ -249,7 +249,7 @@ touch [this:depot]/step.[this:number].begin
 #MTOOL include files=arch.tmploc.[this:sxtarget] 
 rm -f [DIRREL]/rundir
 if [ ${KEEPTMP} -ne 0 ] ; then
-    RUNDIR=${RUNDIR:-$WORKDIR}/rundirs/$EXPID 
+    RUNDIR=${RUNDIR:-$FTDIR}/RUNDIRS/$EXPID 
     mkdir -p $RUNDIR ; rm -fR $RUNDIR/* ; cd $RUNDIR
     (cd [DIRREL] ; ln -sf $WORKDIR/CM/$EXPID rundir)
 elif [ ${NN:-2} -le 1 ]; then
