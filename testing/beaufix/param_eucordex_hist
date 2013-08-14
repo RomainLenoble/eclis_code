@@ -64,8 +64,13 @@ ATM_NUDLBC_LS="$GEOM${FORC}LBC*"
 ATM_NUDLBC_GEN=RXYYYYMMDDHH
 ATM_NUDLBC_MASK=~deque/clim/mask.ENS12.${GEOM}.ieee 
 
-# Dirty fix on LBC files date, using a plugin
-PLUGINS+=" $ECLIS/testing/beaufix/majdatfa"
+# This micro-plugin implements a dirty fix on LBC files date in the  
+# case of LBC provided by Arpege (which does use the 'lead time' 
+# field, while the check on reading LBC cannot use it)
+# (Does not make sense if Plugin atm_lbc_nudging is not used)
+PLUGIN_COMPUTE_BEFORE_ADD="cp ~deque/bin/majdatfa . \n
+for f in RX?????????? ; do echo $f | ./majdatfa  ; done"
+
 
 
 #              JOBS CHARACTERISTICS

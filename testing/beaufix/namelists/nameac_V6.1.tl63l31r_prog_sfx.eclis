@@ -71,7 +71,7 @@
  NFRHIS=  ECLIS will set it to NFRPOS or NSTOP depending on the flag for saving all restarts,
  NFRPOS=12,
  NFRSDI=10000,
- NFRSFXHIS=12,
+ NFRSFXHIS=if AUTO, ECLIS will set ; but you can set your own value
  NGDITS(0)=1,1,
  NSFXHISTS(0)=0,0,
  NHISTS(0)=0,0,
@@ -349,7 +349,7 @@
  &NAMMCC
  LMCC01=.F.,
  LMCC02=.T.,
- LMCC03=.F.,
+ LMCC03= if AUTO, ECLIS will set it ; but you can set your own value
  /
  &NAMMCUF
  /

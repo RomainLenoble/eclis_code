@@ -130,11 +130,13 @@ echo " ****** Fetching namelists "
 #
 # Default namelists filenames (as expected by models)
 ATMNAM=${ATMNAM:-fort.4}
+if [ $LATM -eq 0 ] ; then SFXNAM=${SFXNAM:-OPTIONS.nam} 
+                     else SFXNAM=${SFXNAM:-EXSEG1.nam} ; fi
 OCENAM=${OCENAM:-namelist}
 RIVNAM=${RIVNAM:-namtrp}
 LLIM=${LLIM:-0 } 
 if [ $LLIM -eq 1 ] ; then ICENAM=${ICENAM:-namelist_ice}
-else ICENAM=${ICENAM:-gltpar} ; fi
+                     else ICENAM=${ICENAM:-gltpar} ; fi
 CPLNAM=${CPLNAM:-namcouple}
 [ "$IOXNAMREF" ] && IOXNAM=${IOXNAM:-iodef.xml}
 IOSNAM=${IOSNAM:-xmlio_server.def}
@@ -257,7 +259,6 @@ if [ $LLSM -eq 1 ] ; then
 	SFXTRESIN=PREP.txt
 	SFXFRESOUT=SURFOUT.fa
 	SFXTRESOUT=SURFOUT.txt  # pas sûr ...
-	SFXNAM=${SFXNAM:-OPTIONS.nam}
 	SFXFRC=${SFXFRC:-$FTEXP/forcings}
 	SFXFRC_KEEP=${SFXFRC_KEEP:-1}
         # Checks that ATM forcings are defined
@@ -274,7 +275,6 @@ if [ $LLSM -eq 1 ] ; then
 	NO_MPI=1
 	( $NM $SFXEXE | grep -q MPI_Send ) && NO_MPI=0
     else
-	SFXNAM=${SFXNAM:-EXSEG1.nam}
 	SFXLISTOUT=${SFXLISTOUT:-OUTPUT_LISTING}
 	SFXFRESIN=${SFXFRESIN:-SURFIN.fa}
 	SFXTRESIN=${SFXTRESIN:-SURFIN.txt}

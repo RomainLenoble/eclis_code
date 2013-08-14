@@ -4,7 +4,7 @@ doc="
 test.sh do either 
   - install and launch all the experiments defined by the param
 files held by one machine-specific directory (the one which matches
-\$(uname -n) )
+\$(uname -n) , or the experiments listed in its 'tested_cases' file)
   - or test the good termination of theses cases (and re-launch the failed 
 ones if requested). This case works only on NEC computers, yet
 
@@ -16,6 +16,7 @@ For now, experiments good termination is not tested.
 # One can add a suffix and/or prefix to case names
 export prefix=$1
 export suffix=$2
+[[ $* == *nrst* ]] && nrst=-nrst
 
 [ "$retry" ] && check=yes
 [ "$check" = yes ] && install=no
@@ -33,6 +34,7 @@ delexp=${delexp:-no}
 
 mach=$(uname -n)
 [ $mach == login0 ] && mach=prefix
+[[ $mach = beaufix* ]] && mach=beaufix
 
 dirof () { 
     ENAM=$1 ;
@@ -43,10 +45,28 @@ dirof () {
     else echo "" ; return 1 ; fi
 }
 
+running () {
+    local cas=$1
+    case $mach in 
+	tori|yuki) /usr/bin/nqsII/qstat -F reqnm -l -n | grep -q ${cas}_ ;;
+	beaufix) squeue --format %j | grep -q ${cas}_  ;;
+    esac
+}
+
+lqstat () {
+    case $mach in 
+	tori|yuki) qstat ;;
+	beaufix) squeue -u $(whoami);;
+    esac
+}
 
 if [ -d $mach ] ; then 
     cd $mach ; 
-    test_cases=$(ls param_* | grep -v "~" | sed -e 's/param_//g')
+    if [ -f README ] ; then 
+	test_cases=$(cat README | cut -d "#" -f 1 )
+    else
+	test_cases=$(ls param_* | grep -v "~" | sed -e 's/param_//g')
+    fi
 #    test_cases="nemlim"
     casesnb=$(echo $test_cases | wc -w)
     nb_issues=0
@@ -56,9 +76,10 @@ if [ -d $mach ] ; then
 	    log=logs/${prefix}${cas}${suffix}.log ;     > $log
 	    export EXPID=${prefix}${cas}${suffix}
 	    printf "Processing  % 30s ..." $EXPID 
-	    delexp $EXPID >> $log 2>&1
+	    # If experiment exists and do not want to keep restarts, delete it
+	    dirof $EXPID >/dev/null && [ -z $nrst ] && delexp $EXPID >> $log 2>&1
 	    if [ $install = yes ] ; then 
-		./param_${cas} -noask -go >> $log 2>&1
+		./param_${cas} -noask $nrst -go >> $log 2>&1
 		install_ret=$?
 		[ $install_ret -ne 0 ] && \
 		    nb_issues=$(( nb_issues + 1 )) && \
@@ -66,11 +87,13 @@ if [ -d $mach ] ; then
 	    fi
 	    echo " done "
 	done
-	if [ $nb_issues -gt 0 ] ; then echo "Install or launch NOK for $nb_issues / $casesnb cases"
+	operation="Install and relan " 
+	[ $delexp = yes ] && operation="Deleting experience"
+	if [ $nb_issues -gt 0 ] ; then echo "$operation NOK for $nb_issues / $casesnb cases"
 	else 
-	    echo "Install and relan apparently OK for all cases" ; 
+	    echo "$operation apparently OK for all cases" ; 
 	fi
-	if [ $mach != vargas ] ; then [ $install = yes ] && qstat ; else llq ; fi
+	if [ $mach != vargas ] ; then [ $install = yes ] && lqstat ; else llq ; fi
 	exit $nb_issues
     fi
 
@@ -84,7 +107,7 @@ if [ -d $mach ] ; then
 		if grep -q -i "traitement a jour" $d/${cas}_his 2>/dev/null ; then
 		    echo "OK "
 		else
-		    if (/usr/bin/nqsII/qstat -F reqnm -l -n | grep -q ${cas}_ ) ; then
+		    if running $cas ; then
 			echo "Still running"
 		    else
 			nb_issues=$(( nb_issues + 1 )) && echo -n "Run problem " 
