@@ -3,7 +3,8 @@
 TITRE="NEMO-GLT with AR5 version, on beaufix"
 GROUP=TEST/NEMO
 
-INIDATE=19480101 ; ENDDATE=19511231 ; INITIME=0
+#INIDATE=19480101 ; ENDDATE=19511231 ; INITIME=0
+INIDATE=19480101 ; ENDDATE=19480101 ; INITIME=0
 NPROC_OCE=24 ; NPROC_IOS=0 ; NMONTH=12 ; ELAPS=04:30:00 ; MEM=30gb 
 ELAPSFRONT=00:30:00 ; MEMFRONT=3gb ; 
 
@@ -16,7 +17,7 @@ nams=~senesi/SAVE/dev/eclis/testing/beaufix/namelists
 OCENAMREF=$nams/namelist_FRCGLT        ; ICENAMREF=$nams/namgel_sc_timers
 IOXNAMREF=$nams/iodef_frccoreglt.3.xml ; IOSNAMREF=$nams/xmlio_server.def_frccore_1Gb
 
-MACH_RESTART=cougar.meteo.fr
+MACH_RESTART=cougar
 LOCEREST=0 ; ICEREST="~mgie003/AR5/PICTL/oce/restart/PICTL.rst.ice.P18500101"
 
 OCEFORCINGS="U10 V10 Q2M T2M PCP SNW LWR RNF" 

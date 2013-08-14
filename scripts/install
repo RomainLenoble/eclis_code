@@ -123,6 +123,44 @@ RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12}
 MACH_NAMELIST=${MACH_NAMELIST:-$(uname -n)}
 MACH_RESTART=${MACH_RESTART:-$(uname -n)}
 
+WRK=$HOME/tmp/cm.$$ ; mkdir $WRK
+( cd $WRK
+#
+echo " ****** Fetching namelists "
+#
+# Default namelists filenames (as expected by models)
+ATMNAM=${ATMNAM:-fort.4}
+OCENAM=${OCENAM:-namelist}
+RIVNAM=${RIVNAM:-namtrp}
+LLIM=${LLIM:-0 } 
+if [ $LLIM -eq 1 ] ; then ICENAM=${ICENAM:-namelist_ice}
+else ICENAM=${ICENAM:-gltpar} ; fi
+CPLNAM=${CPLNAM:-namcouple}
+[ "$IOXNAMREF" ] && IOXNAM=${IOXNAM:-iodef.xml}
+IOSNAM=${IOSNAM:-xmlio_server.def}
+
+case $MACH_NAMELIST in
+   `uname -n`)  ACT="cp"  ;;
+   $ARCHIVE)    ACT=""  ;;
+   *)           ACT=${RCP:-rcp}; machn="$MACH_NAMELIST:" ; [ $(uname -n) = login0 ] && ACT=scp;;
+esac
+[ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  echo "$ACT $machn$ATMNAMREF $RELDIR/$ATMNAM" > getnam
+[ $LLSM -eq 1 ] && rm -f $RELDIR/$SFXNAM &&  echo "$ACT $machn$SFXNAMREF $RELDIR/$SFXNAM" >> getnam
+[ $LOCE -eq 1 ] && rm -f $RELDIR/$OCENAM &&  echo "$ACT $machn$OCENAMREF $RELDIR/$OCENAM" >> getnam
+[ $IOSNAMREF  ] && rm -f $RELDIR/$IOSNAM &&  echo "$ACT $machn$IOSNAMREF $RELDIR/$IOSNAM" >> getnam
+[ $IOXNAMREF  ] && rm -f $RELDIR/$IOXNAM &&  echo "$ACT $machn$IOXNAMREF $RELDIR/$IOXNAM" >> getnam
+[ $LICE -eq 1 ] && rm -f $RELDIR/$ICENAM &&  echo "$ACT $machn$ICENAMREF $RELDIR/$ICENAM" >> getnam
+[ $LCPL -eq 1 ] && rm -f $RELDIR/$CPLNAM &&  echo "$ACT $machn$CPLNAMREF $RELDIR/$CPLNAM" >> getnam
+[ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  echo "$ACT $machn$RIVNAMREF $RELDIR/$RIVNAM" >> getnam
+case $MACH_NAMELIST in
+   $(uname -n)) chmod +x getnam && ./getnam ;;
+   $ARCHIVE) $FTGET < getnam ; break ;;
+   *) chmod +x getnam && ./getnam ;;
+esac || err=1
+rm -f getnam
+#
+
+
 if [ $LATM -eq 1 ] ; then 
     NNP=${NNP:-$NPROC_ARP}
     LATMOUT=${LATMOUT:-1}
@@ -153,8 +191,6 @@ if [ $LATM -eq 1 ] ; then
     [ ! -x $UPDNAMARP ] && echo "UPDNAMARP script $UPDNAMARP must be executable" && err=1
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
     ATMRESGEN=${ATMRESGEN:-$EXPID.rst.atm.P_DDDD_}
-    # Names of namelists as expected by models
-    ATMNAM=${ATMNAM:-fort.4}
     # Names of restart inputs as expected by models
     ATMRESIN=${ATMRESIN:-ICMSH0123INIT}
     # Names of output restart as printed by models
@@ -275,10 +311,6 @@ if [ $LOCE -eq 1 ] ; then
     [ $LOCEREST -eq 1 ] && [ -z $OCEREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && \
 	OCEREST=$CREDAS/oce/restarts/$CREDAS_RESTARTS
     [ -z $OCEEXE ] || [ ! -x $OCEEXE ]&& echo "OCEEXE variable ($OCEEXE) must be set to an executable ocean model program"  && err=1
-    # Names of namelists as expected by models
-    OCENAM=${OCENAM:-namelist}
-    [ "$IOXNAMREF" ] && IOXNAM=${IOXNAM:-iodef.xml}
-    IOSNAM=${IOSNAM:-xmlio_server.def}
     if [ -z $DATA_OCE ] ; then 
 	echo "DATA_OCE variable must be set the ocean model data directory "  && err=1
     elif [ -f $DATA_OCE/$IOXNAM -o -f $DATA_OCE/$IOSNAM ] ; then
@@ -306,7 +338,7 @@ if [ $LOCE -eq 1 ] ; then
         # Requested atmospheric forcings files are processed
 	OCEFORCINGS="${OCEFORCINGS:-U10 V10 Q2M T2M PCP SNW LWR SWR TDF SLP CSW CLW RNF}"
         # Does Nemo have use of forcing files from previous and next month ?
-	LINTERP_FORCING=$(will_nemo_interpolate_forcings $OCENAMREF)
+	LINTERP_FORCING=$(will_nemo_interpolate_forcings $RELDIR/$OCENAM)
         # We will search in Nemo namelist for the forcing data filenames it expects, and use it  
         # for each forcings field for which the user didn't set the filename
 	declare -a    mnemo=(U10  V10  Q2M  T2M  PCP  SNW  LWR SWR TDF  SLP  CSW  CLW  RNF) #nicknames in script variables
@@ -350,8 +382,6 @@ if [ $LRIV -eq 1 ]; then
     [ ! -x $TOOL/post_river.sh ] && echo "$TOOL must host an executable post_river.sh script"&& err=1
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
     RIVRESGEN=${RIVRESGEN:-$EXPID.rst.trp.P_DDDD_}
-    # Names of namelists as expected by models
-    RIVNAM=${RIVNAM:-namtrp}
     # Names of restart inputs as expected by models
     RIVRESIN=${RIVRESIN:-restart.trip}
     # Names of output restart as printed by models
@@ -361,7 +391,7 @@ if [ $LRIV -eq 1 ]; then
     RIVARCH=${RIVARCH:-$RIVRESARCH}
 fi
 
-LLIM=${LLIM:-0 } ; [ $LLIM -eq 1 ] && LICE=1
+[ $LLIM -eq 1 ] && LICE=1
 LICE=${LICE:-0}
 if [ $LICE -eq 1 ] ; then 
     LICEREST=${LICEREST:-${LICE:-1}}
@@ -379,9 +409,6 @@ if [ $LICE -eq 1 ] ; then
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
     if [ $LLIM -eq 1 ] ; then ICERESGEN=${ICERESGEN:-$EXPID.rst.lim.P_DDDD_.nc}
     else ICERESGEN=${ICERESGEN:-$EXPID.rst.ice.P_DDDD_} ; fi
-    # Names of namelists as expected by models
-    if [ $LLIM -eq 1 ] ; then ICENAM=${ICENAM:-namelist_ice}
-    else ICENAM=${ICENAM:-gltpar} ; fi
     # Names of restart inputs as expected by models
     if [ $LLIM -eq 1 ] ; then ICERESIN=${ICERESIN:-restart_ice_in.nc}
     else ICERESIN=${ICERESIN:-restart.glt} ; fi
@@ -421,8 +448,6 @@ if [ $LCPL -eq 1 ] ; then
     CPLATMRESGEN=${CPLATMRESGEN:-$EXPID.cpl.atm.P_DDDD_.nc}
     [ $LOCE -eq 1 ] && CPLOCERESGEN=${CPLOCERESGEN:-$EXPID.cpl.oce.P_DDDD_.nc}
     CPLRIVRESGEN=${CPLRIVRESGEN:-$EXPID.cpl.trp.P_DDDD_.nc}
-    # Names of namelists as expected by models
-    CPLNAM=${CPLNAM:-namcouple}
     # Names of restart inputs as expected by models
     CPLATMRESIO=${CPLATMRESIO:-atm.nc}
     CPLOCERESIO=${CPLOCERESIO:-ocean.nc}
@@ -478,8 +503,6 @@ fi
 
 #instexp_create_archive_dirs
 #
-WRK=$HOME/tmp/cm.$$ ; mkdir $WRK
-( cd $WRK
 echo -e "\n\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" >> $$.diag
 echo "There are install issues to be solved, some may show above, some below " >> $$.diag
 #
@@ -490,29 +513,8 @@ mv EEE_his ${RELDIR}/${EXPID}_his
 SAVE_LISTING=${SAVE_LISTING:-no}
 [ $SAVE_LISTING != 'no' ] && \
     DIR_LISTING=${DIR_LISTING:-${RELDIR}/listings} && mkdir -p $DIR_LISTING
-#
-echo " ****** Fetching namelists "
-#
-case $MACH_NAMELIST in
-   `uname -n`)  ACT="cp"  ;;
-   $ARCHIVE)    ACT=""  ;;
-   *)           ACT=${RCP:-rcp}; machn="$MACH_NAMELIST:" ; [ $(uname -n) = login0 ] && ACT=scp;;
-esac
-[ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  echo "$ACT $machn$ATMNAMREF $RELDIR/$ATMNAM" > getnam
-[ $LLSM -eq 1 ] && rm -f $RELDIR/$SFXNAM &&  echo "$ACT $machn$SFXNAMREF $RELDIR/$SFXNAM" >> getnam
-[ $LOCE -eq 1 ] && rm -f $RELDIR/$OCENAM &&  echo "$ACT $machn$OCENAMREF $RELDIR/$OCENAM" >> getnam
-[ $IOSNAMREF  ] && rm -f $RELDIR/$IOSNAM &&  echo "$ACT $machn$IOSNAMREF $RELDIR/$IOSNAM" >> getnam
-[ $IOXNAMREF  ] && rm -f $RELDIR/$IOXNAM &&  echo "$ACT $machn$IOXNAMREF $RELDIR/$IOXNAM" >> getnam
-[ $LICE -eq 1 ] && rm -f $RELDIR/$ICENAM &&  echo "$ACT $machn$ICENAMREF $RELDIR/$ICENAM" >> getnam
-[ $LCPL -eq 1 ] && rm -f $RELDIR/$CPLNAM &&  echo "$ACT $machn$CPLNAMREF $RELDIR/$CPLNAM" >> getnam
-[ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  echo "$ACT $machn$RIVNAMREF $RELDIR/$RIVNAM" >> getnam
-case $MACH_NAMELIST in
-   $(uname -n)) chmod +x getnam && ./getnam ;;
-   $ARCHIVE) $FTGET < getnam ; break ;;
-   *) chmod +x getnam && ./getnam ;;
-esac || err=1
-rm -f getnam
-#
+
+# Update namlists
 if [ $LOCE -eq 1 ] ; then
     change_var_in_namelist $RELDIR/$OCENAM cexper \"$EXPID\" nemo
     change_var_in_namelist $RELDIR/$OCENAM cn_exp \"$EXPID\" nemo
