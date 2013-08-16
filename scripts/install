@@ -146,7 +146,8 @@ case $MACH_NAMELIST in
    $ARCHIVE)    ACT=""  ;;
    *)           ACT=${RCP:-rcp}; machn="$MACH_NAMELIST:" ; [ $(uname -n) = login0 ] && ACT=scp;;
 esac
-[ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  echo "$ACT $machn$ATMNAMREF $RELDIR/$ATMNAM" > getnam
+> getnam
+[ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  echo "$ACT $machn$ATMNAMREF $RELDIR/$ATMNAM" >> getnam
 [ $LLSM -eq 1 ] && rm -f $RELDIR/$SFXNAM &&  echo "$ACT $machn$SFXNAMREF $RELDIR/$SFXNAM" >> getnam
 [ $LOCE -eq 1 ] && rm -f $RELDIR/$OCENAM &&  echo "$ACT $machn$OCENAMREF $RELDIR/$OCENAM" >> getnam
 [ $IOSNAMREF  ] && rm -f $RELDIR/$IOSNAM &&  echo "$ACT $machn$IOSNAMREF $RELDIR/$IOSNAM" >> getnam
