@@ -1,3 +1,9 @@
+#!/bin/bash
+
+TARGET=$(cd $(dirname $0); pwd)/post_river
+. ~/arpege/library/compile_setup
+
+cat << EOF > postriv.f90
 PROGRAM post_river
 !
 ! =======================================================================
@@ -223,3 +229,9 @@ PRINT*,'        *************************************************'
 PRINT*
 
 END
+EOF
+
+$FRT_NAME -c $F90FLAGS postriv.f90
+$LOADER $OPTSLDR -o postriv postriv.o $XRD $EMOS
+mv postriv $TARGET
+rm -f postriv.o postriv.f90 i.postriv.L postriv.lst

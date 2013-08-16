@@ -185,7 +185,6 @@ function create_his_file () {
 	"The 'restarts buffer' allows to recover from any month within this limit (in months):" 
     add_param $hisfile ARCHIVING ${ARCHIVING:-BEFORE} \
 	"ARCHIVING = DURING allows to archive outputs during next compute phase (complicates recovering from crashes)" 
-    add_param $hisfile TASKS_PER_NODE ${TASKS_PER_NODE:-${NNP:-24}} "Number of MPI task per node "
     add_param $hisfile MEMFRONT  ${MEMFRONT:-100Mb} "Memory requested for scalar steps"
     add_param $hisfile ELAPSFRONT ${ELAPSFRONT:-01:00:00} "Elapsed time requested for scalar steps"
     add_param $hisfile MEM       ${MEM:-10gb} "Memory requested for vector/parallel steps"
@@ -197,8 +196,9 @@ function create_his_file () {
 	else
 	    add_param $hisfile NN       ${NN:-1} "Number of requested nodes "
 	    add_param $hisfile NNP      ${NNP:-24} "Number of physical procs requested per node "
-	    add_param $hisfile HYPERTHREADING   ${HYPERTHREADING:-no} "Use two threads on each proc ?"
+	    add_param $hisfile TASKS_PER_NODE ${TASKS_PER_NODE:-${NNP:-24}} "Number of MPI task per node "
 	fi
+	add_param $hisfile HYPERTHREADING ${HYPERTHREADING:-no} "Use two threads on each proc ?"
     fi
     [ $LCPL -eq 1 -o $LOCE -eq 1 ] && add_param EEE_his NPROC_OCE $NPROC_OCE
     [ $LIOS -eq 1 ] && add_param EEE_his NPROC_IOS $NPROC_IOS
