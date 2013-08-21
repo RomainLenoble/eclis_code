@@ -681,15 +681,15 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     
 else echo " ****** WARN : Skipping restarts install " ; fi
 #
-echo " ****** Checking local forcing files for $INIDATE (including size) "
-#
-#
-if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 ] ; then 
-    check_forcing_file BCOND $BCOND $YEAR_BCD $INIDATE $GEOM >> $$.diag ; err=$(( err + $? ))
+if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-$GEOM} ] ; then 
+    #
+    echo " ****** Checking local forcing files for $INIDATE (including size) "
+    #
+    check_forcing_file BCOND $BCOND $YEAR_BCD $INIDATE ${GEOMH:-$GEOM} >> $$.diag ; err=$(( err + $? ))
     for FOR in BCA ORA SDA SSA SUL VOL GHG SST ; do  # OZO not checked : too many configs
 	eval file_pattern=\${FOR$FOR} scen=\${YEAR_$FOR}
 	if [ ! -z $file_pattern ] ; then 
-	    check_forcing_file $FOR $file_pattern "$scen" $INIDATE $GEOM >> $$.diag
+	    check_forcing_file $FOR $file_pattern "$scen" $INIDATE ${GEOMH:-$GEOM} >> $$.diag
 	    err=$(( $err + $? ))
 	fi
     done
