@@ -681,7 +681,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     
 else echo " ****** WARN : Skipping restarts install " ; fi
 #
-if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-$GEOM} ] ; then 
+if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-${GEOM:-none}} ] ; then 
     #
     echo " ****** Checking local forcing files for $INIDATE (including size) "
     #
