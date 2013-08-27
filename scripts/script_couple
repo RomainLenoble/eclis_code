@@ -930,7 +930,7 @@ cd [DIRREL]
 export $(grep "ECLIS=" [MNEMO].conf)
 if [ ! -z $ECLIS ] ; then 
     if [ ! -d $ECLIS ] ; then 
-	echo "The version of CM scripts used at experiment setup is no more available !"
+	echo "The version of ECLIS scripts used at experiment setup is no more available !"
 	echo "It was : $ECLIS "
 	echo "You may try to set variable CM in [DIRREL]/[MNEMO].conf to a more recent version" 
 	exit 1
