@@ -43,5 +43,5 @@ EOF
 export MPIPROGINF=OFF
 export F_PROGINF=NO
 export F_FILEINF=NO
-post_river < input || { exit 1 ; }
+./post_river < input || { exit 1 ; }
 #
