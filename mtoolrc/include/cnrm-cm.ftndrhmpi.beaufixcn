@@ -53,15 +53,11 @@ mpi_list () {
 }
 
 mpi_launch () {
-
-#set +x
 source /opt/modules/3.2.9/Modules/init/ksh
 module unload intelmpi
 module unload intel
 module load intel/13.1.4.183
 module load intelmpi/4.1.1.036
-module load hdf5/1.8.10 
-module load netcdf
 
 echo $LD_LIBRARY_PATH
 mpirun $(mpi_list $*) > stdall.default.dump 2>&1 

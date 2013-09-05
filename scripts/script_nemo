@@ -1,8 +1,9 @@
 #!/bin/bash
-# Script for running Nemo , derived form CNRM-CM5 Climate Coupled Model script
+# Script for running Nemo, with or without LIM or Gelato, or Gelato alone
+# Derived form CNRM-CM Climate Coupled Model script
 # Must be executed by 'relan', which instantiates some values between square brackets
 # Original version by Aurore Voldoire, 
-# Changes 2009-2012 : Stéphane Sénési, Matthieu Chevallier
+# Changes 2009-2013 : Stéphane Sénési, Matthieu Chevallier
 
 # If elapse is written with the form : HH:MM:SS, then convert in seconds to be able to calculate elaps_warn
 read hh mm ss <<< ${ELAPS//:/ }
@@ -30,7 +31,7 @@ cat >$JOB <<EOJ1
 #MTOOL set ntasks_per_node=bidon
 
 #MTOOL set ntasks_per_core=${NTPC:-1} 
-# No OpenMP for now, for Nemo
+# No OpenMP for now, for Nemo or Gelato
 #TOOL set nthreads=1 
 
 #MTOOL set elapsfront=${ELAPSFRONT}
@@ -44,7 +45,7 @@ cat >$JOB <<EOJ1
 #MTOOL set stack=${STACK:-0.5gb}
 #MTOOL set fequeue=${FEQUEUE:-ft} 
 # On IBM or Intel, on may wish to activate the Simultaneous Multi Threading (with "yes") :
-#MTOOL set smt=${SMT:-no}
+#MTOOL set smt=${HYPERTHREADING:-no}
 #MTOOL include files=[MNEMO].conf
 #MTOOL set scalar=[this:frontend]
 #MTOOL set vector=[this:cpunodes]
@@ -74,7 +75,6 @@ TOTAL_PROC_OCE=$(( $(echo $NPROC_OCE|sed -e s/","/"+"/g) ))
 TOTAL_PROC_IOS=$(( $(echo $NPROC_IOS|sed -e s/","/"+"/g) ))
 #
 # Otions d'environnement pour l execution
-#export MPISEPSELECT=4
 export NC_BLOCKSIZE=33554432
 #
 #- Date for this run in the integration (each run consists of a loop on NMONTH) 
@@ -425,15 +425,17 @@ cd $WDIR #in case the plugin made a 'cd'
   #
   if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then
     mkdir -p $FTICEOUT
-    # Next case apply only to Gelato. LIM output go with Nemo outputs (except restart)
+    # Next case apply only to Gelato (w/o IOS). LIM output go with Nemo outputs (except restart)
     for file in $(ls 2d* 0d* 2>/dev/null); do
       TOPUT mv $file $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RESDATE} ${file}_$YEAR$MONTH
     done
+    # Next case apply only to Gelato (with IOS). LIM output go with Nemo outputs (except restart)
+    for file in $(ls *_gelato_diags*.nc 2>/dev/null); do mv $file $FTICEOUT/; done
   fi
   #
   # mv ocean diagnostics files
   #
-  if [ $LOCEOUT -eq 1 ] ; then
+  if [ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] ; then
     mkdir -p $FTOCEOUT
     DAYF=$( printf "%02d" $((NDAY + DAY - 1)) )
     DATEF=$YEAR$MONTH${DAYF}
@@ -481,19 +483,15 @@ trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 cd $FTEXP
 #
 #
-# Save sea-ice diagnostics files
-#
-[ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] && EFPUT ftputice.${RESDATE}
-#
 #
 OUT_OK=1
-> ftputout.${RESDATE} 
 #MTOOL include files=cnrm-cm.loop_begin 
   #
   # Save ocean/gelato diagnostics files
   #
   # make a tar with ocean files
-  if [ $LOCEOUT -eq 1 ] ; then
+  if [ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] ; then
+    > ftputout.${RESDATE} 
     if [ -d ${FTEXP}/ocedir.$YEAR$MONTH ] ; then
       cd ${FTEXP}/ocedir.$YEAR$MONTH
       # Rebuild the outputs if necessary (and possible on frontend)
@@ -512,6 +510,22 @@ OUT_OK=1
       OUT_OK=0
     fi
   fi
+
+  if [ ${LICEOUT:-0} -eq 1 ] ; then 
+     if [ -d ${FTEXP}/icedir.$YEAR$MONTH ] ; then
+        cd ${FTEXP}/icedir.$YEAR$MONTH
+        # Rebuild the outputs if necessary 
+        $HOM_TOOL/rebuild_nemo_outputs.sh 
+        rm -f ICE$EXPID$YEAR$MONTH.tar
+        tar cf ICE$EXPID$YEAR$MONTH.tar *_gelato_diags*.nc
+        TOPUT noop ICE$EXPID$YEAR$MONTH.tar "" ${ICEOUTARCH} $FTEXP/ftputice.${RESDATE} 
+        TO_ERASE=$TO_ERASE" "$(pwd)
+     else 
+        OUT_OK=0
+     fi
+  fi  
+
+
   cd ${FTEXP}
   #
   #
@@ -526,9 +540,13 @@ cd $FTEXP
 #MTOOL include files=PUT
 cd $FTEXP
 
-# Save restart and output files
+# Save restart 
 EFPUT ftputres.${RESDATE} 
-EFPUT ftputout.${RESDATE} 
+# Save ocean output files
+[ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] && EFPUT ftputout.${RESDATE} 
+# Save sea-ice diagnostics files
+[ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] && EFPUT ftputice.${RESDATE}
+#
 
 RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}

@@ -608,10 +608,12 @@ cd $WDIR #in case the plugin made a 'cd'
   #
   if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then
     mkdir -p $FTICEOUT
-    for file in $(ls 2d* 0d* 2>/dev/null) ; do
+    # Next case apply only to Gelato (w/o IOS). LIM output go with Nemo outputs (except restart)
+    for file in $(ls 2d* 0d* 2>/dev/null); do
       TOPUT mv $file $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RESDATE} ${file}_$YEAR$MONTH
     done
-    TOPUT cp ${FTEXP}/ftputice.${RESDATE} $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RESDATE} ftputice_trace.${RESDATE} 
+    # Next case apply only to Gelato (with IOS). LIM output go with Nemo outputs (except restart)
+    for file in $(ls *gelato_diags*.nc 2>/dev/null); do mv $file $FTICEOUT/; done
   fi
   #
   # mv ocean diagnostics files
@@ -736,11 +738,8 @@ if [ $ARCHIVING != BEFORE ] ; then
 fi     #for [ $ARCHIVING != BEFORE ] 
 #
 
-# Record to save monthly output dir for Ice
-[ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] && EFPUT ftputice.${RESDATE} 
-
 # Record to save monthly output dir for River
-[ $LRIV -eq 1 ] && [ $LRIVOUT -eq 1 ] && EFPUT ftputriv.${RESDATE} 
+[ $LRIV -eq 1 ] && [ $LRIVOUT -eq 2 ] && EFPUT ftputriv.${RESDATE} 
 
 #
 # Save restart files 
@@ -824,13 +823,21 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
     fi
   fi
   if [ ${LICEOUT:-0} -eq 1 ] ; then 
-      if [ -d ${FTEXP}/icedir.$YEAR$MONTH ] ; then
-        TO_ERASE=$TO_ERASE" "$(cd ${FTEXP}/icedir.$YEAR$MONTH ; pwd)
-      else 
+     if [ -d ${FTEXP}/icedir.$YEAR$MONTH ] ; then
+        cd ${FTEXP}/icedir.$YEAR$MONTH
+        if ls *gelato_diags*.nc >/dev/null 2>&1 ; then 
+           # Rebuild the outputs if necessary 
+           $HOM_TOOL/rebuild_nemo_outputs.sh 
+           rm -f ICE$EXPID$YEAR$MONTH.tar
+           tar cf ICE$EXPID$YEAR$MONTH.tar *gelato_diags*.nc
+           TOPUT noop ICE$EXPID$YEAR$MONTH.tar "" ${ICEOUTARCH} $FTEXP/ftputice.${RESDATE} 
+        fi
+        TO_ERASE=$TO_ERASE" "$(pwd)
+     else 
         OUT_PBS=$OUT_PBS" SeaIce"
-      fi
+     fi
   fi  
-  if [ ${LRIVOUT:-0} -eq 1 ] ; then 
+  if [ ${LRIVOUT:-0} -eq 2 ] ; then 
       if [ -d ${FTEXP}/rivdir.$YEAR$MONTH ] ; then
         TO_ERASE=$TO_ERASE" "$(cd ${FTEXP}/rivdir.$YEAR$MONTH ; pwd)
       else
@@ -854,6 +861,8 @@ cd $FTEXP
 cd $FTEXP
 EFPUT ftputres.${RESDATE} 
 EFPUT ftputout.${RESDATE} 
+[ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] &&   EFPUT ftputice.${RESDATE} 
+
 
 RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}

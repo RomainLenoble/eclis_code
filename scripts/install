@@ -290,7 +290,7 @@ fi
 if [ $LIOS -eq 1 ] ; then 
     [ "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  
     NPROC_IOS=${NPROC_IOS:-1} 
-    [ ! -x $IOSEXE ] && echo "IOSERVER must be set executable" && err=1
+    [ ! -x $IOSEXE ] && echo "IOSEXE must be set executable" && err=1
 else
     NPROC_IOS=0 
 fi
@@ -515,7 +515,7 @@ SAVE_LISTING=${SAVE_LISTING:-no}
 [ $SAVE_LISTING != 'no' ] && \
     DIR_LISTING=${DIR_LISTING:-${RELDIR}/listings} && mkdir -p $DIR_LISTING
 
-# Update namlists
+# Update namelists
 if [ $LOCE -eq 1 ] ; then
     change_var_in_namelist $RELDIR/$OCENAM cexper \"$EXPID\" nemo
     change_var_in_namelist $RELDIR/$OCENAM cn_exp \"$EXPID\" nemo
@@ -681,7 +681,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     
 else echo " ****** WARN : Skipping restarts install " ; fi
 #
-if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-${GEOM:-none}} ] ; then 
+if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-$GEOM} ] ; then 
     #
     echo " ****** Checking local forcing files for $INIDATE (including size) "
     #
