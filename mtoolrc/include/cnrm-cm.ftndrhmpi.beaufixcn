@@ -43,11 +43,11 @@ mpi_list () {
 	    else args=$args" : -np  $number ./$model" ; fi
 	fi
     done <<-EOMN
-           oasis   $nb_oasis
-           arpege  ${NPROC_ARP:-0}
-           ocean   ${NPROC_OCE:-0}
-           ionemo  ${NPROC_IOS:-0}
-           trip    $nb_trip
+           ./oasis   $nb_oasis
+           ./arpege  ${NPROC_ARP:-0}
+           ./ocean   ${NPROC_OCE:-0}
+           ./ionemo  ${NPROC_IOS:-0}
+           .:trip    $nb_trip
 	EOMN
     echo $args
 }

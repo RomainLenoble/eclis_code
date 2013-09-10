@@ -846,14 +846,14 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
   fi  
   cd ${FTEXP?}
   #
+#MTOOL include files=PUT_LOOP
+  #
   #
   if [ "$OUT_PBS" ] ; then 
      NEXTDAY=$DAY ; NEXTMONTH=$MONTH ; NEXTYEAR=$YEAR
      AT_END=1 # Stop loop at first month with an issue in outputs
      OUT_PBS_DATE=$YEAR$MONTH
   fi
-  #
-#MTOOL include files=PUT_LOOP
 cd $FTEXP
 #MTOOL include files=cnrm-cm.loop_end 
 
