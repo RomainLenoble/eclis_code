@@ -161,7 +161,8 @@ cd $FTEXP
 
 # Forcing files 
 for forname in $OCEFORCINGS ; do 
-  eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
+  eval fortar=\$FOR${forname}TAR forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
+  [ "$fortar" ] && forgen=$fortar  # Use pattern for tar files if it exists
   if [ "$forgen" ] ; then 
     RECUPD $(forcing_names $forgen "" $foryear $YEAR $MONTH) $FTFORCING $FTEXP/ftfor
     [ $LINTERP_FORCING -eq 1  ] && \
@@ -177,6 +178,17 @@ EFGET ftres
 EFGET ftfor 
 
 #MTOOL include files=cnrm-cm.loop_begin 
+# Need to un-tar yearly files, if applicable
+for forname in $OCEFORCINGS ; do 
+  eval fortar=\$FOR${forname}TAR forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
+  if [ "$fortar" ] ; then 
+    tar xf $(forcing_names $fortar "" $foryear $YEAR $MONTH) $(forcing_names $forgen "" $foryear $YEAR $MONTH) 
+    if [ $LINTERP_FORCING -eq 1  ] ; then 
+        tar xf $(forcing_names $fortar "" $foryear $YEAR $MONTH -1 ) $(forcing_names $forgen "" $foryear $YEAR $MONTH -1) 
+        tar xf $(forcing_names $fortar "" $foryear $YEAR $MONTH -1 ) $(forcing_names $forgen "" $foryear $YEAR $MONTH -1) 
+    fi
+  fi
+done
 #MTOOL include files=FETCH_LOOP2
 cd $FTEXP
 #MTOOL include files=cnrm-cm.loop_end 
@@ -437,8 +449,7 @@ cd $WDIR #in case the plugin made a 'cd'
     mkdir -p $FTOCEOUT
     DAYF=$( printf "%02d" $((NDAY + DAY - 1)) )
     DATEF=$YEAR$MONTH${DAYF}
-    for file in ${EXPID}_*_$YEAR$MONTH${DAY}_${DATEF}_*.nc ; do
-#     TOPUT mv $file $FTOCEOUT ${OCEOUTARCH} ${FTEXP}/ftputoce 
+    for file in $(ls ${EXPID}_*_$YEAR$MONTH${DAY}_${DATEF}_*.nc ${EXPID}_*diadct *.mooring) ; do
       mv $file $FTOCEOUT/
     done
   fi

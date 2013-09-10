@@ -435,47 +435,24 @@ cat << EOF >> ${RELDIR}/${EXPID}.conf
 FTFORCING=${FORCING:-$FTEXP/FORCAGE}
 OCEFORCINGS="$OCEFORCINGS"
 LINTERP_FORCING=${LINTERP_FORCING:-0}
-# Names of forcing files
-FORU10=$FORU10
-FORV10=$FORV10
-FORQ2M=$FORQ2M
-FORT2M=$FORT2M
-FORPCP=$FORPCP
-FORSNW=$FORSNW
-FORLWR=$FORLWR
-FORSWR=$FORSWR
-FORSLP=$FORSLP
-FORCSW=$FORCSW
-FORCLW=$FORCLW
-FORRNF=$FORRNF
-FORTDF=$FORTDF
-FORU10GEN=${FORU10GEN}
-FORV10GEN=${FORV10GEN}
-FORQ2MGEN=${FORQ2MGEN}
-FORT2MGEN=${FORT2MGEN}
-FORPCPGEN=${FORPCPGEN}
-FORSNWGEN=${FORSNWGEN}
-FORLWRGEN=${FORLWRGEN}
-FORSWRGEN=${FORSWRGEN}
-FORSLPGEN=${FORSLPGEN}
-FORCSWGEN=${FORCSWGEN}
-FORCLWGEN=${FORCLWGEN}
-FORRNFGEN=${FORRNFGEN}
-FORTDFGEN=${FORTDFGEN}
-YEAR_U10=${YEAR_U10}
-YEAR_V10=${YEAR_V10}
-YEAR_Q2M=${YEAR_Q2M}
-YEAR_T2M=${YEAR_T2M}
-YEAR_PCP=${YEAR_PCP}
-YEAR_SNW=${YEAR_SNW}
-YEAR_LWR=${YEAR_LWR}
-YEAR_SWR=${YEAR_SWR}
-YEAR_SLP=${YEAR_SLP}
-YEAR_CSW=${YEAR_CSW}
-YEAR_CLW=${YEAR_CLW}
-YEAR_RNF=${YEAR_RNF}
-YEAR_TDF=${YEAR_TDF}
+# Forcing data : local names, names in tar archive, tar archive name, scenario  
 EOF
+for forname in $OCEFORCINGS ; do 
+    eval for=\$FOR${forname}       
+    if [ $for ] ; then echo FOR${forname}=$for 
+    else echo "FOR${forname} must be set" >&2 && err=1 ; fi
+
+    eval forgen=\$FOR${forname}GEN ; 
+    if [ $forgen  ] ; then echo FOR${forname}GEN=$forgen 
+    else echo "FOR${forname}GEN must be set" >&2 && err=1 ; fi
+    
+    eval fortar=\$FOR${forname}TAR ; [ $fortar  ] && echo FOR${forname}TAR=$fortar 
+
+    eval foryear=\$YEAR_${forname}
+    if [ $foryear ] ; then echo YEAR_${forname}=$foryear
+    else echo "YEAR_${forname} must be set" >&2 && err=1 ; fi
+    
+done >> ${RELDIR}/${EXPID}.conf
 }
 
 #################################################################################################

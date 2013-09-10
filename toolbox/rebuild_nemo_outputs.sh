@@ -12,7 +12,8 @@
 # We use a minimal assumption : proc number stands between "_" and ".nc"
 cd ${1:-./}
 shopt -s extglob
-filenames=$(ls *_+([0-9]).nc 2>/dev/null) 
+filenames=$(ls *_[0-9][0-9][0-9][0-9].nc) 
+#filenames=$(ls *_+([0-9]).nc 2>/dev/null) 
 if [ "$filenames" ] ; then 
     # compute file name patterns which differ only by string "_nnnn" just before ".nc"
     patterns=$(echo $filenames | awk '{gsub("_[0-9]*.nc",""); print $0}' | tr " " "\n" | sort -u )
