@@ -18,25 +18,27 @@ The parameters are (they are mandatory except stated otherwise) :
 
 ATM_NUDLBC_DATA_DIR : directory on archive machine holding LBC/nudging data
 ATM_NUDLBC_GRE : filename pattern for tar files holding one month of LBC/nudging
-                 data, in ATM_NUDLBC_DATA_DIR; can include DDDD for year+month (see below)
-ATM_NUDLBC_GRED : same for a file holding data for ~ first day of next month, when applicable (not
-                 mandatory). In file name, 
-                   * use DDDD if file named as month M holds data for first day of month M 
-                   * use DDDN if file named as month M holds data for first day of month M+1 
+                 data, in ATM_NUDLBC_DATA_DIR; can include DDDD for year+month 
+                 (see below)
+ATM_NUDLBC_GRED : same for a file holding data for ~ first day of next month, 
+                 when applicable (not mandatory). In file name, 
+                   * use DDDD if file named as month M holds data for 1st of  M 
+                   * use DDDN if it holds data for 1st day of M+1 
 ATM_NUDLBC_INDEX : script for computation of tar file name from YEAR, MONTH 
-                and ATM_NUDLBC_GRE[D]. If missing, $YEAR$MONTH is substituted for 
-                DDDD in ATM_NUDLBC_GRE[D]
+                and ATM_NUDLBC_GRE[D]. If missing, $YEAR$MONTH is substituted  
+                for DDDD in ATM_NUDLBC_GRE[D]
 ATM_NUDLBC_LS : string for listing files after un-taring; used to list it 
                 when renaming it; example : '${GEOM}*LBC*'
-ATM_NUDLBC_GEN : prefix expected by Aladin/Arpege for LBC/Nudging data. If missing, 
-                no renaming occurs (the files should already bear the correct name 
-                w.r.t. your namelist). Otherwise, files are numbered using this prefix
-                Nevertheless, if the prefix includes YYYYMMDDHH, it is changed to 
-                the date, assuming a 6h hours interval between files
+ATM_NUDLBC_GEN : prefix expected by Aladin/Arpege for LBC/Nudging data. If  
+                missing, no renaming occurs (the files should already bear the 
+                correct name  w.r.t. your namelist). Otherwise, files are 
+                numbered using this prefix. Nevertheless, if the prefix includes
+                YYYYMMDDHH, it is changed to the date, assuming a 6h hours  
+                interval between files
 ATM_NUDLBC_SIZE : if tar files are not tar files but 'cat files', this parameter 
-                is mandatory and gives the chunk size. Leave empty for tar files case
-ATM_NUDLBC_MASK : mask for the nudging file (on GFS), if applicable (not mandatory, 
-                even in nudging case - but depends on your namelist)
+                is mandatory and gives the chunk size. Leave empty for tar files
+ATM_NUDLBC_MASK : mask for the nudging file (on GFS), if applicable (not 
+                mandatory, even in nudging case - but depends on your namelist)
 
 Hereafter, 4 examples of parameters settings : one for global nudging
 with ERAI, another for global with ARpege Nudging, one for LBC for
@@ -98,8 +100,10 @@ ATM_NUDLBC_GEN=RXYYYYMMDDHH
 ###################################################
 [ PLUGIN_INSTALL ]
 
-[ -z $ATM_NUDLBC_DATA_DIR ]   && echo "ATM_NUDLBC_DATA_DIR must be set to a nudging files directory" && err=1
-[ -z $ATM_NUDLBC_GRE ] && echo "ATM_NUDLBC_GRE variable must be set to a filename pattern " && err=1
+[ -z $ATM_NUDLBC_DATA_DIR ]   && \
+    echo "ATM_NUDLBC_DATA_DIR must be set to a nudging files directory" && err=1
+[ -z $ATM_NUDLBC_GRE ] && \
+    echo "ATM_NUDLBC_GRE variable must be set to a filename pattern " && err=1
 [ ! -z $ATM_NUDLBC_INDEX ]  && [ ! -x $ATM_NUDLBC_INDEX ]  && \
     echo "if set, ATM_NUDLBC_INDEX must be an executable script (not the case for $ATM_NUDLBC_INDEX)" && err=1
 [ ! -z $ATM_NUDLBC_MASK ] && [ ! -f $ATM_NUDLBC_MASK ] && \
@@ -133,13 +137,13 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
     fi
     RECUP $GRE atm_nudlbc${YEAR}${MONTH} "${ATM_NUDLBC_DATA_DIR}" ftres GRE
     if [ ! -z "$ATM_NUDLBC_GRED" ] ; then 
-	if [ -z $ATM_NUDLBC_INDEX ] ; then 
-	    GRED=${ATM_NUDLBC_GRED/DDDN/${YEAR}${MONTH}}
-	    GRED=${ATM_NUDLBC_GRED/DDDD/${NEXTYEAR}${NEXTMONTH}}
-	else
-	    GRED=$( $ATM_NUDLBC_INDEX $YEAR $MONTH $ATM_NUDLBC_GRED )
-	fi
-	RECUP $GRED atm_nudlbc${YEAR}${MONTH} "${ATM_NUDLBC_DATA_DIR}" ftres GRED
+       if [ -z $ATM_NUDLBC_INDEX ] ; then 
+	   GRED=${ATM_NUDLBC_GRED/DDDN/${YEAR}${MONTH}}
+	   GRED=${ATM_NUDLBC_GRED/DDDD/${NEXTYEAR}${NEXTMONTH}}
+       else
+	   GRED=$( $ATM_NUDLBC_INDEX $YEAR $MONTH $ATM_NUDLBC_GRED )
+       fi
+       RECUP $GRED atm_nudlbc${YEAR}${MONTH} "${ATM_NUDLBC_DATA_DIR}" ftres GRED
     fi
 
 )

@@ -407,7 +407,7 @@ cd $WDIR
   #
   launch=1
   if [ -z "$SFXEXE" ] ; then 
-      mpi_launch_single arpege 
+      mpi_launch_single ./arpege 
   else 
       rm -f $SFXFRESOUT
       mpi_launch_single $SFXEXE 
@@ -575,7 +575,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
         TO_ERASE=$TO_ERASE" "{FTEXP}/resdir.$YEAR$MONTH
       fi
     else 
-      [ $WRITE_RESTART -eq 1 ] && OUT_PBS=$OUT_PBS" Restarts Arpege"
+      [ ${WRITE_RESTART:-0} -eq 1 ] && OUT_PBS=$OUT_PBS" Restarts Arpege"
     fi
   fi
   # Output files
@@ -610,16 +610,15 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
         OUT_PBS=$OUT_PBS" Trip"
       fi
   fi  
+  # Clean forcing files
+  [ "$SFXFRC" ] && [ $SFXFRC_KEEP -ne 1 ] && rm -f $SFXFRC/FORCING_$YEAR$MONTH.nc 
+#MTOOL include files=PUT_LOOP
   #
   if [ "$OUT_PBS" ] ; then 
      NEXTDAY=$DAY ; NEXTMONTH=$MONTH ; NEXTYEAR=$YEAR
      OUT_PBS_DATE=$YEAR$MONTH
   fi
   #
-  # Clean forcing files
-  [ "$SFXFRC" ] && [ $SFXFRC_KEEP -ne 1 ] && rm -f $SFXFRC/FORCING_$YEAR$MONTH.nc 
-
-#MTOOL include files=PUT_LOOP
 cd $FTEXP
 #MTOOL include files=cnrm-cm.loop_end 
 

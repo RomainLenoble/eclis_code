@@ -332,6 +332,7 @@ if [ $LOCE -eq 1 ] ; then
 	if [ "$CREDAS" ] ; then IOSNAMREF=${IOSNAMREF:-$CREDAS/ios/namelist}
 	else echo "IOSNAMREF should be specified "  && err=1 ; fi
     fi
+    LEAP=$(grep nn_leapy ? |  sed -r -e 's/.*= *(.).*/\1/')
     if [ $LCPL -eq 0 ] ; then 
         # Diagnose special cases without MPI
 	NO_MPI=1

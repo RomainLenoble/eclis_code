@@ -97,8 +97,6 @@ ENDYEAR=$( printf "%04d" $(( $ENDDATE / 10000)) )
 ENDMONTH=$( printf "%02d" $(( $ENDDATE % 10000 / 100)) )
 ENDDAY=$( printf "%02d" $(( $ENDDATE % 100 )) )
 HOUR=${INITIME}
-# For ocean forced mode, use 365 days a year 
-LEAP=0
 #
 # last year after nmonth loop
 YEARENDLOOP=$(( $YEAR + ($MONTH + $NMONTH - 1 ) / 12 ))
@@ -430,7 +428,7 @@ cd $WDIR #in case the plugin made a 'cd'
       TOPUT mv $file $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RESDATE} ${file}_$YEAR$MONTH
     done
     # Next case apply only to Gelato (with IOS). LIM output go with Nemo outputs (except restart)
-    for file in $(ls *_gelato_diags*.nc 2>/dev/null); do mv $file $FTICEOUT/; done
+    for file in $(ls $EXPID*_gelato*.nc 2>/dev/null); do mv $file $FTICEOUT/; done
   fi
   #
   # mv ocean diagnostics files
@@ -517,7 +515,7 @@ OUT_OK=1
         # Rebuild the outputs if necessary 
         $HOM_TOOL/rebuild_nemo_outputs.sh 
         rm -f ICE$EXPID$YEAR$MONTH.tar
-        tar cf ICE$EXPID$YEAR$MONTH.tar *_gelato_diags*.nc
+        tar cf ICE$EXPID$YEAR$MONTH.tar $EXPID*_gelato*.nc
         TOPUT noop ICE$EXPID$YEAR$MONTH.tar "" ${ICEOUTARCH} $FTEXP/ftputice.${RESDATE} 
         TO_ERASE=$TO_ERASE" "$(pwd)
      else 
