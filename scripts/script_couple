@@ -634,8 +634,9 @@ cd $WDIR #in case the plugin made a 'cd'
     TOPUT mv ${EXPID}.MO.${VEL0}.${YYMMDATE} $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RESDATE}
   fi
   #
-  # End of loop on NMONTH
   rm -f Const.Clim.$MONTH 
+#MTOOL include files=COMPUTE_AFTER_LATE
+  # End of loop on NMONTH
 #MTOOL include files=cnrm-cm.loop_end 
 
 
@@ -761,6 +762,7 @@ cat /dev/null > ftputout.${RESDATE}
 #
 TO_ERASE="" # List of directories which were correctly archived and can be erased
 #MTOOL include files=cnrm-cm.loop_begin 
+#MTOOL include files=PUT_LOOP_EARLY
   #
   # All restarts
   if [ $LATM -eq 1 -a $SAVE_RESTART_PER = "m15" ] ; then

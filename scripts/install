@@ -332,7 +332,7 @@ if [ $LOCE -eq 1 ] ; then
 	if [ "$CREDAS" ] ; then IOSNAMREF=${IOSNAMREF:-$CREDAS/ios/namelist}
 	else echo "IOSNAMREF should be specified "  && err=1 ; fi
     fi
-    LEAP=$(grep nn_leapy ? |  sed -r -e 's/.*= *(.).*/\1/')
+    LEAP=$(grep nn_leapy $RELDIR/$OCENAM |  sed -r -e 's/.*= *(.).*/\1/')
     if [ $LCPL -eq 0 ] ; then 
         # Diagnose special cases without MPI
 	NO_MPI=1
@@ -682,7 +682,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     
 else echo " ****** WARN : Skipping restarts install " ; fi
 #
-if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-$GEOM} ] ; then 
+if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-${GEOM:-none}} ] ; then 
     #
     echo " ****** Checking local forcing files for $INIDATE (including size) "
     #

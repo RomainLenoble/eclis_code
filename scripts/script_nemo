@@ -453,6 +453,7 @@ cd $WDIR #in case the plugin made a 'cd'
       mv $file $FTOCEOUT/
     done
   fi
+#MTOOL include files=COMPUTE_AFTER_LATE
   #
   # End of loop on NMONTH
 #MTOOL include files=cnrm-cm.loop_end 
@@ -495,6 +496,7 @@ cd $FTEXP
 #
 OUT_OK=1
 #MTOOL include files=cnrm-cm.loop_begin 
+#MTOOL include files=PUT_LOOP_EARLY
   #
   # Save ocean/gelato diagnostics files
   #

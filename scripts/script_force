@@ -516,6 +516,7 @@ cd $WDIR
     TOPUT mv ${EXPID}.MO.${VEL0}.${YYMMDATE} $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RESDATE}
   fi
   rm -f Const.Clim.$MONTH 
+#MTOOL include files=COMPUTE_AFTER_LATE
   # End of loop on NMONTH
 #MTOOL include files=cnrm-cm.loop_end 
 
@@ -559,6 +560,7 @@ OUT_PBS=""
 TO_ERASE="" # List of directories which were correctly archived and can be erased
 > ftputout.${RESDATE} 
 #MTOOL include files=cnrm-cm.loop_begin 
+#MTOOL include files=PUT_LOOP_EARLY
   #
   if [ $LATM -eq 1 ] ; then # Save non-typical atm restarts
     if [ -d ${FTEXP}/resdir.$YEAR$MONTH ] ; then
