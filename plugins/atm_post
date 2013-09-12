@@ -138,10 +138,10 @@ change_var_in_namelist $RELEXP/$ATMNAM NFRRAZ  $NFRPOS  arpege
 # xxx revoir les mises à jour basées sur NPROC
 
 # Creating the directories on archive machine (should be useless from may 2012 at MF)
-> cmd_mkdir
-for dir in $PATHM $PATHG $PATHE $PATHL ; do $TOOL/cree_arbo.sh $dir cmd_mkdir ; done
-$FTP $ARCHIVE < cmd_mkdir | grep -v "Create directory operation failed." 
-rm cmd_mkdir
+#> cmd_mkdir
+#for dir in $PATHM $PATHG $PATHE $PATHL ; do $TOOL/cree_arbo.sh $dir cmd_mkdir ; done
+#$FTP $ARCHIVE < cmd_mkdir | grep -v "Create directory operation failed." 
+#rm cmd_mkdir
 
 # Letting all steps know about some variables
 cat <<EOF >> $RELEXP/$EXPID.conf

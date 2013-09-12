@@ -30,7 +30,7 @@
    fi
 
    if [ ! -s $2/$filenew -a ! -s $2/${filenew/.gz/} ] ; then
-     echo $3/$1 $2/$filenew >> $4
+     echo "$3"/$1 $2/$filenew >> $4
    fi ; 
 }
 # ===============================================================
@@ -41,7 +41,7 @@
    filearch=$1
    dirarch=$( dirname $filearch )
    filenamearch=$( basename $filearch )
-   RECUP $filenamearch $2 $dirarch $3 $4
+   RECUP $filenamearch $2 "$dirarch" $3 $4
    }
 #
 # ===============================================================
