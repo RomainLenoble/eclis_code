@@ -1,0 +1,19 @@
+#!/bin/bash 
+# Change the date and time in a SFX PREP file. Arguments : see below
+# Formats are OK for Surfex V7.2, at least
+
+PREP=$1
+YEAR=$2  ; y=$(printf "%12d" $YEAR)
+MONTH=$3 ; m=$(printf "%12d" $MONTH)
+DAY=$4   ; d=$(printf "%12d" $DAY)
+HOUR=$5  ; h=$(printf "%21.16f     " $HOUR)
+
+
+sed -i -e "/ &FULL   DTCUR%TDATE/,+5c\\
+ &FULL   DTCUR%TDATE\\
+s                                                 \\
+$y$m$d\\
+ &FULL   DTCUR%TIME\\
+s                                                 \\
+$h
+" $PREP

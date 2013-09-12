@@ -27,7 +27,7 @@ INSTALLER=$(readlink -f $INSTALLER) ; INSTALLER_DIR=$(cd $(dirname $INSTALLER); 
 [ "$OCEEXE" -o "$OCENAMREF" -o "$OCEREST" -o ${LOCEREST:-0} -eq 1 ] && LOCE=${LOCE:-1}
 [ "$ICENAMREF" -o "$ICEREST" ] && LICE=${LICE:-1} 
 [ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ] && LRIV=${LRIV:-1} 
-[ "$RIVEXE" ] && LCPL=1 # Cannot handle offline Trip
+[ "$RIVEXE" ] && LCPL=1 # Cannot yet handle offline Trip
 [ "$CPLEXE" -o "$CPLNAMREF" -o "$CPLATMRES" -o "$CPLOCERES" -o "$CPLRIVRES" ] && LCPL=${LCPL:-1}
 
 [ "$IOSEXE" -o "$IOXNAMREF" -o "$IOSNAMREF" ] && LIOS=${LIOS:-1}
@@ -241,6 +241,8 @@ if [ $LLSM -eq 1 ] ; then
     [ $LSFXOUT -eq 1 -a -z "$SFXOUTARCH" ] && \
 	echo "SFXOUTARCH variable must be set to a relative directory which will host the surface model diagnostics" && err=1
     SFXARCH=${SFXARCH:-$SFXRESARCH}
+    # Pattern for Surfex diagnostics output files
+    SFXOUTPATT=${SFXOUTPATT:-"SURFOUT.*.fa ISBA_*.OUT.nc SURF_ATM.*OUT.nc"}
     if [ $LSFXPGD -eq 0 ] ; then 
 	SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.P_DDDD_.fa}
 	SFXTRESGEN=${SFXTRESGEN:-$EXPID.rst.sfx.P_DDDD_.txt}
@@ -256,10 +258,13 @@ if [ $LLSM -eq 1 ] ; then
 	    else err=1 && echo "Must specify SXFSTEPOUT or HH " ; fi
 	fi
 	SFXLISTOUT=${SFXLISTOUT:-"LISTING_OFFLINE0.txt LISTING_OFFLINE.txt"}
-	SFXFRESIN=PREP.fa
-	SFXTRESIN=PREP.txt
-	SFXFRESOUT=SURFOUT.fa
-	SFXTRESOUT=SURFOUT.txt  # pas sûr ...
+	# Input and output filenames for Surfex 
+	SFXTRESIN=PREP.txt ; SFXTRESOUT=SURFOUT.txt  
+	if [[ $SFXREST == *.txt ]] ; then 
+	    SFXFRESIN=$SFXTRESIN ; SFXRESOUT=$SFXTRESOUT ; SFXPGDIN=PGD.txt
+	else 
+	    SFXFRESIN=PREP.fa  ; SFXFRESOUT=SURFOUT.fa ; SFXPGDIN=PGD.fa
+	fi
 	SFXFRC=${SFXFRC:-$FTEXP/forcings}
 	SFXFRC_KEEP=${SFXFRC_KEEP:-1}
         # Checks that ATM forcings are defined

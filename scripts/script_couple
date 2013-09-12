@@ -146,7 +146,7 @@ if [ $LLSM -eq 1 ] ; then
   else 
     SFXINIRES=$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${RESDATE}) 
     RECUP $SFXINIRES $RESTART/sfx ${SFXRESARCH} ftres
-    RECUP PGD.fa.gz $RESTART/sfx ${SFXRESARCH} ftres
+    RECUP ${SFXPGDIN}.gz $RESTART/sfx ${SFXRESARCH} ftres
   fi
 fi
 
@@ -163,7 +163,7 @@ EFGET ftres
 if [ "$LLSM" -eq 1 -a  "$LSFXPGD" -eq 1 ] ; then 
   cd $RESTART/sfx
   [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES 
-  [ ! -f  PGD.fa          ] && gunzip  PGD.fa.gz
+  [ ! -f  ${SFXPGDIN}          ] && gunzip  ${SFXPGDIN}.gz
   cd $FTEXP
 fi 
 
@@ -334,10 +334,10 @@ if [ $LLSM -eq 1 ] ; then
     # may have occurred in between if ARCHVING=DURING
     cd $RESTART/sfx ; 
       [ ! -f $SFXINIRES ] && gunzip $SFXINIRES.gz 
-      [ ! -f  PGD.fa ] && gunzip  PGD.fa.gz
+      [ ! -f  ${SFXPGDIN} ] && gunzip  ${SFXPGDIN}.gz
     cd $WDIR
     cp $RESTART/sfx/$SFXINIRES ${SFXFRESIN}
-     [ ! -f  PGD.fa ] && cp $RESTART/sfx/PGD.fa .
+     [ ! -f  ${SFXPGDIN} ] && cp $RESTART/sfx/${SFXPGDIN} .
   fi
 
 fi
@@ -357,7 +357,7 @@ cd $WDIR #in case the plugin made a 'cd'
 # LOOP on NMONTH
 #
 #MTOOL include files=cnrm-cm.loop_begin 
-  rm -fr !(${ATMRESIN}|${SFXFRESIN}|${SFXTRESIN}|PGD.fa|${OCERESIN}|${ICERESIN}|${RIVRESIN}|${CPLATMRESIO}|${CPLOCERESIO}|${CPLRIVRESIO}|plugins)
+  rm -fr !(${ATMRESIN}|${SFXFRESIN}|${SFXTRESIN}|${SFXPGDIN}|${OCERESIN}|${ICERESIN}|${RIVRESIN}|${CPLATMRESIO}|${CPLOCERESIO}|${CPLRIVRESIO}|plugins)
 
   # Getting base namelists
   [ $LATM -eq 1 ] && cp [DIRREL]/$ATMNAM .

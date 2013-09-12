@@ -131,8 +131,8 @@ if [ $LLSM -eq 1 ] ; then
     RECUP $( SUBS ${SFXTRESGEN} _DDDD_ ${RESDATE})   $RESTART/sfx ${SFXRESARCH} ftres
   else 
     SFXINIRES=$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${RESDATE}) 
-    RECUP $SFXINIRES $RESTART/sfx ${SFXRESARCH} ftres
-    RECUP PGD.fa.gz $RESTART/sfx ${SFXRESARCH} ftres
+    RECUP $SFXINIRES     $RESTART/sfx ${SFXRESARCH} ftres
+    RECUP ${SFXPGDIN}.gz $RESTART/sfx ${SFXRESARCH} ftres
   fi
 fi
 [ $LRIV -eq 1 ] && RECUP $( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE})    $RESTART/riv ${RIVRESARCH} ftres
@@ -155,7 +155,7 @@ EFGET ftres
 if [ $LLSM -eq 1 ] ; then if [ $LSFXPGD -eq 1 ] ; then 
    cd $RESTART/sfx
    [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES 
-   [ ! -f  PGD.fa          ] && gunzip  PGD.fa.gz
+   [ ! -f  ${SFXPGDIN}     ] && gunzip  ${SFXPGDIN}.gz
    cd $FTEXP
 fi ; fi
 
@@ -269,7 +269,8 @@ if [ $RESDATE -eq $INIDATE ] ; then
        $HOM_TOOL/datres > stdo_datres_sfx.lst 2>&1 || { cat stdo_datres_sfx.lst ; ls -l ; ERROR ; }
        change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR
      else
-       echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1 
+       if [ $SFXRESIN = PREP.txt ] ; then $HOM_TOOL/change_date_sfx_txt PREP.txt $YEAR $MONTH $DAY $HOUR 
+       else echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1 ; fi
      fi
      mv stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst
      mv Restart ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE})
@@ -287,11 +288,11 @@ if [ $LLSM -eq 1 ] ; then
     # Un-zipping was anticipated in scalar step 1, but zipping 
     # may have occurred in between if ARCHIVING=DURING
     cd $RESTART/sfx ; 
-        [ ! -f $SFXINIRES ] && gunzip $SFXINIRES.gz 
-        [ ! -f  PGD.fa ] && gunzip  PGD.fa.gz 
+        [ ! -f $SFXINIRES   ] && gunzip $SFXINIRES.gz 
+        [ ! -f  ${SFXPGDIN} ] && gunzip ${SFXPGDIN}.gz 
     cd $WDIR
     cp $RESTART/sfx/$SFXINIRES ${SFXFRESIN}
-    cp $RESTART/sfx/PGD.fa .
+    cp $RESTART/sfx/${SFXPGDIN} .
   fi
 fi
 [ $LRIV -eq 1 ] && cp $RESTART/riv/$( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE}) ${RIVRESIN}
@@ -487,7 +488,7 @@ cd $WDIR
           REDATE SFX+IECH.fa  ${FTSFXOUT}/"SFX"${EXPID}_DDDD_.fa $NFRSFXHIS $NSTOP \
            $NDAY $YEAR $MONTH $DAY $HOUR 00 
        else
-          mv SURFOUT.*.fa $FTSFXOUT/ 
+          mv $SFXOUTPATT $FTSFXOUT/ 
        fi
     else
        rm SFX+*
