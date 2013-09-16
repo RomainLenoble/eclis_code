@@ -142,7 +142,7 @@ fi
 #MTOOL include files=cnrm-cm.loop_begin 
 if [ "$SFXFRC" ] ; then 
    YYEFF=$(YEAR_EFF $YEAR $YEAR_ATM)
-   [ SFXFRC_KEEP -ne 1 ] && rm $SFXFRC/FORCING_$YYEFF$MONTH.nc 
+   [ SFXFRC_KEEP -ne 1 ] && rm -f $SFXFRC/FORCING_$YYEFF$MONTH.nc 
    FORCINGPATH=$(SUBM $FORATM $YEAR_PATTERN $YYEFF $MONTH_PATTERN $MONTH)
    RECUP $(basename $FORCINGPATH) $SFXFRC $(dirname $FORCINGPATH) ftres FORCING_$YYEFF$MONTH.nc
 fi
@@ -264,16 +264,20 @@ if [ $RESDATE -eq $INIDATE ] ; then
      mv Restart ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE})
    fi
    if [ $LLSM -eq 1 ] ; then
-     cp ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) Restart
-     if [ $LSFXPGD -eq 0 ] ; then 
-       $HOM_TOOL/datres > stdo_datres_sfx.lst 2>&1 || { cat stdo_datres_sfx.lst ; ls -l ; ERROR ; }
-       change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR
-     else
-       if [ $SFXRESIN = PREP.txt ] ; then $HOM_TOOL/change_date_sfx_txt PREP.txt $YEAR $MONTH $DAY $HOUR 
-       else echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1 ; fi
+     if [ $SFXFRESIN = PREP.txt ] ; then 
+       cp ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) PREP.txt
+       $HOM_TOOL/change_date_sfx_txt PREP.txt $YEAR $MONTH $DAY $HOUR 
+     else 
+       cp ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) Restart
+       if [ $LSFXPGD -eq 0 ] ; then 
+         $HOM_TOOL/datres > stdo_datres_sfx.lst 2>&1 || { cat stdo_datres_sfx.lst ; ls -l ; ERROR ; }
+         change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR
+       else
+         echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1 
+       fi
+       mv stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst
+       mv Restart ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE})
      fi
-     mv stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst
-     mv Restart ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE})
    fi
    rm -f bidon_datres
 fi
@@ -365,10 +369,6 @@ cd $WDIR
     mv sfxnam.tmp $SFXNAM 
     YYEFF=$(YEAR_EFF $YEAR $YEAR_ATM)
     ln -sf $SFXFRC/FORCING_${YYEFF}${MONTH}.nc FORCING.nc
-    # Must change offline sfx restart date to forcing date
-    mv $SFXFRESIN Restart
-    echo $YYEFF $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa 
-    mv Restart $SFXFRESIN
   fi
   if [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 1 ] ; then 
         eval DSFX=$DATA_SFX 
@@ -392,7 +392,6 @@ cd $WDIR
        ./updozo > stdo_updozo.lst 2>&1 || { mv stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst ; ls -l ; ERROR ; }
        mv stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst 
      fi
-     cp Const.Clim Const.Clim.$MONTH
      rm -f aero_bc aero_or aero_sd aero_ss aero_su aero_vo Const.Clim.O3 SST SST_PREC SST_SUIV
   fi
 
@@ -457,7 +456,6 @@ cd $WDIR
       TOPUT mv ${RIVRES}  $RESTART/riv $RIVRESARCH ftputres} $( SUBS ${RIVRESGEN} _DDDD_ ${NEXTDATE})
 
 
-  [ $LATM -eq 1 ] && cp Const.Clim.$MONTH $RESTART/${EXPID}.clim.P$YEAR$MONTH
   # Only save on cougar one out of $SAVE_PER restart files 
   if [ $((10#$MONTH%SAVE_PER)) -eq 0 ] ; then 
      if [ $LLSM -eq 1 -a ${ASCEXE:-no} != no ]  ; then 
@@ -488,7 +486,7 @@ cd $WDIR
           REDATE SFX+IECH.fa  ${FTSFXOUT}/"SFX"${EXPID}_DDDD_.fa $NFRSFXHIS $NSTOP \
            $NDAY $YEAR $MONTH $DAY $HOUR 00 
        else
-          mv $SFXOUTPATT $FTSFXOUT/ 
+          mv $(ls $SFXOUTPATT 2>/dev/null) $FTSFXOUT/ 
        fi
     else
        rm SFX+*
@@ -516,7 +514,6 @@ cd $WDIR
     TOPUT mv ${EXPID}.DA.${VEL0}.${YYMMDATE} $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RESDATE}
     TOPUT mv ${EXPID}.MO.${VEL0}.${YYMMDATE} $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RESDATE}
   fi
-  rm -f Const.Clim.$MONTH 
 #MTOOL include files=COMPUTE_AFTER_LATE
   # End of loop on NMONTH
 #MTOOL include files=cnrm-cm.loop_end 

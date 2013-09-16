@@ -634,7 +634,6 @@ cd $WDIR #in case the plugin made a 'cd'
     TOPUT mv ${EXPID}.MO.${VEL0}.${YYMMDATE} $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RESDATE}
   fi
   #
-  rm -f Const.Clim.$MONTH 
 #MTOOL include files=COMPUTE_AFTER_LATE
   # End of loop on NMONTH
 #MTOOL include files=cnrm-cm.loop_end 

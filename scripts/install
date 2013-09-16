@@ -243,14 +243,6 @@ if [ $LLSM -eq 1 ] ; then
     SFXARCH=${SFXARCH:-$SFXRESARCH}
     # Pattern for Surfex diagnostics output files
     SFXOUTPATT=${SFXOUTPATT:-"SURFOUT.*.fa ISBA_*.OUT.nc SURF_ATM.*OUT.nc"}
-    if [ $LSFXPGD -eq 0 ] ; then 
-	SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.P_DDDD_.fa}
-	SFXTRESGEN=${SFXTRESGEN:-$EXPID.rst.sfx.P_DDDD_.txt}
-    else 
-	SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.P_DDDD_}
-	DATA_SFX=${DATA_SFX:-~decharme/ecoclimap_gmgec/ecoclimap*.bin}
-	[ -z "$SFXPGD" ] && SFXPGD=$(dirname $SFXREST)/PGD.fa.gz
-    fi
     if [ $LATM -eq 0 ] ; then 
 	[ -z $SFXEXE ] || [ ! -x $SFXEXE ]&& echo "SFXEXE variable ($SFXEXE) must be set to an executable Surfex offline binary"  && err=1
 	if [ -z "$SFXSTEPOUT" ] ;then 
@@ -261,9 +253,9 @@ if [ $LLSM -eq 1 ] ; then
 	# Input and output filenames for Surfex 
 	SFXTRESIN=PREP.txt ; SFXTRESOUT=SURFOUT.txt  
 	if [[ $SFXREST == *.txt ]] ; then 
-	    SFXFRESIN=$SFXTRESIN ; SFXRESOUT=$SFXTRESOUT ; SFXPGDIN=PGD.txt
+	    SFXFRESIN=$SFXTRESIN ; SFXFRESOUT=$SFXTRESOUT ; SFXPGDIN=PGD.txt
 	else 
-	    SFXFRESIN=PREP.fa  ; SFXFRESOUT=SURFOUT.fa ; SFXPGDIN=PGD.fa
+	    SFXFRESIN=PREP.fa    ; SFXFRESOUT=SURFOUT.fa ; SFXPGDIN=PGD.fa
 	fi
 	SFXFRC=${SFXFRC:-$FTEXP/forcings}
 	SFXFRC_KEEP=${SFXFRC_KEEP:-1}
@@ -286,6 +278,16 @@ if [ $LLSM -eq 1 ] ; then
 	SFXTRESIN=${SFXTRESIN:-SURFIN.txt}
 	SFXFRESOUT=${SFXFRESOUT:-SFX_RESTART.fa}
 	SFXTRESOUT=${SFXTRESOUT:-SFX_RESTART.txt}
+    fi
+    if [ $LSFXPGD -eq 0 ] ; then 
+	SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.P_DDDD_.fa}
+	SFXTRESGEN=${SFXTRESGEN:-$EXPID.rst.sfx.P_DDDD_.txt}
+    else 
+	SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.P_DDDD_}
+	[ -z "$DATA_SFX" ] && \
+	    echo "When quoting a PGD, you are supposed to set DATA_SFX to smthing like" \
+	    echo "~decharme/ecoclimap_gmgec/ecoclimap*.bin" && err=1
+	[ -z "$SFXPGD" ] && SFXPGD=$(dirname $SFXREST)/$SFXPGDIN.gz
     fi
 else
     LSFXOUT=0
@@ -588,9 +590,9 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
             echo "$ACT $machr$SFXREST.fa  $RESTART/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE})"   >> getrest
             echo "$ACT $machr$SFXREST.txt $RESTART/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${INIDATE})"   >> getrest
 	else # From SFX V7.1, a PGD file has to be fecthed
-	    rm -f  $RESTART/sfx/PGD.fa  $RESTART/sfx/SFXREST
-	    echo "$ACT $machr$SFXREST $RESTART/sfx/SFXREST "   >> getrest
-	    echo "$ACT $machr$SFXPGD  $RESTART/sfx/PGD.fa"   >> getrest
+	    rm -f  $RESTART/sfx/$SFXPGDIN  $RESTART/sfx/SFXREST
+	    echo "$ACT $machr$SFXREST $RESTART/sfx/SFXREST  "  >> getrest
+	    echo "$ACT $machr$SFXPGD  $RESTART/sfx/$SFXPGDIN"  >> getrest
 	fi
     fi
     [ $LICEREST -eq 1 ] && echo "$ACT $machr$ICEREST     $RESTART/ice/$( SUBS $ICERESGEN _DDDD_ ${INIDATE})"    >> getrest
@@ -631,13 +633,13 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 		else mv SFXREST $( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE}) 
 		fi
 	    fi
-	    if [ ! -f PGD.fa ] ; then  
+	    if [ ! -f $SFXPGDIN ] ; then  
 		err=1  
 		echo "    surface PGD file $machr$SFXPGD" >> $$.diag
 	    else # gzip sfx PGD if necessary
 		if [ ${SFXPGD/.gz}.gz != $SFXPGD ] ; 
-		then gzip PGD.fa 
-		else mv PGD.fa PGD.fa.gz ; fi
+		then gzip $SFXPGDIN 
+		else mv $SFXPGDIN $SFXPGDIN.gz ; fi
 	    fi
 	    )
 	fi
@@ -667,7 +669,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    echo "$RESTART/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${INIDATE})   $SFXRESARCH/$( SUBS $SFXTRESGEN _DDDD_ ${INIDATE})"   >> putrest
 	else
 	    echo "$RESTART/sfx/$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})   $SFXRESARCH/$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})"   >> putrest
-	    echo "$RESTART/sfx/PGD.fa.gz   $SFXRESARCH/PGD.fa.gz"   >> putrest
+	    echo "$RESTART/sfx/$SFXPGDIN.gz   $SFXRESARCH/$SFXPGDIN.gz"   >> putrest
 	fi
     fi
     [ $LICEREST -eq 1 ] && echo "$RESTART/ice/$( SUBS $ICERESGEN _DDDD_ ${INIDATE})    $ICERESARCH/$( SUBS $ICERESGEN _DDDD_ ${INIDATE})"    >> putrest
