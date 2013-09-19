@@ -279,6 +279,7 @@ if [ $LLSM -eq 1 ] ; then
 	SFXTRESIN=${SFXTRESIN:-SURFIN.txt}
 	SFXFRESOUT=${SFXFRESOUT:-SFX_RESTART.fa}
 	SFXTRESOUT=${SFXTRESOUT:-SFX_RESTART.txt}
+	SFXPGDIN=PGD.txt
     fi
     if [ $LSFXPGD -eq 0 ] ; then 
 	SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.P_DDDD_.fa}
@@ -742,7 +743,9 @@ fi
 # 
 [ -f $plugins_dir/INSTALL ] && . $plugins_dir/INSTALL 
 instexp_epilog $*
-)
-rm -fR $WRK
 return $ret
+)
+rep=$?
+rm -fR $WRK
+return $rep
 
