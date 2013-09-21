@@ -1,0 +1,10 @@
+#@ job_name = [this:jobname]
+#@ shell = /bin/ksh
+#@ job_type = parallel
+#@ wall_clock_limit = [this:elaps]
+#@ total_tasks = [this:nproc]
+## as_limit = [this:mem] #par defaut : 3.5Gb, mais on peut aller à 7.0 (si moins de 64 coeurs)
+## parallel_threads = 4  # nb de coeurs =tasks*threads
+#@ output = [this:output]
+#@ error = [this:output]
+#@ queue

@@ -53,63 +53,65 @@ if [ "$STANDARD_CORDEX_POST" == 1 ] ; then
     # Post-processing step (inhours)
     NHH=${NHH:-3}
     # File provding the lat and on for all data points in the simulation
-    ALL_LONLAT=${ALL_LONLAT:-~alias/bcond/lonlat_${GEOM}CI}
+    ALL_LONLAT=${ALL_LONLAT:-~alias/aladin/domain/lonlat_$GEOM}
     NPT=$(cat $ALL_LONLAT | wc -l )
     # Number of grid points for sub-domain 'E'
     NPE=$NPT
     #-List of fields to post-process
-    LISTPP=${LISTPP:-~alias/aladin/cordex/diag/pp_${GEOM}_cordex}
+    LISTPP=${LISTPP:-~alias/aladin/diag/pp_${GEOM}_cordex}
     # Script for counting various things from LISTPP
-    compteur=${compteur:-~alias/bin/compte_champs.pl}
+    compteur=${compteur:-~alias/perlscripts/compte_champs.pl}
     # Mask for local series (sub-domain 'F')
-    MSKF=${MSKF:-~alias/aladin/cordex/diag/france_0}
+    MSKF=${MSKF:-~alias/aladin/diag/france_$GEOM}
     # The list of global and hemispheric variables for time series will be constructed dynamically
     GVARS="" ; EVARS=""
 
     # Post-processing binaries (these ones allow tuning of variable renaming )
     postM=${postM:-~alias/bin/postM5c} ; postG=${postG:-~alias/bin/postG5c}
-    postE=${postE:-~alias/bin/postE5c} ; postL=${postL:-~alias/bin/postF5c}
+    postE=${postE:-~alias/bin/postE5c} ; postL=${postL:-~alias/bin/postF5d}
 
     #-Specifying the directories where the diagnostics are saved 
     # for the cordex-type outputs (they will be created)
     # Put value 'no' for de-activating a postpro
-    PATHM=${PATHM:-nec/ifs/CORDEX/${EXPID}/MM} ; 
-    PATHG=${PATHG:-nec/ifs/CORDEX/${EXPID}/${NHH}H}
-    PATHE=${PATHE:-nec/ifs/CORDEX/${EXPID}/DD} ; 
-    PATHL=${PATHL:-nec/ifs/CORDEX/${EXPID}/LIST}
+    PATHM=${PATHM:-bull/ifs/${EXPID}/MM} ; 
+    PATHG=${PATHG:-bull/ifs/${EXPID}/${NHH}H}
+    PATHE=${PATHE:-bull/ifs/${EXPID}/DD} ; 
+    PATHL=${PATHL:-bull/ifs/${EXPID}/LIST}
 
 else
     # Assume that postG and postE do truncate EXPID to 3 characters
     EID=$(echo $EXPID | cut -c 1-3) # Short EXPID in that case. 
-    ALL_LONLAT=${ALL_LONLAT:-~beau/bcond/lonlat_$GEOM}
+    ALL_LONLAT=${ALL_LONLAT:-~alias/arpege/domain/lonlat_${GEOM}}
     # Compute number of points in the total domain
     NPT=$(cat $ALL_LONLAT | wc -l ) 
     # Number of grid points for sub-domain 'E'
     NPE=$(( $NPT/2 )) # but one could take NPE=$NPT as well
     #-List of fields to post-process
-    LISTPP=${LISTPP:-~beau/arpege/pp_$GEOM}
+    LISTPP=${LISTPP:-~alias/arpege/diag/pp_${GEOM}_sfx}
     # Global latlon file
-    GLOB_LONLAT=${GLOB_LONLAT:-~beau/bcond/lonlat_$GEOM}
+    GLOB_LONLAT=${GLOB_LONLAT:-~alias/arpege/domain/lonlat_${GEOM}}
     # Mask for local series
-    MSKF=${MSKF:-~beau/bcond/france_$GEOM}
+    MSKF=${MSKF:-~alias/arpege/diag/france_0}
     # Script for counting various things from LISTPP
-    compteur=${compteur:-~deque/perlscripts/compte_champs.pl}
+    compteur=${compteur:-~alias/perlscripts/compte_champs.pl}
     # Postprocessing time step (in hours)
     NHH=${NHH:-6}
     
     # Post-processing binaries 
-    postL=${postL:-~deque/library/postF5a} ; postM=${postM:-~deque/library/postM5a} 
-    postE=${postE:-~deque/library/postE5a} ; postG=${postG:-~deque/library/postG5a}
-    # List of processed variables out of global and hemispheric post-pro
-    GVARS=${GVARS:-"TMIN TMAX PREC Z500 PMER"}
-    EVARS=${EVARS:-"TSUR SMOI SNOW TAUX TAUY CLFR NSWR NLWR DSWR DLWR LATH EVAP SENH RUNO UW10 VW10 TCLS RCLS QCLS WMAX PSUR"}
+    postL=${postL:-~alias/bin/postF6a} ; postM=${postM:-~alias/bin/postM6a} 
+    postE=${postE:-~alias/bin/postE6a} ; postG=${postG:-~alias/bin/postG6a}
+
+    # The list of global and hemispheric variables for time series is now 
+    # constructed dynamically, by default
+    #GVARS=${GVARS:-"TMIN TMAX PREC Z500 PMER"}
+    #EVARS=${EVARS:-"TSUR SMOI SNOW TAUX TAUY CLFR NSWR NLWR DSWR DLWR LATH EVAP SENH RUNO UW10 VW10 TCLS RCLS QCLS WMAX PSUR"}
     
     #-Specifying the directories where the diagnostics are saved (they will be created)
     # Put value 'no' for de-activating a postpro
-    PATHM=${PATHM:-nec/ifs/sorties/$EXPID}   # monthly means
-    PATHG=${PATHG:-nec/ifs/series/$EXPID}    # global series
-    PATHE=${PATHE:-nec/ifs/prudence/$EXPID}  # "hemispheric" series
-    PATHL=${PATHL:-nec/ifs/regclim/$EXPID}   # local series
+    PATHM=${PATHM:-bull/ifs/$EXPID/MM}      # monthly means
+    PATHG=${PATHG:-bull/ifs/$EXPID/${NHH}H} # series
+    PATHE=${PATHE:-bull/ifs/$EXPID/DD}      # 
+    PATHL=${PATHL:-bull/ifs/$EXPID/LIST}    # 
 
 fi    
 
@@ -136,10 +138,10 @@ change_var_in_namelist $RELEXP/$ATMNAM NFRRAZ  $NFRPOS  arpege
 # xxx revoir les mises à jour basées sur NPROC
 
 # Creating the directories on archive machine (should be useless from may 2012 at MF)
-> cmd_mkdir
-for dir in $PATHM $PATHG $PATHE $PATHL ; do $TOOL/cree_arbo.sh $dir cmd_mkdir ; done
-$FTP $ARCHIVE < cmd_mkdir | grep -v "Create directory operation failed." 
-rm cmd_mkdir
+#> cmd_mkdir
+#for dir in $PATHM $PATHG $PATHE $PATHL ; do $TOOL/cree_arbo.sh $dir cmd_mkdir ; done
+#$FTP $ARCHIVE < cmd_mkdir | grep -v "Create directory operation failed." 
+#rm cmd_mkdir
 
 # Letting all steps know about some variables
 cat <<EOF >> $RELEXP/$EXPID.conf
@@ -185,7 +187,7 @@ eval $($compteur < $LISTPP )
 for var in NPF NFO NFM NFT NFC NFG NFE NFF ; do eval val=$var ; echo -e "$var=$val" ; done 
 
 # Creating transient directories and letting ftput step know about it
-PATHWRK=$WORKDIR/$EXPID/plugins/post_atm # 'plugins' is not cleaned by CM
+PATHWRK=$FTDIR/$EXPID/plugins/post_atm # 'plugins' is not cleaned by CM
 PATHSOM=$PATHWRK/moyennes
 PATHSOG=$PATHWRK/series
 PATHSOE=$PATHWRK/prudence
@@ -208,7 +210,6 @@ for d in $PATHSOM $PATHSOG $PATHSOE $PATHSOL ; do mkdir -p $d ; done
 [ $PATHL !=  no ] && ln -sf $MSKF local_domain ; 
 ln -sf $LISTPP fort.40 
 
-    # Applying each post-processing binary to Arpege outputs for one month
 #################################################################################
 [ PLUGIN_COMPUTE_AFTER ]
 
@@ -265,7 +266,7 @@ ln -sf $LISTPP fort.40
 	if [ -s $dataout ] ; then 
 	    $FTPUT $dataout $PATHM/$dataout
 	    rm $dataout
-	else OUT_OK=0 ; fi
+	else OUT_PBS=$OUT_PBS" PL" ; fi
     fi 
     
     tar_put_rm () { # A function for a repetitive task
@@ -287,7 +288,7 @@ ln -sf $LISTPP fort.40
 		if [ ! -z $vars ] ; then 
 		    for CFLD in $vars
 		    do tar_put_rm $CFLD$EXPID$YEAR $PATHG ; done
-		else OUT_OK=0 ; fi
+		else OUT_PBS=$OUT_PBS" series" ; fi
 	    fi
 	    if [ $PATHE != no ] ; then 
 		cd $PATHSOE
@@ -295,7 +296,7 @@ ln -sf $LISTPP fort.40
 		if [ ! -z $vars ] ; then 
 		    for CFLD in $vars
 		    do tar_put_rm $CFLD$EXPID$YEAR $PATHE ; done
-		else OUT_OK=0 ; fi
+		else OUT_PBS=$OUT_PBS" DD/prudence" ; fi
 	    fi
 	    if [ $PATHL != no ] ; then 
 		cd $PATHSOL

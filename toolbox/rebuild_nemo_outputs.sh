@@ -12,17 +12,23 @@
 # We use a minimal assumption : proc number stands between "_" and ".nc"
 cd ${1:-./}
 shopt -s extglob
-filenames=$(ls *_+([0-9]).nc 2>/dev/null) 
+filenames=$(ls *_[0-9][0-9][0-9][0-9].nc) 
+#filenames=$(ls *_+([0-9]).nc 2>/dev/null) 
 if [ "$filenames" ] ; then 
     # compute file name patterns which differ only by string "_nnnn" just before ".nc"
     patterns=$(echo $filenames | awk '{gsub("_[0-9]*.nc",""); print $0}' | tr " " "\n" | sort -u )
     for pat in $patterns ; do 
 	tomerge=$(ls ${pat/.nc/}_*.nc)
 	if [ $(echo $tomerge | wc -w) -gt 1 ] ; then 
-  	    if $(dirname $0)/rebuild_nemo -f -s -o ${pat}.nc $tomerge 
-	    then rm $tomerge ; else echo "Cannot rebuild on $pat" >&2 ; fi
+  	    if $(dirname $0)/rebuild_nemo -f -o ${pat}.nc $tomerge 
+	    then 
+		if [ -f ${pat}.nc ] 
+		then  rm $tomerge 
+		else echo "Issue while rebuilding $pat" >&2 ; exit 1 ; fi
+	    else echo "Cannot rebuild on $pat" >&2 ; exit 1 ; fi
 	fi
 	#echo -n "Rebuilt: $pat" && ls -al $pat*
     done
 fi
+exit 0
 

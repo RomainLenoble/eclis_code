@@ -30,15 +30,15 @@ param_file=$0
 [[ $0 != /* ]] && param_file=$(pwd)/$param_file
 [[ "$*" == *no_restarts* || "$*" == *nrst* ]] && do_install_restarts=0 
 # Setting up CM general environment
-export CM=${SETCM:-$(readlink -f $(dirname $INSTALLER)/..)}
-. $CM/cm_environment
-. $CM_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}tx
+export ECLIS=${SETCM:-$(readlink -f $(dirname $INSTALLER)/..)}
+. $ECLIS/cm_environment
+. $ECLIS_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}fe
 ARCHIVE=${ARCHIVE_FOR_TESTING:-$ARCHIVE}
-TOOL=$(readlink -f ${TOOL:-$CM/toolbox})
-script=$(readlink -f ${script:-$CM/scripts/$defscript})
+TOOL=$(readlink -f ${TOOL:-$ECLIS/toolbox})
+script=$(readlink -f ${script:-$ECLIS/scripts/$defscript})
 
 echo -e  "Installing experiment $EXPID in group $GROUP"
-#echo -e  "\tECLIS version : $CM \n\tinstaller     : $INSTALLER "
+#echo -e  "\tECLIS version : $ECLIS \n\tinstaller     : $INSTALLER "
 #echo -e "\trun script    : $script \n\ttoolbox       : $TOOL"
 
 loc=$(pwd)
@@ -52,7 +52,7 @@ read LPREP_RELANRC RELAN_DIR <<< $( awk -v nom=${EXPID} '
    BEGIN {FS="=" ; ok=0} { if($1 == nom) {ok=1 ; dir=$2} } END{printf("%d %s",ok,dir)}' $HOME/.relances/relanrc )
 if [ $LPREP_RELANRC -eq 1 ] ; then 
     #   sed /^${EXPID}=/d $HOME/.relances/relanrc > tmp_relanrc
-    if [ $(readlink -f $RELAN_DIR) !=  $(readlink -f $RELDIR) ] ; then 
+    if [ "$(readlink -f $RELAN_DIR)" !=  $(readlink -f $RELDIR) ] ; then 
 	echo """
         There is already such an experiment at a different place
         ($RELAN_DIR). 
@@ -93,7 +93,7 @@ instexp_process_plugins () {
     # Find plugins file in various locations, split them according to sections, and 
     # write the sections in 'section files' in [DIRREL]. Sources the PREINSTALL section file
 
-    # Uses : $CM, $PLUGINS, $RELDIR, 
+    # Uses : $ECLIS, $PLUGINS, $RELDIR, 
     # Sets : err
     # Writes in : $$.diag, $RELDIR/$EXPID.conf, $RELDIR/plugins/PLUGIN_xxx
     # 
@@ -103,7 +103,7 @@ instexp_process_plugins () {
     #
     plugins_dir=$RELDIR/plugins ; rm -fR $plugins_dir ; mkdir -p $plugins_dir 
     prefix="PLUGIN_"
-    sections="PREINSTALL INSTALL FETCH FETCH_LOOP FETCH_LOOP1 FETCH_LOOP2 COMPUTE_INIT COMPUTE_BEFORE COMPUTE_AFTER COMPUTE_END PUT_LOOP PUT "
+    sections="PREINSTALL INSTALL FETCH FETCH_LOOP FETCH_LOOP1 FETCH_LOOP2 COMPUTE_EARLY_INIT COMPUTE_INIT COMPUTE_BEFORE COMPUTE_AFTER COMPUTE_AFTER_LATE COMPUTE_END PUT_LOOP_EARLY PUT_LOOP PUT "
     
     for section in $sections ; do cat /dev/null > $plugins_dir/$section ; done
     
@@ -111,7 +111,7 @@ instexp_process_plugins () {
     # Finding the plugins file, searching also in param_ file dir and $CM/plugins
 	eval file=$file
 	if [ -f $loc/$file ] ; then commands=$loc/$file ; 
-	elif [ -f $CM/plugins/$file ] ; then commands=$CM/plugins/$file ; 
+	elif [ -f $ECLIS/plugins/$file ] ; then commands=$ECLIS/plugins/$file ; 
 	elif [ -f $file ] ; then commands=$file 
 	else echo "Plugin file $file not found" && err=1 ; fi
 	if [ "$commands" ] ; then 
@@ -122,12 +122,23 @@ instexp_process_plugins () {
                  { section=a[1]; inheader=1 ; 
                    if (match(sections,".*\\y"section"\\y.*")==0) 
                        print "!!!! Warn : Incorrect section "prefix""section" in plugin file "filen" !!!!" 
-                   else print "# Commands from section "section " of plugin "filen >> outdir"/"section }
+                   else print "# Commands from section "section " of plugin "filen >> outdir"/"section 
+                 }
                else inheader=0;
                if (section != "" && inheader==0)  print $0 >> outdir"/"section }
             ' $commands
 	fi
     done
+
+    # Also take into account environment variables like COMPUTE_BEFORE_ADD ...
+    for section in $sections ; do 
+	eval val=\$${section}_ADD
+	[ "$val" ] && \
+	    echo -e "\n#Commands from ${section}_ADD"  >> $plugins_dir/$section && \
+	    echo -e $val >> $plugins_dir/$section
+    done
+
+    #
     echo "PLUGINS=\"$PLUGINS_EXPANDED\"" >> ${RELDIR}/${EXPID}.conf
     # Sourcing the plugins pre-installation commands
     [ -f $plugins_dir/PREINSTALL ] && . $plugins_dir/PREINSTALL 
@@ -166,24 +177,34 @@ function create_his_file () {
 	-e s!^DACT.*!DACT\ $((INIDATE-1))!g \
 	-e s!^DAFC.*!DAFC\ $((INIDATE-1))!g \
 	-e s!^DATF.*!DATF\ ${ENDDATE}! \
-	-e s!^VERS.*!VERS\ ${RELVERS:-$(readlink -f $CM/Ext_tools/relan)}!g \
+	-e s!^VERS.*!VERS\ ${RELVERS:-$(readlink -f $ECLIS/Ext_tools/relan)}!g \
 	${TOOL}/PATRON_AAAAMMJJ_his >> $hisfile
 #
-    add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job" 
-    add_param $hisfile NN       ${NN:-1} "Number of nodes (if requested by job scheduler)"
-    add_param $hisfile NNP      ${NNP:-4} "Number of processors"
-    add_param $hisfile ELAPSFRONT ${ELAPSFRONT:-01:00:00} "Elapsed time requested for scalar steps"
-    add_param $hisfile MEMFRONT  ${MEMFRONT:-100Mb} "Memory requested for scalar steps"
-    add_param $hisfile ELAPS     ${ELAPS:-04:00:00} "Elapsed time requested for vector/parallel steps"
-    add_param $hisfile MEM       ${MEM:-10gb} "Memory requested for vector/parallel steps"
-    add_param $hisfile STACK     ${STACK:-0.5gb} "Stack memory requested per process (at IDRIS)"
-    add_param $hisfile QUEUE     ${QUEUE:-vector} "Number crunching job queue (if applicable)"
-    #add_param $hisfile FEQUEUE   ${FEQUEUE:-ft}
-    add_param $hisfile ARCHIVING ${ARCHIVING:-BEFORE} \
-	"ARCHIVING = DURING allows to archive outputs during next compute phase (complicates recovering from crashes)" 
+    add_param $hisfile NEXTEXP   ${NEXTEXP}
     add_param $hisfile RESTARTS_BUFFER_LENGTH ${RESTARTS_BUFFER_LENGTH} \
 	"The 'restarts buffer' allows to recover from any month within this limit (in months):" 
-    add_param $hisfile NEXTEXP   ${NEXTEXP}
+    add_param $hisfile ARCHIVING ${ARCHIVING:-BEFORE} \
+	"ARCHIVING = DURING allows to archive outputs during next compute phase (complicates recovering from crashes)" 
+    add_param $hisfile MEMFRONT  ${MEMFRONT:-100Mb} "Memory requested for scalar steps"
+    add_param $hisfile ELAPSFRONT ${ELAPSFRONT:-01:00:00} "Elapsed time requested for scalar steps"
+    add_param $hisfile MEM       ${MEM:-10gb} "Memory requested for vector/parallel steps"
+    add_param $hisfile ELAPS     ${ELAPS:-04:00:00} "Elapsed time requested for vector/parallel steps"
+    add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job" 
+    add_param $hisfile QUEUE     ${QUEUE:-normal32} "Partition / job queue (if applicable)"
+    if [ $LATM -eq 1 -o $LLSM -eq 1 ] ; then 
+	if [ $LCPL -eq 1 ] ; then add_param EEE_his NPROC_ARP $NPROC_ARP
+	else
+	    add_param $hisfile NN       ${NN:-1} "Number of requested nodes "
+	    add_param $hisfile NNP      ${NNP:-24} "Number of physical procs requested per node "
+	    add_param $hisfile TASKS_PER_NODE ${TASKS_PER_NODE:-${NNP:-24}} "Number of MPI task per node "
+	fi
+	add_param $hisfile HYPERTHREADING ${HYPERTHREADING:-no} "Use two threads on each proc ?"
+    fi
+    [ $LCPL -eq 1 -o $LOCE -eq 1 ] && add_param EEE_his NPROC_OCE $NPROC_OCE
+    [ $LIOS -eq 1 ] && add_param EEE_his NPROC_IOS $NPROC_IOS
+    [ $LNIS -eq 1 ] && add_param EEE_his NPROC_NIS $NPROC_NIS
+#    add_param $hisfile STACK     ${STACK:-0.5gb} "Stack memory requested per process (at IDRIS)"
+    #add_param $hisfile FEQUEUE   ${FEQUEUE:-ft}
 #
 }
 
@@ -235,7 +256,10 @@ cat << EOF >> ${RELDIR}/${EXPID}.conf
 #   NPROC_OCE=$NPROC_OCE
 #   NPROC_IOS=$NPROC_IOS
 #   NPROC_NIS=$NPROC_NIS
-CM=$CM
+#   NPRGPEW=$NPRGPEW
+#   NPRTRV=$NPRTRV
+ECLIS=$ECLIS
+CM=$ECLIS
 HOM_TOOL=$TOOL
 MTOOL_ROOT=$MTOOL_ROOT
 RELDIR=$RELDIR
@@ -250,7 +274,7 @@ SAVE_LISTING=$SAVE_LISTING
 DIR_LISTING=$DIR_LISTING
 RESTART=$RESTART
 FTEXP=$FTEXP
-KEEPTMP=${KEEPTMP:-0}
+KEEPTMP=${KEEPTMP:-${CM_KEEPTMP:-0}}
 LCPL=$LCPL
 LATM=$LATM
 LLSM=$LLSM
@@ -310,6 +334,7 @@ ATMRESIN=${ATMRESIN}
 ATMRESOUT=${ATMRESOUT}
 ATMLISTOUT=${ATMLISTOUT}
 LATMOUT=$LATMOUT
+NHH=${NHH:-6}
 EOF
 }
 
@@ -338,12 +363,15 @@ SFXNAM=$SFXNAM
 SFXFRESGEN=$SFXFRESGEN
 SFXTRESGEN=$SFXTRESGEN
 SFXOUTARCH=${SFXOUTARCH}
+SFXOUTPATT="${SFXOUTPATT}"
+SFXOUTTAR=${TARSFXOUT}
 SFXRESARCH=${SFXRESARCH}
 SFXFRESIN=${SFXFRESIN}
 SFXTRESIN=${SFXTRESIN}
+SFXPGDIN=${SFXPGDIN}
 SFXFRESOUT=${SFXFRESOUT}
 SFXTRESOUT=${SFXTRESOUT}
-SFXLISTOUT=${SFXLISTOUT}
+SFXLISTOUT="${SFXLISTOUT}"
 LSFXOUT=$LSFXOUT
 LSFXPGD=$LSFXPGD
 DATA_SFX=$DATA_SFX
@@ -399,6 +427,7 @@ LOCEOUT=$LOCEOUT
 LICE=$LICE
 LICEOUT=$LICEOUT
 LICEREST=$LICEREST
+LEAP=$LEAP
 EOF
 }
 
@@ -414,47 +443,24 @@ cat << EOF >> ${RELDIR}/${EXPID}.conf
 FTFORCING=${FORCING:-$FTEXP/FORCAGE}
 OCEFORCINGS="$OCEFORCINGS"
 LINTERP_FORCING=${LINTERP_FORCING:-0}
-# Names of forcing files
-FORU10=$FORU10
-FORV10=$FORV10
-FORQ2M=$FORQ2M
-FORT2M=$FORT2M
-FORPCP=$FORPCP
-FORSNW=$FORSNW
-FORLWR=$FORLWR
-FORSWR=$FORSWR
-FORSLP=$FORSLP
-FORCSW=$FORCSW
-FORCLW=$FORCLW
-FORRNF=$FORRNF
-FORTDF=$FORTDF
-FORU10GEN=${FORU10GEN}
-FORV10GEN=${FORV10GEN}
-FORQ2MGEN=${FORQ2MGEN}
-FORT2MGEN=${FORT2MGEN}
-FORPCPGEN=${FORPCPGEN}
-FORSNWGEN=${FORSNWGEN}
-FORLWRGEN=${FORLWRGEN}
-FORSWRGEN=${FORSWRGEN}
-FORSLPGEN=${FORSLPGEN}
-FORCSWGEN=${FORCSWGEN}
-FORCLWGEN=${FORCLWGEN}
-FORRNFGEN=${FORRNFGEN}
-FORTDFGEN=${FORTDFGEN}
-YEAR_U10=${YEAR_U10:-SCEN_1958_2004}
-YEAR_V10=${YEAR_V10:-SCEN_1958_2004}
-YEAR_Q2M=${YEAR_Q2M:-SCEN_1958_2004}
-YEAR_T2M=${YEAR_T2M:-SCEN_1958_2004}
-YEAR_PCP=${YEAR_PCP:-SCEC_1979_2004}
-YEAR_SNW=${YEAR_SNW:-SCEC_1979_2004}
-YEAR_LWR=${YEAR_LWR:-SCEC_1984_2004}
-YEAR_SWR=${YEAR_SWR:-SCEC_1984_2004}
-YEAR_SLP=${YEAR_SLP:-SCEN_1984_2004}
-YEAR_CSW=${YEAR_CSW:-SCEC_1860_1860}
-YEAR_CLW=${YEAR_CLW:-SCEC_1860_1860}
-YEAR_RNF=${YEAR_RNF:-SCEN_1958_2004}
-YEAR_TDF=${YEAR_TDF:-SCEN_1958_2004}
+# Forcing data : local names, scenario , names as archive, tar archive name if applicable, 
 EOF
+for forname in $OCEFORCINGS ; do 
+    eval for=\$FOR${forname}       
+    if [ $for ] ; then echo FOR${forname}=$for 
+    else echo "FOR${forname} must be set" >&2 && err=1 ; fi
+
+    eval foryear=\$YEAR_${forname}
+    if [ $foryear ] ; then echo YEAR_${forname}=$foryear
+    else echo "YEAR_${forname} must be set" >&2 && err=1 ; fi
+    
+    eval forgen=\$FOR${forname}GEN ; 
+    if [ $forgen  ] ; then echo FOR${forname}GEN=$forgen 
+    else echo "FOR${forname}GEN must be set" >&2 && err=1 ; fi
+    
+    eval fortar=\$FOR${forname}TAR ; [ $fortar  ] && echo FOR${forname}TAR=$fortar 
+
+done >> ${RELDIR}/${EXPID}.conf
 }
 
 #################################################################################################
@@ -582,22 +588,21 @@ instexp_epilog ()
     if [ $err -ne 0 ] ; then 
 	echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" >> $$.diag
 	cat $$.diag ;     rm -f $$.diag 
-	return 1
+	echo -e "Note : If you have non-standard forcing files, you may bypass all checks by setting LCHECKFOR=0 in the param_ file"
+	ret=$err
     else
 	instexp_banner
 	echo -e "Experiment $EXPID is now installed in $RELDIR"
-	export PATH=$PATH:$CM/Ext_tools/relan
-	if [[ "$*" != *" "-nogo* ]] ; then 
-	    if [[ "$*" != *" "-go* ]] ; then 
-		echo -e "Do you want to launch it (y/n) ?\n" && read rep
-		if [ ${rep:-n} == 'y' ] ; then relan $EXPID ; ret=$?
-		else
-		    [ -z $(which relan 2>/dev/null) ] && REL=$CM_RELAN/
-		    echo -e "\nFor launching the experiment later, type : \n${REL}relan $EXPID\n"
-		    ret=0
-		fi 
-	    else relan $EXPID ; ret=$? ; fi
-	fi
+	PATH=$PATH:$ECLIS/Ext_tools/relan
+	if [[ "$*" != *" "-go* ]] ; then 
+	    echo -e "Do you want to launch it NOW ? (y/n) \n" && read rep
+	    if [ ${rep:-n} == 'y' ] ; then relan $EXPID ; ret=$?
+	    else
+		echo -e "\nFor launching the experiment later, type : \n\trelan $EXPID"
+		echo -e "If relan is not in your \$PATH, you may use : \n\t\$ECLIS/Ext_tools/relan"
+		ret=0
+	    fi 
+	else relan $EXPID ; ret=$? ; fi
     fi
     rm -f $$.diag 
 }

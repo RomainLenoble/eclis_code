@@ -30,7 +30,7 @@
    fi
 
    if [ ! -s $2/$filenew -a ! -s $2/${filenew/.gz/} ] ; then
-     echo $3/$1 $2/$filenew >> $4
+     echo "$3"/$1 $2/$filenew >> $4
    fi ; 
 }
 # ===============================================================
@@ -41,7 +41,7 @@
    filearch=$1
    dirarch=$( dirname $filearch )
    filenamearch=$( basename $filearch )
-   RECUP $filenamearch $2 $dirarch $3 $4
+   RECUP $filenamearch $2 "$dirarch" $3 $4
    }
 #
 # ===============================================================
@@ -104,17 +104,16 @@
 #
   EFPUT () {
 # =====
-   typeset filelist=$1
-   typeset erase=$2
-   typeset trials=${3:-0}
-   typeset maxtrials=3
-   typeset log=ftputout.$trials.$$
-   typeset rest=ftputin.$trials.$$
-   typeset errs=ftputerrs.$trials.$$
+   if [ -s $1 ] ; then
+     typeset filelist=$1
+     typeset erase=$2
+     typeset trials=${3:-0}
+     typeset maxtrials=3
+     typeset log=ftputout.$trials.$$
+     typeset rest=ftputin.$trials.$$
+     typeset errs=ftputerrs.$trials.$$
 
-   if [ -s $filelist ] ; then
      set +e
-     set -x
      # echo "Trying to transfer:" && cat $filelist
      $FTPUT<$filelist | tee  > $log 2>&1
      cat $log | grep $FTABORT | grep -v "vide" | awk "{print \$$FTFIELDNUMBER}" | sort > $errs
@@ -126,6 +125,7 @@
 	     echo "Trying again for these files (trial #$trials) :" && cat $errs
 	     sort $filelist | join - $errs > $rest ; EFPUT $rest "$erase" $trials ;
 	 fi
+       set -e
      fi
      if [ ${erase:-no} = erase ] ; then
 	 sort $filelist | join -v 1 - $errs | xargs rm 2>/dev/null
@@ -188,7 +188,7 @@
       STEP_DUR_ANNEE=$(( MOISTOT / 13 ))
       MOIS=$( printf "%02d" $(( MOISTOT - STEP_DUR_ANNEE * 12 )) )
       ANNEE=$( printf "%04d" $(( ANNEE + STEP_DUR_ANNEE)) )
-      mv $( SUBS $PATTERN +IECH +${IECH} ) $( SUBS ${PATTERNOUT} DDDD $ANNEE$MOIS$JOUR$HEURE$MIN )
+      mv $( SUBS $PATTERN +IECH +${IECH} ) $( SUBS ${PATTERNOUT} _DDDD_ $ANNEE$MOIS$JOUR$HEURE$MIN )
     done ; }
 #
 #
@@ -249,7 +249,7 @@
       IFL=$(( IFL + 1 ))
       IECH=$( printf "%04d" $(( STEP_DUR * IFL )) )
       DATE=$(ON2DATE $IFL $STEP_DUR_MIN $ANNEE $MOIS $JOUR $HEURE $MIN )
-      mv $( SUBS $PATTERN +IECH +${IECH} ) $( SUBS ${PATTERNOUT} DDDD $DATE)
+      mv $( SUBS $PATTERN +IECH +${IECH} ) $( SUBS ${PATTERNOUT} _DDDD_ $DATE)
     done ; }
 #
 #
@@ -267,8 +267,8 @@
 # ========
     OPERATOR=$1      # recombination operation
     PATTERN_ARP=$2     # Pattern for Arpege file in input - should include "+IECH"
-    PATTERN_ARP_OUT=$3 # Pattern for naming Arpege file in output - should include "DDDD"
-    PATTERN_SFX=$4     # Pattern for Surfex file - should include "DDDD"
+    PATTERN_ARP_OUT=$3 # Pattern for naming Arpege file in output - should include "_DDDD_"
+    PATTERN_SFX=$4     # Pattern for Surfex file - should include "_DDDD_"
     STEP_DUR=$5 # length of the time interval between to ouptputs, in the unit
                 # used for numbering the files (can receive NFRHIS, for instance)
     DUR=$6      # total duration for the run, in the same unit. Must be larger than STEP_DUR. NSTOP
@@ -291,7 +291,7 @@
       SFX_DIAG_FILE=$( SUBS ${PATTERN_SFX} +IECH +${IECH} ) 
       # First arpege restart do not need to be updated
       [ $IFL -ne 0 ] && $OPERATOR $SFX_DIAG_FILE $ARP_RES_FILE 
-      mv $ARP_RES_FILE $( SUBS ${PATTERN_ARP_OUT} DDDD $DATE)
+      mv $ARP_RES_FILE $( SUBS ${PATTERN_ARP_OUT} _DDDD_ $DATE)
       IFL=$(( IFL + 1 ))
     done ; }
 #
@@ -428,7 +428,7 @@ fi ; }
 forcing_names ()
 { 
 # Computes forcing filename and linkname , from their patterns, the forcing_scenario pattern, 
-# and a year, month and a shift
+# and a year, month and a shift (in months)
 # The shift is interpreted in years if the pattern doesn't match $MONTH_PATTERN, 
 # and in month in the other case
 # Both names are echoed on standard output
@@ -704,7 +704,11 @@ else
 	         wc -c $file > $$.tmp.size ; read siz bid < $$.tmp.size ; rm $$.tmp.size
 		 if [ $siz == 3170304 ] ; then return 0 ; else pb=1 ; fi  ; fi ;;
 	    *tl63*  ) if [[ $file = *tl63* ]] ; then return 0 ; else pb=1 ; fi ;;
-	    *MAD12*  ) if [[ $file = *MAD12* ]] ; then return 0 ; else pb=1 ; fi ;;
+	    MAD12|EUC50  ) if [[ $file = *$GEOM* ]] ; then 
+		   # echo "BCOND filename does make sense; size not checked">&2; 
+		   return 0 ; 
+		else 
+		   pb=1 ; fi ;;
             * ) echo "Cannot yet check BCOND filename ($file) nor size for geometry $GEOM; please report " >&2; return 0 ;;
 	esac
 	if [ $pb -eq 1 ] ; then 
@@ -713,9 +717,10 @@ else
 	fi
     fi
     [[ $NAM = ATM ]] && return 0 # No check for size on atmospheric forcing files
-    echo $NAM | grep -q "AER" && echo "Cannot yet check CAIAC aerosols files size against geometry ($(basename $file)) " >&2 ; return 0 
-
-    # Check file size vs geometry (assuming ieee format and TL truncation)
+    echo $NAM | grep -q "AER" && \
+	echo "Cannot yet check CAIAC aerosols files size against geometry ($(basename $file)) " >&2 ; \
+	return 0 
+    # For other cases, check file size vs geometry (assuming ieee format and TL truncation)
     wc -c $file > $$.tmp.size
     read siz bid < $$.tmp.size ; rm $$.tmp.size
     case $GEOM in

@@ -1,0 +1,14 @@
+#SBATCH --verbose
+#SBATCH --job-name=[this:jobname]
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=1 
+#SBATCH --time=[this:elapsfront]
+#SBATCH --mem=[this:memfront]
+#SBATCH --partition=transfert
+#SBATCH --share
+#NO SBATCH --export=NONE
+
+#source /opt/modules/3.2.9/Modules/init/ksh
+#module add intel
+#module add netcdf

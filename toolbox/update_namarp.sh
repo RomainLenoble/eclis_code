@@ -1,6 +1,7 @@
 #!/bin/ksh
 #
 # Update Arpege namelist according to YEAR and MONTH to run NDAY
+# Also account fo NPROC, ARPOUTSTEP
 #
 Namelist=$1
 YEAR=$2
@@ -11,23 +12,42 @@ NDAY=$6
 NPROC=$7
 save_all_restart=$8
 namvars=$9
+namscen=${10}
+year_ghg=${11}
+LCPL=${12:-0}
+#shift
+#ARPOUTSTEP=$9 # Interval between two ARpege diagnostics output (hours)
+#shift
+#SFXOUTSTEP=${9:-$ARPOUTSTEP} # Interval between two Surfex diagnostics output (hours)
+
 # Some namelist variables are transformed into UNIX variables
 grep "TSTEP=" $Namelist >cc1
-grep "NFLEVG=" $Namelist >>cc1
+grep "NDGLG="  $Namelist >>cc1
 grep "NFRPOS="  $Namelist >>cc1
-grep "NFRSFXHIS="  $Namelist >>cc1
 sed -e "s/,/ #/" -e "s/= */=/" cc1 >cc2
 . ./cc2
+
 ISTEP=${TSTEP%*.}
-NSTOP=$(( NDAY * 86400 ))
-NSTOP=$(( NSTOP / ISTEP ))
-if [ $save_all_restart -ne 0 ] ; then 
-NFRHIS=$NFRPOS
-else
-NFRHIS=$NSTOP
+# EAC fixe NFRPOS par NHH et TSTEP, ASTER met NFRPOS dans la namelist ...
+if [[ $NFRPOS = *AUTO* ]] ; then 
+    NFRPOS=$(( NHH * 3600 ))
+    NFRPOS=$(( NFRPOS / ISTEP ))
 fi
+if [[ "$(grep "NFRSFXHIS=" $Namelist)" = *AUTO* ]] ; then 
+    if [ "$SFXSTEPOUT" ] ; then NFRSFXHIS=$(( SFXSTEPOUT / ISTEP ))
+    else NFRSFXHIS=$NFRPOS ; fi
+else
+    export $(grep "NFRSFXHIS=" $Namelist | sed -e s/,//)
+fi
+NSTOP=$(( NDAY * 86400 / ISTEP ))
+if [ $save_all_restart -ne 0 ] ; then NFRHIS=$NFRPOS ; else NFRHIS=$NSTOP; fi
 NSTEP_ATM=$( printf "%04d" $NSTOP )
 NSSSSS=$((HOUR*3600))
+N=1 ; while [ $N -lt $NDGLG ] ; do  
+    [ $(( NPROC % N )) -eq 0 ] && NPRTRW=$N ; 
+    N=$(( N + 1 )) 
+done
+NPRTRV=$(( NPROC / NPRTRW ))
 #--------------------------------------------------------------
 # And the namelist is updated:
 #--------------------------------------------------------------
@@ -36,20 +56,29 @@ sed -e "s/;.*//"  -e "/^ *$/d" \
     -e "s/NSSSSS=.*/NSSSSS=$NSSSSS,/" \
     -e "s/NSTOP=.*/NSTOP=$NSTOP,/" \
     -e "s/NFRHIS=.*/NFRHIS=$NFRHIS,/" \
-    -e "s/NPROC=.*,/NPROC=$NPROC,/" \
-    -e "s/NFRCORM=.*/NFRCORM=$NFRPOS,/" \
-    -e "s/NFRRAZ=.*/NFRRAZ=$NFRPOS,/" \
-    -e "s/NPROC=.*,/NPROC=$NPROC,/" \
-    -e "s/NPRGPNS=.*,/NPRGPNS=$NPROC,/" \
-    -e "s/NPRTRW=.*,/NPRTRW=$NPROC,/" \
-    -e "s/NPROCA=.*,/NPROCA=$NPROC,/" \
-    -e "s/NSTRIN=.*,/NSTRIN=$NPROC,/" \
-    -e "s/NSTROUT=.*,/NSTROUT=1,/" \
+    -e "s/NFRSFXHIS=.*/NFRSFXHIS=$NFRSFXHIS,/" \
+    -e "s/NFRCORM=.*AUTO.*/NFRCORM=$NFRPOS,/" \
+    -e "s/NFRRAZ=.*AUTO.*/NFRRAZ=$NFRPOS,/" \
+    -e "s/NPROC=.*/NPROC=$NPROC,/" \
+    -e "s/NPRTRW=.*AUTO.*/NPRTRW=$NPRTRW,/" \
+    -e "s/NPRTRV=.*AUTO.*/NPRTRV=$NPRTRV,/" \
+    -e "s/NPRGPNS=.*AUTO.*/NPRGPNS=$NPROC,/" \
+    -e "s/NPRGPNS=.*NPROC.*/NPRGPNS=$NPROC,/" \
+    -e "/NPRGPEW=.*AUTO.*/d" \
+    -e "s/NSTRIN=.*AUTO.*/NSTRIN=$NPROC,/" \
+    -e "s/NSTROUT=.*AUTO.*/NSTROUT=$NPROC,/" \
+    -e "s/NSTRIN=.*NPROC.*/NSTRIN=$NPROC,/" \
+    -e "s/NSTROUT=.*NPROC.*/NSTROUT=$NPROC,/" \
     $Namelist > Namelist.tmp
-if [ $# -ge 10 ] ; then
-set -x
-  namscen=${10}
-  year_ghg=${11}
+
+if egrep -q "LMCC03=.*AUTO" Namelist.tmp ; then
+    LMCC03=.FALSE. ; [ $LCPL -eq 1 ] && LMCC03=.TRUE.
+    sed -e  "s/LMCC03=.*AUTO.*/LMCC03=$LMCC03,/" Namelist.tmp >  Namelist.tmp2
+    mv -f Namelist.tmp2  Namelist.tmp 
+fi
+
+# Updating GHG and solar irradiance if forcing file provided
+if [ ! -z "$namscen" -a ! -z "$yearghg" ] ; then
   grep ^$year_ghg $namscen > concent
   read yy CO2 CH4 N2O CFC11 CFC12 SOL CLX < concent
   # Write adequate namscen

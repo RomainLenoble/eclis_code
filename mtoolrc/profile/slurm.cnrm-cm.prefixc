@@ -1,0 +1,15 @@
+#! /bin/ksh
+#SBATCH --verbose
+#SBATCH --job-name=[this:jobname]
+#SBATCH --nodes=[this:nn] 
+#SBATCH --ntasks-per-node=[this:tasks_per_node]
+#SBATCH --cpus-per-task=[this:nthreads]    
+#SBATCH --time=[this:elaps]
+#SBATCH --mem=[this:mem]
+#SBATCH --exclusive
+#SBATCH --export=NONE
+#SBATCH --qos=[this:queue]
+source /opt/modules/3.2.9/Modules/init/ksh
+module add intel
+module add intelmpi
+#module list

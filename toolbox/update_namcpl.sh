@@ -12,7 +12,8 @@ FRCPL=$6
 NPROC_ARP=$7
 NPROC_OPA=$8
 NPROC_IOS=${9:-0}
-NPROC_NIS=${10:-0}
+shift
+NPROC_NIS=${9:-0}
 #
 RUNTIME=$(( $NDAY * 86400 ))
 #

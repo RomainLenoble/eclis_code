@@ -1,6 +1,6 @@
-CNRM-CM technical environment is documented at http:www.cnrm.mete.fr/cm
+CNRM-CM technical environment is documented at http://www.cnrm.meteo.fr/cm
 
-Directory holding what is necessary to the CNRM-CM organization and scripts
+Directory holding what is necessary to ECLIS
 (so, excluding the model binaries, model data dirs, namelists and restarts)
 
 Of interest to the standard users :
@@ -13,7 +13,7 @@ testing/tori : more examples, covering all configurations; they are
 	   the PATH for installer (change dev/cm to an installed version 
 	   of the cnrm-cm package)
 plugins : standard sets of commands for tuning CNRM-CM, e.g. do some
-           post-processing, add chemical sceheme....
+           post-processing, add chemical scheme....
 scripts/instexp_nemo  : 
 scripts/instexp_force  : 
 scripts/instexp_couple  : 
@@ -29,19 +29,22 @@ scripts/script_couple, scripts/script_nemo  and scripts/script_force : the scrip
     launched by relan and which actually process a number of month of the simulations  
 toolbox  : a set of scripts and binaries used by the scripts above
 
-For installing CNRM-CM framework elsewhere (except model binaries!)
+For installing ECLIS elsewhere (except model binaries!)
 -------------------------------------------------------------------
 1- use Bourne like-shell on the target system front-end, if possible
 2- copy this whole directory to say, CMDIR
-3- adapt cm_setup :
-   * at line 10, to indicate the location where you copied (CM=$CMDIR)
-   * at line 38, inserting a case looking like lines 31-36 (you may
-   take example on the vargas/Power6 and tori/NEC-SX cases just above
+3- adapt script cm_environment using the entry "ada" as an example; 
+  you will set there MTOOL_HOST
+3b- in mtoolrc/include and mtoolrc/profile, create a set of files
+  mimicking files *ada*; new files should be named the same way, but
+  replacing 'ada' with '$MTOOL_HOST'
 4- create $CMDIR/../bin, with binaries datres, flio_rbld and
-post_river. If you do not need Trip output nor Nemo Outputs, the two
-latter are not useful (but but LRIVOUT=0 and LOCEOUT=0 in your param
-files). For datres, you may have find help using toolbox/datres.sh
-5- That's all folks ! (hopefully). Please provide feedback to senesi@meteo.fr
+  post_river. If you do not need Trip output nor Nemo Outputs, the two
+  latter are not useful (but but LRIVOUT=0 and LOCEOUT=0 in your param
+  files). For datres, you may have find help using toolbox/datres.sh
+5- You may have to copy to Ext_tools/ the mtool directory used on a 
+  MF machine, if the present directory does not contain one. 
+6- That's all folks ! (hopefully). Please provide feedback to senesi@meteo.fr
 
 
 For administrators :
@@ -50,3 +53,4 @@ Ext-tools : sources of Mtool and relan. Mtool is used for experiments
             job splitting, and relan for controlling time loop on 
             multi-month jobs
 mtoolrc  :  input files for Mtool 
+

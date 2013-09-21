@@ -1,14 +1,15 @@
 #!/bin/bash
-# Script for running Nemo , derived form CNRM-CM5 Climate Coupled Model script
+# Script for running Nemo, with or without LIM or Gelato, or Gelato alone
+# Derived form CNRM-CM Climate Coupled Model script
 # Must be executed by 'relan', which instantiates some values between square brackets
 # Original version by Aurore Voldoire, 
-# Changes 2009-2012 : Stéphane Sénési, Matthieu Chevallier
+# Changes 2009-2013 : Stéphane Sénési, Matthieu Chevallier
 
 # If elapse is written with the form : HH:MM:SS, then convert in seconds to be able to calculate elaps_warn
 read hh mm ss <<< ${ELAPS//:/ }
-if [ ! -z "${mm}" ] ; then  ELAPS=$(( 10#$hh * 3600 +  10#$mm * 60 + 10#$ss )) ; fi
+if [ ! -z "${mm}" ] ; then  ELAPS=$(( 10#$hh * 60 +  10#$mm  )) ; fi
 read hh mm ss <<< ${ELAPSFRONT//:/ }
-if [ ! -z "${mm}" ] ; then  ELAPSFRONT=$(( 10#$hh * 3600 +  10#$mm * 60 + 10#$ss )); fi
+if [ ! -z "${mm}" ] ; then  ELAPSFRONT=$(( 10#$hh * 60 +  10#$mm  )) ; fi
 
 JOB=$WORK/[MNEMO]_[AN][MOIS]
 cat >$JOB <<EOJ1
@@ -18,24 +19,36 @@ cat >$JOB <<EOJ1
 #MTOOL setconf files=targets.[this:host]
 #MTOOL set jobname=[MNEMO]_[AN][MOIS]
 #MTOOL set jobtag=[this:jobname]
-#MTOOL set nnp=$NNP
-#MTOOL set nn=${NN:-1}
-#MTOOL set nproc=$(( NPROC_OCE + NPROC_IOS )) # Total number of procs (on systems where you do not request details per node)
-#MTOOL set nproc_oce=$NPROC_OCE
+
+#MTOOL set nproc_oce=${NPROC_OCE:-24}
 #MTOOL set nproc_ios=${NPROC_IOS:-0}
+# Total number of (physical) procs to be used
+#MTOOL set nprocs=$(( NPROC_OCE + NPROC_IOS )) 
+
+# Next variables are referred to in cnmr-cm.ftndrhmpi.beaufixcn but not used for launching Nemo
+#MTOOL set nthreads_per_task=1
+#MTOOL set nn=bidon
+#MTOOL set ntasks_per_node=bidon
+
+#MTOOL set ntasks_per_core=${NTPC:-1} 
+# No OpenMP for now, for Nemo or Gelato
+#TOOL set nthreads=1 
+
 #MTOOL set elapsfront=${ELAPSFRONT}
-#MTOOL set elapsfront_warn=$((ELAPSFRONT-100))
+#MTOOL set elapsfront_warn=$((ELAPSFRONT-2))
 #MTOOL set elaps=${ELAPS}
-#MTOOL set elaps_warn=$((ELAPS-100))
+#MTOOL set elaps_warn=$((ELAPS-2))
 #MTOOL set memfront=${MEMFRONT}
 #MTOOL set mem=${MEM}
 #MTOOL set queue=$QUEUE
 # Specifying stack size is possible at IDRIS
 #MTOOL set stack=${STACK:-0.5gb}
 #MTOOL set fequeue=${FEQUEUE:-ft} 
+# On IBM or Intel, on may wish to activate the Simultaneous Multi Threading (with "yes") :
+#MTOOL set smt=${HYPERTHREADING:-no}
 #MTOOL include files=[MNEMO].conf
 #MTOOL set scalar=[this:frontend]
-#MTOOL set vector=[this:sxtarget]
+#MTOOL set vector=[this:cpunodes]
 #MTOOL set logtarget=[this:frontend]
 #
 NMONTH=$NMONTH
@@ -52,10 +65,8 @@ set -evx
 # Name of the experiment:
 EXPID=[MNEMO]
 #
-mkdir -p $FTEXP
-cd $FTEXP
+mkdir -p $FTEXP ; cd $FTEXP
 #
-NNP=[this:nnp]
 NN=[this:nn]
 # Number of procs per node used by NEMO and IOS
 NPROC_OCE=[this:nproc_oce]
@@ -64,7 +75,6 @@ TOTAL_PROC_OCE=$(( $(echo $NPROC_OCE|sed -e s/","/"+"/g) ))
 TOTAL_PROC_IOS=$(( $(echo $NPROC_IOS|sed -e s/","/"+"/g) ))
 #
 # Otions d'environnement pour l execution
-#export MPISEPSELECT=4
 export NC_BLOCKSIZE=33554432
 #
 #- Date for this run in the integration (each run consists of a loop on NMONTH) 
@@ -87,8 +97,6 @@ ENDYEAR=$( printf "%04d" $(( $ENDDATE / 10000)) )
 ENDMONTH=$( printf "%02d" $(( $ENDDATE % 10000 / 100)) )
 ENDDAY=$( printf "%02d" $(( $ENDDATE % 100 )) )
 HOUR=${INITIME}
-# For ocean forced mode, use 365 days a year 
-LEAP=0
 #
 # last year after nmonth loop
 YEARENDLOOP=$(( $YEAR + ($MONTH + $NMONTH - 1 ) / 12 ))
@@ -110,7 +118,7 @@ function ERROR {
    Retrieve of input files on [this:host] has not finished properly (see 
   $MTOOL_STEP_DEPOT/step.[this:number].out)
    It can also be a problem of ELAPSFRONT too small 
- """>filemssg.txt
+ """ > filemssg.txt
  [ $RUNMAIL ] && mail -s "$EXPID ftget error $RESDATE"  $RUNMAIL < filemssg.txt
 #MTOOL include files=epilog.clean.step,epilog.emergency.[this:autolog]
  exit 0
@@ -126,7 +134,8 @@ mkdir -p $RESTART ;
 (cd  [DIRREL] ; rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps; )
 cd $HOME/tmp
 cd $FTEXP
-rm -rf !(restart)
+#rm -rf !(restart)
+rm -fR ftres ftfor ftputres.${RESDATE}
 #
 #
 # Restarts
@@ -134,10 +143,10 @@ rm -rf !(restart)
 # Oceanic restarts are useless in case the oce restart from levitus
 if [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
   # Let us  get a unique restart file
-  RECUPD ${OCERESARCH}/$( SUBS ${OCERESGEN} DDDD ${RESDATE})  $RESTART/oce  ftres
+  RECUPD ${OCERESARCH}/$( SUBS ${OCERESGEN} _DDDD_ ${RESDATE})  $RESTART/oce  ftres
 fi
 if [[ $LICEREST -eq 1 || ( $LICE -eq 1 && $RESDATE -gt $INIDATE ) ]] ; then
-  RECUPD ${ICERESARCH}/$( SUBS ${ICERESGEN} DDDD ${RESDATE})    $RESTART/ice  ftres
+  RECUPD ${ICERESARCH}/$( SUBS ${ICERESGEN} _DDDD_ ${RESDATE})    $RESTART/ice  ftres
 fi
 
 # Forcing files dir
@@ -152,7 +161,8 @@ cd $FTEXP
 
 # Forcing files 
 for forname in $OCEFORCINGS ; do 
-  eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
+  eval fortar=\$FOR${forname}TAR forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
+  [ "$fortar" ] && forgen=$fortar  # Use pattern for tar files if it exists
   if [ "$forgen" ] ; then 
     RECUPD $(forcing_names $forgen "" $foryear $YEAR $MONTH) $FTFORCING $FTEXP/ftfor
     [ $LINTERP_FORCING -eq 1  ] && \
@@ -164,10 +174,21 @@ done
 
 #MTOOL include files=FETCH
 cd $FTEXP
-EFGET ftres
-EFGET ftfor
+EFGET ftres 
+EFGET ftfor 
 
 #MTOOL include files=cnrm-cm.loop_begin 
+# Need to un-tar yearly files, if applicable
+for forname in $OCEFORCINGS ; do 
+  eval fortar=\$FOR${forname}TAR forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
+  if [ "$fortar" ] ; then 
+    tar xf $(forcing_names $fortar "" $foryear $YEAR $MONTH) $(forcing_names $forgen "" $foryear $YEAR $MONTH) 
+    if [ $LINTERP_FORCING -eq 1  ] ; then 
+        tar xf $(forcing_names $fortar "" $foryear $YEAR $MONTH -1 ) $(forcing_names $forgen "" $foryear $YEAR $MONTH -1) 
+        tar xf $(forcing_names $fortar "" $foryear $YEAR $MONTH -1 ) $(forcing_names $forgen "" $foryear $YEAR $MONTH -1) 
+    fi
+  fi
+done
 #MTOOL include files=FETCH_LOOP2
 cd $FTEXP
 #MTOOL include files=cnrm-cm.loop_end 
@@ -175,11 +196,13 @@ cd $FTEXP
 
 #
 #
-#MTOOL step id=compute target=[this:sxtarget] proftag=cnrm-cm
+#MTOOL step id=compute target=[this:cpunodes] proftag=cnrm-cm
 ###########################################################################################################
 # Computing step/job
 ###########################################################################################################
-#MTOOL include files=cnrm-cm.ftndrhmpi.[this:sxtarget]
+STEPBEGIN=$(date +%s)
+#MTOOL include files=cnrm-cm.ftndrhmpi.[this:cpunodes]
+#MTOOL include files=COMPUTE_EARLY_INIT
 export F_ERRCNT=0
 exec_error=0
 launch=0
@@ -244,18 +267,17 @@ trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 #
 #
 # For efficient I/O, choose node-local file system ${TMP_LOC} if no more than one node used
-# Next include may define TMP_LOC, if necessary
-#MTOOL include files=arch.tmploc.[this:sxtarget] 
+# Next include may define TMP_LOC, if necessary, and may define RUNDIR (as $WORKDIR of $FTDIR)
+#MTOOL include files=arch.tmploc.[this:cpunodes] 
 rm -f [DIRREL]/rundir
 if [ ${KEEPTMP} -ne 0 ] ; then
-    mkdir -p $WORKDIR/CM_$EXPID
-    rm -fR $WORKDIR/CM_$EXPID/*
-    cd $WORKDIR/CM_$EXPID
+    RUNDIR=${RUNDIR:-$FTDIR}/RUNDIRS/$EXPID 
+    mkdir -p $RUNDIR ; rm -fR $RUNDIR/* ; cd $RUNDIR
     ln -sf $(pwd) [DIRREL]/rundir
-elif [ ${NN} -le 1 ]; then
-    cd ${TMP_LOC}
+elif [ ${NN:-2} -le 1 ]; then
+    cd ${TMP_LOC?}
 else
-    cd $TMPDIR
+    cd ${TMPDIR?}
 fi
 WDIR=$(pwd)
 #
@@ -276,12 +298,12 @@ SAVE_PER=$SAVE_RESTART_PER
 #
 # Ocean restart if starting from a restart
 if [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
-  cp $RESTART/oce/$( SUBS ${OCERESGEN} DDDD ${RESDATE}) ${OCERESIN}
+  cp $RESTART/oce/$( SUBS ${OCERESGEN} _DDDD_ ${RESDATE}) ${OCERESIN}
 fi
 
 # Ice, atm, river, land restarts
 if [[ $LICEREST -eq 1 || ( LICE -eq 1 && $RESDATE -gt $INIDATE ) ]] ; then
-  cp $RESTART/ice/$( SUBS ${ICERESGEN} DDDD ${RESDATE}) ${ICERESIN}
+  cp $RESTART/ice/$( SUBS ${ICERESGEN} _DDDD_ ${RESDATE}) ${ICERESIN}
 fi
 # Namelists
 cp [DIRREL]/$OCENAM .
@@ -298,18 +320,22 @@ ln -sf ${OCEEXE} ocean
 [ $TOTAL_PROC_IOS -gt 0 ] && ln -sf ${IOSEXE} ionemo
 #
 #MTOOL include files=COMPUTE_INIT
+> ${FTEXP}/ftputres.${RESDATE}
 cd $WDIR #in case the plugin made a 'cd'
-
 #
 # LOOP on NMONTH
 #
 #MTOOL include files=cnrm-cm.loop_begin 
+
+  # Clean output dirs
+  FTOCEOUT=$FTEXP/ocedir.${YYMMDATE} ; rm -fR $FTOCEOUT
+  [ $LICE -eq 1 ] && FTICEOUT=$FTEXP/icedir.${YYMMDATE} && rm -fR $FTICEOUT 
   OPA_RESTART=".true."
   [ $RESDATE -eq $INIDATE -a $IMONTH -eq 1 -a $LOCEREST -eq 0 ] && OPA_RESTART=".false."
   # Adaptation of IOS and NEMO namelists
   $UPDNAMOCE  ${OCENAM} $YEAR $MONTH $DAY $NDAY $OPA_RESTART defvars $TOTAL_PROC_OCE $FRQOCE
   . ./defvars && rm defvars
-  [ $LIOS -eq 1 ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS
+  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS
 
   #
   # Forcing files
@@ -357,11 +383,11 @@ cd $WDIR #in case the plugin made a 'cd'
   #-------------------------------------------------------------------------
   if [ $((10#$MONTH%SAVE_PER)) -ne 1 -a $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -eq 0 ] 
   then
-     rm -f $RESTART/oce/$( SUBS ${OCERESGEN}    DDDD ${YEAR}${MONTH}${DAY})
-     [ $LICE -eq 1 ] && rm -f $RESTART/ice/$( SUBS ${ICERESGEN}    DDDD ${YEAR}${MONTH}${DAY})
+     rm -f $RESTART/oce/$( SUBS ${OCERESGEN}    _DDDD_ ${YEAR}${MONTH}${DAY})
+     [ $LICE -eq 1 ] && rm -f $RESTART/ice/$( SUBS ${ICERESGEN}    _DDDD_ ${YEAR}${MONTH}${DAY})
   fi
-  OCERES=$( SUBS ${OCERESOUT} DDDD $(printf "%08d" ${NSTEP_OCE}))
-  [ $LICE -eq 1 ] && ICERES=$( SUBS ${ICERESOUT} DDDD $(printf "%08d" ${NSTEP_OCE}))
+  OCERES=$( SUBS ${OCERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_OCE}))
+  [ $LICE -eq 1 ] && ICERES=$( SUBS ${ICERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_OCE}))
   #
   # Rebuild a restart from multiple restarts
   OCERESCUR=$( SUBS ${OCERES} NUMPROC "")
@@ -370,11 +396,17 @@ cd $WDIR #in case the plugin made a 'cd'
      # Begin withg ice restart which have a more specific pattern in filenames
      if [ $LICE -eq 1 ] ; then 
         if [ ${ICERESCUR} != ${ICERES} ] ; then
-	   $HOM_TOOL/rebuild_nemo -o tmpresice $( SUBS ${ICERES} NUMPROC "*")
+           REBBEGIN=$(date +%s)
+	   $HOM_TOOL/rebuild_nemo -o tmpresice $( SUBS ${ICERES} NUMPROC "*") || ERROR
+           REBEND=$(date +%s)
+           echo REBUILD_TIME_ICE $((10#$REBEND - 10#$REBBEGIN))
            rm -f $( SUBS ${ICERES} NUMPROC "*")
         fi
      fi
-     $HOM_TOOL/rebuild_nemo -o ${OCERESCUR} $( SUBS ${OCERES} NUMPROC "*")
+     REBBEGIN=$(date +%s)
+     $HOM_TOOL/rebuild_nemo -o ${OCERESCUR} $( SUBS ${OCERES} NUMPROC "*") || ERROR
+     REBEND=$(date +%s)
+     echo REBUILD_TIME_OCE $((10#$REBEND - 10#$REBBEGIN))
   fi
   if [ $LICE -eq 1 ] ; then 
     if [ -s tmpresice.nc ] ; then mv tmpresice.nc ${ICERESCUR}
@@ -390,8 +422,8 @@ cd $WDIR #in case the plugin made a 'cd'
   # save restarts on FTEXP
   #
   cat /dev/null > ftputres.${RESDATE}
-  TOPUT mv ${OCERESCUR}  $RESTART/oce $OCERESARCH ftputres.${RESDATE} $( SUBS ${OCERESGEN} DDDD ${NEXTDATE})
-  [ $LICE -eq 1 ] &&  TOPUT mv ${ICERESCUR}  $RESTART/ice $ICERESARCH ftputres.${RESDATE} $( SUBS ${ICERESGEN} DDDD ${NEXTDATE})
+  TOPUT mv ${OCERESCUR}  $RESTART/oce $OCERESARCH ftputres.${RESDATE} $( SUBS ${OCERESGEN} _DDDD_ ${NEXTDATE})
+  [ $LICE -eq 1 ] &&  TOPUT mv ${ICERESCUR}  $RESTART/ice $ICERESARCH ftputres.${RESDATE} $( SUBS ${ICERESGEN} _DDDD_ ${NEXTDATE})
   # Only save on $ARCHIVE one out of $SAVE_PER restart files 
   [ $((10#$MONTH%SAVE_PER)) -eq 0 ] && cat ftputres.${RESDATE} >> $FTEXP/ftputres.${RESDATE}
   [ $TOTAL_PROC_OCE -gt 1 ] && rm -f $( SUBS ${OCERES} NUMPROC "*")
@@ -402,26 +434,26 @@ cd $WDIR #in case the plugin made a 'cd'
   # mv sea-ice diagnostics files
   #
   if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then
-    FTICEOUT=${FTEXP}/icedir.${YYMMDATE}
     mkdir -p $FTICEOUT
-    # Next case apply only to Gelato. LIM output go with Nemo outputs (except restart)
+    # Next case apply only to Gelato (w/o IOS). LIM output go with Nemo outputs (except restart)
     for file in $(ls 2d* 0d* 2>/dev/null); do
       TOPUT mv $file $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RESDATE} ${file}_$YEAR$MONTH
     done
+    # Next case apply only to Gelato (with IOS). LIM output go with Nemo outputs (except restart)
+    for file in $(ls $EXPID*_gelato*.nc 2>/dev/null); do mv $file $FTICEOUT/; done
   fi
   #
   # mv ocean diagnostics files
   #
-  if [ $LOCEOUT -eq 1 ] ; then
-    FTOCEOUT=${FTEXP}/ocedir.${YYMMDATE}
+  if [ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] ; then
     mkdir -p $FTOCEOUT
     DAYF=$( printf "%02d" $((NDAY + DAY - 1)) )
     DATEF=$YEAR$MONTH${DAYF}
-    for file in ${EXPID}_*_$YEAR$MONTH${DAY}_${DATEF}_*.nc ; do
-#     TOPUT mv $file $FTOCEOUT ${OCEOUTARCH} ${FTEXP}/ftputoce 
+    for file in $(ls ${EXPID}_*_$YEAR$MONTH${DAY}_${DATEF}_*.nc ${EXPID}_*diadct *.mooring) ; do
       mv $file $FTOCEOUT/
     done
   fi
+#MTOOL include files=COMPUTE_AFTER_LATE
   #
   # End of loop on NMONTH
 #MTOOL include files=cnrm-cm.loop_end 
@@ -430,6 +462,8 @@ $JOBACCT
 #MTOOL include files=COMPUTE_END
 cd [this:depot]
 #MTOOL broadcast id=[next:id] vars=exec_error
+STEPEND=$(date +%s)
+echo COMPUTE_ELAPSE $(( 10#$STEPEND -  10#$STEPBEGIN ))
 #
 #
 #
@@ -449,8 +483,8 @@ ERROR_TEXT= echo """
  """
 ERROR_SUBJECT="$EXPID ftput error $YEAR$MONTH on [this:host]"
 #[ $RUNMAIL ] && ( echo $ERROR_TEXT | mail -s "$ERROR_SUBJECT" $RUNMAIL)
-#trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
-set -e
+trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
+#set -e
 #
 # 
 #    Saving the results on machine $ARCHIV
@@ -459,25 +493,26 @@ set -e
 cd $FTEXP
 #
 #
-# Save sea-ice diagnostics files
-#
-[ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] && EFPUT ftputice.${RESDATE}
-#
 #
 OUT_OK=1
-> ftputout.${RESDATE} 
 #MTOOL include files=cnrm-cm.loop_begin 
+#MTOOL include files=PUT_LOOP_EARLY
   #
   # Save ocean/gelato diagnostics files
   #
   # make a tar with ocean files
-  if [ $LOCEOUT -eq 1 ] ; then
+  if [ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] ; then
+    > ftputout.${RESDATE} 
     if [ -d ${FTEXP}/ocedir.$YEAR$MONTH ] ; then
       cd ${FTEXP}/ocedir.$YEAR$MONTH
       # Rebuild the outputs if necessary (and possible on frontend)
-      $HOM_TOOL/rebuild_nemo_outputs.sh 
+      REBBEG=$(date +%s)
+      $HOM_TOOL/rebuild_nemo_outputs.sh || ERROR
+      REBEND=$(date +%s)
+      echo REBUILD_ELAPSE $(( 10#$REBEND -  10#$REBBEG ))
+
       # Add the correct time axis in grid_T_table2.2.nc
-      for file in $(ls *1m*grid_T_table2.2.nc *1d*grid_T_table2.2.nc ) ; do
+      for file in $(ls *1m*grid_T_table2.2.nc *1d*grid_T_table2.2.nc 2>/dev/null) ; do
         $HOM_TOOL/add_time_counter $file || :
       done
       tar cf OCE$EXPID$YEAR$MONTH.tar *
@@ -486,6 +521,22 @@ OUT_OK=1
       OUT_OK=0
     fi
   fi
+
+  if [ ${LICEOUT:-0} -eq 1 ] ; then 
+     if [ -d ${FTEXP}/icedir.$YEAR$MONTH ] ; then
+        cd ${FTEXP}/icedir.$YEAR$MONTH
+        # Rebuild the outputs if necessary 
+        $HOM_TOOL/rebuild_nemo_outputs.sh 
+        rm -f ICE$EXPID$YEAR$MONTH.tar
+        tar cf ICE$EXPID$YEAR$MONTH.tar $EXPID*_gelato*.nc
+        TOPUT noop ICE$EXPID$YEAR$MONTH.tar "" ${ICEOUTARCH} $FTEXP/ftputice.${RESDATE} 
+        TO_ERASE=$TO_ERASE" "$(pwd)
+     else 
+        OUT_OK=0
+     fi
+  fi  
+
+
   cd ${FTEXP}
   #
   #
@@ -500,9 +551,13 @@ cd $FTEXP
 #MTOOL include files=PUT
 cd $FTEXP
 
-# Save restart and output files
+# Save restart 
 EFPUT ftputres.${RESDATE} 
-EFPUT ftputout.${RESDATE} 
+# Save ocean output files
+[ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] && EFPUT ftputout.${RESDATE} 
+# Save sea-ice diagnostics files
+[ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] && EFPUT ftputice.${RESDATE}
+#
 
 RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
@@ -545,9 +600,8 @@ if [ $RESDATE -ge $ENDDATE ] ; then
   DATFC=$ENDDATE
   [ $NEXTEXP != no ] && relan ${NEXTEXP}
   [ "$EXP_END_CMD" ] && $EXP_END_CMD
-else
-   [ ${exec_error:-0} -eq 1 ] && relan_opt='-nogo'
 fi
+[ ${exec_error:-0} -eq 1 ] && relan_opt='-nogo'
 [ ${RESDATE} -gt [DATE] ] && lrelan $relan_opt [MNEMO] ${DATFC}
 #
 # cleaning RELANCES
@@ -567,17 +621,17 @@ fi
 EOJ
 # Placement dans le repertoire ok pour le retour des listings
 cd [DIRREL]
-# Mise en place de l'environnement de CM pour choisir la version de mtool
+# Mise en place de l'environnement ECLIS pour choisir la version de mtool
 # et la méthode de submit, et mettre en place l'environnement de mtool. 
-# La version de CM est lue dans le fichier .conf. Si on ne la trouve pas, on marche à l'ancienne
-export $(grep "CM=" [MNEMO].conf)
-if [ ! -z $CM ] ; then 
-    if [ ! -d $CM ] ; then 
-	echo "The version of CM scripts used at experiment setup ($CM) is no more available !"
-	echo "You may try to set variable CM in [DIRREL]/[MENMO].conf to a compatible version" 
+# La version ECLIS est lue dans le fichier .conf. Si on ne la trouve pas, on marche à l'ancienne
+export $(grep "ECLIS=" [MNEMO].conf)
+if [ ! -z $ECLIS ] ; then 
+    if [ ! -d $ECLIS ] ; then 
+	echo "The version of ECLIS used at experiment setup ($ECLIS) is no more available !"
+	echo "You may try to set variable ECLIS in [DIRREL]/[MENMO].conf to a compatible version" 
 	exit 1
     fi
-    . $CM/cm_environment
+    . $ECLIS/cm_environment
 fi
 [ -d [DIRREL]/plugins ] && export MTOOL_INCPATH=[DIRREL]/plugins:$MTOOL_INCPATH 
 

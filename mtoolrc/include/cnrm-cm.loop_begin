@@ -1,4 +1,3 @@
-SUBLEAP=${LEAP:-1}
 YEAR=$( printf "%04d" $(( $RESDATE / 10000)) )
 MONTH=$( printf "%02d" $(( $RESDATE % 10000 / 100)) )
 DAY=$( printf "%02d" $(( $RESDATE % 100 )) )
@@ -11,20 +10,22 @@ AT_END=0
 while [ $IMONTH -le $NMONTH -a  ${AT_END} -eq 0 ] ;  do
   [ $YEAR -eq $ENDYEAR -a $MONTH -eq $ENDMONTH ] && AT_END=1  
   NEXTDAY=01
-  NEXTMONTH=$( printf "%02d" $(( 10#$MONTH%12 + 1)) )
-
-  # NEXTYEAR/PREVYEAR are the years of next/previous MONTH
-  NEXTYEAR=$YEAR
+  # NEXTYEAR/PREVYEAR and NEXTMONTH/PREVMONTH are the years/month of next/previous day
+  NEXTMONTH=$( printf "%02d" $(( 10#$MONTH%12 + 1)) ) ;  NEXTYEAR=$YEAR 
   [ $NEXTMONTH -eq 01 ] && NEXTYEAR=$( printf "%04d" $((YEAR + 1)) )
+
+  # MONTHP1 is the next month , YEARP1 is its year. Not the same values at end ! 
+  MONTHP1=$NEXTMONTH ;  YEARP1=$NEXTYEAR
+
   PREVMONTH=$( printf "%02d" $(( ( 10#$MONTH + 10)%12 + 1)) )    
   PREVYEAR=$YEAR
   [ $PREVMONTH -eq 12 ] && PREVYEAR=$( printf "%04d" $((YEAR - 1)) )
 
   if [ $AT_END -eq 0 ] ; then
-     NDAY=$( NBDAY_MONTH $YEAR $MONTH $DAY $SUBLEAP)
+     NDAY=$( NBDAY_MONTH $YEAR $MONTH $DAY $LEAP)
   else
      NDAY=$((ENDDAY - DAY + 1))
-     if [ $( MONTH_LENGTH $YEAR $MONTH $SUBLEAP ) -gt $ENDDAY ] ; then
+     if [ $( MONTH_LENGTH $YEAR $MONTH $LEAP ) -gt $ENDDAY ] ; then
        NEXTDAY=$( printf "%02d" $((ENDDAY + 1)) )
        NEXTMONTH=$MONTH ; NEXTYEAR=$YEAR
      fi
