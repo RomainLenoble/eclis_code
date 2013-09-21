@@ -10,5 +10,6 @@
  core_beaufix    # A NEMO run for the CORE project (no nudging)
  eucordex_hist   # An Aladin run for Cordex on Europe, , with EAC-style post-processing
  sfx_off_cm5     # A Surfex offline run (no spinup)
+ sfx_txt         # A Surfex offline run with txt format for PREP and PGD 
  AMIPv1_bx       # Replay the CMIP5 AMIP v1 run (on one day)
  CPICTL_beaufix  # The CNRM-CM5.2 (COMBINE) coupled control run (one day only)
