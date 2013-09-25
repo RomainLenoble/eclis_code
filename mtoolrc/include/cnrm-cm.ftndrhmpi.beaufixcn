@@ -25,6 +25,9 @@ export OMP_NUM_THREADS=[this:nthreads_per_task]
 export KMP_STACKSIZE=128M
 export KMP_MONITOR_STACKSIZE=128M
 
+# Option d'environnement pour l execution de nemo
+export NC_BLOCKSIZE=33554432
+
 # No limit for the stack (this is not the default on BullX, while it is for VM and heap)
 ulimit -s unlimited
 
@@ -34,20 +37,21 @@ source /opt/modules/3.2.9/Modules/init/ksh && module purge
 mpi_list () {
 # Function building the args for mpirun with multiple binaries 
     set -x
-    nb_oasis=${1:-1}
-    nb_trip=${2:-1}
     args=""
     while read model number reste; do 
 	if [ $number -ne 0 ] ; then 
-      	    if [ "$args" ] ;then args=$args" : -np  $number ./$model"
-	    else args=$args" : -np  $number ./$model" ; fi
+      	    if [ "$args" ] ;then args=$args" : -np  $number $model"
+	    else args=$args" : -np  $number $model" ; fi
 	fi
     done <<-EOMN
-           ./oasis   $nb_oasis
-           ./arpege  ${NPROC_ARP:-0}
-           ./ocean   ${NPROC_OCE:-0}
-           ./ionemo  ${NPROC_IOS:-0}
-           .:trip    $nb_trip
+           ./oasis   ${7:-0}
+           ./arpege  ${1:-0}
+           ./surfex  ${2:-0}
+           ./ocean   ${3:-0}
+           ./gelato  ${4:-0}
+           ./trip    ${5:-0}
+           ./nis     ${6:-0}
+           ./ionemo  ${8:-0}
 	EOMN
     echo $args
 }
@@ -58,20 +62,14 @@ module unload intelmpi
 module unload intel
 module load intel/13.1.4.183
 module load intelmpi/4.1.1.036
-
-echo $LD_LIBRARY_PATH
 mpirun $(mpi_list $*) > stdall.default.dump 2>&1 
 }
 
 mpi_launch_single () {
-# mpiauto does a job similat to "module load" for the relevant
+# mpiauto does a job similar to "module load" for the relevant
 # versions of 'intel' and 'intelmpi' (which it finds in the binary)
-/home/gmap/mrpm/marguina/SAVE/mpiauto/mpiauto --nn [this:nn] --nnp [this:ntasks_per_node] --verbose --wrap --wrap-stdeo -- $1 > stdall.default.dump 2>&1 
+#/home/gmap/mrpm/marguina/SAVE/mpiauto/mpiauto --nn [this:  
+# nn] --nnp [this:ntasks_per_node] --verbose --wrap --wrap-stdeo -- $1 > stdall.default.dump 2>&1 
 #--openmp [this nthreads] 
-}
-
-mpi_launch_single_2 () {
-export NPROC_ARP=$2
-mpi_launch 0 0 
 }
 

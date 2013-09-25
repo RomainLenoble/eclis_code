@@ -1,0 +1,2 @@
+    YYEFF=$(YEAR_EFF $YEAR $YEAR_ATM)
+    ln -sf $SFXFRC/FORCING_${YYEFF}${MONTH}.nc FORCING.nc

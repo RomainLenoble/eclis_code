@@ -191,18 +191,34 @@ function create_his_file () {
     add_param $hisfile ELAPS     ${ELAPS:-04:00:00} "Elapsed time requested for vector/parallel steps"
     add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job" 
     add_param $hisfile QUEUE     ${QUEUE:-normal32} "Partition / job queue (if applicable)"
-    if [ $LATM -eq 1 -o $LLSM -eq 1 ] ; then 
-	if [ $LCPL -eq 1 ] ; then add_param EEE_his NPROC_ARP $NPROC_ARP
-	else
-	    add_param $hisfile NN       ${NN:-1} "Number of requested nodes "
-	    add_param $hisfile NNP      ${NNP:-24} "Number of physical procs requested per node "
-	    add_param $hisfile TASKS_PER_NODE ${TASKS_PER_NODE:-${NNP:-24}} "Number of MPI task per node "
-	fi
-	add_param $hisfile HYPERTHREADING ${HYPERTHREADING:-no} "Use two threads on each proc ?"
+    add_param $hisfile HYPERTHREADING ${HYPERTHREADING:-no} "Use two threads on each proc ?"
+    # add_param $hisfile TASKS_PER_NODE ${TASKS_PER_NODE:-${NNP:-24}} "Number of MPI task per node "
+    if [ $LATM -eq 1 ] ; then 
+	add_param EEE_his NPROC_ARP $NPROC_ARP 
+	[ $LCPL -eq 0 -o "$FORSST" ] && add_param EEE_his atmforcing with 
     fi
-    [ $LCPL -eq 1 -o $LOCE -eq 1 ] && add_param EEE_his NPROC_OCE $NPROC_OCE
+    if [ $LLSM -eq 1 ] ; then 
+	add_param EEE_his NPROC_LSM $NPROC_LSM 
+	[ $LCPL -eq 0 -o "$FORATM" ] && add_param EEE_his lsmforcing with 
+    fi
+    if [ $LOCE -eq 1 ] ; then 
+	add_param EEE_his NPROC_OCE $NPROC_OCE 
+	[ $LCPL -eq 0 -o "$OCEFORCINGS" ] && add_param EEE_his oceforcing with 
+    fi
+    if [ $LICE -eq 1 ] ; then 
+	add_param EEE_his NPROC_ICE $NPROC_ICE 
+	[ $LCPL -eq 0 -o "$ICEFORCINGS" ] && add_param EEE_his iceforcing with 
+    fi
+    if [ $LRIV -eq 1 ] ; then 
+	add_param EEE_his NPROC_RIV $NPROC_RIV 
+	[ $LCPL -eq 0 -o "$RIVFORCINGS" ] && add_param EEE_his rivforcing with 
+    fi
+    if [ $LNIS -eq 1 ] ; then 
+	add_param EEE_his NPROC_NIS $NPROC_NIS 
+	[ $LCPL -eq 0 -o "$NISFORCINGS" ] && add_param EEE_his nisforcing with 
+    fi
+    [ $LCPL -eq 1 ] && add_param EEE_his NPROC_CPL $NPROC_CPL
     [ $LIOS -eq 1 ] && add_param EEE_his NPROC_IOS $NPROC_IOS
-    [ $LNIS -eq 1 ] && add_param EEE_his NPROC_NIS $NPROC_NIS
 #    add_param $hisfile STACK     ${STACK:-0.5gb} "Stack memory requested per process (at IDRIS)"
     #add_param $hisfile FEQUEUE   ${FEQUEUE:-ft}
 #
@@ -243,51 +259,51 @@ experiment in the group of another one"""
 
 write_conf_file_common () {
     
-cat << EOF >> ${RELDIR}/${EXPID}.conf
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
-# Beginning of CM common parameters
-# At install, we had : 
-#   PARAM=$param_file
-#   SCRIPT=$script
-#   INSTALLER=$INSTALLER
-#   NNP=$NNP
-#   NN=$NN
-#   NPROC_ARP=$NPROC_ARP
-#   NPROC_OCE=$NPROC_OCE
-#   NPROC_IOS=$NPROC_IOS
-#   NPROC_NIS=$NPROC_NIS
-#   NPRGPEW=$NPRGPEW
-#   NPRTRV=$NPRTRV
-ECLIS=$ECLIS
-CM=$ECLIS
-HOM_TOOL=$TOOL
-MTOOL_ROOT=$MTOOL_ROOT
-RELDIR=$RELDIR
-RELEXP=$RELDIR
-TITRE="$TITRE"
-GROUP=$GROUP
-RUNMAIL=$RUNMAIL
-INIDATE=$INIDATE
-INITIME=${INITIME:-0}
-SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
-SAVE_LISTING=$SAVE_LISTING
-DIR_LISTING=$DIR_LISTING
-RESTART=$RESTART
-FTEXP=$FTEXP
-KEEPTMP=${KEEPTMP:-${CM_KEEPTMP:-0}}
-LCPL=$LCPL
-LATM=$LATM
-LLSM=$LLSM
-LOCE=$LOCE
-LICE=$LICE
-LRIV=$LRIV
-LNIS=$LNIS
-LIOS=$LIOS
-NO_MPI=$NO_MPI
-YEAR_PATTERN=$YEAR_PATTERN
-MONTH_PATTERN=$MONTH_PATTERN
-EXP_END_CMD="$EXP_END_CMD"
-EOF
+	# Beginning of CM common parameters
+	# At install, we had : 
+	#   PARAM=$param_file
+	#   SCRIPT=$script
+	#   INSTALLER=$INSTALLER
+	#   NNP=$NNP
+	#   NN=$NN
+	#   NPROC_ARP=$NPROC_ARP
+	#   NPROC_OCE=$NPROC_OCE
+	#   NPROC_IOS=$NPROC_IOS
+	#   NPROC_NIS=$NPROC_NIS
+	#   NPRGPEW=$NPRGPEW
+	#   NPRTRV=$NPRTRV
+	ECLIS=$ECLIS
+	CM=$ECLIS
+	HOM_TOOL=$TOOL
+	MTOOL_ROOT=$MTOOL_ROOT
+	RELDIR=$RELDIR
+	RELEXP=$RELDIR
+	TITRE="$TITRE"
+	GROUP=$GROUP
+	RUNMAIL=$RUNMAIL
+	INIDATE=$INIDATE
+	INITIME=${INITIME:-0}
+	SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
+	SAVE_LISTING=$SAVE_LISTING
+	DIR_LISTING=$DIR_LISTING
+	RESTART=$RESTART
+	FTEXP=$FTEXP
+	KEEPTMP=${KEEPTMP:-${CM_KEEPTMP:-0}}
+	LCPL=$LCPL
+	LATM=$LATM
+	LLSM=$LLSM
+	LOCE=$LOCE
+	LICE=$LICE
+	LRIV=$LRIV
+	LNIS=$LNIS
+	LIOS=$LIOS
+	NO_MPI=$NO_MPI
+	YEAR_PATTERN=$YEAR_PATTERN
+	MONTH_PATTERN=$MONTH_PATTERN
+	EXP_END_CMD="$EXP_END_CMD"
+	EOF
 }
 
 
@@ -295,218 +311,219 @@ EOF
 
 write_conf_file_atm () {
     
-cat << EOF >> ${RELDIR}/${EXPID}.conf
-
-# Atmosphere model parameters
-# At install, we had :  
-#   ATMNAMREF=$MACH_NAMELIST:$ATMNAMREF
-#   ATMREST=$MACH_RESTART:$ATMREST
-GEOM=$GEOM
-ATMEXE=$ATMEXE
-UPDCLI=$UPDCLI
-UPDOZO=$UPDOZO
-ASCEXE=${ASCEXE:-no}
-ATMNAM=$ATMNAM
-UPDNAMARP=$UPDNAMARP
-ATMRESGEN=$ATMRESGEN
-YEAR_BCD=${YEAR_BCD:-no}
-YEAR_GHG=${YEAR_GHG:-no}
-YEAR_BCA=${YEAR_BCA:-no}
-YEAR_ORA=${YEAR_ORA:-no}
-YEAR_SDA=${YEAR_SDA:-no}
-YEAR_SSA=${YEAR_SSA:-no}
-YEAR_SUL=${YEAR_SUL:-no}
-YEAR_VOL=${YEAR_VOL:-no}
-YEAR_SST=${YEAR_SST:-no}
-YEAR_OZO=${YEAR_OZO:-no}
-BCOND=$BCOND
-FORGHG=$FORGHG
-FORBCA=$FORBCA
-FORORA=$FORORA
-FORSDA=$FORSDA
-FORSSA=$FORSSA
-FORSUL=$FORSUL
-FORVOL=$FORVOL
-FOROZO=$FOROZO
-ATMOUTARCH=${ATMOUTARCH}
-ATMRESARCH=${ATMRESARCH}
-ATMRESIN=${ATMRESIN}
-ATMRESOUT=${ATMRESOUT}
-ATMLISTOUT=${ATMLISTOUT}
-LATMOUT=$LATMOUT
-NHH=${NHH:-6}
-EOF
-}
-
-#################################################################################################
-write_conf_file_atm_forcing () {
-    
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
+	# Atmosphere model parameters
+	# At install, we had :  
+	#   ATMNAMREF=$MACH_NAMELIST:$ATMNAMREF
+	#   ATMREST=$MACH_RESTART:$ATMREST
+	GEOM=$GEOM
+	ATMEXE=$ATMEXE
+	UPDCLI=$UPDCLI
+	UPDOZO=$UPDOZO
+	ASCEXE=${ASCEXE:-no}
+	ATMNAM=$ATMNAM
+	UPDNAMARP=$UPDNAMARP
+	ATMRESGEN=$ATMRESGEN
+	YEAR_BCD=${YEAR_BCD:-no}
+	YEAR_GHG=${YEAR_GHG:-no}
+	YEAR_BCA=${YEAR_BCA:-no}
+	YEAR_ORA=${YEAR_ORA:-no}
+	YEAR_SDA=${YEAR_SDA:-no}
+	YEAR_SSA=${YEAR_SSA:-no}
+	YEAR_SUL=${YEAR_SUL:-no}
+	YEAR_VOL=${YEAR_VOL:-no}
+	YEAR_SST=${YEAR_SST:-no}
+	YEAR_OZO=${YEAR_OZO:-no}
+	BCOND=$BCOND
+	FORGHG=$FORGHG
+	FORBCA=$FORBCA
+	FORORA=$FORORA
+	FORSDA=$FORSDA
+	FORSSA=$FORSSA
+	FORSUL=$FORSUL
+	FORVOL=$FORVOL
+	FOROZO=$FOROZO
+	ATMOUTARCH=${ATMOUTARCH}
+	ATMRESARCH=${ATMRESARCH}
+	ATMRESIN=${ATMRESIN}
+	ATMRESOUT=${ATMRESOUT}
+	ATMLISTOUT=${ATMLISTOUT}
+	LATMOUT=$LATMOUT
+	NHH=${NHH:-6}
+	EOF
+
+if [ $LCPL -eq 1 ] ;  then 
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	# Atmospheric coupling 
+	# At install, we had : 
+	#  CPLATMRES=$MACH_RESTART:$CPLATMRES
+	CPLATMRESGEN=$CPLATMRESGEN
+	CPLATMRESIO=${CPLATMRESIO}
+	EOF
+fi
+if [ $LCPL -eq 0 -o "$FORSST" ] ;  then 
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# Atmospheric forcing 
 	FORSST=$FORSST
 	YEAR_SST=$YEAR_SST
 	EOF
+fi
 }
 #################################################################################################
 
 write_conf_file_lsm () {
     
-cat << EOF >> ${RELDIR}/${EXPID}.conf
-
-# Land surface model parameters
-# At install, we had : 
-#  SFXNAMREF=$MACH_NAMELIST:$SFXNAMREF
-#  SFXREST=$MACH_RESTART:$SFXREST
-#  SFXPGD=$MACH_RESTART:$SFXPGD
-SFXNAM=$SFXNAM
-SFXFRESGEN=$SFXFRESGEN
-SFXTRESGEN=$SFXTRESGEN
-SFXOUTARCH=${SFXOUTARCH}
-SFXOUTPATT="${SFXOUTPATT}"
-SFXOUTTAR=${TARSFXOUT}
-SFXRESARCH=${SFXRESARCH}
-SFXFRESIN=${SFXFRESIN}
-SFXTRESIN=${SFXTRESIN}
-SFXPGDIN=${SFXPGDIN}
-SFXFRESOUT=${SFXFRESOUT}
-SFXTRESOUT=${SFXTRESOUT}
-SFXLISTOUT="${SFXLISTOUT}"
-LSFXOUT=$LSFXOUT
-LSFXPGD=$LSFXPGD
-DATA_SFX=$DATA_SFX
-# Next lines for offline mode
-SFXEXE=$SFXEXE
-SFXSTEPOUT=$SFXSTEPOUT
-FORATM="$FORATM"
-YEAR_ATM=$YEAR_ATM
-NSPINUPS=$NSPINUPS
-SFXFRC=$SFXFRC
-SFXFRC_KEEP=$SFXFRC_KEEP
-# Next lines may purposely duplicate similar ones for Arpege
-UPDCLI=$UPDCLI
-FORSST=$FORSST
-YEAR_SST=$YEAR_SST
-EOF
-}
-
-#################################################################################################
-write_conf_file_lsm_forcing () {
-    
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
+	# Land surface model parameters
+	# At install, we had : 
+	#  SFXNAMREF=$MACH_NAMELIST:$SFXNAMREF
+	#  SFXREST=$MACH_RESTART:$SFXREST
+	#  SFXPGD=$MACH_RESTART:$SFXPGD
+	SFXNAM=$SFXNAM
+	SFXFRESGEN=$SFXFRESGEN
+	SFXTRESGEN=$SFXTRESGEN
+	SFXOUTARCH=${SFXOUTARCH}
+	SFXOUTPATT="${SFXOUTPATT}"
+	SFXOUTTAR=${TARSFXOUT}
+	SFXRESARCH=${SFXRESARCH}
+	SFXFRESIN=${SFXFRESIN}
+	SFXTRESIN=${SFXTRESIN}
+	SFXPGDIN=${SFXPGDIN}
+	SFXFRESOUT=${SFXFRESOUT}
+	SFXTRESOUT=${SFXTRESOUT}
+	SFXLISTOUT="${SFXLISTOUT}"
+	LSFXOUT=$LSFXOUT
+	LSFXPGD=$LSFXPGD
+	DATA_SFX=$DATA_SFX
+	EOF
+if [ $LATM -eq 0 ] ;  then 
+    cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	# Next lines for offline mode
+	SFXEXE=$SFXEXE
+	SFXSTEPOUT=$SFXSTEPOUT
+	NSPINUPS=$NSPINUPS
+	SFXFRC=$SFXFRC
+	SFXFRC_KEEP=$SFXFRC_KEEP
+	UPDCLI=$UPDCLI
+	EOF
+    if [ $LCPL -eq 1 ] ;  then 
+	cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	# Surface coupling 
+	# At install, we had : 
+	#  CPLLSMRES=$MACH_RESTART:$CPLLSMRES
+	CPLLSMRESGEN=$CPLLSMRESGEN
+	CPLLSMRESIO=${CPLLSMRESIO}
+	EOF
+    fi
+fi
+if [ $LCPL -eq 0 -o "$FORATM" ] ;  then 
+    cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# Surface forcing 
-	FORATM=$FORATM
+	FORATM="$FORATM"
 	YEAR_ATM=$YEAR_ATM
 	EOF
+fi
 }
 #################################################################################################
 
 write_conf_file_oce () {
     
-cat << EOF >> ${RELDIR}/${EXPID}.conf
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
-# Ocean model parameters
-OCEEXE=$OCEEXE
-# At install, we had : 
-#  OCENAMREF=$MACH_NAMELIST:$OCENAMREF
-#  OCEREST=$MACH_RESTART:$OCEREST
-LOCEREST=$LOCEREST
-OCENAM=$OCENAM
-IOXNAM=$IOXNAM
-UPDNAMOCE=$UPDNAMOCE
-FRQOCE=$FRQOCE
-OCERESGEN=$OCERESGEN
-DATA_OCE=$DATA_OCE
-OCEOUTARCH=${OCEOUTARCH}
-OCERESARCH=${OCERESARCH}
-OCERESIN=${OCERESIN}
-OCERESOUT=${OCERESOUT}
-OCELISTOUT=${OCELISTOUT}
-LOCEOUT=$LOCEOUT
-LICE=$LICE
-LICEOUT=$LICEOUT
-LICEREST=$LICEREST
-LEAP=$LEAP
-EOF
-}
+	# Ocean model parameters
+	OCEEXE=$OCEEXE
+	# At install, we had : 
+	#  OCENAMREF=$MACH_NAMELIST:$OCENAMREF
+	#  OCEREST=$MACH_RESTART:$OCEREST
+	LOCEREST=$LOCEREST
+	OCENAM=$OCENAM
+	IOXNAM=$IOXNAM
+	UPDNAMOCE=$UPDNAMOCE
+	FRQOCE=$FRQOCE
+	OCERESGEN=$OCERESGEN
+	DATA_OCE=$DATA_OCE
+	OCEOUTARCH=${OCEOUTARCH}
+	OCERESARCH=${OCERESARCH}
+	OCERESIN=${OCERESIN}
+	OCERESOUT=${OCERESOUT}
+	OCELISTOUT=${OCELISTOUT}
+	LOCEOUT=$LOCEOUT
+	LICE=$LICE
+	LICEOUT=$LICEOUT
+	LICEREST=$LICEREST
+	LEAP=$LEAP
+	EOF
+if [ $LCPL -eq 1 ] ; then 
+    cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	# At install, we had : 
+	#  CPLOCERES=$MACH_RESTART:$CPLOCERES
+	CPLOCERESGEN=$CPLOCERESGEN
+	CPLOCERESIO=${CPLOCERESIO}
+	EOF
+fi
+if [ $LCPL -eq 0 -o "$OCEFORCINGS" ] ; then 
+    cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
-
-#################################################################################################
-
-write_conf_file_oce_forcing () {
-
-cat << EOF >> ${RELDIR}/${EXPID}.conf
-
-# Ocean forcing parameters
-# Directory where forcings are stored 
-FTFORCING=${FORCING:-$FTEXP/FORCAGE}
-OCEFORCINGS="$OCEFORCINGS"
-LINTERP_FORCING=${LINTERP_FORCING:-0}
-# Forcing data : local names, scenario , names as archive, tar archive name if applicable, 
-EOF
-for forname in $OCEFORCINGS ; do 
-    eval for=\$FOR${forname}       
-    if [ $for ] ; then echo FOR${forname}=$for 
-    else echo "FOR${forname} must be set" >&2 && err=1 ; fi
-
-    eval foryear=\$YEAR_${forname}
-    if [ $foryear ] ; then echo YEAR_${forname}=$foryear
-    else echo "YEAR_${forname} must be set" >&2 && err=1 ; fi
-    
-    eval forgen=\$FOR${forname}GEN ; 
-    if [ $forgen  ] ; then echo FOR${forname}GEN=$forgen 
-    else echo "FOR${forname}GEN must be set" >&2 && err=1 ; fi
-    
-    eval fortar=\$FOR${forname}TAR ; [ $fortar  ] && echo FOR${forname}TAR=$fortar 
-
-done >> ${RELDIR}/${EXPID}.conf
+	# Ocean forcing parameters
+	# Directory where forcings are stored 
+	FTFORCING=${FORCING:-$FTEXP/FORCAGE}
+	OCEFORCINGS="$OCEFORCINGS"
+	LINTERP_FORCING=${LINTERP_FORCING:-0}
+	# Forcing data : local names, scenario , names as archive, tar archive name if applicable, 
+	EOF
+    for forname in $OCEFORCINGS ; do 
+	eval for=\$FOR${forname}       
+	if [ $for ] ; then echo FOR${forname}=$for 
+	else echo "FOR${forname} must be set" >&2 && err=1 ; fi
+	
+	eval foryear=\$YEAR_${forname}
+	if [ $foryear ] ; then echo YEAR_${forname}=$foryear
+	else echo "YEAR_${forname} must be set" >&2 && err=1 ; fi
+	
+	eval forgen=\$FOR${forname}GEN ; 
+	if [ $forgen  ] ; then echo FOR${forname}GEN=$forgen 
+	else echo "FOR${forname}GEN must be set" >&2 && err=1 ; fi
+	
+	eval fortar=\$FOR${forname}TAR ; [ $fortar  ] && echo FOR${forname}TAR=$fortar 
+	
+    done >> ${RELDIR}/${EXPID}.conf
+fi
 }
 
 #################################################################################################
 
 write_conf_file_ios () {
     
-cat << EOF >> ${RELDIR}/${EXPID}.conf
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
-# IO server parameters
-IOSEXE=$IOSEXE
-# At install, we had : 
-#  IOSNAMREF=$IOSNAMREF
-#  IOXNAMREF=$IOXNAMREF
-IOSNAM=$IOSNAM
-EOF
+	# IO server parameters
+	IOSEXE=$IOSEXE
+	# At install, we had : 
+	#  IOSNAMREF=$IOSNAMREF
+	#  IOXNAMREF=$IOXNAMREF
+	IOSNAM=$IOSNAM
+	EOF
 }
 
 #################################################################################################
 
 write_conf_file_cpl () {
     
-cat << EOF >> ${RELDIR}/${EXPID}.conf
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
-# Coupler parameters
-CPLEXE=$CPLEXE
-# At install, we had : 
-#  CPLNAMREF=$MACH_NAMELIST:$CPLNAMREF
-#  CPLATMRES=$MACH_RESTART:$CPLATMRES
-#  CPLOCERES=$MACH_RESTART:$CPLOCERES
-#  CPLRIVRES=$MACH_RESTART:$CPLRIVRES
-#  CPLNISRES=$MACH_RESTART:$CPLNISRES
-FRCPL=${FRCPL}
-CPLNAM=$CPLNAM
-CPLATMRESGEN=$CPLATMRESGEN
-CPLOCERESGEN=$CPLOCERESGEN
-CPLRIVRESGEN=$CPLRIVRESGEN
-CPLNISRESGEN=$CPLNISRESGEN
-DATA_CPL=$DATA_CPL
-CPLRESARCH=${CPLRESARCH}
-CPLATMRESIO=${CPLATMRESIO}
-CPLOCERESIO=${CPLOCERESIO}
-CPLRIVRESIO=${CPLRIVRESIO}
-CPLNISRESIO=${CPLNISRESIO}
-CPLLISTOUT=${CPLLISTOUT}
-SAVE_CPL_FILES=${SAVE_CPL_FILES:-0}
-EOF
+	# Coupler parameters
+	# At install, we had : 
+	#  CPLNAMREF=$MACH_NAMELIST:$CPLNAMREF
+	CPLEXE=$CPLEXE
+	FRCPL=${FRCPL}
+	CPLNAM=$CPLNAM
+	DATA_CPL=$DATA_CPL
+	CPLRESARCH=${CPLRESARCH}
+	CPLLISTOUT=${CPLLISTOUT}
+	SAVE_CPL_FILES=${SAVE_CPL_FILES:-0}
+	EOF
 }
 
 
@@ -514,69 +531,113 @@ EOF
 
 write_conf_file_riv () {
     
-cat << EOF >> ${RELDIR}/${EXPID}.conf
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
-# River model parameters
-RIVEXE=$RIVEXE
-# At install, we had : 
-#  RIVNAMREF=$MACH_NAMELIST:$RIVNAMREF
-#  RIVREST=$MACH_RESTART:$RIVREST
-RIVNAM=$RIVNAM
-UPDNAMTRP=$UPDNAMTRP
-RIVRESGEN=$RIVRESGEN
-DATA_RIV=$DATA_RIV
-RIVOUTARCH=${RIVOUTARCH}
-RIVRESARCH=${RIVRESARCH}
-RIVRESIN=${RIVRESIN}
-RIVRESOUT=${RIVRESOUT}
-RIVLISTOUT=${RIVLISTOUT}
-LRIVOUT=$LRIVOUT
-EOF
+	# River model parameters
+	RIVEXE=$RIVEXE
+	# At install, we had : 
+	#  RIVNAMREF=$MACH_NAMELIST:$RIVNAMREF
+	#  RIVREST=$MACH_RESTART:$RIVREST
+	RIVNAM=$RIVNAM
+	UPDNAMTRP=$UPDNAMTRP
+	RIVRESGEN=$RIVRESGEN
+	DATA_RIV=$DATA_RIV
+	RIVOUTARCH=${RIVOUTARCH}
+	RIVRESARCH=${RIVRESARCH}
+	RIVRESIN=${RIVRESIN}
+	RIVRESOUT=${RIVRESOUT}
+	RIVLISTOUT=${RIVLISTOUT}
+	LRIVOUT=$LRIVOUT
+	EOF
+if [ $LCPL -eq 1 ] ; then 
+    cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	# At install, we had : 
+	#  CPLRIVRES=$MACH_RESTART:$CPLRIVRES
+	CPLRIVRESGEN=$CPLRIVRESGEN
+	CPLRIVRESIO=${CPLRIVRESIO}
+	EOF
+fi
+if [ $LCPL -eq 0 -o "$RIVFORCINGS" ] ; then 
+    cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	# Forced river model mode not yet tuned
+	RIVFORCINGS=$RIVFORCINGS
+	EOF
+fi
+
 }
 
 #################################################################################################
 
 write_conf_file_nis () {
     
-cat << EOF >> ${RELDIR}/${EXPID}.conf
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
-# Northern Ice Sheet model parameters
-NISEXE=$NISEXE
-# At install, we had : 
-#  NISNAMREF=$MACH_NAMELIST:$NISNAMREF
-#  NISREST=$MACH_RESTART:$NISREST
-NISNAM=$NISNAM
-UPDNAMNIS=$UPDNAMNIS
-NISRESGEN=$NISRESGEN
-DATA_NIS=$DATA_NIS
-NISOUTARCH=${NISOUTARCH}
-NISRESARCH=${NISRESARCH}
-NISRESIN=${NISRESIN}
-NISRESOUT=${NISRESOUT}
-NISLISTOUT=${NISLISTOUT}
-LNISOUT=$LNISOUT
-POSTNIS=$POSTNIS
-EOF
+	# Northern Ice Sheet model parameters
+	NISEXE=$NISEXE
+	# At install, we had : 
+	#  NISNAMREF=$MACH_NAMELIST:$NISNAMREF
+	#  NISREST=$MACH_RESTART:$NISREST
+	NISNAM=$NISNAM
+	UPDNAMNIS=$UPDNAMNIS
+	NISRESGEN=$NISRESGEN
+	DATA_NIS=$DATA_NIS
+	NISOUTARCH=${NISOUTARCH}
+	NISRESARCH=${NISRESARCH}
+	NISRESIN=${NISRESIN}
+	NISRESOUT=${NISRESOUT}
+	NISLISTOUT=${NISLISTOUT}
+	LNISOUT=$LNISOUT
+	POSTNIS=$POSTNIS
+	EOF
+if [ $LCPL -eq 1 ] ; then 
+    cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	# At install, we had : 
+	#  CPLNISRES=$MACH_RESTART:$CPLNISRES
+	CPLNISRESGEN=$CPLNISRESGEN
+	CPLNISRESIO=${CPLNISRESIO}
+	EOF
+fi
+if [ $LCPL -eq 0 -o "$NISFORCINGS" ] ; then 
+    cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	# Forced Icesheet model mode not yet tuned
+        NISFORCINGS=$NISFORCINGS
+	EOF
+fi
 }
 
 #################################################################################################
 
 write_conf_file_ice () {
 
-cat << EOF >> ${RELDIR}/${EXPID}.conf
-
-# Ice model parameters for Gelato
-# At install, we had : 
-#  ICENAMREF=$ICENAMREF
-#  ICEREST=$MACH_RESTART:$ICEREST
-ICENAM=$ICENAM
-ICERESGEN=$ICERESGEN
-ICEOUTARCH=${ICEOUTARCH}
-ICERESARCH=${ICERESARCH}
-ICERESIN=${ICERESIN}
-ICERESOUT=${ICERESOUT}
-ICELISTOUT=${ICELISTOUT}
-EOF
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	
+	# Ice model parameters for Gelato
+	# At install, we had : 
+	#  ICENAMREF=$ICENAMREF
+	#  ICEREST=$MACH_RESTART:$ICEREST
+	LLIM=$LLIM
+	ICENAM=$ICENAM
+	ICERESGEN=$ICERESGEN
+	ICEOUTARCH=${ICEOUTARCH}
+	ICERESARCH=${ICERESARCH}
+	ICERESIN=${ICERESIN}
+	ICERESOUT=${ICERESOUT}
+	ICELISTOUT=${ICELISTOUT}
+	EOF
+if [ $LCPL -eq 1 ] ; then 
+    cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	# At install, we had : 
+	#  CPLICE=$MACH_RESTART:$CPLNICERES
+	CPLICERESGEN=$CPLICERESGEN
+	CPLICERESIO=${CPLICERESIO}
+	EOF
+fi
+if [ $LCPL -eq 0 -o "$ICEFORCINGS" ] ; then 
+    cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	# Forced Seaice model mode not yet tuned
+	ICEFORCINGS=$ICEFORCINGS
+	EOF
+fi
 }
 
 

@@ -1,0 +1,99 @@
+#!/bin/bash
+# Script preparing a nudged Arpege run using ECLIS, mimicking Michel experiment 'eurocordex_hist'
+
+[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+GROUP=ECLIS
+GEOM=eurocordex 
+TITRE="Mimicking Michel experiment eurocordex_hist"
+RUNMAIL=deque@meteo.fr
+INIDATE=19500101 ; ENDDATE=19500101 ; INITIME=0
+
+#              MODEL BINARY and NAMELISTS USED. 
+#ATMEXE=~alias/public/packs/arp601_export.00.IMPI411IFC1301.cx/bin/MASTER
+ATMEXE=~alias/public/arp601/dev/ald601_export.00.exe
+LLSM=0 # Without Surfex !
+ATMNAMREF=~deque/namelist/mccV6.0_${GEOM}
+UPDCLI=~deque/bin/updcli5c ; UPDOZO=~deque/bin/updozo5a
+
+#               RESTART FILES. 
+ATMREST=~deque/restart/${GEOM}_$INIDATE
+
+#              BC
+BCOND=~deque/bcond/nclim4_${GEOM}_mMM ; YEAR_BCD=no     
+
+#              FORCINGS
+aerosols=~deque/clim/aero_$GEOM/aero_szopa_BC.YYYYMM.ieee
+YEAR_SUL=SCED_1960_2009 ;   FORSUL=${aerosols/BC/su}
+YEAR_BCA=SCED_1960_2009 ;   FORBCA=${aerosols/BC/bc} 
+YEAR_ORA=SCED_1960_2009 ;   FORORA=${aerosols/BC/or}
+YEAR_SDA=1855           ;   FORSDA=${aerosols/BC/sd}
+YEAR_SSA=1855           ;   FORSSA=${aerosols/BC/ss}
+YEAR_OZO=no   ; FOROZO=~deque/clim/ozone_$GEOM/O3UREADMM.ieee
+YEAR_SST=SCEN_1949_2008; FORSST=~deque/clim/sst$GEOM/sst_HISTr8_YYYYMM.ieee
+
+#            EAC specials : post-processing , LBC, nudging
+##############################################################
+PLUGINS+=" atm_post"
+# Each of the parameters below has a default value in the plugin file
+# quoted above (which is found in directory 'plugins', close to the
+# INSTALLER quoted further below). This may save setting values here
+
+ALL_LONLAT=~deque/bcond/lonlat_${GEOM}
+LISTPP=~deque/aladin/diag/pp_${GEOM}_cordex #-List of fields to be processed
+GLOB_LONLAT=~deque/bcond/lonlat_${GEOM} # Global latlon file
+MSKF=~deque/bcond/france_0 # Mask for local series
+compteur=~deque/perlscripts/compte_champs.pl # Script for counting various things from LISTPP
+NHH=6 # Postprocessing time step (in hours)
+
+# Post-processing binaries 
+postL=~deque/bin/postF6a ; postM=~deque/bin/postM6a
+postE=~deque/bin/postE6a ; postG=~deque/bin/postG6a
+
+#-Specifying the directories where the diagnostics are saved (they will be created)
+# Put value 'no' for de-activating a postpro
+PATHM=bull/ifs/sorties/${EXPID}  ;  PATHG=bull/ifs/series/${EXPID}
+PATHE=bull/ifs/prudence/${EXPID} ;  PATHL=bull/ifs/regclim/${EXPID}
+
+# Nudging
+#########
+PLUGINS+=" ~deque/eclis/atm_lbc_nudging2"
+FORC=HISTr86hLev
+ATM_NUDLBC_DATA_DIR="~deque/nec/ifs/restart/EUROCORDEX"
+ATM_NUDLBC_GRE=RE${GEOM}${FORC}DDDD.tar
+ATM_NUDLBC_LS="$GEOM${FORC}LBC*"
+ATM_NUDLBC_GEN=RXYYYYMMDDHH
+ATM_NUDLBC_MASK=~deque/clim/mask.ENS12.${GEOM}bis.ieee 
+
+# This micro-plugin implements a dirty fix on LBC files date in the  
+# case of LBC provided by Arpege (which does use the 'lead time' 
+# field, while the check on reading LBC cannot use it)
+# (Does not make sense if Plugin atm_lbc_nudging is not used)
+COMPUTE_BEFORE_ADD="cp ~deque/bin/majdatfa . \n
+for f in RX?????????? ; do echo \$f | ./majdatfa  ; done"
+
+
+
+
+#              JOBS CHARACTERISTICS
+########################################################
+NMONTH=1 ; QUEUE=normal32 ; 
+# On BullX you request a number of nodes. 
+NN=1  
+HYPERTHREADING=no
+# On BullX, for now, you indicate how many physical procs
+# you want to use per node (hint: 16 for prefix, 24 for beaufix)
+NNP=24
+# On BullX, you may set the number of MPI tasks per node (thread number 
+# will be adjusted, assuming -for now - one thread per physical proc )
+#TASKS_PER_NODE=24
+ELAPSFRONT=00:20:00 ; MEMFRONT=100Mb
+ELAPS=${ELAPS:-"02:00:00"} ; MEM=30Gb
+
+
+ATMRESARCH=bull/ifs/restart/$EXPID
+RELDIR=$HOME/relances/${GROUP%/}/$EXPID 
+
+# Let us launch the preparation ('install') of the experiment
+INSTALLER=${ECLIS?}/scripts/install
+[[  "$*"  != *nogo* ]] && . $INSTALLER $*
+

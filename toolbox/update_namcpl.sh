@@ -1,7 +1,6 @@
 #!/bin/ksh
 #
-# Update OPA namelist according to YEAR and MONTH to run NDAY
-#   08/2001 : AV debug RUNTIME in case of changing NFRCPL
+# Update oasis namelist according to YEAR and MONTH to run NDAY
 #
 namelist=$1
 YEAR=$2
@@ -10,10 +9,16 @@ DAY=$4
 NDAY=$5
 FRCPL=$6
 NPROC_ARP=$7
-NPROC_OPA=$8
-NPROC_IOS=${9:-0}
+NPROC_LSM=$8
+NPROC_OPA=$9
+shift
+NPROC_ICE=${9:-0}
+shift
+NPROC_RIV=${9:-0}
 shift
 NPROC_NIS=${9:-0}
+shift
+NPROC_IOS=${9:-0}
 #
 RUNTIME=$(( $NDAY * 86400 ))
 #
@@ -40,20 +45,59 @@ awk -v pattern=$1 -v value="$2" -v record=$3 \
 #echo $YEAR$MONTH$DAY $namelist ${NPROC_ARP} ${NPROC_OPA} 
 change_entry \$INIDATE $YEAR$MONTH$DAY 1 $namelist
 change_entry \$RUNTIME $RUNTIME 1 $namelist
-change_entry \$CHANNEL "${NPROC_ARP} ${NPROC_ARP}" 2 $namelist
-change_entry \$CHANNEL "${NPROC_OPA} ${NPROC_OPA}" 3 $namelist
-# Inspecting the namelist for name of Nemo (because of Nemo Med habits)
-nemo=$(grep "arpege *opa" $namelist | awk '{print $3}')
-numprocs=$(( 3 + NPROC_IOS + NPROC_NIS ))
-[ ${NPROC_IOS} -gt 0 ] && labelios=ionemo && ios99=99
-[ ${NPROC_NIS} -gt 0 ] && labelnis=nis && nis99=99
-change_entry \$NBMODEL "$numprocs arpege $nemo $labelios trip $labelnis 99 99  $ios99 99 $nis99" 1 $namelist
 
-if [ $NPROC_IOS -ne 0 ] ; then sed -e "s/_nproc_ios_.*/$NPROC_IOS 0/" $namelist > tmp.nam
-else sed "/_nproc_ios_/d" $namelist > tmp.nam ; fi
+numprocs=0
+if [ $NPROC_ARP -ne 0 ] ; then 
+    sed -e "s/_nproc_arp_.*/$NPROC_ARP $NPROC_ARP/" $namelist > tmp.nam
+    labelarp=arpege && arp99=99
+    numprocs=$(( numprocs + 1 ))
+else sed "/_nproc_arp_/d" $namelist > tmp.nam ; fi
 mv tmp.nam $namelist
-if [ $NPROC_NIS -ne 0 ] ; then sed -e "s/_nproc_nis_(.*)/$NPROC_NIS \1/" $namelist > tmp.nam
+
+if [ $NPROC_LSM -ne 0 ] ; then 
+    sed -e "s/_nproc_lsm_.*/$NPROC_LSM $NPROC_LSM/" $namelist > tmp.nam
+    labellsm=surfex && lsm99=99
+    numprocs=$(( numprocs + 1 ))
+else sed "/_nproc_lsm_/d" $namelist > tmp.nam ; fi
+mv tmp.nam $namelist
+
+# Inspecting the namelist for name of Nemo (because of Nemo Med habits)
+nemo=$(grep "99" $namelist | sed -r -e 's/.* (opa[^ ]*) .*/\1/')
+if [ $NPROC_OCE -ne 0 ] ; then 
+    sed -e "s/_nproc_opa_.*/$NPROC_OCE $NPROC_OCE/" $namelist > tmp.nam
+    labeloce=$nemo && oce99=99
+    numprocs=$(( numprocs + 1 ))
+else sed "/_nproc_oce_/d" $namelist > tmp.nam ; fi
+mv tmp.nam $namelist
+
+if [ $NPROC_ICE -ne 0 ] ; then 
+    sed -e "s/_nproc_ice_.*/$NPROC_ICE $NPROC_ICE/" $namelist > tmp.nam
+    labelice=gelato && ice99=99
+    numprocs=$(( numprocs + 1 ))
+else sed "/_nproc_ice_/d" $namelist > tmp.nam ; fi
+mv tmp.nam $namelist
+
+if [ $NPROC_RIV -ne 0 ] ; then 
+    sed -e "s/_nproc_riv_.*/$NPROC_RIV $NPROC_RIV/" $namelist > tmp.nam
+    labelriv=trip && riv99=99
+    numprocs=$(( numprocs + 1 ))
+else sed "/_nproc_riv_/d" $namelist > tmp.nam ; fi
+mv tmp.nam $namelist
+
+if [ $NPROC_NIS -ne 0 ] ; then 
+    sed -e "s/_nproc_nis_(.*)/$NPROC_NIS $NPROC_NIS/" $namelist > tmp.nam
+    labelnis=nis && nis99=99
+    numprocs=$(( numprocs + 1 ))
 else sed  "/_nproc_nis_/d" $namelist > tmp.nam ; fi
 mv tmp.nam $namelist
+
+if [ $NPROC_IOS -ne 0 ] ; then 
+    sed -e "s/_nproc_ios_.*/$NPROC_IOS 0/" $namelist > tmp.nam
+    labelios=ionemo && ios99=99
+    numprocs=$(( numprocs + 1 ))
+else sed "/_nproc_ios_/d" $namelist > tmp.nam ; fi
+mv tmp.nam $namelist
+
+change_entry \$NBMODEL "$numprocs $labelarp $labellsm $labeloce $labelice $labelriv $labelnis $labelios $arp99 $lsm99 $oce99 $ice99 $riv99 $nis99 $ios99 " 1 $namelist
 
 

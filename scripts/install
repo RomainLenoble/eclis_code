@@ -21,18 +21,23 @@
 INSTALLER=$(readlink -f $INSTALLER) ; INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
 . $INSTALLER_DIR/instexp_funcs
 
-# Diagnose active components from binaries/namelists/restarts which are set
-[ "$ATMEXE" -o "$ATMNAMREF" -o "$ATMREST" ] && LATM=${LATM:-1}
-[ "$SFXNAMREF" -o "$SFXEXE" -o "$SFXREST" ] && LLSM=${LLSM:-1} 
-[ "$OCEEXE" -o "$OCENAMREF" -o "$OCEREST" -o ${LOCEREST:-0} -eq 1 ] && LOCE=${LOCE:-1}
-[ "$ICENAMREF" -o "$ICEREST" ] && LICE=${LICE:-1} 
-[ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ] && LRIV=${LRIV:-1} 
-[ "$RIVEXE" ] && LCPL=1 # Cannot yet handle offline Trip
-[ "$NISEXE" -o "$NISNAMREF" -o "$NISREST" ]    && LNIS=1
-[ "$CPLEXE" -o "$CPLNAMREF" -o "$CPLATMRES" -o "$CPLOCERES" -o "$CPLRIVRES" ] && LCPL=${LCPL:-1}
+# Backward compatibility:
+if [ "$NN" ] ; then if [ $ATMEXE ] ; then NPROC_ARP=$(( NN * ${NNP:-24} ))    
+    else NPROC_LSM=$(( NN * ${NNP:-24} )) ; fi; fi
 
-[ "$IOSEXE" -o "$IOXNAMREF" -o "$IOSNAMREF" ] && LIOS=${LIOS:-1}
-[ ${LIOS:-0} -eq 1 ] && NPROC_IOS=${NPROC_IOS:-1}
+
+# Diagnose active components from binaries/namelists/restarts/nprocs which are set
+# (but allowing user's explicit setting through Lxxx flags)
+[ "$ATMEXE" -o "$ATMNAMREF" -o "$ATMREST" ]   && LATM=${LATM:-1}
+[ "$SFXEXE" -o "$SFXNAMREF" -o "$SFXREST" ]   && LLSM=${LLSM:-1} 
+[ "$OCEEXE" -o "$OCENAMREF" -o "$OCEREST" -o ${LOCEREST:-0} -eq 1 ] && LOCE=${LOCE:-1}
+[ "$ICEEXE" -o "$ICENAMREF" -o "$ICEREST" -o ${LICEREST:-0} -eq 1 ] && LICE=${LICE:-1} 
+[ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ]   && LRIV=${LRIV:-1} 
+[ "$RIVEXE" ] && LCPL=1 && NPROC_CPL=${NPROC_CPL:-1} # Cannot yet handle offline Trip
+[ "$NISEXE" -o "$NISNAMREF" -o "$NISREST" ]   && LNIS=1 
+[ "$CPLEXE" -o "$CPLNAMREF"               ]   && LCPL=${LCPL:-1} 
+[ "$IOSEXE"                                 ] && LIOS=${LIOS:-1}
+# "$IOSEXE" -o "$IOXNAMREF" -o "$IOSNAMREF" ] && LIOS=${LIOS:-1}
 
 # If a CREDAS is used, set component flags accordingly (if not yet set)
 if [ "$CREDAS" ] ; then 
@@ -48,13 +53,13 @@ else
     # except LSM and LICE, 
     LATM=${LATM:-0}; LOZO=${LOZO:-0} ; 
     LOCE=${LOCE:-0}; LIOS=${LIOS:-0}; NPROC_IOS=${NPROC_IOS:-0} 
-    LRIV=${LRIV:-0} ; LCPL=${LCPL:-0}
+    LRIV=${LRIV:-0}; LCPL=${LCPL:-0}
     LNIS=${LNIS:-0}
 fi
 
 # More induction about coupled simulations
 # [ $LCPL -eq 1 ] && LATM=1 && LOCE=1 && LRIV=1 # No more true with Sfx interfacing to Oasis
-[ $LCPL -eq 1 ] && LRIV=1 
+[ $LCPL -eq 1 ] && LRIV=${LRIV:-1}
 [ $LATM -eq 1 -a $LOCE -eq 1 ] && LCPL=1 
 [ $LCPL -eq 0 ] && [ $LATM -eq 1 -o ${LLSM:-0} -eq 1 ] && LOCE=0 && LICE=0 
 [ $LCPL -eq 0 ] && [ $LOCE -eq 1 ] && LATM=0 && LRIV=0 && LLSM=0
@@ -66,16 +71,14 @@ else
     # Default run without atmosphere does not include Land Surface Model
     LLSM=${LLSM:-0}
 fi
+
+# More default configuration
 # Default ocean binary does include the SeaIce Binary
-[ $LOCE -eq 1 ] && LICE=${LICE:-1};
-# Cannot yet run SeaIce model alone
-[ $LOCE -eq 0 ] && LICE=0;
-# IOServer used only with Ocean, yet
-[ $LOCE -eq 0 ] && LIOS=0;
-# Needed for run phase
-[ $LCPL -eq 1 ] && [ $LOCE -eq 0 ] && NPROC_OCE=0 
-# Needed for run phase
-[ $LCPL -eq 1 ] && [ $LATM -eq 0 ] &&  NPROC_ARP=${NPROC_ARP:-$NPROC_SFX}
+[ $LOCE -eq 1 ] && LICE=${LICE:-1}
+# Do not run SeaIce model alone, except if requested
+[ $LOCE -eq 0 ] && LICE=${LICE:-0}
+# IOServer used only with Ocean, usually
+[ $LOCE -eq 0 ] && LIOS=${LIOS:-0}
 
 # Some checks related to CREDAS 
 if [ ! -z "$CREDAS" ] ; then
@@ -86,21 +89,8 @@ if [ ! -z "$CREDAS" ] ; then
     . $CREDAS/geometry
 fi
 
-# Choose default run script 
-if   [ $LCPL -eq 1 ] ; then default_script=script_couple 
-elif [ $LATM -eq 1 ] ; then default_script=script_force 
-elif [ $LOCE -eq 1 ] ; then default_script=script_nemo 
-elif [ "$SFXEXE" -o ${LLSM:-0} -eq 1 ] ; then default_script=script_force 
-else 
-    echo "LCPL=$LCPL, LATM=$LATM, LLSM=$LLSM, LOCE=$LOCE, LICE=$LICE, LLIM=$LLIM" >&2
-    echo "Internal error. Unforeseen binaries combination. Please report to ECLIS manager" >&2
-    echo "providing him with the experiment's param file " >&2
-    exit 1
-fi
-
 NO_MPI=0 # Default case is to use MPI
-
-instexp_prolog $default_script $*
+instexp_prolog script_couple $*
 STORE_LOC=${STORE_LOC:-$FTDIR}
 FTEXP=${STORE_LOC}/${EXPID}  
 instexp_process_plugins
@@ -160,7 +150,7 @@ esac
 [ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  echo "$ACT $machn$RIVNAMREF $RELDIR/$RIVNAM" >> getnam
 case $MACH_NAMELIST in
    $(uname -n)) chmod +x getnam && ./getnam ;;
-   $ARCHIVE) $FTGET < getnam ; break ;;
+   $ARCHIVE) [[ $* == *showftget* ]] && cat getnam ; $FTGET < getnam ; break ;;
    *) chmod +x getnam && ./getnam ;;
 esac || err=1
 rm -f getnam
@@ -168,7 +158,8 @@ rm -f getnam
 
 
 if [ $LATM -eq 1 ] ; then 
-    NNP=${NNP:-$NPROC_ARP}
+    [ -z $NPROC_ARP ] && echo "Must set NPROC_ARP" && err=1 
+    NNP=${NNP:-24}
     LATMOUT=${LATMOUT:-1}
     [ "$CREDAS" ] && ATMEXE=${ATMEXE:-$CREDAS/bin/$MACHTYPE/atm/model} && \
 	ATMNAMREF=${ATMNAMREF:-$CREDAS/atm/namelist} && \
@@ -228,6 +219,7 @@ else
 fi
 
 if [ $LLSM -eq 1 ] ; then 
+    [ "$SFXEXE" ] && [ -z $NPROC_LSM ] && echo "NPROC_LSM must be set" && err=1
     [ "$CREDAS" -a $LATM -eq 0 ] && SFXEXE=${SFXEXE:-$CREDAS/bin/$MACHTYPE/lsm/model}  
     [ "$CREDAS" ] && SFXNAMREF=${SFXNAMREF:-$CREDAS/lsm/namelist} 
     [ -z $SFXNAMREF ] &&  \
@@ -241,6 +233,7 @@ if [ $LLSM -eq 1 ] ; then
     [ -z $SFXRESARCH ] && \
 	echo "SFXRESARCH variable must be set to a relative directory which will host the surface model restart files" && err=1    
     [ -z $SFXOUTARCH ] && [ "$EXPARCHDIR" ] && SFXOUTARCH=$EXPARCHDIR/sfx/output
+    [ -z $SFXEXE ] && [ ! -x $SFXEXE ] && echo "SFXEXE variable ($SFXEXE) must be set to an executable LSM model program when NPROC_LSM > 0"  && err=1
     [ $LSFXOUT -eq 1 -a -z "$SFXOUTARCH" ] && \
 	echo "SFXOUTARCH variable must be set to a relative directory which will host the surface model diagnostics" && err=1
     SFXARCH=${SFXARCH:-$SFXRESARCH}
@@ -284,7 +277,7 @@ if [ $LLSM -eq 1 ] ; then
 	SFXTRESIN=${SFXTRESIN:-SURFIN.txt}
 	SFXFRESOUT=${SFXFRESOUT:-SFX_RESTART.fa}
 	SFXTRESOUT=${SFXTRESOUT:-SFX_RESTART.txt}
-	SFXPGDIN=PGD.txt
+	SFXPGDIN=PGD.fa
     fi
     if [ $LSFXPGD -eq 0 ] ; then 
 	SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.P_DDDD_.fa}
@@ -304,12 +297,14 @@ fi
 if [ $LIOS -eq 1 ] ; then 
     [ "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  
     NPROC_IOS=${NPROC_IOS:-1} 
-    [ ! -x $IOSEXE ] && echo "IOSEXE must be set executable" && err=1
+    [ ! -x $IOSEXE ] && echo "IOSEXE ($IOSEXE) must be set and executable" && err=1
+    [ -z $IOXNAMREF ] && echo "IOXNAMREF must be set " && err=1
 else
     NPROC_IOS=0 
 fi
 
 if [ $LOCE -eq 1 ] ; then 
+    [ -z $NPROC_OCE ] && echo "Must set NPROC_OCE" && err=1 
     [ "$CREDAS" ] && OCEEXE=${OCEEXE:-$CREDAS/bin/$MACHTYPE/oce/model}  && \
 	OCENAMREF=${OCENAMREF:-$CREDAS/oce/namelist} && \
 	IOXNAMREF=${IOXNAMREF:-$CREDAS/oce/namelist_io} && \
@@ -381,6 +376,7 @@ else
 fi
 
 if [ $LRIV -eq 1 ]; then 
+    NPROC_RIV=${NPROC_RIV:-1} 
     [ "$CREDAS" ] && RIVEXE=${RIVEXE:-$CREDAS/bin/$MACHTYPE/riv/model}  && \
 	RIVNAMREF=${RIVNAMREF:-$CREDAS/riv/namelist} && \
 	DATA_RIV=${DATA_RIV:-$CREDAS/riv/data} 	
@@ -408,6 +404,7 @@ if [ $LRIV -eq 1 ]; then
 fi
 
 if [ $LNIS -eq 1 ]; then 
+    NPROC_NIS=${NPROC_NIS:-1}
     [ "$CREDAS" ] && EXE=${NISEXE:-$CREDAS/bin/$MACHTYPE/nis/model}  && \
 	NISNAMREF=${NISNAMREF:-$CREDAS/nis/namelist} && \
 	DATA_NIS=${DATA_NIS:-$CREDAS/nis/data} 	
@@ -441,6 +438,7 @@ fi
 LLIM=${LLIM:-0 } ; [ $LLIM -eq 1 ] && LICE=1
 LICE=${LICE:-0}
 if [ $LICE -eq 1 ] ; then 
+    [ "$ICEEXE" ] && [ -z $NPROC_ICE ] && echo "Must set NPROC_ICE" && err=1 
     LICEREST=${LICEREST:-${LICE:-1}}
     LICEOUT=${LICEOUT:-${LICE:-1}}
     [ "$CREDAS" ] && ICENAMREF=${ICENAMREF:-$CREDAS/ice/namelist}
@@ -453,6 +451,7 @@ if [ $LICE -eq 1 ] ; then
     [ $LICEREST -eq 1 ] && [ -z $ICEREST ] && [ $LLIM -eq 0 ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && \
 	ICEREST=$CREDAS/ice/restarts/$CREDAS_RESTARTS
     [ $LICEREST -eq 1 -a -z "$ICEREST" ] && echo "ICEREST variable must be set to an ice model restart filename" && err=1 
+    [ -z $ICEEXE ] && [ ! -x $ICEEXE ] && echo "ICEEXE variable ($ICEEXE) must be set to an executable seaice model program when NPROC_ICE > 0"  && err=1
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
     if [ $LLIM -eq 1 ] ; then ICERESGEN=${ICERESGEN:-$EXPID.rst.lim.P_DDDD_.nc}
     else ICERESGEN=${ICERESGEN:-$EXPID.rst.ice.P_DDDD_} ; fi
@@ -474,6 +473,7 @@ else
 fi
 
 if [ $LCPL -eq 1 ] ; then 
+    NPROC_CPL=${NPROC_CPL:-1} 
     [ "$CREDAS" ] && CPLEXE=${CPLEXE:-$CREDAS/bin/$MACHTYPE/cpl/binary}  && \
 	CPLNAMREF=${CPLNAMREF:-$CREDAS/cpl/namelist} && \
 	DATA_CPL=${DATA_CPL:-$CREDAS/cpl/data} 	
@@ -483,43 +483,61 @@ if [ $LCPL -eq 1 ] ; then
     [ -z $CPLOUTARCH ] && [ "$EXPARCHDIR" ] && CPLOUTARCH=$EXPARCHDIR/cpl/output
     [ -z $CPLRESARCH ] && echo "CPLRESARCH variable must be set to a relative directory which will host the coupler restart files" && err=1
     [ -z "$CPLEXE" -o ! -x $CPLEXE ] && echo "CPLEXE variable must be set to an executable coupler program"  && err=1
-    [ -z $CPLATMRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLATMRES=$CREDAS/cpl/restarts/atm/$CREDAS_RESTARTS
-    [ -z $CPLATMRES ] && echo "CPLATMRES variable must be set to a coupler atmospheric restart filename" && err=1 
-    [ -z $CPLOCERES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLOCERES=$CREDAS/cpl/restarts/oce/$CREDAS_RESTARTS
-    [ -z $CPLOCERES ] && [ $LOCE -eq 1 ] && echo "CPLOCERES variable must be set to a coupler ocean restart filename" && err=1 
-    [ -z $CPLRIVRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLRIVRES=$CREDAS/cpl/restarts/riv/$CREDAS_RESTARTS
-    [ -z $CPLRIVRES ] && echo "CPLRIVRES variable must be set to a coupler river restart filename" && err=1 
-    if [ $LNIS -eq 1 ] ; then 
-	#[ -z $CPLNISRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLNISRES=$CREDAS/cpl/restarts/nis/$CREDAS_RESTARTS
-	[ -z $CPLNISRES ] && echo "Assuming that the coupler has no input from component NIS" 
-	# "CPLNISRES variable must be set to a coupler Norther Ice Sheet restart filename" && err=1 
-    fi
     [ -z $DATA_CPL ] && echo "$DATA_CPL variable must be set the coupler data directory "  && err=1
     [ ! -x $TOOL/update_namcpl.sh ] && echo "$TOOL must host an executable update_namcpl.sh script"&& err=1
-    # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
-    CPLATMRESGEN=${CPLATMRESGEN:-$EXPID.cpl.atm.P_DDDD_.nc}
-    [ $LOCE -eq 1 ] && CPLOCERESGEN=${CPLOCERESGEN:-$EXPID.cpl.oce.P_DDDD_.nc}
-    CPLRIVRESGEN=${CPLRIVRESGEN:-$EXPID.cpl.trp.P_DDDD_.nc}
-    [ $LNIS -eq 1 ] && [ "$CPLNISRES" ] && CPLNISRESGEN=${CPLNISRESGEN:-$EXPID.cpl.nis.PDDDD.nc}
-    # Names of restart inputs as expected by models
-    CPLATMRESIO=${CPLATMRESIO:-atm.nc}
-    [ $LOCE -eq 1 ] && CPLOCERESIO=${CPLOCERESIO:-ocean.nc}
-    CPLRIVRESIO=${CPLRIVRESIO:-trip.nc}
-    [ $LNIS -eq 1 ] && [ "$CPLNISRES" ] && CPLNISRESIO=${CPLNISRESIO:-nis.nc}
-    # Names of output restart as printed by models
-    CPLLISTOUT=${CPLLISTOUT:-cplout*}
+    CPLLISTOUT=${CPLLISTOUT:-cplout*} # Names of coupler outputs
     CPLARCH=${CPLARCH:-$CPLRESARCH}
+
+    # CPLxxxRESGEN= pattern for output restart files names , _DDDD_ is a pattern for date 
+    # CPLxxxRESIO= Names of restart inputs as expected by models
+
+    if [ $LATM -eq 1 ] ; then 
+	[ -z $CPLATMRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLATMRES=$CREDAS/cpl/restarts/atm/$CREDAS_RESTARTS
+	[ -z $CPLATMRES ] && echo "CPLATMRES variable must be set to a coupler atmospheric restart filename" && err=1 
+	CPLATMRESGEN=${CPLATMRESGEN:-$EXPID.cpl.atm.P_DDDD_.nc}
+	CPLATMRESIO=${CPLATMRESIO:-atm.nc}
+    fi
+    if [ $LLSM -eq 1 ] && [ "$SFXEXE" ]  ; then 
+	if [ -z $CPLLSMRES ] ; then 
+	    echo "CPLLSMRES variable must be set to a coupler atmospheric restart filename" && err=1 
+	else 
+	    CPLLSMRESGEN=${CPLLSMRESGEN:-$EXPID.cpl.lsm.P_DDDD_.nc} ; 
+	    CPLLSMRESIO=${CPLLSMRESIO:-lsm.nc} ;
+	fi
+    fi
+    if [ $LOCE -eq 1 ] ; then 
+	[ -z $CPLOCERES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLOCERES=$CREDAS/cpl/restarts/oce/$CREDAS_RESTARTS
+	[ -z $CPLOCERES ] && echo "CPLOCERES variable must be set to a coupler ocean restart filename" && err=1 
+	CPLOCERESGEN=${CPLOCERESGEN:-$EXPID.cpl.oce.P_DDDD_.nc}
+	CPLOCERESIO=${CPLOCERESIO:-ocean.nc}
+    fi
+    if [ $LICE -eq 1 ] && [ "$ICEEXE" ] ; then 
+	if [ -z $CPLICERES ] ; then 
+	    echo "CPLICERES variable must be set to a coupler seaice restart filename" && err=1 
+	else 
+	    CPLICERESIO=${CPLICERESIO:-ice.nc} ;
+	    CPLICERESGEN=${CPLICERESGEN:-$EXPID.cpl.ice.P_DDDD_.nc} ; 
+	fi
+    fi
+    if [ $LRIV -eq 1 ] ; then 
+	[ -z $CPLRIVRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLRIVRES=$CREDAS/cpl/restarts/riv/$CREDAS_RESTARTS
+	[ -z $CPLRIVRES ] && echo "CPLRIVRES variable must be set to a coupler river restart filename" && err=1 
+	CPLRIVRESGEN=${CPLRIVRESGEN:-$EXPID.cpl.trp.P_DDDD_.nc}
+	CPLRIVRESIO=${CPLRIVRESIO:-trip.nc}
+    fi
+    if [ $LNIS -eq 1 ] ; then 
+	#[ -z $CPLNISRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLNISRES=$CREDAS/cpl/restarts/nis/$CREDAS_RESTARTS
+	if [ -z $CPLNISRES ] ; then echo "Assuming that the coupler has no input from component NIS" 
+	else 
+	    CPLNISRESIO=${CPLNISRESIO:-nis.nc} ;
+	    CPLNISRESGEN=${CPLNISRESGEN:-$EXPID.cpl.nis.PDDDD.nc}
+	fi
+    fi
 fi
 
 # Components consistency checks
-if [ $LATM -eq 0 -a $LOCE -eq 0 -a -z "$SFXEXE" ] ; then 
-    echo "Cannot yet install an experiment without atmosphere nor LSM nor ocean binary"
-    echo "check ATMEXE, SFXEXE and/or OCEEXE. If you want to  a CREDAS, check " 
-    echo "LCPL, or LATM, or LOCE according to your goal"
-    exit 1
-fi
-[ $LICE -eq 1 ] && [ -z "$OCEEXE" ] && \
-    echo "Cannot yet run Sea Ice model without an Ocean model, check OCEEXE" && exit 1
+#[ $LICE -eq 1 ] && [ -z "$OCEEXE" ] && \
+#    echo "Cannot yet run Sea Ice model without an Ocean model, check OCEEXE" && exit 1
 
 if [ -z "$SFXEXE" ] || [[ "$YEAR_ATM" != SCYC* ]] ; then # Not offline sfx, or not a spinup
     [ -z $INIDATE ] && [ -z "$SFXEXE" ] && \
@@ -568,23 +586,29 @@ SAVE_LISTING=${SAVE_LISTING:-no}
 [ $SAVE_LISTING != 'no' ] && \
     DIR_LISTING=${DIR_LISTING:-${RELDIR}/listings} && mkdir -p $DIR_LISTING
 
-# Update namelists
+# Update reference namelists
 if [ $LOCE -eq 1 ] ; then
     change_var_in_namelist $RELDIR/$OCENAM cexper \"$EXPID\" nemo
     change_var_in_namelist $RELDIR/$OCENAM cn_exp \"$EXPID\" nemo
 fi
 if [ $LCPL -eq 1 ] ; then 
-    TS=$(get_timestep arpege $RELDIR/$ATMNAM)
-    change_var_in_namelist $RELDIR/$ATMNAM NFRCPL  $(( FRCPL / TS )) arpege
     change_var_in_namelist $RELDIR/$CPLNAM JOBNAME $EXPID oasis
+    if [ $LATM -eq 1 ] ; then 
+	TS=$(get_timestep arpege $RELDIR/$ATMNAM)
+	change_var_in_namelist $RELDIR/$ATMNAM NFRCPL  $(( FRCPL / TS )) arpege
+    fi
     # Set LAG values for the coupling according to the timestep of each model. 
     # Coupling restart name is the anchor in namcouple for each model
-    set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep arpege $RELDIR/$ATMNAM` $CPLATMRESIO
+    [ $LATM -eq 1 ] && set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep arpege $RELDIR/$ATMNAM` $CPLATMRESIO
+    [ $LLSM -eq 1 ] && [ "$SFXEXE" ] && set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep nemo   $RELDIR/$OCENAM` $CPLLSMRESIO
     [ $LOCE -eq 1 ] && set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep nemo   $RELDIR/$OCENAM` $CPLOCERESIO
-    set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep trip   $RELDIR/$RIVNAM` $CPLRIVRESIO
+    [ $LICE -eq 1 ] && [ "$ICEEXE" ] && set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep gelato $RELDIR/$ICENAM` $CPLICERESIO
+    [ $LRIV -eq 1 ] && set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep trip   $RELDIR/$RIVNAM` $CPLRIVRESIO
     [ $LNIS -eq 1 ] && set_lag_in_namcouple $RELDIR/$CPLNAM $($NISGTS $RELDIR/$NISNAM) $CPLNISRESIO
+
     # Setting the coupling period in namcouple, based on anchors=restart filenames 
-    set_coupling_period_in_namcouple $RELDIR/$CPLNAM $FRCPL $CPLATMRESIO $CPLOCERESIO $CPLRIVRESIO $CPLNISRESIO
+    set_coupling_period_in_namcouple $RELDIR/$CPLNAM $FRCPL $CPLATMRESIO $CPLLSMRESIO $CPLOCERESIO \
+	                                                    $CPLICERESIO $CPLRIVRESIO $CPLNISRESIO
 fi
 
 
@@ -642,21 +666,28 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     [ $LRIV -eq 1 ]     && echo "$ACT $machr$RIVREST     $RESTART/riv/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE})"    >> getrest
     [ $LNIS -eq 1 ]     && echo "$ACT $machr$NISREST     $RESTART/nis/$( SUBS $NISRESGEN _DDDD_ ${INIDATE})"    >> getrest
     if [ $LCPL -eq 1 ] ; then 
-        echo "$ACT $machr$CPLATMRES   $RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" >> getrest
+        [ $LATM -eq 1 ] && \
+	    echo "$ACT $machr$CPLATMRES   $RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" >> getrest
+        [ $LLSM -eq 1 ] && [ "$CPLLSMRESGEN" ] && \
+	    echo "$ACT $machr$CPLLSMRES   $RESTART/cpl/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE})" >> getrest
         [ $LOCE -eq 1 ] && \
 	    echo "$ACT $machr$CPLOCERES   $RESTART/cpl/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" >> getrest
-        echo "$ACT $machr$CPLRIVRES   $RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" >> getrest
-        [ $LNIS -eq 1 ] && [ "$CPLNISRES" ] && \
+        [ $LICE -eq 1 ] && [ "$CPLICERESGEN" ] &&\
+	    echo "$ACT $machr$CPLICERES   $RESTART/cpl/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE})" >> getrest
+        [ $LRIV -eq 1 ] && \
+	    echo "$ACT $machr$CPLRIVRES   $RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" >> getrest
+        [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && \
 	    echo "$ACT $machr$CPLNISRES   $RESTART/cpl/$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" >> getrest
     fi
+    [[ $* == *showftget* ]] && cat getrest
     if [ -s getrest ] ; then 
 	case $MACH_RESTART in
 	    $(uname -n)) chmod +x getrest && ./getrest > $$.ftgetout ;;
 	    $ARCHIVE) $FTGET < getrest > $$.ftgetout ;;
 	    *) chmod +x getrest && ./getrest > $$.ftgetout ;;
-	esac || err=1
+	esac || errftget=1
 	grep -v "Debut de la demande" $$.ftgetout | grep -v "File send OK." | grep -v "transfer Ok" | grep -v "MB/s"
-	rm getrest $$.ftgetout || :
+	[ ${errftget:-0} -ne 0 ] && cat getrest $$.ftgetout && rm -f getrest $$.ftgetout && err=1
     fi
 
     [ $LATM -eq 1 ]     && [ ! -f  $RESTART/atm/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE}) ] && \
@@ -697,11 +728,15 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     [ $LNIS -eq 1 ]     && [ ! -f  $RESTART/nis/$( SUBS $NISRESGEN DDDD ${INIDATE}) ] && \
 	err=1 && echo "    Norther ice sheet restart $machr$NISREST" >> $$.diag
     if [ $LCPL -eq 1 ] ; then 
-	[ ! -f  $RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) ] && \
+	[ $LATM -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) ] && \
 	    err=1 && echo "    coupler atmospheric restart $machr$CPLATMREST" >> $$.diag
+	[ $LLSM -eq 1 ] && [ "$CPLLSMRESGEN" ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE}) ] && \
+	    err=1 && echo "    coupler lans model restart $machr$CPLLSMREST" >> $$.diag
 	[ $LOCE -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE}) ] && \
 	    err=1 && echo "    coupler oceanic restart $machr$CPLOCEREST" >> $$.diag    
-	[ ! -f  $RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE}) ] && \
+	[ $LICE -eq 1 ] && [ "$CPLICERESGEN" ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE}) ] && \
+	    err=1 && echo "    coupler seaice restart $machr$CPLICEREST" >> $$.diag    
+	[ $LRIV -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE}) ] && \
 	    err=1 && echo "    coupler river restart $machr$CPLRIVREST" >> $$.diag
 	[ $LNIS -eq 1 ] && [ "$CPLNISRES" ] &&  [ ! -f  $RESTART/cpl/$( SUBS $CPLNISRESGEN DDDD ${INIDATE}) ] && \
 	    err=1 && echo "    coupler Northern ice sheet restart $machr$CPLNISREST" >> $$.diag
@@ -727,18 +762,22 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     [ $LRIV -eq 1 ]     && echo "$RESTART/riv/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE})    $RIVRESARCH/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE})"    >> putrest
     [ $LNIS -eq 1 ] && echo "$RESTART/nis/$( SUBS $NISRESGEN _DDDD_ ${INIDATE}) $NISRESARCH/$( SUBS $NISRESGEN _DDDD_ ${INIDATE})" >> putrest
     if [ $LCPL -eq 1 ] ; then 
-	echo "$RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" >> putrest
+	[ $LATM -eq 1 ] && echo "$RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" >> putrest
+	[ $LLSM -eq 1 ] && [ "$CPLLSMRES" ] && \
+	    echo "$RESTART/cpl/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE})" >> putrest
 	[ $LOCE -eq 1 ] && echo "$RESTART/cpl/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" >> putrest
-	echo "$RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" >> putrest
+	[ $LICE -eq 1 ] && [ "$CPLICERES" ] && \
+	    echo "$RESTART/cpl/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE})" >> putrest
+	[ $LRIV -eq 1 ] && echo "$RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" >> putrest
 	[ $LNIS -eq 1 ] && [ "$CPLNISRES" ] && \
 	    echo "$RESTART/cpl/$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" >> putrest
     fi
     if [ -s putrest ] ; then 
-	$FTPUT < putrest > $$.outftput
-        # Displaying ftput results while discarding informationnal warnings
-	grep -v "successful" $$.outftput | grep -v "Debut de la demande:" | grep -v "transfer Ok" | grep -v "MB/s"
-	grep -q FT_ABORT $$.outftput putrest && err=1
-	rm $$.outftput putrest || :
+	$FTPUT < putrest > $$.ftputout
+            # Displaying ftput results while discarding informationnal warnings
+	grep -v "successful" $$.ftputout | grep -v "Debut de la demande:" | grep -v "transfer Ok" | grep -v "MB/s"
+	grep -q FT_ABORT $$.ftputout && err=1
+	rm -f $$.ftputout putrest 
     fi
     
 else echo " ****** WARN : Skipping restarts install " ; fi
@@ -787,11 +826,8 @@ write_conf_file_common
 [ $LICE -eq 1 ] && write_conf_file_ice
 [ $LRIV -eq 1 ] && write_conf_file_riv
 [ $LNIS -eq 1 ] && write_conf_file_nis
-write_conf_file_ios
-if   [ $LCPL -eq 1 ] ; then write_conf_file_cpl
-elif [ $LATM -eq 1 ] ; then write_conf_file_atm_forcing
-elif [ $LOCE -eq 1 ] ; then write_conf_file_oce_forcing
-fi
+[ $LCPL -eq 1 ] && write_conf_file_cpl
+[ $LIOS -eq 1 -o "$IOSNAMREF"  ] && write_conf_file_ios
 #
 # echo " ****** Sourcing the plugins INSTALL commands "
 # 

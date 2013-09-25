@@ -1,0 +1,2 @@
+  # Clean forcing files
+  [ "$SFXFRC" ] && [ $SFXFRC_KEEP -ne 1 ] && rm -f $SFXFRC/FORCING_$YEAR$MONTH.nc 

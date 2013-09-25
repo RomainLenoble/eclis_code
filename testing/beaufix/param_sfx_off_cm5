@@ -65,7 +65,7 @@ SAVE_LISTING=no ; SAVE_RESTART_PER=1
 #              MORE DETAILS 
 ########################################################
 # Defining outputs organization on cougar and relance directory
-EXPARCHDIR=${GROUP%/:-CM}/$EXPID  # Root. Will hold a copy of the current file
+EXPARCHDIR=${GROUP%/}/$EXPID  # Root. Will hold a copy of the current file
 SFXARCH=$EXPARCHDIR/sfx; SFXRESARCH=$SFXARCH/restart ; SFXOUTARCH=$SFXARCH/output
 RELDIR=$HOME/relances/$EXPARCHDIR
 

@@ -9,7 +9,8 @@ RUNMAIL=senesi@meteo.fr
 INIDATE=19780101 ; ENDDATE=19780101 ; INITIME=0
 
 #              MODEL BINARY and NAMELISTS USED. 
-ATMEXE=~alias/public/packs/arp601_test.00.IMPI411IFC1301.cx/bin/MASTER
+#ATMEXE=~alias/public/packs/arp601_test.00.IMPI411IFC1301.cx/bin/MASTER
+ATMEXE=~alias/public/arp601/dev/ald601_export.00.exe.2
 LLSM=0
 #ATMNAMREF=~senesi/dev/eclis/testing/beaufix/namelists/nameac_V6.1.${GEOM}_std_1_rrtm.eclis
 ATMNAMREF=~alias/arpege/namelist/nameac_V6.1.${GEOM}_std_1_rrtm
@@ -62,7 +63,7 @@ NMONTH=1 ; QUEUE=normal32 ;
 # On BullX you request a number of nodes
 NN=1
 # On BullX, for now, you indicate how many procs to use per nodes
-NNP=16
+NNP=24
 ELAPSFRONT=00:20:00 ; MEMFRONT=100Mb
 ELAPS=${ELAPS:-"00:59:00"} ; MEM=30Gb
 # On BullX, you may say how many MPI tasks per node (thread number will be adjusted)
