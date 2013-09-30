@@ -207,7 +207,7 @@ if ( outof > 1 ) :
       # Ecriture d'un fichier de commandes ftp pour listage des fichiers restart
       fic_cmd = 'list_restart' ; fic_result = 'the_restarts'
       o = open(fic_cmd,'w')
-      o.write('prompt off\n')
+      # o.write('prompt off\n') # nuisible depuis que ftp est appele avec '-i'
       o.write('ls ' + r + '\n')
       o.close() ; os.system("ftp %s < %s | grep -E -v -e 'Interactive' > %s"%(archive,fic_cmd,fic_result)) ;
       os.remove(fic_cmd)
@@ -247,7 +247,9 @@ if len(listreparch)>0 :
 fic_cmd = 'ftp.in'
 o = open(fic_cmd,'w')
 
-if action == 'delete' : o.write("prompt off\n")
+if action == 'delete' :
+    # o.write("prompt off\n")     # nuisible depuis que ftp est appele avec '-i'
+    pass
 else :
     if mail is not None and auto_mail is not None :
        mail = mail + ',' + auto_mail
@@ -287,7 +289,7 @@ if (action != "delete") :
         shutil.copy(fic_cmd,HOME+"/.migrations/%s_%s"%(action,uniqueident))
         print "and copied at %s/.migrations/%s_%s"%(HOME,action,uniqueident)
 else : 
-    os.system("ftp %s < %s| grep -E -v -e '(operation failed|Interactive)'"%(archive,fic_cmd))
+    os.system("ftp -i %s < %s| grep -E -v -e '(operation failed|Interactive)'"%(archive,fic_cmd))
 os.remove(fic_cmd)
 
 # Dans le cas d'un nettoyage partiel, on ne nettoie pas le fichier de relance et le fichier .conf

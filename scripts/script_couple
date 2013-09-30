@@ -882,9 +882,13 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
   if [ $LLSM -eq 1 ] && [ $LSFXOUT -eq 1 ] ; then 
     if [ -d ${FTEXP}/sfxdir.$YEAR$MONTH ] ; then
        cd ${FTEXP}/sfxdir.$YEAR$MONTH
-       rm -f SFXPOST$EXPID$YEAR$MONTH
-       tar cf SFXPOST$EXPID$YEAR$MONTH *
-       TOPUT noop SFXPOST$EXPID$YEAR$MONTH "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} 
+       if [ $SFXOUTTAR -eq 1 ] ; then 
+          rm -f SFXPOST$EXPID$YEAR$MONTH
+          tar cf SFXPOST$EXPID$YEAR$MONTH *
+          TOPUT noop SFXPOST$EXPID$YEAR$MONTH "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} 
+       else 
+          for f in $(ls) ; do TOPUT noop $f "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} ; done
+       fi
        TO_ERASE=$TO_ERASE" "$(pwd)
     else
       OUT_PBS=$OUT_PBS" Surfex"
