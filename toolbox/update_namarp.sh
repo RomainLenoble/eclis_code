@@ -3,6 +3,7 @@
 # Update Arpege namelist according to YEAR and MONTH to run NDAY
 # Also account fo NPROC, ARPOUTSTEP
 #
+set -x
 Namelist=$1
 YEAR=$2
 MONTH=$3
@@ -78,7 +79,7 @@ if egrep -q "LMCC03=.*AUTO" Namelist.tmp ; then
 fi
 
 # Updating GHG and solar irradiance if forcing file provided
-if [ ! -z "$namscen" -a ! -z "$yearghg" ] ; then
+if [ ! -z "$namscen" -a ! -z "$year_ghg" ] ; then
   grep ^$year_ghg $namscen > concent
   read yy CO2 CH4 N2O CFC11 CFC12 SOL CLX < concent
   # Write adequate namscen
