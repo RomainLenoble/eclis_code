@@ -429,8 +429,8 @@ cd $WDIR #in case the plugin made a 'cd'
   #
   # Data and exe files -linking datafiles each month is due to house-keeping above
   #
+  if [ $LATM -eq 1 ] || [ $LLSM -eq 1 -a "$FORSST" ] ; then ln -sf $UPDCLI updcli ; fi
   if [ $LATM -eq 1 ] ; then 
-     ln -sf $UPDCLI updcli
      [ ! -z "$UPDOZO" ] && ln -sf ${UPDOZO} updozo
      ln -sf ${ATMEXE} arpege
   fi
@@ -488,14 +488,17 @@ cd $WDIR #in case the plugin made a 'cd'
 #MTOOL include files=COMPUTE_BEFORE
   cd $WDIR #in case the plugin made a 'cd'
   #
-  if [ $LATM -eq 1 ] ; then 
+  if [ $LATM -eq 1 ] || [ $LLSM -eq 1 -a "$FORSST" ] ; then 
      ./updcli > stdo_updcli.lst 2>&1 || { mv stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; ls -l ; ERROR ; }
      mv stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst
+     rm -f SST SST_PREC SST_SUIV
+  fi
+  if [ $LATM -eq 1 ] ; then 
      if [ -f ./updozo ] ; then   
        ./updozo > stdo_updozo.lst 2>&1 || { mv stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst ; ls -l ; ERROR ; }
        mv stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst
      fi
-     rm -f aero_bc aero_or aero_sd aero_ss aero_su aero_vo Const.Clim.O3 SST SST_PREC SST_SUIV
+     rm -f aero_bc aero_or aero_sd aero_ss aero_su aero_vo Const.Clim.O3 
   fi
   #
   #--------------------------------------------------------------------
