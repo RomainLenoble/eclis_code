@@ -1,7 +1,8 @@
 # Need to un-tar yearly files, if applicable
 for forname in $OCEFORCINGS ; do 
-  eval fortar=\$FOR${forname}TAR forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
+  eval fortar=\$FOR${forname}TAR 
   if [ "$fortar" ] ; then 
+    eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
     tar xf $(forcing_names $fortar "" $foryear $YEAR $MONTH) $(forcing_names $forgen "" $foryear $YEAR $MONTH) 
     if [ $LINTERP_FORCING -eq 1  ] ; then 
         tar xf $(forcing_names $fortar "" $foryear $YEAR $MONTH -1 ) $(forcing_names $forgen "" $foryear $YEAR $MONTH -1) 

@@ -70,6 +70,7 @@ mpi_launch_single () {
 # versions of 'intel' and 'intelmpi' (which it finds in the binary)
 #/home/gmap/mrpm/marguina/SAVE/mpiauto/mpiauto --nn [this:  
 # nn] --nnp [this:ntasks_per_node] --verbose --wrap --wrap-stdeo -- $1 > stdall.default.dump 2>&1 
-#--openmp [this nthreads] 
+--openmp [this nthreads] 
+
 }
 

@@ -186,6 +186,7 @@ fi
 #MTOOL include files=cnrm-cm.loop_end 
 
 #MTOOL include files=FETCH
+#MTOOL include files=[this:oceforcing].oce_forcing.FETCH
 cd $FTEXP
 EFGET ftres
 if [ "$LLSM" -eq 1 -a  "$LSFXPGD" -eq 1 ] ; then 
@@ -336,8 +337,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
    fi
    if [ $LLSM -eq 1 ] ; then
      if [ $SFXFRESIN = PREP.txt ] ; then 
-       cp ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) PREP.txt
-       $HOM_TOOL/change_date_sfx_txt PREP.txt $YEAR $MONTH $DAY $HOUR 
+       $HOM_TOOL/change_date_sfx_txt ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR 
      else 
        cp ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) Restart
        if [ $LSFXPGD -eq 0 ] ; then 

@@ -133,7 +133,7 @@ if [ -d $mach ] ; then
 	done
 	if [ $nb_issues -gt 0 ] ; then echo "Install, launch or run NOK for $nb_issues / $casesnb cases"
 	else 
-	    echo "Run apparently OK for all $casesnb cases" ; 
+	    echo "Run on-going or finished OK for all $casesnb cases" ; 
 	fi
     fi
 else
