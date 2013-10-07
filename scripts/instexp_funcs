@@ -195,27 +195,27 @@ function create_his_file () {
     # add_param $hisfile TASKS_PER_NODE ${TASKS_PER_NODE:-${NNP:-24}} "Number of MPI task per node "
     if [ $LATM -eq 1 ] ; then 
 	add_param EEE_his NPROC_ARP $NPROC_ARP 
-	[ $LCPL -eq 0 -o "$FORSST" ] && add_param EEE_his atmforcing with 
+	[ "$FORSST" ] && add_param EEE_his atmforcing with 
     fi
     if [ $LLSM -eq 1 ] ; then 
 	add_param EEE_his NPROC_LSM $NPROC_LSM 
-	[ $LCPL -eq 0 -o "$FORATM" ] && add_param EEE_his lsmforcing with 
+	[ "$FORATM" ] && add_param EEE_his lsmforcing with 
     fi
     if [ $LOCE -eq 1 ] ; then 
 	add_param EEE_his NPROC_OCE $NPROC_OCE 
-	[ $LCPL -eq 0 -o "$OCEFORCINGS" ] && add_param EEE_his oceforcing with 
+	[ "$OCEFORCINGS" ] && add_param EEE_his oceforcing with 
     fi
     if [ $LICE -eq 1 ] ; then 
 	add_param EEE_his NPROC_ICE $NPROC_ICE 
-	[ $LCPL -eq 0 -o "$ICEFORCINGS" ] && add_param EEE_his iceforcing with 
+	[ "$ICEFORCINGS" ] && add_param EEE_his iceforcing with 
     fi
     if [ $LRIV -eq 1 ] ; then 
 	add_param EEE_his NPROC_RIV $NPROC_RIV 
-	[ $LCPL -eq 0 -o "$RIVFORCINGS" ] && add_param EEE_his rivforcing with 
+	[ "$RIVFORCINGS" ] && add_param EEE_his rivforcing with 
     fi
     if [ $LNIS -eq 1 ] ; then 
 	add_param EEE_his NPROC_NIS $NPROC_NIS 
-	[ $LCPL -eq 0 -o "$NISFORCINGS" ] && add_param EEE_his nisforcing with 
+	[ "$NISFORCINGS" ] && add_param EEE_his nisforcing with 
     fi
     [ $LCPL -eq 1 ] && add_param EEE_his NPROC_CPL $NPROC_CPL
     [ $LIOS -eq 1 ] && add_param EEE_his NPROC_IOS $NPROC_IOS
