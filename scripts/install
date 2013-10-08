@@ -433,6 +433,15 @@ if [ $LNIS -eq 1 ]; then
     # Names of output listings produced by models
     NISLISTOUT=${NISLISTOUT:-output.nis}
     NISARCH=${NISARCH:-$NISRESARCH}
+    NISFRC=${NISFRC:-$FTEXP/nis_forcings}
+    NISFRC_KEEP=${NISFRC_KEEP:-1}
+    if [ "$FORNIS" ] ; then 
+	[ -z $NISFOR ] && \
+	    echo "You must define NISFOR (local filename from which NIS model will read forcing data" >&2 && err=1
+	[ -z $YEAR_NIS ] && \
+	    echo "Must provide NIS forcing evolution scenario using YEAR_NIS" && \
+	    err=1 
+    fi
 fi
 
 LLIM=${LLIM:-0 } ; [ $LLIM -eq 1 ] && LICE=1

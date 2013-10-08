@@ -215,7 +215,7 @@ function create_his_file () {
     fi
     if [ $LNIS -eq 1 ] ; then 
 	add_param EEE_his NPROC_NIS $NPROC_NIS 
-	[ "$NISFORCINGS" ] && add_param EEE_his nisforcing with 
+	[ "$NISFOR" ] && add_param EEE_his nisforcing with 
     fi
     [ $LCPL -eq 1 ] && add_param EEE_his NPROC_CPL $NPROC_CPL
     [ $LIOS -eq 1 ] && add_param EEE_his NPROC_IOS $NPROC_IOS
@@ -597,10 +597,14 @@ if [ $LCPL -eq 1 ] ; then
 	CPLNISRESIO=${CPLNISRESIO}
 	EOF
 fi
-if [ $LCPL -eq 0 -o "$NISFORCINGS" ] ; then 
+if [ $LCPL -eq 0 -o "$NISFOR" ] ; then 
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# Forced Icesheet model mode not yet tuned
-        NISFORCINGS=$NISFORCINGS
+        NISFOR=$NISFOR
+	YEAR_NIS=$YEAR_NIS
+	FORNIS="$FORNIS"
+	NISFRC=$NISFRC
+	NISFRC_KEEP=$NISFRC_KEEP
 	EOF
 fi
 }

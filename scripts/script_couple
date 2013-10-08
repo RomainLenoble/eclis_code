@@ -182,6 +182,7 @@ fi
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=[this:lsmforcing].lsm_forcing.FETCH_LOOP
 #MTOOL include files=[this:oceforcing].oce_forcing.FETCH_LOOP
+#MTOOL include files=[this:nisforcing].nis_forcing.FETCH_LOOP
 #MTOOL include files=FETCH_LOOP1,FETCH_LOOP
 #MTOOL include files=cnrm-cm.loop_end 
 
@@ -485,6 +486,7 @@ cd $WDIR #in case the plugin made a 'cd'
 #MTOOL include files=[this:atmforcing].atm_forcing.COMPUTE_BEFORE
 #MTOOL include files=[this:lsmforcing].lsm_forcing.COMPUTE_BEFORE
 #MTOOL include files=[this:oceforcing].oce_forcing.COMPUTE_BEFORE
+#MTOOL include files=[this:nisforcing].nis_forcing.COMPUTE_BEFORE
 #MTOOL include files=COMPUTE_BEFORE
   cd $WDIR #in case the plugin made a 'cd'
   #
@@ -951,6 +953,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
   cd ${FTEXP?}
   #
 #MTOOL include files=[this:lsmforcing].lsm_forcing.PUT_LOOP
+#MTOOL include files=[this:nisforcing].nis_forcing.PUT_LOOP
 #MTOOL include files=PUT_LOOP
   #
   #
