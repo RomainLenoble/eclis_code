@@ -1,0 +1,2 @@
+  # Clean forcing files
+  [ "$NISFRC" ] && [ $NISFRC_KEEP -ne 1 ] && rm -f $NISFRC/FORCING_$YEAR$MONTH.nc 
