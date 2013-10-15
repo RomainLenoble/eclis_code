@@ -290,6 +290,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	DIR_LISTING=$DIR_LISTING
 	RESTART=$RESTART
 	FTEXP=$FTEXP
+	RUNDIR=$RUNDIR
 	KEEPTMP=${KEEPTMP:-${CM_KEEPTMP:-0}}
 	LCPL=$LCPL
 	LATM=$LATM
@@ -653,7 +654,9 @@ instexp_epilog ()
     if [ $err -ne 0 ] ; then 
 	echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" >> $$.diag
 	cat $$.diag ;     rm -f $$.diag 
-	echo -e "Note : If you have non-standard forcing files, you may bypass all checks by setting LCHECKFOR=0 in the param_ file"
+	if [ $LATM -eq 1 ] ; then 
+	    echo -e "Note : If you have non-standard forcing files, you may bypass all checks by setting LCHECKFOR=0 in the param_ file"
+	fi
 	ret=$err
     else
 	instexp_banner

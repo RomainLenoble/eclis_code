@@ -184,6 +184,5 @@ SFXARCH=$EXPARCHDIR/sfx; SFXRESARCH=$SFXARCH/restart ; SFXOUTARCH=$SFXARCH/outpu
 # value is fine for most uses
 RELDIR=$HOME/relances/$EXPARCHDIR
 
-#INSTALLER=$ECLIS/scripts/install
-INSTALLER=../../scripts/install
+INSTALLER=$ECLIS/scripts/install
 if [[ "$*"  != *nogo* ]] ; then . $INSTALLER $* ; fi

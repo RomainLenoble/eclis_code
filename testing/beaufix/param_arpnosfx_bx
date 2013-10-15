@@ -61,18 +61,17 @@ PATHE=bull/ifs/${EXPID}/DD        ;  PATHL=bull/ifs/${EXPID}/LIST
 ########################################################
 NMONTH=1 ; QUEUE=normal32 ; 
 # On BullX you request a number of nodes
-NN=1
+NN=2
 # On BullX, for now, you indicate how many procs to use per nodes
 NNP=24
 ELAPSFRONT=00:20:00 ; MEMFRONT=100Mb
-ELAPS=${ELAPS:-"00:59:00"} ; MEM=30Gb
+ELAPS=00:59:00 ; MEM=30Gb
 # On BullX, you may say how many MPI tasks per node (thread number will be adjusted)
-TASKS_PER_NODE=${TASKS_PER_NODE:-16}
+TASKS_PER_NODE=24
 
-
+# Special restarts archive location according to EAC habits
 ATMRESARCH=bull/ifs/restart/$EXPID
 SFXRESARCH=bull/ifs/restart/$EXPID
-RELDIR=$HOME/relances/${GROUP%/}/$EXPID 
 
 # Let us launch the preparation ('install') of the experiment
 INSTALLER=${ECLIS?}/scripts/install

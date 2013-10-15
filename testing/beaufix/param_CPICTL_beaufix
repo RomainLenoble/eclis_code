@@ -7,8 +7,8 @@ param_file=$(cd $(dirname $0);pwd)/$(basename $0)
 # describing the experiment 
 TITRE="$EXPID : COMBINE-2 Pre-Industrial Control on prefix" 
 GROUP=ECLIS/
-INIDATE=19500101
-ENDDATE=19500101 
+INIDATE=19500101 ; ENDDATE=19500101 
+
 # forcings and their evolution (see doc at file end)
 GEOM=tl127l31r
 CLIM=/scratch/work/mrgu548/clim
@@ -22,6 +22,9 @@ YEAR_BCA=1855 ;   FORBCA=${aerosols/BC/BC}
 YEAR_ORA=1855 ;   FORORA=${aerosols/BC/POM}
 YEAR_SDA=1855 ;   FORSDA=${aerosols/BC/CIDUST}
 YEAR_SSA=1855 ;   FORSSA=${aerosols/BC/SS}
+
+# Ozone forcing
+YEAR_OZO=no   ; FOROZO=$CLIM/ozone_sl_$GEOM/PROBnecCOEF_60_v3.2_coeff7.MM.ieee
 
 # ===================================================================
 # Fixed parameters (for CMIP5 context)
@@ -56,24 +59,14 @@ CPLEXE=~senesi/SAVE/oasis3/BullX/bin/oasis3.MPI1.x ; DATA_CPL=~senesi/SAVE/oasis
 MACH_RESTART=cougar
 # Initial conditions. : expé et date à choisir
 EXPREF=CPICTL ; DATREF=19500101 ; restarts=/home/m/mrgu/mrgu556/AR5/SC/$EXPREF
-#EXPREF=CSU2a ; DATREF=20350101 ; restarts=/cnrm1_a_mrgu/mrgu/mrgu556/AR5/SC/$EXPREF
 ATMREST=$restarts/atm/restart/$EXPREF.rst.atm.P$DATREF
 SFXREST=$restarts/sfx/restart/$EXPREF.rst.sfx.P$DATREF
-LOCEREST=1
 OCEREST=$restarts/oce/restart/$EXPREF.rst.oce.P${DATREF}.nc
 ICEREST=$restarts/ice/restart/$EXPREF.rst.ice.P20360101
 RIVREST=${restarts}/riv/restart/${EXPREF}.rst.trp.P${DATREF}
 CPLATMRES=${restarts}/cpl/restart/${EXPREF}.cpl.atm.P${DATREF}.nc
 CPLOCERES=${restarts}/cpl/restart/${EXPREF}.cpl.oce.P${DATREF}.nc
 CPLRIVRES=${restarts}/cpl/restart/${EXPREF}.cpl.trp.P${DATREF}.nc
-
-# Ozone forcing
-YEAR_OZO=no   ; FOROZO=$CLIM/ozone_sl_$GEOM/PROBnecCOEF_60_v3.2_coeff7.MM.ieee
-
-# Archive directories on cougar used to save diagnostics and restarts. 
-EXPARCHDIR=${GROUP%/}/$EXPID  # Will hold a copy of the current file
-# Directory for automatic relance (and hence job outputs). 
-RELDIR=$HOME/relances/$EXPARCHDIR
 
 # The relative path below should be changed to an absolute one
 # such as 

@@ -21,6 +21,9 @@
 INSTALLER=$(readlink -f $INSTALLER) ; INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
 . $INSTALLER_DIR/instexp_funcs
 
+EXPARCHDIR=${EXPARCHDIR:-${GROUP%/}/$EXPID} ; EXPARCHDIR=${EXPARCHDIR/\/\//}
+RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//}
+
 # Backward compatibility:
 if [ "$NN" ] ; then if [ $ATMEXE ] ; then NPROC_ARP=$(( NN * ${NNP:-24} ))    
     else NPROC_LSM=$(( NN * ${NNP:-24} )) ; fi; fi
@@ -91,8 +94,10 @@ fi
 
 NO_MPI=0 # Default case is to use MPI
 instexp_prolog script_couple $*
-STORE_LOC=${STORE_LOC:-$FTDIR}
+STORE_LOC=${STORE_LOC:-$FTDIR/eclis/transfers}
 FTEXP=${STORE_LOC}/${EXPID}  
+RUNDIR=${RUNDIR:-$FTDIR/eclis/rundirs}/$EXPID 
+
 instexp_process_plugins
 . $TOOL/run_functions.sh
 
@@ -346,12 +351,15 @@ if [ $LOCE -eq 1 ] ; then
         # Diagnose special cases without MPI
 	NO_MPI=1
 	( $NM $OCEEXE | grep -q MPI_Send ) && NO_MPI=0
-        # Requested atmospheric forcings files are processed
+	# Set dfeault set of forcings if not yet set
 	OCEFORCINGS="${OCEFORCINGS:-U10 V10 Q2M T2M PCP SNW LWR SWR TDF SLP CSW CLW RNF}"
+    fi
+    if [ "$OCEFORCINGS" ] ; then # Requested atmospheric forcings files are processed
         # Does Nemo have use of forcing files from previous and next month ?
 	LINTERP_FORCING=$(will_nemo_interpolate_forcings $RELDIR/$OCENAM)
-        # We will search in Nemo namelist for the forcing data filenames it expects, and use it  
-        # for each forcings field for which the user didn't set the filename
+	# For a number of known types of forcing (listed below in 'mnemo' below)
+        # we will search in Nemo namelist for the forcing data filenames it expects, and use it  
+        # for each forcings field for which the user didn't set this filename (FORxxx)
 	declare -a    mnemo=(U10  V10  Q2M  T2M  PCP  SNW  LWR SWR TDF  SLP  CSW  CLW  RNF) #nicknames in script variables
 	declare -a namentry=(wndi wndj humi tair prec snow qlw qsr tdif mslp cosr colw rnf) #nicknames in namelist
 	i=0 ; 
@@ -371,6 +379,14 @@ if [ $LOCE -eq 1 ] ; then
 	    i=$(( i + 1 ))
 	done
     fi
+    for forc in $OCEFORCINGS ; do
+	# Check that a forcing file path has been provided for each requested forcing. 
+	# David spent some hours debugging such a case !
+	var=FOR${forc}GEN ; eval val=\$$var
+	[ -z $val ] && \
+	    echo "Must provide a forcing file path pattern in $var for ocean forcing $forc">&2 && \
+	    err=1
+    done
 else
     LOCEREST=0
 fi

@@ -31,8 +31,6 @@ COMPUTE_BEFORE_ADD="ncrename -v FORC_TIME_STEP,FRC_TIME_STP  FORCING.nc"
 
 #              PREP, PGD and ECOCLIMAP
 ########################################################
-#MACH_RESTART=cougar ;  
-#SFXREST="~brun/surfex_aneto_V7/Groenland/ERA_iso_T_aging_alti_aging_400_ter/PREP.txt"
 SFXREST=~brun/SAVE/SURFEX_offline/EXPORT_v7-3/experience/PREP.txt
 SFXPGD=~brun/SAVE/SURFEX_offline/EXPORT_v7-3/experience/PGD.txt
 # Ecoclimap data must be on Beaufix disks
@@ -52,7 +50,7 @@ SFXFRC_KEEP=0 # Use $SFXFRC as a cache? (implies hand-cleaning)
 # It does not make sense to request less (w.r.t. accounting), nor more
 NNP=24 
 ELAPSFRONT=00:20:00 ; MEMFRONT=8gb ; MEM=15gb 
-SAVE_LISTING=no ; SAVE_RESTART_PER=1
+SAVE_RESTART_PER=1
 ARCHIVING=DURING
 
 #              MORE DETAILS 
@@ -64,6 +62,6 @@ RELDIR=$HOME/relances/$EXPARCHDIR
 
 #                  Experiment INSTALL phase
 ########################################################
-INSTALLER=$ECLIS/scripts/install
+INSTALLER=${ECLIS?}/scripts/install
 . $INSTALLER $*
 

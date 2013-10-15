@@ -40,7 +40,7 @@ DATA_SFX="~decharme/ecoclimap_cnrm_cm6/ecoclimap*_covers_param.bin"
 
 #              FORCINGS
 ########################################################
-# ATM data is assumed to be on archive (e.g. cougar)
+# ATM data is assumed to be on archive (e.g. cougar). YEAR_ATM will drive which year is used
 FORATM="~senesi/surfex/forcing/GLO_ERAI_GPCC_05D/FORCING_YYYYMM01.nc" # a one-day set
 
 # optional; dir on $FTIDR or $WORKDIR for forcing files; defaults to '$FTEXP/forcings'
@@ -58,29 +58,14 @@ ELAPS=01:00:00 ; NMONTH=1 ; QUEUE=normal32
 NN=1 ; NNP=24
 ELAPSFRONT=01:00:00 ; MEMFRONT=512Mb ; MEM=15gb 
 
-#              OUTPUT FILES: DIAGNOSTICS, RESTART, LISITINGS 
-########################################################
-SAVE_LISTING=no ; SAVE_RESTART_PER=1
-
-#              MORE DETAILS 
-########################################################
-# Defining outputs organization on cougar and relance directory
-EXPARCHDIR=${GROUP%/}/$EXPID  # Root. Will hold a copy of the current file
-SFXARCH=$EXPARCHDIR/sfx; SFXRESARCH=$SFXARCH/restart ; SFXOUTARCH=$SFXARCH/output
-RELDIR=$HOME/relances/$EXPARCHDIR
-
 #             SPECIALS FOR THIS CASE
 ###########################################################
 # There is sometime an issue with libmp5.so, thus :
 COMPUTE_BEFORE_ADD="source /opt/modules/3.2.9/Modules/init/ksh && module load intel"
 
-#              Define INSTALL script
+#              Define INSTALL script and do install 
 ########################################################
-# Here, we use a relative path for INSTALLER, because we include  
-# test experiments dir within CNRM-CM version dir and install from this dir 
-# But YOU should use an absolute path , 
-# such as ~senesi/eclis/current/scripts/install
-INSTALLER=../../scripts/install
+INSTALLER=${ECLIS?}/scripts/install
 . $INSTALLER $*
 
 

@@ -1,25 +1,21 @@
 #!/bin/bash
-
 # The strictly necessary commands for running ECLIS, the Environment 
 # for CLImate Simulation; 
 
-# You must source it from your .profile or .bash_profile.If you do not
-# use bash, use the lines between marks  *******
+# You must source it from your .profile or .bash-profile.If you do not
+# use bash nor ksh , translate to your login shell up to *********
 
-# *********
 
-[[ $0 = *cm_setup ]] && echo -e "cm_setup must be sourced">&2 && exit 1
-[ -z $ECLIS ] && echo "You must set \$ECLIS to e.g. $(basename $0)" >&2 && exit 2
-export CM=$ECLIS # for upward compatibility
+if [ -z "$ECLIS" ] ; then 
+   echo "You must set ECLIS to the directory of an ECLIS version" 
+   echo "Have a look at ~senesi/eclis or ~rjvg003/eclis"
+   return
+fi
+[ ! -d $ECLIS ] && echo "\$ECLIS ($ECLIS) is not a directory" && return
+[ ! -f $ECLIS/cm_setup ] && echo "\$ECLIS ($ECLIS) is not an ECLIS directory" && return
 
-# Adding dirs to PATH
-# For scripts delexp, delpost, cm_files
-PATH=$PATH:$ECLIS/scripts
-# For 'relan' the tool managing the jobs loop of an experiment
-PATH=$PATH:$ECLIS/Ext_tools/relan
-# For a tool which waits before assembling job steps output (mtool_grip.pl). Useless from mtool v2
-#PATH=$PATH:$ECLIS/Ext_tools/mtool/bin
-
+PATH=$PATH:$ECLIS/scripts:$ECLIS/Ext_tools/relan:$ECLIS/Ext_tools/mtool/bin
+CM=$ECLIS
 [[ $(uname -n) = vargas* ]] && module load python # For use of 'cm_files' script
 
 # ******************
@@ -29,7 +25,7 @@ PATH=$PATH:$ECLIS/Ext_tools/relan
 
 
 
-# Below, useful aliases and functions (not really necessary, just for easing your life in bash)
+# Below, useful aliases and functions (not really necessary, just for easing your life)
 #
 # To go to the EXPID "relance" directory using : ' cde <EXPID>'
 # You can also reach experiment done by someone else if adding a 2nd argument 
@@ -48,13 +44,11 @@ cde () {
 function cds { cd $FTDIR/mtool/depot/; cd $(ls | grep $1 |tail -1) ;  }
 
 #Miscellaneous
-# shortcut for listing pending jobs
-if [[ $(uname -n) = vargas* ]] ; then 
-    alias qs='llq -u $USER'     
-    alias sed=/opt/freeware/bin/sed
-elif [[ $(uname -n) = login0 ]] ; then 
-    alias qs='squeue'
+if [[ $(uname -n) == vargas* || $(uname -n) == ada* ]] ; then 
+    alias qs='llq -u $USER'                       # shortcut for listing pending jobs
 else
-    alias qs='qstat' 
+    alias qs='qrun --self' 
 fi
+[[ $(uname -n) = vargas* ]] && alias sed=/opt/freeware/bin/sed
+
 

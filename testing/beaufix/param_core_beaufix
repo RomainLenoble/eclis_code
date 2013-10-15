@@ -1,15 +1,13 @@
 #!/bin/bash
 [ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
 TITRE="NEMO-GLT with AR5 version, on beaufix"
-GROUP=TEST/NEMO
+GROUP=ECLIS
 
-#INIDATE=19480101 ; ENDDATE=19511231 ; INITIME=0
 INIDATE=19480101 ; ENDDATE=19480101 ; INITIME=0
-NPROC_OCE=${NP:-24} ; 
-NPROC_IOS=0 ; NMONTH=12 ; ELAPS=04:30:00 ; MEM=30gb 
+NPROC_OCE=24 ; 
+NPROC_IOS=1 ; NMONTH=12 ; ELAPS=04:30:00 ; MEM=30gb 
 ELAPSFRONT=00:30:00 ; MEMFRONT=3gb ; 
 
-#OCEEXE=~senesi/SAVE/nemo/bin/nemo3.3_o1.6.0.1b.v11.4p.24P.GLT.FRC
 OCEEXE=~senesi/SAVE/nemo/bin/nemo3.3_o1.5.47g.v11.4p.${NPROC_OCE}P.GLT.FRC
 DATA_OCE=~senesi/SAVE/nemo/data_frc
 IOSEXE=~senesi/SAVE/nemo/bin/ioserverFRC
@@ -29,9 +27,7 @@ FORT2MGEN=${FORGEN/xxx/t10} ; FORPCPGEN=${FORGEN/xxx/tprecip} ; FORSNWGEN=${FORG
 FORLWRGEN=${FORGEN/xxx/rad} ; 
 FORRNFGEN=/home/c/cglo/cglo765/DaiTrenberthSummer/runoff_1m_yYYYY.nc
 
-RELDIR=$HOME/relances/${GROUP%/}/$EXPID  ; RUNMAIL=senesi@meteo.fr ; 
-QUEUE=normal32 ; ARCHIVING=DURING ; 
-EXPARCHDIR=CM/ARCHIVE/${GROUP%/}/$EXPID  
+RUNMAIL=senesi@meteo.fr ; QUEUE=normal32 ; ARCHIVING=DURING ; 
 
 INSTALLER=${ECLIS?}/scripts/install
 . $INSTALLER $*

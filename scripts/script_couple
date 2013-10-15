@@ -153,11 +153,11 @@ if [ $LLSM -eq 1 ] ; then
  fi
 fi
 # Oceanic restarts are useless in case the oce restart from levitus
-if [ $LOCE-eq 1 ] ; then if [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
+if [ $LOCE -eq 1 ] ; then if [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
   # Let us  get a (one-piece) restart file
   RECUP $( SUBS ${OCERESGEN} _DDDD_ ${RESDATE})    $RESTART/oce ${OCERESARCH} ftres
 fi ; fi
-if [ $LICE-eq 1 ] ; then if [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
+if [ $LICE -eq 1 ] ; then if [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
   # Let us  get a (one-piece) restart file
   RECUP $( SUBS ${ICERESGEN} _DDDD_ ${RESDATE})    $RESTART/ice ${ICERESARCH} ftres
 fi; fi
@@ -285,9 +285,9 @@ touch [this:depot]/step.[this:number].begin
 # Next include may define TMP_LOC, if necessary, and may define RUNDIR (as $WORKDIR of $FTDIR)
 #MTOOL include files=arch.tmploc.[this:cpunodes] 
 rm -f [DIRREL]/rundir
+
 if [ ${KEEPTMP} -ne 0 ] ; then
-    RUNDIR=${RUNDIR:-$FTDIR}/RUNDIRS/$EXPID 
-    mkdir -p $RUNDIR ; rm -fR $RUNDIR/* ; cd $RUNDIR
+    mkdir -p $RUNDIR ; cd / ; rm -fR $RUNDIR/* ; cd $RUNDIR
     (cd [DIRREL] ; ln -sf $RUNDIR rundir)
 elif [ ${NN:-2} -le 1 ]; then
     cd ${TMP_LOC?} #Exits if TMP_LOC is not set 
@@ -465,6 +465,14 @@ cd $WDIR #in case the plugin made a 'cd'
   [ $LNIS -eq 1 ] && $UPDNAMNIS ${NISNAM} $YEAR $MONTH $DAY $NDAY $TOTAL_PROC_NIS
   [ $LCPL -eq 1 ] && $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "$TOTAL_PROC_ARP" "$TOTAL_PROC_LSM" "$TOTAL_PROC_OCE" "$TOTAL_PROC_ICE" "$TOTAL_PROC_RIV" "$TOTAL_PROC_NIS" "$TOTAL_PROC_IOS" 
   [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS
+
+#MTOOL include files=[this:atmforcing].atm_forcing.COMPUTE_BEFORE
+#MTOOL include files=[this:lsmforcing].lsm_forcing.COMPUTE_BEFORE
+#MTOOL include files=[this:oceforcing].oce_forcing.COMPUTE_BEFORE
+#MTOOL include files=[this:nisforcing].nis_forcing.COMPUTE_BEFORE
+#MTOOL include files=COMPUTE_BEFORE
+  cd $WDIR #in case the plugin made a 'cd'
+
   #
   # Atm monthly boundary conditions are updated with a
   #    special executable file
@@ -478,17 +486,23 @@ cd $WDIR #in case the plugin made a 'cd'
      ln -sf $( FORCING $FORSUL $YEAR $MONTH $YEAR_SUL ) aero_su
      [ ! -z "$FORVOL" ] && ln -sf $( FORCING $FORVOL $YEAR $MONTH $YEAR_VOL ) aero_vo
      [ ! -z "$FOROZO" ] && ln -sf $( FORCING $FOROZO $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
-  elif [ $LLSM -eq 1 ] ; then	
+  fi
+  if [ $LATM -eq 0 -a $LLSM -eq 1 ] ; then	
     sed -e "s/XTSTEP_OUTPUT.*=.*,/XTSTEP_OUTPUT  = ${SFXSTEPOUT} ,/" $SFXNAM > sfxnam.tmp
     mv sfxnam.tmp $SFXNAM 
+    # Must change offline sfx restart date to forcing date (for spin-up cases)
+    if [ $SFXFRESIN = PREP.txt ] ; then 
+       $HOM_TOOL/change_date_sfx_txt $SFXFRESIN $YEAR $MONTH $DAY $HOUR 
+    else 
+       if [ $LSFXPGD -eq 0 ] ; then 
+         change_date_sfx $SFRFRESIN $YEAR $MONTH $DAY $HOUR
+       else
+         ln -s $SFXFRESIN Restart
+         echo $YYEFF $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa 
+       fi
+    fi
   fi
 
-#MTOOL include files=[this:atmforcing].atm_forcing.COMPUTE_BEFORE
-#MTOOL include files=[this:lsmforcing].lsm_forcing.COMPUTE_BEFORE
-#MTOOL include files=[this:oceforcing].oce_forcing.COMPUTE_BEFORE
-#MTOOL include files=[this:nisforcing].nis_forcing.COMPUTE_BEFORE
-#MTOOL include files=COMPUTE_BEFORE
-  cd $WDIR #in case the plugin made a 'cd'
   #
   if [ $LATM -eq 1 ] || [ $LLSM -eq 1 -a "$FORSST" ] ; then 
      ./updcli > stdo_updcli.lst 2>&1 || { mv stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; ls -l ; ERROR ; }

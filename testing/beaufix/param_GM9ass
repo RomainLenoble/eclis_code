@@ -9,7 +9,6 @@ RUNMAIL=deque@meteo.fr
 INIDATE=19500101 ; ENDDATE=19500101 ; INITIME=0
 
 #              MODEL BINARY and NAMELISTS USED. 
-#ATMEXE=~alias/public/packs/arp601_export.00.IMPI411IFC1301.cx/bin/MASTER
 ATMEXE=~alias/public/arp601/dev/ald601_export.00.exe
 LLSM=0 # Without Surfex !
 ATMNAMREF=~deque/namelist/mccV6.0_${GEOM}
@@ -89,9 +88,7 @@ NNP=24
 ELAPSFRONT=00:20:00 ; MEMFRONT=100Mb
 ELAPS=${ELAPS:-"02:00:00"} ; MEM=30Gb
 
-
 ATMRESARCH=bull/ifs/restart/$EXPID
-RELDIR=$HOME/relances/${GROUP%/}/$EXPID 
 
 # Let us launch the preparation ('install') of the experiment
 INSTALLER=${ECLIS?}/scripts/install
