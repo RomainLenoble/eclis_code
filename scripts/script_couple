@@ -641,15 +641,13 @@ cd $WDIR #in case the plugin made a 'cd'
     [ $LRIV -eq 1 ] && TOPUT cp ${CPLRIVRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLRIVRESGEN} _DDDD_ ${NEXTDATE})
     [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && TOPUT cp ${CPLNISRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLNISRESGEN} _DDDD_ ${NEXTDATE})
   fi
-  if [ $LATM -eq 1 ] ; then 
-     # Only save on cougar one out of $SAVE_PER restart files 
-     if [ $((10#$MONTH%SAVE_PER)) -eq 0 ] ; then
-        # If relevant and possible, complement arpege restart with surfex diags
-        if [ $LLSM -eq 1 -a ${ASCEXE:-no} != no ]  ; then 
+  # Only save on cougar one out of $SAVE_PER restart files 
+  if [ $((10#$MONTH%SAVE_PER)) -eq 0 ] ; then
+     # If relevant and possible, complement arpege restart with surfex diags
+    if [ $LATM -eq 1 -a  $LLSM -eq 1 -a ${ASCEXE:-no} != no ]  ; then 
             $ASCEXE $(printf "SFX+%04d.fa" $NSTOP) $RESTART/atm/$( SUBS ${ATMRESGEN} _DDDD_ ${NEXTDATE})
-        fi
-        cat ftputres.${RESDATE} >> $FTEXP/ftputres.${RESDATE}
-     fi
+    fi
+    cat ftputres.${RESDATE} >> $FTEXP/ftputres.${RESDATE}
   fi
   #
   #-------------------------------------------------------------------------
