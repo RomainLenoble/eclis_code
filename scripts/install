@@ -354,9 +354,7 @@ if [ $LOCE -eq 1 ] ; then
 	# Set dfeault set of forcings if not yet set
 	OCEFORCINGS="${OCEFORCINGS:-U10 V10 Q2M T2M PCP SNW LWR SWR TDF SLP CSW CLW RNF}"
     fi
-    if [ "$OCEFORCINGS" ] ; then # Requested atmospheric forcings files are processed
-        # Does Nemo have use of forcing files from previous and next month ?
-	LINTERP_FORCING=$(will_nemo_interpolate_forcings $RELDIR/$OCENAM)
+    if [ "$OCEFORCINGS" ] ; then 
 	# For a number of known types of forcing (listed below in 'mnemo' below)
         # we will search in Nemo namelist for the forcing data filenames it expects, and use it  
         # for each forcings field for which the user didn't set this filename (FORxxx)
@@ -373,19 +371,28 @@ if [ $LOCE -eq 1 ] ; then
 		    name=$(nemo_forcing_filename $OCENAMREF $nam ${namentry[$i]})
 		    [ ! -z $name ] && eval $var=${name}_y${YEAR_PATTERN}.nc ; 
 		fi
-		yearp=YEAR_${mn} ; eval yearv=\$$yearp
-		[ -z $yearv ] && eval $yearp=${FORYEAR?}
 	    fi
 	    i=$(( i + 1 ))
 	done
+
+        # Does Nemo have use of forcing files from previous and next month ?
+	LINTERP_FORCING=$(will_nemo_interpolate_forcings $RELDIR/$OCENAM)
     fi
+
     for forc in $OCEFORCINGS ; do
-	# Check that a forcing file path has been provided for each requested forcing. 
-	# David spent some hours debugging such a case !
+	# Check that a forcing file path and a forcing local file name has been provided 
+	# for each requested forcing. 
 	var=FOR${forc}GEN ; eval val=\$$var
 	[ -z $val ] && \
-	    echo "Must provide a forcing file path pattern in $var for ocean forcing $forc">&2 && \
+	    echo "Must provide a forcing file path pattern in $var for OCE forcing $forc">&2 && \
 	    err=1
+	var=FOR${forc} ; eval val=\$$var
+	[ -z $val ] && \
+	    echo "Must provide a forcing file local name in $var for OCE forcing $forc">&2 && \
+	    err=1
+	var=YEAR_${forc} ; eval val=\$$yearp
+	[ -z $val ] && eval $var=$FORYEAR
+	[ -z $var ] && echo " Must provide forcing evolution scenario as $yearp or FORYEAR" > &2 && err=1
     done
 else
     LOCEREST=0
