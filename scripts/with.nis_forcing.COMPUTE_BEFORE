@@ -1,8 +1,7 @@
    for forname in $NISFORCINGS ; do 
        eval forgen=\$FORNIS${forname} foryear=\$NISYEAR_${forname} locname=\$NISFOR${forname}
-       YYEFF=$(YEAR_EFF $YEAR $foryear); forfile=${YEFF}_$locname
-       # Use a monthly name if applicable 
-       [[ $forgen == *$MONTH_PATTERN* ]] ; then forfile=${YYEFF}${MONTH}_$locname
-       ln -sf $NISFRC/$forfile $locname 
+       YYEFF=$(YEAR_EFF $YEAR $foryear);
+       FORCINGPATH=$(SUBM $forgen $YEAR_PATTERN $YYEFF $MONTH_PATTERN $MONTH)
+       ln -sf $NISFRC/$(basename $FORCINGPATH) $locname 
    done
 

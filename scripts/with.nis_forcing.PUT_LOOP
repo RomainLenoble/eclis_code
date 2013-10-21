@@ -1,10 +1,11 @@
     if  [ "$NISFRC" -a $NISFRC_KEEP -ne 1 ]  ; then 
 	for forname in $NISFORCINGS ; do 
     	    # Prepare cleaning NIS forcing files
-	    eval foryear=\$NISYEAR_${forname} locname=\$NISFOR${forname}
+	    eval  forgen=\$FORNIS${forname} foryear=\$NISYEAR_${forname} locname=\$NISFOR${forname}
 	    YYEFF=$(YEAR_EFF $YEAR $foryear)
-            # Clean monthly only if applicable
-	    if [[ $forgen == *$MONTH_PATTERN* ]] ; then rm -f $NISFRC/${YYEFF}${MONTH}_$locname
-	    elif [ $MONTH -eq 12 ] ; then rm -f $NISFRC/${YYEFF}_$locname ; fi
+	    FORCINGPATH=$(SUBM $forgen $YEAR_PATTERN $YYEFF $MONTH_PATTERN $MONTH)
+	    locname=$(basename $FORCINGPATH)
+            # Clean only if applicable (monthly files or end of year)
+	    [[ $forgen == *$MONTH_PATTERN* -o $MONTH -eq 12 ]] && rm -f $NISFRC/$locname
 	done
     fi

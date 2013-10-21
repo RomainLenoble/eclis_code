@@ -1,12 +1,10 @@
    mkdir -p $NISFRC 
    for forname in $NISFORCINGS ; do 
-       eval forgen=\$FORNIS${forname} foryear=\$NISYEAR_${forname} locname=\$NISFOR${forname}
+       eval forgen=\$FORNIS${forname} foryear=\$NISYEAR_${forname} 
        YYEFF=$(YEAR_EFF $YEAR $foryear)
        FORCINGPATH=$(SUBM $forgen $YEAR_PATTERN $YYEFF $MONTH_PATTERN $MONTH)
-       tmpname=${YYEFF}_$locname
-       # Use a monthly name only if applicable (in order to avoid duplicating yearly files)
-       [[ $forgen == *$MONTH_PATTERN* ]] && tmpname=${YYEFF}${MONTH}_$locname
-       [ NISFRC_KEEP -ne 1 ] && rm -f $NISFRC/$tmpname
-       RECUP $(basename $FORCINGPATH) $NISFRC $(dirname $FORCINGPATH) ftres $tmpname
+       locname=$(basename $FORCINGPATH)
+       [ NISFRC_KEEP -ne 1 ] && rm -f $NISFRC/$locname
+       RECUP $locname $NISFRC "$(dirname $FORCINGPATH)" ftres 
    done
 
