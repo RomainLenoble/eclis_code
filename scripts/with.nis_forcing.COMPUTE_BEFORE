@@ -1,3 +1,8 @@
-    NISFORCING=$(SUBM $NISFOR $YEAR_PATTERN $YEAR $MONTH_PATTERN $MONTH)
-    YYEFF=$(YEAR_EFF $YEAR $YEAR_ATM)
-    ln -sf $NISFRC/FORCING_${YYEFF}${MONTH}.nc $NISFORCING
+   for forname in $NISFORCINGS ; do 
+       eval forgen=\$FORNIS${forname} foryear=\$NISYEAR_${forname} locname=\$NISFOR${forname}
+       YYEFF=$(YEAR_EFF $YEAR $foryear); forfile=${YEFF}_$locname
+       # Use a monthly name if applicable 
+       [[ $forgen == *$MONTH_PATTERN* ]] ; then forfile=${YYEFF}${MONTH}_$locname
+       ln -sf $NISFRC/$forfile $locname 
+   done
+

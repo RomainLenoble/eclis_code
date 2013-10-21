@@ -432,14 +432,14 @@ if [ $LNIS -eq 1 ]; then
 	NISNAMREF=${NISNAMREF:-$CREDAS/nis/namelist} && \
 	DATA_NIS=${DATA_NIS:-$CREDAS/nis/data} 	
     LNISOUT=${LNISOUT:-1}
-    [ -z $NISNAMREF ] && echo "NISNAMREF variable must be set to the Norther Ice Sheet model namelist filename" && err=1 
+    [ -z $NISNAMREF ] && echo "NISNAMREF variable must be set to the namelist filename for added model" && err=1 
     [ -z $NISRESARCH ] && [ "$EXPARCHDIR" ] && NISRESARCH=$EXPARCHDIR/nis/restart
-    [ -z $NISRESARCH ] && echo "NISRESARCH variable must be set to a relative directory which will host the Northern Ice Sheet model restart files" && err=1
+    [ -z $NISRESARCH ] && echo "NISRESARCH variable must be set to a relative directory which will host the added model restart files" && err=1
     [ -z $NISOUTARCH ] && [ "$EXPARCHDIR" ] && NISOUTARCH=$EXPARCHDIR/nis/output
     [ -z $NISOUTARCH ] && [ $LNISOUT -eq 1 ] && echo "NISOUTARCH variable must be set to a relative directory which will host the Northern Ice Sheet model diagnostics" && err=1
-    [ -z $DATA_NIS ] && echo "DATA_NIS variable must be set to the Northern Ice Sheet model fixed data directory "  && err=1
+    [ -z $DATA_NIS ] && echo "DATA_NIS variable must be set to the added model fixed data directory "  && err=1
     [ -z $NISREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && NISREST=$CREDAS/nis/restarts/$CREDAS_RESTARTS
-    [ -z $NISREST ] && echo "NISREST variable must be set to a Northern Ice Sheet model restart filename" && err=1 
+    [ -z $NISREST ] && echo "NISREST variable must be set to a restart filename for added model" && err=1 
     UPDNAMNIS=${UPDNAMNIS:-$TOOL/update_namnis.sh}
     [ ! -x $UPDNAMNIS ] && [ $UPDNAMNIS != echo ] && echo "UPDNAMNIS script $UPDNAMNIS must be executable" && err=1
     [ -z "$POSTNIS" ] && [ -x $HOM_TOOL/post_nis.sh ] && POSTNIS=$HOM_TOOL/post_nis.sh
@@ -458,13 +458,21 @@ if [ $LNIS -eq 1 ]; then
     NISARCH=${NISARCH:-$NISRESARCH}
     NISFRC=${NISFRC:-$FTEXP/nis_forcings}
     NISFRC_KEEP=${NISFRC_KEEP:-1}
-    if [ "$FORNIS" ] ; then 
-	[ -z $NISFOR ] && \
-	    echo "You must define NISFOR (local filename from which NIS model will read forcing data" >&2 && err=1
-	[ -z $YEAR_NIS ] && \
-	    echo "Must provide NIS forcing evolution scenario using YEAR_NIS" && \
-	    err=1 
-    fi
+    for forc in $NISFORCINGS ; do
+	# Check that a forcing file path and a forcing local file name has been provided 
+	# for each requested forcing. 
+	var=FORNIS${forc} ; eval val=\$$var
+	[ -z $val ] && \
+	    echo "Must provide a forcing file path pattern in $var for NIS forcing $forc">&2 && \
+	    err=1
+	var=NISFOR${forc} ; eval val=\$$var
+	[ -z $val ] && \
+	    echo "Must provide a forcing file local name in $var for NIS forcing $forc">&2 && \
+	    err=1
+	var=NISYEAR_${forc} ; eval val=\$$yearp
+	[ -z $val ] && eval $var=$NISFORYEAR
+	[ -z $var ] && echo " Must provide forcing evolution scenario as $yearp or NISFORYEAR" > &2 && err=1
+    done
 fi
 
 LLIM=${LLIM:-0 } ; [ $LLIM -eq 1 ] && LICE=1

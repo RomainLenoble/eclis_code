@@ -215,7 +215,7 @@ function create_his_file () {
     fi
     if [ $LNIS -eq 1 ] ; then 
 	add_param EEE_his NPROC_NIS $NPROC_NIS 
-	[ "$NISFOR" ] && add_param EEE_his nisforcing with 
+	[ "$NISFORCINGS" ] && add_param EEE_his nisforcing with 
     fi
     [ $LCPL -eq 1 ] && add_param EEE_his NPROC_CPL $NPROC_CPL
     [ $LIOS -eq 1 ] && add_param EEE_his NPROC_IOS $NPROC_IOS
@@ -598,16 +598,30 @@ if [ $LCPL -eq 1 ] ; then
 	CPLNISRESIO=${CPLNISRESIO}
 	EOF
 fi
-if [ $LCPL -eq 0 -o "$NISFOR" ] ; then 
+if [ $LCPL -eq 0 -o "$NISFORCINGS" ] ; then 
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# Forced Icesheet model mode not yet tuned
-        NISFOR=$NISFOR
-	YEAR_NIS=$YEAR_NIS
-	FORNIS="$FORNIS"
 	NISFRC=$NISFRC
 	NISFRC_KEEP=$NISFRC_KEEP
+	# Forcing data : local names, scenario , names as archive 
 	EOF
+    for forname in $NISFORCINGS ; do 
+	eval for=\$FORNIS${forname}       
+	if [ $for ] ; then echo FORNIS${forname}=$for 
+	else echo "FORNIS${forname} must be set" >&2 && err=1 ; fi
+	
+	eval foryear=\$YEAR_${forname}
+	if [ $foryear ] ; then echo NISYEAR_${forname}=$foryear
+	else echo "NISYEAR_${forname} must be set" >&2 && err=1 ; fi
+	
+	eval forgen=\$NISFOR${forname} ; 
+	if [ $forgen  ] ; then echo NISFOR${forname}=$forgen 
+	else echo "NISFOR${forname} must be set" >&2 && err=1 ; fi
+	
+    done >> ${RELDIR}/${EXPID}.conf
 fi
+
+
 }
 
 #################################################################################################
