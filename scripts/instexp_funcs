@@ -54,9 +54,11 @@ if [ $LPREP_RELANRC -eq 1 ] ; then
     #   sed /^${EXPID}=/d $HOME/.relances/relanrc > tmp_relanrc
     if [ "$(readlink -f $RELAN_DIR)" !=  $(readlink -f $RELDIR) ] ; then 
 	echo """
-        There is already such an experiment at a different place
+        According to what is recorded in ~/.relances/relanrc,
+        there is already such an experiment at a different place
         ($RELAN_DIR). 
-        Delete it first (with delexp $EXPID), or choose another EXPID""" && exit 1
+        Delete it first (with delexp $EXPID), or choose another EXPID
+        or discard the relevant line in ~/.relances/relanrc""" && exit 1
     fi
 else
     echo ${EXPID}=${RELDIR} >> $HOME/.relances/relanrc
