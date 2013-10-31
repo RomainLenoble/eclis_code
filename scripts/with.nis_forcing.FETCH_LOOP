@@ -7,4 +7,3 @@
        [ NISFRC_KEEP -ne 1 ] && rm -f $NISFRC/$locname
        RECUP $locname $NISFRC "$(dirname $FORCINGPATH)" ftres 
    done
-

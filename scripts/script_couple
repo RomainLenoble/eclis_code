@@ -39,7 +39,7 @@ cat >$JOB <<EOJ1
 #MTOOL set nproc_cpl=${NPROC_CPL:-0}
 #MTOOL set nproc_ios=${NPROC_IOS:-0}
 # Total number of physical procs (among nodes)
-#MTOOL set nprocs=$(( NPROC_ARP + NPROC_LSM + NPROC_OCE + NPROC_ICE + NPROC_IOS + NPROC_NIS + NPROC_CPL )) 
+#MTOOL set nprocs=$(( NPROC_ARP + NPROC_LSM + NPROC_OCE + NPROC_ICE + NPROC_RIV + NPROC_IOS + NPROC_NIS + NPROC_CPL )) 
 #MTOOL set ntasks_per_core=1 
 #MTOOL set ntasks_per_node=not_used_yet_in_coupled_mode
 #MTOOL set nthreads_per_task=${ARPEGE_THREADS_PER_TASK:-1}
@@ -295,6 +295,7 @@ else
     cd ${TMPDIR?} #Exits if TMPDIR is not set 
 fi
 WDIR=$(pwd)
+mkdir plugins
 #
 #
 TOTAL_PROC_ARP=$(( $(echo $NPROC_ARP|sed -e s/","/"+"/g) ))
@@ -462,7 +463,7 @@ cd $WDIR #in case the plugin made a 'cd'
        . ./defvars
   [ $LICE -eq 1 ] && [ "$UPDNAMICE" ] && $UPDNAMICE ${ICENAM} $YEAR $MONTH $DAY $NDAY
   [ $LRIV -eq 1 ] && $UPDNAMTRP ${RIVNAM} $YEAR $MONTH $DAY $NDAY
-  [ $LNIS -eq 1 ] && $UPDNAMNIS ${NISNAM} $YEAR $MONTH $DAY $NDAY $TOTAL_PROC_NIS
+  [ $LNIS -eq 1 ] && $UPDNAMNIS ${NISNAM} $EXPID $YEAR $MONTH $DAY $NDAY $TOTAL_PROC_NIS
   [ $LCPL -eq 1 ] && $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "$TOTAL_PROC_ARP" "$TOTAL_PROC_LSM" "$TOTAL_PROC_OCE" "$TOTAL_PROC_ICE" "$TOTAL_PROC_RIV" "$TOTAL_PROC_NIS" "$TOTAL_PROC_IOS" 
   [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS
 
@@ -563,7 +564,14 @@ cd $WDIR #in case the plugin made a 'cd'
   [ $LOCE -eq 1 ] && OCERES=$( SUBS ${OCERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_OCE}))
   [ $LICE -eq 1 ] && ICERES=$( SUBS ${ICERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_OCE}))
   [ $LRIV -eq 1 ] && RIVRES=${RIVRESOUT} && cp ${RIVRES} ${RIVRESIN}
-  [ $LNIS -eq 1 ] && NISRES=${NISRESOUT} && cp ${NISRES} ${NISRESIN}
+  if [ $LNIS -eq 1 ] ; then 
+    if [ -f $NISRESOUT ] ; then cp $NISRESOUT ${NISRESIN}  
+    else 
+       cp $NISRESIN $NISRESOUT && 
+       echo "No output restart for NIS, using input restart instead"
+    fi
+    NISRES=$NISRESOUT 
+  fi
   #
   # Rebuild the ocean and ice restart from multiple restarts
   [ $LOCE -eq 1 ] && OCERESCUR=$( SUBS ${OCERES} NUMPROC "")
@@ -733,6 +741,7 @@ cd $WDIR #in case the plugin made a 'cd'
   fi
   #
   if [ $LNIS -eq 1 ] ; then 
+    mkdir -p $FTNISOUT
     for nisoutfile in $( $POSTNIS $EXPID $YYMMDATE ) ; do 
       TOPUT mv $nisoutfile $FTNISOUT ${NISOUTARCH} ${FTEXP}/ftputnis.${RESDATE}
     done

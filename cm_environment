@@ -7,10 +7,12 @@
 # - the experiment installation script, which is sourced by
 #   experiment parameter files (they actually are bash scripts)
 # - the run scripts, which create the step jobs
-# ECLIS has been set by cm_setup
+# ECLIS has been set by script 'setup'
  
 # Default value for a variable driving MTOOL include filenames choice
 export MTOOL_NODE=$(uname -n)  
+
+# Must have a WORKDIR, assumed to be a 'semi-permanent' filespace
 [ -z $WORKDIR ] && export WORKDIR=~/tmp
 
 if [ $(uname -n) = tori  -o $(uname -n) = yuki  ]   ; then 
@@ -29,7 +31,7 @@ elif [[ $(uname -n) = beaufixlogin* || $(uname -n) = beaufixlogin* ]] ; then
     export CM_SUBMIT_METHOD=$CM_SUBMIT_METHOD" --host=beaufix" # sinon, pb avec beaufixtransfert
     export CM_ARCHIVE=cougar                      # machine used for archiving model outputs
     export CM_KEEPTMP=1                           # because can use system-cleaned FTDIR as RUNDIR
-    #export MTOOLDIR=/scratch/mtool/$USER          # a dedicated place, on beaufix
+    export MTOOLDIR=/scratch/mtool/$USER          # a dedicated place, on beaufix
 elif [[ $(uname -n) = vargas* ]] ; then 
     # The current machine has a full CM package, with mtool sources
     export MTOOL_ROOT=$(ls -d $ECLIS/Ext_tools/mtool-* | tail -n 1) # Version of Mtool adequate for CNRM-CM
@@ -62,10 +64,8 @@ export ECLIS_MTOOL=$ECLIS/mtoolrc                   # Mtool config files for CNR
 # Mtool seeks ECLIS-relevant definitions there :
 export MTOOL_INCPATH=$ECLIS/scripts:$ECLIS_MTOOL:$ECLIS_MTOOL/include:$ECLIS_MTOOL/include/ksh:.:$MTOOL_INCPATH 
 
-# Mtool do use ~/tmp. If must create it, actually put it on WORKDIR
-[ ! -d $HOME/tmp ] && mkdir -p $FTDIR/tmp && ln -sf $FTDIR/tmp $HOME
+# Must have a TMPDIR. Use WORKDIR if needed
+[ -z $TMPDIR ] && export TMPDIR=$WORKDIR/tmp && mkdir -p $TMPDIR
 
-# Next lines allow emacs to fontify this file according to shell syntax
-# Local Variables:
-# mode:shell-script
-# End:
+# Mtool do use ~/tmp (really true ?). If must create it, actually link to TMPDIR
+[ ! -d $HOME/tmp ] && ln -sf $TMPDIR $HOME/tmp

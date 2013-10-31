@@ -85,8 +85,8 @@ else sed "/_nproc_riv_/d" $namelist > tmp.nam ; fi
 mv tmp.nam $namelist
 
 if [ $NPROC_NIS -ne 0 ] ; then 
-    sed -e "s/_nproc_nis_(.*)/$NPROC_NIS $NPROC_NIS/" $namelist > tmp.nam
-    labelnis=nis && nis99=99
+    sed -e "s/_nproc_nis_\(.*\)/$NPROC_NIS $NPROC_NIS/" $namelist > tmp.nam
+    labelnis=${NISCPLNAME:-grisli} && nis99=99
     numprocs=$(( numprocs + 1 ))
 else sed  "/_nproc_nis_/d" $namelist > tmp.nam ; fi
 mv tmp.nam $namelist

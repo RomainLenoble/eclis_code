@@ -14,6 +14,8 @@
 #   - creating the re-launch history file 
 #   - saving experiment configuration ${EXPID}.conf for reference 
 #   - storing plugins and executing their PLUGIN_[PRE]INSTALL parts
+
+
 [[ $* == *setx* ]] && set -x
 [[ $0 != *param_* ]] && echo -e "$0\nWarn : The installer should be sourced from a 'param_' file">&2 
 [ -z $EXPID ] && echo "You must set EXPID ">&2 && exit 1
@@ -21,8 +23,8 @@
 INSTALLER=$(readlink -f $INSTALLER) ; INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
 . $INSTALLER_DIR/instexp_funcs
 
-EXPARCHDIR=${EXPARCHDIR:-${GROUP%/}/$EXPID} ; EXPARCHDIR=${EXPARCHDIR/\/\//}
-RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//}
+EXPARCHDIR=${EXPARCHDIR:-${GROUP%/}/$EXPID} ; EXPARCHDIR=${EXPARCHDIR/\/\//\/}
+RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
 
 # Backward compatibility:
 if [ "$NN" ] ; then if [ $ATMEXE ] ; then NPROC_ARP=$(( NN * ${NNP:-24} ))    
@@ -37,7 +39,7 @@ if [ "$NN" ] ; then if [ $ATMEXE ] ; then NPROC_ARP=$(( NN * ${NNP:-24} ))
 [ "$ICEEXE" -o "$ICENAMREF" -o "$ICEREST" -o ${LICEREST:-0} -eq 1 ] && LICE=${LICE:-1} 
 [ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ]   && LRIV=${LRIV:-1} 
 [ "$RIVEXE" ] && LCPL=1 && NPROC_CPL=${NPROC_CPL:-1} # Cannot yet handle offline Trip
-[ "$NISEXE" -o "$NISNAMREF" -o "$NISREST" ]   && LNIS=1 
+[ "$NISEXE" -o "$NISNAMREF" -o "$NISREST" ]   && LNIS=${LNIS:-1} 
 [ "$CPLEXE" -o "$CPLNAMREF"               ]   && LCPL=${LCPL:-1} 
 [ "$IOSEXE"                                 ] && LIOS=${LIOS:-1}
 # "$IOSEXE" -o "$IOXNAMREF" -o "$IOSNAMREF" ] && LIOS=${LIOS:-1}
@@ -121,7 +123,7 @@ RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12}
 MACH_NAMELIST=${MACH_NAMELIST:-$(uname -n)}
 MACH_RESTART=${MACH_RESTART:-$(uname -n)}
 
-WRK=$HOME/tmp/cm.$$ ; mkdir $WRK
+WRK=$TMPDIR/eclis.$$ ; mkdir $WRK
 ( cd $WRK
 #
 echo " ****** Fetching namelists "
@@ -132,6 +134,7 @@ if [ $LATM -eq 0 ] ; then SFXNAM=${SFXNAM:-OPTIONS.nam}
                      else SFXNAM=${SFXNAM:-EXSEG1.nam} ; fi
 OCENAM=${OCENAM:-namelist}
 RIVNAM=${RIVNAM:-namtrp}
+NISNAM=${NISNAM:-namnis}
 LLIM=${LLIM:-0 } 
 if [ $LLIM -eq 1 ] ; then ICENAM=${ICENAM:-namelist_ice}
                      else ICENAM=${ICENAM:-gltpar} ; fi
@@ -150,6 +153,7 @@ esac
 [ $LOCE -eq 1 ] && rm -f $RELDIR/$OCENAM &&  echo "$ACT $machn$OCENAMREF $RELDIR/$OCENAM" >> getnam
 [ $IOSNAMREF  ] && rm -f $RELDIR/$IOSNAM &&  echo "$ACT $machn$IOSNAMREF $RELDIR/$IOSNAM" >> getnam
 [ $IOXNAMREF  ] && rm -f $RELDIR/$IOXNAM &&  echo "$ACT $machn$IOXNAMREF $RELDIR/$IOXNAM" >> getnam
+[ $LNIS -eq 1 ] && rm -f $RELDIR/$NISNAM &&  echo "$ACT $machn$NISNAMREF $RELDIR/$NISNAM" >> getnam
 [ $LICE -eq 1 ] && rm -f $RELDIR/$ICENAM &&  echo "$ACT $machn$ICENAMREF $RELDIR/$ICENAM" >> getnam
 [ $LCPL -eq 1 ] && rm -f $RELDIR/$CPLNAM &&  echo "$ACT $machn$CPLNAMREF $RELDIR/$CPLNAM" >> getnam
 [ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  echo "$ACT $machn$RIVNAMREF $RELDIR/$RIVNAM" >> getnam
@@ -346,7 +350,7 @@ if [ $LOCE -eq 1 ] ; then
 	if [ "$CREDAS" ] ; then IOSNAMREF=${IOSNAMREF:-$CREDAS/ios/namelist}
 	else echo "IOSNAMREF should be specified "  && err=1 ; fi
     fi
-    LEAP=$(grep nn_leapy $RELDIR/$OCENAM |  sed -r -e 's/.*= *(.).*/\1/')
+    LEAP=$(grep "^ *nn_leapy" $RELDIR/$OCENAM |  sed -r -e 's/.*= *(.).*/\1/')
     if [ $LCPL -eq 0 ] ; then 
         # Diagnose special cases without MPI
 	NO_MPI=1
@@ -390,9 +394,9 @@ if [ $LOCE -eq 1 ] ; then
 	[ -z $val ] && \
 	    echo "Must provide a forcing file local name in $var for OCE forcing $forc">&2 && \
 	    err=1
-	var=YEAR_${forc} ; eval val=\$$yearp
-	[ -z $val ] && eval $var=$FORYEAR
-	[ -z $var ] && echo " Must provide forcing evolution scenario as $yearp or FORYEAR" >&2 && err=1
+	var=YEAR_${forc} ; eval val=\$$var
+	[ -z $val ] && eval $var=$FORYEAR && eval val=\$$var
+	[ -z $val ] && echo " Must provide forcing evolution scenario as $yearp or FORYEAR" >&2 && err=1
     done
 else
     LOCEREST=0
@@ -447,8 +451,6 @@ if [ $LNIS -eq 1 ]; then
     [ ! -x $NISGTS ] && echo "NISGTS must be set to an executable script inspecting NIS namelist for timestep"&& err=1
     # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
     NISRESGEN=${NISRESGEN:-$EXPID.rst.nis.PDDDD}
-    # Names of namelists as expected by models
-    NISNAM=${NISNAM:-namnis}
     # Names of restart inputs as expected by models
     NISRESIN=${NISRESIN:-restart.nis}
     # Names of output restart as printed by models
@@ -469,9 +471,9 @@ if [ $LNIS -eq 1 ]; then
 	[ -z $val ] && \
 	    echo "Must provide a forcing file local name in $var for NIS forcing $forc">&2 && \
 	    err=1
-	var=NISYEAR_${forc} ; eval val=\$$yearp
-	[ -z $val ] && eval $var=$NISFORYEAR
-	[ -z $var ] && echo " Must provide forcing evolution scenario as $yearp or NISFORYEAR" > &2 && err=1
+	var=NISYEAR_${forc} ; eval val=\$$var
+	[ -z $val ] && eval $var=$NISFORYEAR && eval val=\$$var
+	[ -z $val ] && echo " Must provide forcing evolution scenario as $yearp or NISFORYEAR" >&2 && err=1
     done
 fi
 
@@ -575,22 +577,17 @@ if [ $LCPL -eq 1 ] ; then
     fi
 fi
 
-# Components consistency checks
-#[ $LICE -eq 1 ] && [ -z "$OCEEXE" ] && \
-#    echo "Cannot yet run Sea Ice model without an Ocean model, check OCEEXE" && exit 1
-
-if [ -z "$SFXEXE" ] || [[ "$YEAR_ATM" != SCYC* ]] ; then # Not offline sfx, or not a spinup
-    [ -z $INIDATE ] && [ -z "$SFXEXE" ] && \
-	echo "INIDATE variable must be set to simulation first date (YYYMMDD)" && err=1
-    [ -z $ENDDATE ] && [ -z "$SFXEXE" ] && \
-	echo "ENDDATE variable must be set to simulation last date (YYYMMDD)" && err=1 
-    [ $INIDATE -gt $ENDDATE ] && echo "INIDATE > ENDDATE !" && err=1
-else     # Will compute INIDATE from number of cycles and cycle length
-    [ -z $NSPINUPS ] && echo "Must specify SFX Spinup cycle number (as NSPINUPS)" && err=1
-    FORBEG=$(echo $YEAR_ATM | cut -d _ -f 2) # Start date of forcing data
-    CYCEND=$(echo $YEAR_ATM | cut -d _ -f 3) # End date of forcing data applied to spinup cycle
+# Managing begin and end date , possibly for Spinups of SFX or OCE offline runs
+if [[ ! -z "$SFXEXE" && "$YEAR_ATM" = SCYC* ]] ||  
+    [[ ! -z "$OCEEXE" && "$FORYEAR" = SCYC* ]] ||  ; then # offline sfx or forced Nemo, with spinup
+    [ -z $NSPINUPS ] && echo "Must specify spinup cycles number (as NSPINUPS)" && err=1
+    YEARTMP=$YEAR_ATM ; [ $OCEEXE ] && YEARTMP=$FORYEAR 
+    [ -z $YEARTMP ] && echo "Must specify forcing scenario" && err=1
+    FORBEG=$(echo $YEARTMP | cut -d _ -f 2) # Start date of forcing data
+    CYCEND=$(echo $YEARTMP | cut -d _ -f 3) # End date of forcing data applied to spinup cycle
+    [ -z $FORBEG -o -z $CYCEND ] && echo "Ill-formed forcing scenario $YEARTMP" && err=1
     # End date of forcing data applied to last phase. May be blank if no last phase is wished
-    FOREND=$(echo $YEAR_ATM | cut -d _ -f 4) 
+    FOREND=$(echo $YEARTMP | cut -d _ -f 4) 
     if [ "$FOREND" ] ; then # take earlier dates in order to end last phase at FOREND
 	INIYEAR=$((FORBEG - NSPINUPS * ( CYCEND - FORBEG + 1))) ; 
 	INIDATE=$INIYEAR"0101"
@@ -602,6 +599,12 @@ else     # Will compute INIDATE from number of cycles and cycle length
 	ENDDATE=$ENDYEAR"1231"
 	echo "Will run $NSPINUPS cycles of forcing ${FORBEG}->${CYCEND} on [ $FORBEG , $ENDYEAR ] "
     fi
+else
+    [ -z $INIDATE ] && \
+	echo "INIDATE variable must be set to simulation first date (YYYMMDD)" && err=1
+    [ -z $ENDDATE ] && \
+	echo "ENDDATE variable must be set to simulation last date (YYYMMDD)" && err=1 
+    [ $INIDATE -gt $ENDDATE ] && echo "INIDATE > ENDDATE !" && err=1
 fi
 
 # Usual location for saving param files is relative to restarts location
@@ -609,6 +612,8 @@ if [ -z $PARAMDIRARCH ] ; then
     PARAMDIRGUESS=$ATMRESARCH
     [ -z $PARAMDIRGUESS ] && PARAMDIRGUESS=$SFXRESARCH
     [ -z $PARAMDIRGUESS ] && PARAMDIRGUESS=$OCERESARCH
+    [ -z $PARAMDIRGUESS ] && PARAMDIRGUESS=$NISRESARCH
+    [ -z $PARAMDIRGUESS ] && PARAMDIRGUESS=$RIVRESARCH
     PARAMDIRARCH=${PARAMDIRGUESS}/../.. 
 fi
 [ $err -eq 1 ] && exit 1
@@ -765,7 +770,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	err=1 && echo "    sea-ice restart $machr$ICEREST" >> $$.diag
     [ $LRIV -eq 1 ]     && [ ! -f  $RESTART/riv/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE}) ] && \
 	err=1 && echo "    river restart $machr$RIVREST" >> $$.diag
-    [ $LNIS -eq 1 ]     && [ ! -f  $RESTART/nis/$( SUBS $NISRESGEN DDDD ${INIDATE}) ] && \
+    [ $LNIS -eq 1 ]     && [ ! -f  $RESTART/nis/$( SUBS $NISRESGEN _DDDD_ ${INIDATE}) ] && \
 	err=1 && echo "    Norther ice sheet restart $machr$NISREST" >> $$.diag
     if [ $LCPL -eq 1 ] ; then 
 	[ $LATM -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) ] && \
@@ -778,7 +783,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    err=1 && echo "    coupler seaice restart $machr$CPLICEREST" >> $$.diag    
 	[ $LRIV -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE}) ] && \
 	    err=1 && echo "    coupler river restart $machr$CPLRIVREST" >> $$.diag
-	[ $LNIS -eq 1 ] && [ "$CPLNISRES" ] &&  [ ! -f  $RESTART/cpl/$( SUBS $CPLNISRESGEN DDDD ${INIDATE}) ] && \
+	[ $LNIS -eq 1 ] && [ "$CPLNISRES" ] &&  [ ! -f  $RESTART/cpl/$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE}) ] && \
 	    err=1 && echo "    coupler Northern ice sheet restart $machr$CPLNISREST" >> $$.diag
 
     fi

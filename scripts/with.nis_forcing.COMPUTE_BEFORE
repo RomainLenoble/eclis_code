@@ -4,4 +4,3 @@
        FORCINGPATH=$(SUBM $forgen $YEAR_PATTERN $YYEFF $MONTH_PATTERN $MONTH)
        ln -sf $NISFRC/$(basename $FORCINGPATH) $locname 
    done
-

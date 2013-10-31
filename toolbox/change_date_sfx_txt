@@ -3,9 +3,9 @@
 # Formats are OK for Surfex V7.2, at least
 
 PREP=$1
-YEAR=$2  ; y=$(printf "%12d" $YEAR)
-MONTH=$3 ; m=$(printf "%12d" $MONTH)
-DAY=$4   ; d=$(printf "%12d" $DAY)
+YEAR=$2  ; y=$(printf "%12d" $((10#$YEAR)))
+MONTH=$3 ; m=$(printf "%12d" $((10#$MONTH)))
+DAY=$4   ; d=$(printf "%12d" $((10#$DAY)))
 HOUR=$5  ; h=$(printf "%21.16f     " $HOUR)
 
 

@@ -46,8 +46,8 @@ function cds { cd $FTDIR/mtool/depot/; cd $(ls | grep $1 |tail -1) ;  }
 #Miscellaneous
 if [[ $(uname -n) == vargas* || $(uname -n) == ada* ]] ; then 
     alias qs='llq -u $USER'                       # shortcut for listing pending jobs
-else
-    alias qs='qrun --self' 
+#else
+#    alias qs='qrun --self' 
 fi
 [[ $(uname -n) = vargas* ]] && alias sed=/opt/freeware/bin/sed
 

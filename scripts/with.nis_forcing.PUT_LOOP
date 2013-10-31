@@ -6,6 +6,6 @@
 	    FORCINGPATH=$(SUBM $forgen $YEAR_PATTERN $YYEFF $MONTH_PATTERN $MONTH)
 	    locname=$(basename $FORCINGPATH)
             # Clean only if applicable (monthly files or end of year)
-	    [[ $forgen == *$MONTH_PATTERN* -o $MONTH -eq 12 ]] && rm -f $NISFRC/$locname
+	    [[ $forgen == *$MONTH_PATTERN* || $MONTH -eq 12 ]] && rm -f $NISFRC/$locname
 	done
     fi

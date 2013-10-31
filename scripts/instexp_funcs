@@ -474,6 +474,7 @@ if [ $LCPL -eq 0 -o "$OCEFORCINGS" ] ; then
 	FTFORCING=${FORCING:-$FTEXP/FORCAGE}
 	OCEFORCINGS="$OCEFORCINGS"
 	LINTERP_FORCING=${LINTERP_FORCING:-0}
+	NSPINUPS=$NSPINUPS
 	# Forcing data : local names, scenario , names as archive, tar archive name if applicable, 
 	EOF
     for forname in $OCEFORCINGS ; do 
@@ -605,6 +606,7 @@ if [ $LCPL -eq 0 -o "$NISFORCINGS" ] ; then
 	# Forced Icesheet model mode not yet tuned
 	NISFRC=$NISFRC
 	NISFRC_KEEP=$NISFRC_KEEP
+	NISFORCINGS="$NISFORCINGS"
 	# Forcing data : local names, scenario , names as archive 
 	EOF
     for forname in $NISFORCINGS ; do 
@@ -612,7 +614,7 @@ if [ $LCPL -eq 0 -o "$NISFORCINGS" ] ; then
 	if [ $for ] ; then echo FORNIS${forname}=$for 
 	else echo "FORNIS${forname} must be set" >&2 && err=1 ; fi
 	
-	eval foryear=\$YEAR_${forname}
+	eval foryear=\$NISYEAR_${forname}
 	if [ $foryear ] ; then echo NISYEAR_${forname}=$foryear
 	else echo "NISYEAR_${forname} must be set" >&2 && err=1 ; fi
 	
