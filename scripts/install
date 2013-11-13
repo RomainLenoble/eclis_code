@@ -450,7 +450,7 @@ if [ $LNIS -eq 1 ]; then
     [ ! -x $POSTNIS ] && echo "POSTNIS must be set to an executable post-processing script "&& err=1
     [ ! -x $NISGTS ] && echo "NISGTS must be set to an executable script inspecting NIS namelist for timestep"&& err=1
     # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
-    NISRESGEN=${NISRESGEN:-$EXPID.rst.nis.PDDDD}
+    NISRESGEN=${NISRESGEN:-$EXPID.rst.nis.P_DDDD_}
     # Names of restart inputs as expected by models
     NISRESIN=${NISRESIN:-restart.nis}
     # Names of output restart as printed by models
@@ -572,14 +572,14 @@ if [ $LCPL -eq 1 ] ; then
 	if [ -z $CPLNISRES ] ; then echo "Assuming that the coupler has no input from component NIS" 
 	else 
 	    CPLNISRESIO=${CPLNISRESIO:-nis.nc} ;
-	    CPLNISRESGEN=${CPLNISRESGEN:-$EXPID.cpl.nis.PDDDD.nc}
+	    CPLNISRESGEN=${CPLNISRESGEN:-$EXPID.cpl.nis.P_DDDD_.nc}
 	fi
     fi
 fi
 
 # Managing begin and end date , possibly for Spinups of SFX or OCE offline runs
 if [[ ! -z "$SFXEXE" && "$YEAR_ATM" = SCYC* ]] ||  
-    [[ ! -z "$OCEEXE" && "$FORYEAR" = SCYC* ]] ||  ; then # offline sfx or forced Nemo, with spinup
+    [[ ! -z "$OCEEXE" && "$FORYEAR" = SCYC* ]]   ; then # offline sfx or forced Nemo, with spinup
     [ -z $NSPINUPS ] && echo "Must specify spinup cycles number (as NSPINUPS)" && err=1
     YEARTMP=$YEAR_ATM ; [ $OCEEXE ] && YEARTMP=$FORYEAR 
     [ -z $YEARTMP ] && echo "Must specify forcing scenario" && err=1
