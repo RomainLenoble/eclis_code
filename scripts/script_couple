@@ -750,19 +750,17 @@ cd $WDIR #in case the plugin made a 'cd'
   # End of loop on NMONTH
 #MTOOL include files=cnrm-cm.loop_end 
 
-
-$JOBACCT 
 #MTOOL include files=COMPUTE_END
 cd [this:depot]
 RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 NEXTDATE=$RESDATE
 #
-$JOBACCT
-cd [this:depot]
-#MTOOL broadcast id=[next:id] vars=exec_error,NEXTDATE,WRITE_RESTART
+$JOBACCT 
 STEPEND=$(date +%s)
 echo COMPUTE_ELAPSE $(( 10#$STEPEND -  10#$STEPBEGIN ))
+cd [this:depot]
+#MTOOL broadcast id=[next:id] vars=exec_error,NEXTDATE,WRITE_RESTART
 #
 #
 #
@@ -1089,7 +1087,7 @@ if [ ! -z $ECLIS ] ; then
     fi
     . $ECLIS/cm_environment
 fi
-export MTOOL_INCPATH=[DIRREL]/plugins:$(dirname $0):$MTOOL_INCPATH 
+export MTOOL_INCPATH=[DIRREL]/plugins:$(dirname $0):$ECLIS/scripts:$MTOOL_INCPATH 
 
 # Création et soumission des steps via mtool
 $MTOOL_ROOT/bin/mtool_filter.pl $JOB $CM_SUBMIT_METHOD 

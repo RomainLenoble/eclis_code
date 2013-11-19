@@ -115,7 +115,7 @@
 
      set +e
      # echo "Trying to transfer:" && cat $filelist
-     $FTPUT<$filelist | tee  > $log 2>&1
+     $FTPUT<$filelist | tee $log 2>&1
      cat $log | grep $FTABORT | grep -v "vide" | awk "{print \$$FTFIELDNUMBER}" | sort > $errs
      if [ -s $errs ] ; then
 	 # cat $log

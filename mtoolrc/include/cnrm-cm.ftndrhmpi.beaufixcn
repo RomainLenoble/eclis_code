@@ -1,7 +1,8 @@
 # Setting environment variables for Arpege (Fortran, DrHook), MPI , OpenMP
 # and defining MPI launch functions for CNRM-CM and MF's prefix
 
-JOBACCT="sacct -j $SLURM_JOBID --format=JobName%20,TotalCPU%8,NNodes%6,NCPUS%5,MaxRSS,MaxRSSNode,MaxRSSTask"
+#JOBACCT="sacct -j $SLURM_JOBID --format=JobName%20,TotalCPU%8,NNodes%6,NCPUS%5,MaxRSS,MaxRSSNode,MaxRSSTask \n /opt/softs/bin/ja_BULL $SLURM_JOBID "
+JOBACCT="/opt/softs/bin/ja_BULL $SLURM_JOBID "
 
 # Settings for Arpege
 export EC_PROFILE_HEAP=0
