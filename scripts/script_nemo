@@ -153,7 +153,8 @@ cd $FTEXP
 
 # Forcing files 
 for forname in $OCEFORCINGS ; do 
-  eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
+  eval fortar=\$FOR${forname}TAR forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
+  [ "$fortar" ] && forgen=$fortar  # Use pattern for tar files if it exists
   if [ "$forgen" ] ; then 
     RECUPD $(forcing_names $forgen "" $foryear $YEAR $MONTH) $FTFORCING $FTEXP/ftfor
     [ $LINTERP_FORCING -eq 1  ] && \
