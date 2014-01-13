@@ -16,6 +16,7 @@ fi
 
 PATH=$PATH:$ECLIS/scripts:$ECLIS/Ext_tools/relan:$ECLIS/Ext_tools/mtool/bin
 CM=$ECLIS
+export CM_ARCHIVE=gaya
 [[ $(uname -n) = vargas* ]] && module load python # For use of 'cm_files' script
 
 # ******************
