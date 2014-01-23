@@ -18,15 +18,15 @@ The parameters are (they are mandatory except stated otherwise) :
 
 ATM_NUDLBC_DATA_DIR : directory on archive machine holding LBC/nudging data
 ATM_NUDLBC_GRE : filename pattern for tar files holding one month of LBC/nudging
-                 data, in ATM_NUDLBC_DATA_DIR; can include DDDD for year+month 
+                 data, in ATM_NUDLBC_DATA_DIR; can include _DDDD_ for year+month 
                  (see below)
 ATM_NUDLBC_GRED : same for a file holding data for ~ first day of next month, 
                  when applicable (not mandatory). In file name, 
-                   * use DDDD if file named as month M holds data for 1st of  M 
-                   * use DDDN if it holds data for 1st day of M+1 
+                   * use _DDDD_ if file named as month M holds data for 1st of  M 
+                   * use _DDDN_ if it holds data for 1st day of M+1 
 ATM_NUDLBC_INDEX : script for computation of tar file name from YEAR, MONTH 
                 and ATM_NUDLBC_GRE[D]. If missing, $YEAR$MONTH is substituted  
-                for DDDD in ATM_NUDLBC_GRE[D]
+                for _DDDD_ in ATM_NUDLBC_GRE[D]
 ATM_NUDLBC_LS : string for listing files after un-taring; used to list it 
                 when renaming it; example : '${GEOM}*LBC*'
 ATM_NUDLBC_GEN : prefix expected by Aladin/Arpege for LBC/Nudging data. If  
@@ -52,25 +52,25 @@ This plugin was tested in global case (by Martine M.)
 [ PARAM_EXAMPLE_REGIONAL ]
 ATM_NUDLBC_EXPE=ERAI # Introducing an auxilliary variable
 ATM_NUDLBC_DATA_DIR="~mrga589/ibm/ifs/restart/${ATM_NUDLBC_EXPE}"
-ATM_NUDLBC_GRE=GRE${GEOM}${ATM_NUDLBC_EXPE}DDDD
-ATM_NUDLBC_GRED=GRED${GEOM}${ATM_NUDLBC_EXPE}DDDD
+ATM_NUDLBC_GRE=GRE${GEOM}${ATM_NUDLBC_EXPE}_DDDD_
+ATM_NUDLBC_GRED=GRED${GEOM}${ATM_NUDLBC_EXPE}_DDDD_
 ATM_NUDLBC_GEN=ELSCF0123ALBC
 ATM_NUDLBC_SIZE=3883008 
 
 # ATM_NUDLBC_LS=         tar file not used -> use split and decide on temp names
-# ATM_NUDLBC_INDEX=      use DDDD in tar filename pattern
+# ATM_NUDLBC_INDEX=      use _DDDD_ in tar filename pattern
 # ATM_NUDLBC_MASK=       no nudging, for this example
 
 ###################################################
 [ PARAM_EXAMPLE_ALADIN ]
 ATM_LBC_EXPE=HISTr86hLev # Introducing an auxilliary variable
 ATM_NUDLBC_DATA_DIR="~mrga589/nec/ifs/restart/CORDEX/${ATM_LBC_EXPE}"
-ATM_NUDLBC_GRE=RE${GEOM}${ATM_LBC_EXPE}DDDD.tar
+ATM_NUDLBC_GRE=RE${GEOM}${ATM_LBC_EXPE}_DDDD_.tar
 ATM_NUDLBC_LS="${GEOM}${ATM_LBC_EXPE}LBC*"
 ATM_NUDLBC_GEN=ELSCF0123ALBC
 
 # ATM_NUDLBC_GRED=      no need
-# ATM_NUDLBC_INDEX=     no script, DDDD will be replaced by ${YEAR}${MONTH}
+# ATM_NUDLBC_INDEX=     no script, _DDDD_ will be replaced by ${YEAR}${MONTH}
 # ATM_NUDLBC_SIZE=      no need, tar files are used
 # ATM_NUDLBC_MASK=      not relevant for pure LBC without nudging
 
@@ -90,7 +90,7 @@ ATM_NUDLBC_MASK=~mrgu556/param/ATLNUD/masks/masque_nudging_nud_tl127l31r_1NS_ATL
 [ PARAM_EXAMPLE_GLOBAL_ARP ]
 ATM_NUDLBC_EXPE=HISTr86hLev # Introducing an auxilliary variable
 ATM_NUDLBC_DATA_DIR="~deque/nec/ifs/restart/EUROCORDEX"
-ATM_NUDLBC_GRE=RE{GEOM}${ATM_NUDLBC_EXPE}DDDD.tar
+ATM_NUDLBC_GRE=RE{GEOM}${ATM_NUDLBC_EXPE}_DDDD_.tar
 ATM_NUDLBC_MASK=~deque/clim/mask.ENS12.${GEOM}.ieee
 ATM_NUDLBC_LS="${GEOM}${ATM_NUDLBC_EXPE}LBC*"
 ATM_NUDLBC_GEN=RXYYYYMMDDHH
@@ -131,15 +131,15 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
     # fetch nudging dataset  
     mkdir -p $FTEXP/atm_nudlbc${YEAR}${MONTH}
     if [ -z $ATM_NUDLBC_INDEX ] ; then 
-	GRE=${ATM_NUDLBC_GRE/DDDD/${YEAR}${MONTH}}
+	GRE=${ATM_NUDLBC_GRE/_DDDD_/${YEAR}${MONTH}}
     else
 	GRE=$( $ATM_NUDLBC_INDEX $YEAR $MONTH $ATM_NUDLBC_GRE )
     fi
     RECUP $GRE atm_nudlbc${YEAR}${MONTH} "${ATM_NUDLBC_DATA_DIR}" ftres GRE
     if [ ! -z "$ATM_NUDLBC_GRED" ] ; then 
        if [ -z $ATM_NUDLBC_INDEX ] ; then 
-	   GRED=${ATM_NUDLBC_GRED/DDDN/${YEAR}${MONTH}}
-	   GRED=${ATM_NUDLBC_GRED/DDDD/${NEXTYEAR}${NEXTMONTH}}
+	   GRED=${ATM_NUDLBC_GRED/_DDDN_/${YEAR}${MONTH}}
+	   GRED=${ATM_NUDLBC_GRED/_DDDD_/${NEXTYEAR}${NEXTMONTH}}
        else
 	   GRED=$( $ATM_NUDLBC_INDEX $YEAR $MONTH $ATM_NUDLBC_GRED )
        fi

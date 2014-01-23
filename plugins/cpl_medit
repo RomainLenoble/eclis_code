@@ -49,10 +49,10 @@ CPLRESARCH=cpl/bcond/${EXPID}
 PARAMDIRARCH=${PARAMDIRARCH:-params}
 
 # Restart archive files naming scheme specific to MedCM
-RIVRESGEN=$EXPID.rst.trp.PDDDD
-CPLATMRESGEN=$EXPID.atmed.PDDDD.nc
-CPLOCERESGEN=$EXPID.ocmed.PDDDD.nc
-CPLRIVRESGEN=$EXPID.fltrp.PDDDD.nc
+RIVRESGEN=$EXPID.rst.trp.P_DDDD_
+CPLATMRESGEN=$EXPID.atmed.P_DDDD_.nc
+CPLOCERESGEN=$EXPID.ocmed.P_DDDD_.nc
+CPLRIVRESGEN=$EXPID.fltrp.P_DDDD_.nc
 
 # Names of coupler restarts in MedCM usual namcouple
 CPLATMRESIO=atmed.nc
@@ -67,7 +67,7 @@ CPLRIVRESIO=fltrp.nc
 # Dir and path pattern for the SST field used over atmospheric domain not 
 # covered by the oceanic domain
 FILLSSTDIR=${FILLSSTDIR:-~mrga589/clim/sst${GEOM}CIE/}
-FILLSSTPAT=${FILLSSTPAT:-sst_erai_DDDD.ieee}
+FILLSSTPAT=${FILLSSTPAT:-sst_erai__DDDD_.ieee}
 
 # Binary used for combining that field and NemoMed SST output
 CRFEXE=${CRFEXE:-~mrgf532/toolbox/create.filling.${GEOM}}
@@ -94,7 +94,7 @@ EOF
 [ PLUGIN_COMPUTE_BEFORE ]
 
 # needs to create sstofill, albofill, masofill
-ln -s $FILLSSTDIR/$(SUBS $FILLSSTPAT DDDD $YEAR$MONTH) SST
+ln -s $FILLSSTDIR/$(SUBS $FILLSSTPAT _DDDD_ $YEAR$MONTH) SST
 ${CRFEXE} 
 
 # Updating Trip namelist does not allow to update Trip date, with the

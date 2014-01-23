@@ -31,7 +31,7 @@ OCERESARCH=oce/restart/${EXPID}
 PARAMDIRARCH=params
 
 # Restart archive files naming scheme specific to oce_med
-OCERESGEN=$EXPID.rst.med.PDDDD.nc
+OCERESGEN=$EXPID.rst.med.P_DDDD_.nc
 
 # Usual names for some files, for oce_med
 OCENAM=namelist_med

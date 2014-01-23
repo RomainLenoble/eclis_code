@@ -202,6 +202,7 @@ function create_his_file () {
     if [ $LLSM -eq 1 ] ; then 
 	add_param EEE_his NPROC_LSM $NPROC_LSM 
 	[ "$FORATM" ] && add_param EEE_his lsmforcing with 
+	[ "$FORSST" ] && add_param EEE_his atmforcing with 
     fi
     if [ $LOCE -eq 1 ] ; then 
 	add_param EEE_his NPROC_OCE $NPROC_OCE 

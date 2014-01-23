@@ -1,4 +1,5 @@
 mkdir -p ${FTFORCING} 
+> $FTEXP/ftfor
 # Forcing files 
 for forname in $OCEFORCINGS ; do 
   eval fortar=\$FOR${forname}TAR forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 

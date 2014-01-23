@@ -32,7 +32,7 @@ elif [[ $(uname -n) = beaufixlogin* || $(uname -n) = beaufixlogin* ]] ; then
     export CM_ARCHIVE=cougar                      # machine used for archiving model outputs
     export CM_KEEPTMP=1                           # because can use system-cleaned FTDIR as RUNDIR
     export MTOOLDIR=/scratch/mtool/$USER          # a dedicated place, on beaufix
-    #export JOBACCT=/opt/softs/bin/ja_BULL
+    #export CM_ACCT="sacct -j"                    # Everybody can tune the accounting command. But end it with '-j'
 elif [[ $(uname -n) = vargas* ]] ; then 
     # The current machine has a full CM package, with mtool sources
     export MTOOL_ROOT=$(ls -d $ECLIS/Ext_tools/mtool-* | tail -n 1) # Version of Mtool adequate for CNRM-CM

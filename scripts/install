@@ -1,7 +1,7 @@
 # -*- mode:shell-script -*-
 # Installing a CNRM-CM experiment (be it coupled or atm only or oce only)
 # Author : Aurore Voldoire CNRM/GMGEC/ASTER
-# Re-design : S.Senesi 2012
+# Re-design : S.Senesi 2009-2013
 
 # Main steps :
 #   - analyzing requested ESM components 
@@ -19,6 +19,7 @@
 [[ $* == *setx* ]] && set -x
 [[ $0 != *param_* ]] && echo -e "$0\nWarn : The installer should be sourced from a 'param_' file">&2 
 [ -z $EXPID ] && echo "You must set EXPID ">&2 && exit 1
+[ "${EXPID:17}" ] && echo "Because of NEMO, EXPID must have at most 16 characters">&2 && exit
 [ -z $INSTALLER ] && echo "You must set INSTALLER to a CNRM-CM experiment installation script path">&2 && exit 1
 INSTALLER=$(readlink -f $INSTALLER) ; INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
 . $INSTALLER_DIR/instexp_funcs
