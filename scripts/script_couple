@@ -773,15 +773,16 @@ function ERROR {
  trap
  set +e
  set -x
-echo """
+[ -z "$ERROR_TEXT"] && ERROR_TEXT="""
  Store of output and restart files on [this:host] has not finished properly
  Check the error in the ${EXPID}_$YEAR.o* file (or, if missing, in 
  $MTOOL_STEP_DEPOT/step.[this:number].out 
  Otherwise, it could be a problem of ELAPSFRONT too small 
  You can thereafter resume this task by relaunching (by qsub or ll submit)
  $MTOOL_STEP_DEPOT/step.[this:number] (if duly changed)
- """>filemssg.txt
-ERROR_SUBJECT="$EXPID ftput error $YEAR$MONTH on [this:host]"
+ """
+echo $ERROR_TEXT >filemssg.txt
+ERROR_SUBJECT=${ERROR_SUBJECT:-"$EXPID ftput error $YEAR$MONTH on [this:host]"}
 [ $RUNMAIL ] && mail -s "$ERROR_SUBJECT" $RUNMAIL < filemssg.txt
 #MTOOL include files=epilog.clean.step,epilog.emergency.[this:autolog]
  exit 0
@@ -816,13 +817,15 @@ if [ $ARCHIVING != BEFORE ] ; then
             Archiving of output and restart files on [this:host] has not finished  
             properly for [MNEMO] and date = $daterr. \n
             Fix any error seen in $stepdir/step.03.out (it can also be a problem of 
-            ELAPSFRONT too small) and relaunch $stepdir/step.03 for completing this 
-            archiving.\n
+            ELAPSFRONT too small) and then 
+            sbatch $stepdir/step.03 
+            for completing this archiving.\n
 
-            After archiving completion, and because the issue occurred during  
+            After job completion, and because the issue occurred during  
             computation for the next period, you will have also to do 
-            a 'relan $EXPID', which will (alas) re-run the period processed during 
-            failed archiving
+            sbatch $MTOOL_STEP_DEPOT/step.[this:number].out
+            or 'relan $EXPID' (which would re-run the last period, processed during 
+            failed archiving)
             """
          ERROR_SUBJECT="$EXPID ftput error for $daterr on [this:host]"
          ERROR

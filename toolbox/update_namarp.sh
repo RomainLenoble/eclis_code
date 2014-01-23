@@ -44,10 +44,13 @@ NSTOP=$(( NDAY * 86400 / ISTEP ))
 if [ $save_all_restart -ne 0 ] ; then NFRHIS=$NFRPOS ; else NFRHIS=$NSTOP; fi
 NSTEP_ATM=$( printf "%04d" $NSTOP )
 NSSSSS=$((HOUR*3600))
+set +x
 N=1 ; while [ $N -lt $NDGLG ] ; do  
     [ $(( NPROC % N )) -eq 0 ] && NPRTRW=$N ; 
     N=$(( N + 1 )) 
 done
+echo NPRTRW set to $NPRTRW
+set -x
 NPRTRV=$(( NPROC / NPRTRW ))
 #--------------------------------------------------------------
 # And the namelist is updated:

@@ -47,10 +47,13 @@ value each time, because the number of past relaunches is stored there.
 If you use it interactively, just cancel any pause between queue scans by setting
 delay=0 in your environment
 
-Example : 
-   $(basename $0) -exp CT0 -machine beaufix -try 1 -mail moi@mto.fr,moi@titus.fr 
+For the relaunch on MACHINE, your .profile (or .bash_profile on beaufix), which 
+will be sourced, must set the relevant PATH for invoking 'relan'
 
 You may setx=1 in your environment for getting echo of commands executed
+
+Example : 
+   $(basename $0) -exp CT0 -machine beaufix -try 1 -mail moi@mto.fr,moi@titus.fr 
 "
 }
 
@@ -357,6 +360,7 @@ BACK=${BACK:-1}
 # and possibly EUSER.
 analargs $*
 MACHINE=${MACHINE:-beaufix}
+[ $MACHINE = beaufix ] && WBASH=bash_  # Prefix for .profile 
 
 # 1.4. Argument error detection
 # ---------------------------
@@ -451,7 +455,7 @@ else
 			Machine : $MACHINE
 			Probleme - On a relance $nbrel fois apres $DAFC. On ne relance plus
 			EOF
-		  mail -s "verifrelan : crash $ENAM" $ADR < file.txt
+		  [ "$ADR" ] && mail -s "verifrelan : crash $ENAM" $ADR < file.txt
 		  rm file.txt
               else
 		  nbrel=$(( nbrel + 1 ))
@@ -466,7 +470,7 @@ else
 			Machine : $MACHINE
 			Probleme - On a ne peut relancer car ARCHIVING=DURING. DAFC=$DAFC
 			EOF
-		      mail -s "verifrelan : crash $ENAM" $ADR < file.txt
+		      [ "$ADR" ] && mail -s "verifrelan : crash $ENAM" $ADR < file.txt
 		      rm file.txt
 		  else
                   # Let a user's script analyze which model has failed, and why
@@ -486,7 +490,7 @@ else
 		      cause="pour la cause $fautif"
 		      echo """ - relance #$nbrel/$TRIAL en $restart_date sur plantage apres $DAFC $cause (relance d'avant en $dateprec  - see relance out in $log) " >> OUTPUT
 		      rep=2
-		      local_rsh $MACHINE -n -l $EUSER  ". ./.profile && relan -r -nc $ENAM  "  >> $log
+		      local_rsh $MACHINE -n -l $EUSER  ". ./.${WBASH}profile && export FTDIR=/scratch/utmp/ftdir/$EUSER/mtool && relan -r -nc $ENAM  "  >> $log
 		      echo "$restart_date relance $nbrel $fautif" >  $RELFILE
                       # Send an email
 		      cat > ~/tmp/mail.$$ <<-EOG
@@ -496,10 +500,10 @@ else
 			Le modele s est arrete apres $DAFC $cause. 
 			On relance en $restart_date (essai ${nbrel}/$TRIAL, et arrêt précédent = $dateprec )
 			EOG
-		      mail -s "verifrelan : relance $nbrel de $ENAM en $restart_date" $ADR < ~/tmp/mail.$$  ; rm ~/tmp/mail.$$ 
+		      [ "$ADR" ] && mail -s "verifrelan : relance $nbrel de $ENAM en $restart_date" $ADR < ~/tmp/mail.$$ 
+		      rm ~/tmp/mail.$$ 
     	              # Launch reverse modification for some hours later
 		      cat > ~/tmp/now.$$ <<-EON
-			. $0.funcs
 			$MODIFSCRIPT $fautif $MACHINE $EUSER $RELDIR $ENAM $CHKREL >> $OUTPUTG
 			EON
 		      echo "This will be launch in 5 hours : " >&2 ; cat ~/tmp/now.$$ >&2
