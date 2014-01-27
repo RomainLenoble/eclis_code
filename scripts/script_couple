@@ -131,7 +131,11 @@ trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 set -e
 
 #MTOOL include files=cnrm-cm.ftget.[this:frontend]
-mkdir -p $RESTART ; (cd $RESTART ; mkdir -p atm oce ice sfx riv cpl nis)
+mkdir -p $RESTART ; 
+(cd $RESTART ; 
+ [ $LATM ] && mkdir -p atm ; [ $LOCE ] && mkdir -p oce ; [ $LICE ] && mkdir -p ice 
+ [ $LSFX ] && mkdir -p sfx ; [ $LRIV ] && mkdir -p riv ; [ $LCPL ] && mkdir -p cpl 
+ [ $LNIS ] && mkdir -p nis )
 (cd  [DIRREL] ; rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps;  )
 cd ${FTEXP?} # Exits if FTEXP is not set
 #
@@ -498,7 +502,7 @@ cd $WDIR #in case the plugin made a 'cd'
        if [ $LSFXPGD -eq 0 ] ; then 
          change_date_sfx $SFRFRESIN $YEAR $MONTH $DAY $HOUR
        else
-         ln -s $SFXFRESIN Restart
+         ln -sf $SFXFRESIN Restart
          echo $YYEFF $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa 
        fi
     fi
@@ -550,7 +554,7 @@ cd $WDIR #in case the plugin made a 'cd'
   #--------------------------------------------------------------
   # Some management of restarts 
   #--------------------------------------------------------------
-  # Rename restarts for next execution
+  # Rename output restarts for next execution
   
   [ $LATM -eq 1 ] && ATMRES=$( SUBS ${ATMRESOUT} _DDDD_ ${NSTEP_ATM}) && cp ${ATMRES} ${ATMRESIN}
   if [ $LLSM -eq 1 ] ; then
@@ -695,6 +699,7 @@ cd $WDIR #in case the plugin made a 'cd'
        cp ${SFXNAM} $FTSFXOUT/NAMSFX${EXPID}${YYMMDATE}
        [ $LSFXPGD -eq 0 ]  && cp ${SFXTRES} $FTSFXOUT/$( SUBS ${SFXTRESGEN} _DDDD_ ${NEXTDATE}) 
        if [ $LATM -eq 1 ] ; then 
+          cp ${ATMNAM} $FTSFXOUT/NAM${EXPID}${YYMMDATE}
           REDATE SFX+IECH.fa  ${FTSFXOUT}/"SFX"${EXPID}_DDDD_.fa $NFRSFXHIS $NSTOP \
            $NDAY $YEAR $MONTH $DAY $HOUR 00 
        else
@@ -816,23 +821,22 @@ if [ $ARCHIVING != BEFORE ] ; then
          ERROR_TEXT="""
             Archiving of output and restart files on [this:host] has not finished  
             properly for [MNEMO] and date = $daterr. \n
-            Fix any error seen in $stepdir/step.03.out (it can also be a problem of 
-            ELAPSFRONT too small) and then 
-            sbatch $stepdir/step.03 
+            Fix any error seen in $stepdir/step.03.out (it can be a problem of 
+            ELAPSFRONT too small, or a temporary outage of archive machine) and then 
+               ' sbatch $stepdir/step.03 '
             for completing this archiving.\n
 
             After job completion, and because the issue occurred during  
             computation for the next period, you will have also to do 
-            sbatch $MTOOL_STEP_DEPOT/step.[this:number].out
-            or 'relan $EXPID' (which would re-run the last period, processed during 
-            failed archiving)
+                ' sbatch $MTOOL_STEP_DEPOT/step.[this:number]'
+            or  'relan $EXPID' (the latter would re-run the last period,  
+            already processed once -in parallel with this failed archiving)
             """
          ERROR_SUBJECT="$EXPID ftput error for $daterr on [this:host]"
          ERROR
       else
          echo """ Trying again to archive [MNEMO] for date $daterr  """
-         # see further below what SHOULD_RELAUNCH could trigger
-         # SHOULD_RELAUNCH=true 
+         ARCHIVE_RETRY=true 
       fi
     else # no pending postpro
       if [ ${NEXTDATE} -gt [DATE] ] ; then 
@@ -931,12 +935,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       cd ${FTEXP}/ocedir.$YEAR$MONTH
       # Rebuild the outputs if necessary 
       $HOM_TOOL/rebuild_nemo_outputs.sh 
-      # Add the correct time axis in grid_T_table2.2.nc
-      for file in $(ls *1m*grid_T_table2.2.nc *1d*grid_T_table2.2.nc ) ; do
-        $HOM_TOOL/add_time_counter $file || :
-      done
-      rm -f OCE$EXPID$YEAR$MONTH.tar
-      tar cf OCE$EXPID$YEAR$MONTH.tar *
+      rm -f OCE$EXPID$YEAR$MONTH.tar ; tar cf OCE$EXPID$YEAR$MONTH.tar *
       TOPUT noop OCE$EXPID$YEAR$MONTH.tar "" ${OCEOUTARCH} $FTEXP/ftputout.${RESDATE} 
       TO_ERASE=$TO_ERASE" "$(pwd)
     else
@@ -1053,9 +1052,11 @@ then
   # Launch next job
   [ ${RESDATE} -gt [DATE] ] && lrelan $relan_opt [MNEMO] ${DATFC}
 elif [ $ARCHIVING = DURING ]; then
-  if [ ${SHOULD_RELAUNCH:-false} = true ] ; then
-     # relaunch next computing step once archiving is fixed
-     [ ${NEXTDATE} -gt [DATE] ] && lrelan $relan_opt [MNEMO] ${DATFC}
+  if [ ${ARCHIVE_RETRY:-false} = true -a ! -z "$RUNMAIL" ] ; then
+     # warn user to maybe relaunch next period once archiving is fixed
+     echo -e "Consider relaunching next period , e.g. by \n
+       'sbatch $MTOOL_STEP_DEPOT/step.[this:number]' or 'relan [EXPID]'" | \ 
+     mail -s "Archiving of [EXPID] finally succeeded for $daterr" $RUNMAIL
   fi
 fi 
 
