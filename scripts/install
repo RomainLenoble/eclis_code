@@ -339,11 +339,13 @@ if [ $LOCE -eq 1 ] ; then
     UPDNAMOCE=${UPDNAMOCE:-$TOOL/update_namoce.nemo.sh}
     [ ! -x $UPDNAMOCE ] && echo "UPDNAMOCE script $UPDNAMOCE must be executable" && err=1
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
-    OCERESGEN=${OCERESGEN:-$EXPID.rst.oce.P_DDDD_.nc}
+    OCERESGEN=${OCERESGEN:-$EXPID.rst.oce.P_DDDD__NUMPROC.nc.tar}
     # Names of restart inputs as expected by models
-    OCERESIN=${OCERESIN:-restart.nc}
+    OCERESIN=${OCERESIN:-restart_NUMPROC.nc}
     # Names of output restart as printed by models
-    OCERESOUT=${OCERESOUT:-${EXPID}__DDDD__restartNUMPROC.nc}
+    OCERESOUT=${OCERESOUT:-${EXPID}__DDDD__restart_NUMPROC.nc}
+    # Regexp for extracting the processor number from a restart filename
+    OCE_PROCN_REGEXP=".*_([0-9]{4}).nc"
     # Names of output listings produced by models
     OCELISTOUT=${OCELISTOUT:-ocean.output}
     OCEARCH=${OCEARCH:-$OCERESARCH}
@@ -373,7 +375,7 @@ if [ $LOCE -eq 1 ] ; then
 		var=FOR${mn} ; eval val=\$$var
 		if [ -z $val ] ; then # The user did not define a value for local filename
 		    nam=namsbc_core ; [ $mn == RNF ] && nam=namsbc_rnf  
-		    name=$(nemo_forcing_filename $OCENAMREF $nam ${namentry[$i]})
+		    name=$(nemo_forcing_filename $RELDIR/$OCENAM $nam ${namentry[$i]})
 		    [ ! -z $name ] && eval $var=${name}_y${YEAR_PATTERN}.nc ; 
 		fi
 	    fi
@@ -495,15 +497,23 @@ if [ $LICE -eq 1 ] ; then
 	ICEREST=$CREDAS/ice/restarts/$CREDAS_RESTARTS
     [ $LICEREST -eq 1 -a -z "$ICEREST" ] && echo "ICEREST variable must be set to an ice model restart filename" && err=1 
     [ -z $ICEEXE ] && [ ! -x $ICEEXE ] && echo "ICEEXE variable ($ICEEXE) must be set to an executable seaice model program when NPROC_ICE > 0"  && err=1
+    # Do we have NetCDF format for Gelato outputs ?
+    [ -z $ICE_NC ] && [[ "$ICEREST" = *.nc || "$ICEREST" = *.nc.tar ]] && ICE_NC=1
+    ICE_NC=${ICE_NC:-0}
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
-    if [ $LLIM -eq 1 ] ; then ICERESGEN=${ICERESGEN:-$EXPID.rst.lim.P_DDDD_.nc}
-    else ICERESGEN=${ICERESGEN:-$EXPID.rst.ice.P_DDDD_} ; fi
+    if [ $LLIM -eq 1 ] ; then ICERESGEN=${ICERESGEN:-$EXPID.rst.lim.P_DDDD__NUMPROC.nc.tar}
+    elif [ $ICE_NC -eq 1 ] ; then ICERESGEN=${ICERESGEN:-$EXPID.rst.glt.P_DDDD__NUMPROC.nc.tar} 
+    else ICERESGEN=${ICERESGEN:-$EXPID.rst.glt.P_DDDD__NUMPROC.tar} ; fi
     # Names of restart inputs as expected by models
-    if [ $LLIM -eq 1 ] ; then ICERESIN=${ICERESIN:-restart_ice_in.nc}
-    else ICERESIN=${ICERESIN:-restart.glt} ; fi
+    if [ $LLIM -eq 1 ] ; then ICERESIN=${ICERESIN:-restart_ice_in_NUMPROC.nc}
+    elif [ $ICE_NC -eq 1 ] ; then ICERESIN=${ICERESIN:-restart.glt_NUMPROC.nc} 
+    else ICERESIN=${ICERESIN:-restart_NUMPROC.glt} ; fi
     # Names of output restart as printed by models
     if [ $LLIM -eq 1 ] ; then ICERESOUT=${ICERESOUT:-${EXPID}__DDDD__restart_ice_NUMPROC.nc}
-    else ICERESOUT=${ICERESOUT:-restart.glt.out} ; fi
+    elif [ $ICE_NC -eq 1 ] ; then ICERESOUT=${ICERESOUT:-restart.glt.out_NUMPROC.nc} 
+    else ICERESOUT=${ICERESOUT:-restart.glt.out_NUMPROC} ; fi
+    # Regexp for extracting the processor number from a restart filename
+    ICE_PROCN_REGEXP=".*_([0-9]{4}).nc"
     # Names of output listings produced by models
     ICELISTOUT=${ICELISTOUT:-gltout_000}
     ICEARCH=${ICEARCH:-$ICERESARCH}
@@ -696,8 +706,8 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
           *)         ACT=${RCP:-rcp}; machr="$MACH_RESTART:" ; [ $(uname -n) = login0 ] && ACT=scp ;;
     esac
 
-    [ $LATM -eq 1 ]     && echo "$ACT $machr$ATMREST   $RESTART/atm/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})" >> getrest
-    [ $LOCEREST -eq 1 ] && echo "$ACT $machr$OCEREST   $RESTART/oce/$( SUBS $OCERESGEN _DDDD_ ${INIDATE})" >> getrest
+    [ $LATM -eq 1 ]     && echo "$ACT $machr$ATMREST   $RESTART/atm/$(SUBS $ATMRESGEN _DDDD_ ${INIDATE})" >> getrest
+    [ $LOCEREST -eq 1 ] && echo "$ACT $machr$OCEREST   $RESTART/oce/$(SUBM $OCERESGEN _DDDD_ ${INIDATE} _NUMPROC '')" >> getrest
     if [ $LLSM == 1 ] ; then
 	if [ $LSFXPGD -eq 0 ] ; then 
             echo "$ACT $machr$SFXREST.fa  $RESTART/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE})"   >> getrest
@@ -708,9 +718,9 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    echo "$ACT $machr$SFXPGD  $RESTART/sfx/$SFXPGDIN"  >> getrest
 	fi
     fi
-    [ $LICEREST -eq 1 ] && echo "$ACT $machr$ICEREST     $RESTART/ice/$( SUBS $ICERESGEN _DDDD_ ${INIDATE})"    >> getrest
-    [ $LRIV -eq 1 ]     && echo "$ACT $machr$RIVREST     $RESTART/riv/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE})"    >> getrest
-    [ $LNIS -eq 1 ]     && echo "$ACT $machr$NISREST     $RESTART/nis/$( SUBS $NISRESGEN _DDDD_ ${INIDATE})"    >> getrest
+    [ $LICEREST -eq 1 ] && echo "$ACT $machr$ICEREST     $RESTART/ice/$(SUBM $ICERESGEN _DDDD_ ${INIDATE} _NUMPROC '')" >> getrest
+    [ $LRIV -eq 1 ]     && echo "$ACT $machr$RIVREST     $RESTART/riv/$(SUBS $RIVRESGEN _DDDD_ ${INIDATE})"    >> getrest
+    [ $LNIS -eq 1 ]     && echo "$ACT $machr$NISREST     $RESTART/nis/$(SUBS $NISRESGEN _DDDD_ ${INIDATE})"    >> getrest
     if [ $LCPL -eq 1 ] ; then 
         [ $LATM -eq 1 ] && \
 	    echo "$ACT $machr$CPLATMRES   $RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" >> getrest
@@ -738,7 +748,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 
     [ $LATM -eq 1 ]     && [ ! -f  $RESTART/atm/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE}) ] && \
 	err=1 && echo "    atmospheric restart $machr$ATMREST" >> $$.diag
-    [ $LOCEREST -eq 1 ] && [ ! -f  $RESTART/oce/$( SUBS $OCERESGEN _DDDD_ ${INIDATE}) ] && \
+    [ $LOCEREST -eq 1 ] && [ ! -f  $RESTART/oce/$(SUBM $OCERESGEN _DDDD_ ${INIDATE} _NUMPROC '') ] && \
 	err=1 && echo "    oceanic restart $machr$OCEREST" >> $$.diag
     if [ $LLSM == 1 ] ; then 
 	if [ $LSFXPGD -eq 0 ] ; then 
@@ -767,7 +777,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    )
 	fi
     fi
-    [ $LICEREST -eq 1 ] && [ ! -f  $RESTART/ice/$( SUBS $ICERESGEN _DDDD_ ${INIDATE}) ] && \
+    [ $LICEREST -eq 1 ] && [ ! -f  $RESTART/ice/$(SUBM $ICERESGEN _DDDD_ ${INIDATE} _NUMPROC '') ] && \
 	err=1 && echo "    sea-ice restart $machr$ICEREST" >> $$.diag
     [ $LRIV -eq 1 ]     && [ ! -f  $RESTART/riv/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE}) ] && \
 	err=1 && echo "    river restart $machr$RIVREST" >> $$.diag
@@ -792,9 +802,6 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     echo " ****** Copying restarts to $ARCHIVE (renamed with $EXPID and $INIDATE) "
 #
     [ $LATM -eq 1 ] && echo "$RESTART/atm/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})    $ATMRESARCH/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})"    >> putrest
-    if [ $LOCEREST -eq 1 ] ; then
-	echo "$RESTART/oce/$( SUBS $OCERESGEN _DDDD_ ${INIDATE})    $OCERESARCH/$( SUBS $OCERESGEN _DDDD_ ${INIDATE})"    >> putrest
-    fi
     if [ $LLSM == 1 ] ; then
 	if [ $LSFXPGD -eq 0 ] ; then 
 	    echo "$RESTART/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE})   $SFXRESARCH/$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE})"   >> putrest
@@ -804,7 +811,47 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    echo "$RESTART/sfx/$SFXPGDIN.gz   $SFXRESARCH/$SFXPGDIN.gz"   >> putrest
 	fi
     fi
-    [ $LICEREST -eq 1 ] && echo "$RESTART/ice/$( SUBS $ICERESGEN _DDDD_ ${INIDATE})    $ICERESARCH/$( SUBS $ICERESGEN _DDDD_ ${INIDATE})"    >> putrest
+    if [ $LOCEREST -eq 1 ] ; then
+	ocerestart=$(SUBM $OCERESGEN _DDDD_ ${INIDATE} _NUMPROC '') 
+	if [[ $OCEREST != *.tar ]] ; then 
+	    	# If Ocean restart is not a tar file, tar it (for homogeneity with standard case)
+	    ( cd $RESTART/oce/ ; mv $ocerestart ${ocerestart/.tar/} ;
+		tar -cf ocres.tmp ${ocerestart/.tar/} ; mv -f ocres.tmp $ocerestart; )
+	else # Must rename component files according to current experiment. And optionnaly rebuild 
+	    echo " ****** Renaming ocean restart pieces "
+	    mkdir -p tartmp ; cd tartmp ; tar -xf $RESTART/oce/$ocerestart ; 
+	    oceresg=$(SUBM $OCERESGEN _DDDD_ ${INIDATE} ".tar" "")
+	    for file in $(ls) ; do 
+		mv $file $(restart_name $oceresg NUMPROC $file $OCE_PROCN_REGEXP) ; 
+	    done
+	    nbpieces=$(ls $(SUBS $oceresg _NUMPROC "*") | wc -l)
+	    [ ${OCE_REBUILD:-0} -eq 1 -o $nbpieces -ne $NPROC_OCE -a $nbpieces -ne 1 ] && $TOOL/rebuild_nemo_outputs.sh  
+	    rm $RESTART/oce/$ocerestart ; tar -cf $RESTART/oce/$ocerestart * 
+	    cd .. ; rm -fR tartmp
+	fi
+	echo "$RESTART/oce/$ocerestart   $OCERESARCH/$(SUBM $OCERESGEN _DDDD_ ${INIDATE} _NUMPROC '')"    >> putrest
+    fi
+    if [ $LICEREST -eq 1 ] ; then
+	icerestart=$(SUBM $ICERESGEN _DDDD_ ${INIDATE} _NUMPROC '') 
+	if [[ $ICEREST != *.tar ]] ; then 
+	    	# If Icean restart is not a tar file, tar it (for homogeneity with standard case)
+	    ( cd $RESTART/ice/ ; mv $icerestart ${icerestart/.tar/} ;
+		tar -cf ocres.tmp ${icerestart/.tar/} ; mv -f ocres.tmp $icerestart; )
+	else # Must rename component files according to current experiment. And optionnaly rebuild 
+	    echo " ****** Renaming ice restart pieces "
+	    mkdir -p tartmp ; cd tartmp ; tar -xf $RESTART/ice/$icerestart ; 
+	    iceresg=$(SUBM $ICERESGEN _DDDD_ ${INIDATE} ".tar" "")
+	    for file in $(ls) ; do 
+		mv $file $(restart_name $iceresg NUMPROC $file $ICE_PROCN_REGEXP) ; 
+	    done
+	    nbpieces=$(ls $(SUBS $iceresg _NUMPROC "*") | wc -l)
+	    nbice=$NPROC_ICE ; [ -z $nbice ] && nbice=$NPROC_OCE
+	    [ ${ICE_REBUILD:-0} -eq 1 -o $nbpieces -ne $nbice -a $nbpieces -ne 1 ] && $TOOL/rebuild_nemo_outputs.sh  
+	    rm $RESTART/ice/$icerestart ; tar -cf $RESTART/ice/$icerestart * 
+	    cd .. ; rm -fR tartmp
+	fi
+	echo "$RESTART/ice/$icerestart   $ICERESARCH/$(SUBM $ICERESGEN _DDDD_ ${INIDATE} _NUMPROC '')"    >> putrest
+    fi
     [ $LRIV -eq 1 ]     && echo "$RESTART/riv/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE})    $RIVRESARCH/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE})"    >> putrest
     [ $LNIS -eq 1 ] && echo "$RESTART/nis/$( SUBS $NISRESGEN _DDDD_ ${INIDATE}) $NISRESARCH/$( SUBS $NISRESGEN _DDDD_ ${INIDATE})" >> putrest
     if [ $LCPL -eq 1 ] ; then 
@@ -820,7 +867,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     fi
     if [ -s putrest ] ; then 
 	$FTPUT < putrest > $$.ftputout
-            # Displaying ftput results while discarding informationnal warnings
+        # Displaying ftput results while discarding informationnal warnings
 	grep -v "successful" $$.ftputout | grep -v "Debut de la demande:" | grep -v "transfer Ok" | grep -v "MB/s"
 	grep -q FT_ABORT $$.ftputout && err=1
 	rm -f $$.ftputout putrest 

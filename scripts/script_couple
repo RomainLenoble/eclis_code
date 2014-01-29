@@ -86,7 +86,7 @@ NPROC_NIS=[this:nproc_nis]
 NPROC_CPL=[this:nproc_cpl]
 NPROC_IOS=[this:nproc_ios]
 #
-#- Date for this run in the integration (each run consists of a loop on NMONTH) 
+#- Date for the beginning of this run (each run consists of a loop on NMONTH) 
 RESDATE=[DATE]
 # Last date to process in the whole experiment
 ENDDATE=[DATF]
@@ -133,9 +133,9 @@ set -e
 #MTOOL include files=cnrm-cm.ftget.[this:frontend]
 mkdir -p $RESTART ; 
 (cd $RESTART ; 
- [ $LATM ] && mkdir -p atm ; [ $LOCE ] && mkdir -p oce ; [ $LICE ] && mkdir -p ice 
- [ $LSFX ] && mkdir -p sfx ; [ $LRIV ] && mkdir -p riv ; [ $LCPL ] && mkdir -p cpl 
- [ $LNIS ] && mkdir -p nis )
+ [ $LATM -eq 1 ] && mkdir -p atm ; [ $LOCE -eq 1 ] && mkdir -p oce ; [ $LICE -eq 1 ] && mkdir -p ice 
+ [ $LLSM -eq 1 ] && mkdir -p sfx ; [ $LRIV -eq 1 ] && mkdir -p riv ; [ $LCPL -eq 1 ] && mkdir -p cpl 
+ [ $LNIS -eq 1 ] && mkdir -p nis ; : )
 (cd  [DIRREL] ; rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps;  )
 cd ${FTEXP?} # Exits if FTEXP is not set
 #
@@ -156,15 +156,12 @@ if [ $LLSM -eq 1 ] ; then
    RECUP ${SFXPGDIN}.gz $RESTART/sfx ${SFXRESARCH} ftres
  fi
 fi
-# Oceanic restarts are useless in case the oce restart from levitus
-if [ $LOCE -eq 1 ] ; then if [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
-  # Let us  get a (one-piece) restart file
-  RECUP $( SUBS ${OCERESGEN} _DDDD_ ${RESDATE})    $RESTART/oce ${OCERESARCH} ftres
-fi ; fi
-if [ $LICE -eq 1 ] ; then if [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
-  # Let us  get a (one-piece) restart file
-  RECUP $( SUBS ${ICERESGEN} _DDDD_ ${RESDATE})    $RESTART/ice ${ICERESARCH} ftres
-fi; fi
+if [ $LOCE -eq 1 ] && [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
+  RECUPTAR $(SUBS ${OCERESGEN} _DDDD_ ${RESDATE}) $RESTART/oce ${OCERESARCH} ftres _NUMPROC $NPROC_OCE
+fi 
+if [ LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
+  RECUPTAR $(SUBS ${ICERESGEN} _DDDD_ ${RESDATE}) $RESTART/ice ${ICERESARCH} ftres _NUMPROC $NPROC_OCE
+fi
 [ $LRIV -eq 1 ] && RECUP $( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE}) $RESTART/riv ${RIVRESARCH} ftres
 [ $LNIS -eq 1 ] && RECUP $( SUBS ${NISRESGEN} _DDDD_ ${RESDATE}) $RESTART/nis ${NISRESARCH} ftres
 if [ $LCPL -eq 1 ] ; then
@@ -200,6 +197,17 @@ if [ "$LLSM" -eq 1 -a  "$LSFXPGD" -eq 1 ] ; then
   [ ! -f  ${SFXPGDIN}          ] && gunzip  ${SFXPGDIN}.gz
   cd $FTEXP
 fi 
+
+if [ $LOCE -eq 1 ] && [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then 
+  # extract pieces of restart from tar file if needed
+  RECUPTAR_END $RESTART/oce/$(SUBS ${OCERESGEN} _DDDD_ ${RESDATE} )  _NUMPROC $NPROC_OCE
+fi
+
+if [ $LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then 
+  # extract pieces of restart from tar file if needed
+  NPIECES_ICE=$NPROC_ICE ; [ $NPIECES_ICE -eq 0 ] && NPIECES_ICE=$NPROC_OCE
+  RECUPTAR_END $RESTART/ice/$(SUBS ${ICERESGEN} _DDDD_ ${RESDATE} )  _NUMPROC $NPIECES_ICE
+fi
 
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=[this:oceforcing].oce_forcing.FETCH_LOOP2
@@ -359,17 +367,8 @@ if [ $RESDATE -eq $INIDATE ] ; then
    rm -f bidon_datres
 fi
 
-# Ocean restart if starting from a restart
-if [ $LOCE -eq 1 ] ; then if [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
-  cp $RESTART/oce/$( SUBS ${OCERESGEN} _DDDD_ ${RESDATE}) ${OCERESIN}
-fi ; fi
-
-# Ice restart if starting from a restart
-if [ $LICE -eq 1 ] ; then if [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
-  cp $RESTART/ice/$( SUBS ${ICERESGEN} _DDDD_ ${RESDATE}) ${ICERESIN}
-fi ; fi
-
-# Atm, river, surface restarts
+# Atm, river, surface restarts  (oce and ice restarts, which may be numerous, are handled 
+# in the loop on month, at first iteration, because of the rm -fr !(${ATMRE... further below )
 [ $LATM -eq 1 ] && cp $RESTART/atm/$( SUBS ${ATMRESGEN} _DDDD_ ${RESDATE}) ${ATMRESIN}
 [ $LRIV -eq 1 ] && cp $RESTART/riv/$( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE}) ${RIVRESIN}
 [ $LNIS -eq 1 ] && cp $RESTART/nis/$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE}) ${NISRESIN}
@@ -412,7 +411,19 @@ cd $WDIR #in case the plugin made a 'cd'
 # LOOP on NMONTH
 #
 #MTOOL include files=cnrm-cm.loop_begin 
-  rm -fr !(${ATMRESIN}|${SFXFRESIN}|${SFXTRESIN}|${SFXPGDIN}|${OCERESIN}|${ICERESIN}|${RIVRESIN}|${NISRESIN}|${CPLATMRESIO}|${CPLLSMRESIO}|${CPLOCERESIO}|${CPLICERESIO}|${CPLRIVRESIO}|${CPLNISRESIO}|plugins)
+  rm -fr !(${ATMRESIN}|${SFXFRESIN}|${SFXTRESIN}|${SFXPGDIN}|${RIVRESIN}|${NISRESIN}|${CPLATMRESIO}|${CPLLSMRESIO}|${CPLOCERESIO}|${CPLICERESIO}|${CPLRIVRESIO}|${CPLNISRESIO}|plugins)
+
+# Linking ocean restarts (from $RESTART) 
+if [ $LOCE -eq 1 ] && [ $LOCEREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then
+    for f in $(ls $RESTART/oce/$(SUBM ${OCERESGEN} _DDDD_ $RUNDATE _NUMPROC "*" "\.tar\$" "")) ; do 
+      [[ $f != *.tar ]] && ln -sf $f $(restart_name $OCERESIN NUMPROC $f "$OCE_PROCN_REGEXP")
+done; fi
+ 
+# Linking ice restarts (from $RESTART) 
+if [ $LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then
+    for f in $(ls $RESTART/ice/$(SUBM ${ICERESGEN} _DDDD_ $RUNDATE _NUMPROC "*" "\.tar\$" "")) ; do 
+      [[ $f != *.tar ]] && ln -sf $f $(restart_name $ICERESIN NUMPROC $f "$ICE_PROCN_REGEXP")
+done; fi
 
   # Getting base namelists
   [ $LATM -eq 1 ] && cp [DIRREL]/$ATMNAM .
@@ -536,6 +547,8 @@ cd $WDIR #in case the plugin made a 'cd'
   [ $? -ne 0 ] && ERROR
   # Surfex may end up with 0 status while it hasn't produced an ouput
   [ ! -z "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && ERROR
+  # Nemo may end up with 0 status while its ourtput reports an error
+  [ $LOCE -eq 1 ] && grep -q "E R R O R" ocean.output && ERROR
   echo """
   =====================================================================
           Model(s) execution successful
@@ -565,8 +578,6 @@ cd $WDIR #in case the plugin made a 'cd'
       cp ${SFXTRES} ${SFXTRESIN}
     fi
   fi
-  [ $LOCE -eq 1 ] && OCERES=$( SUBS ${OCERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_OCE}))
-  [ $LICE -eq 1 ] && ICERES=$( SUBS ${ICERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_OCE}))
   [ $LRIV -eq 1 ] && RIVRES=${RIVRESOUT} && cp ${RIVRES} ${RIVRESIN}
   if [ $LNIS -eq 1 ] ; then 
     if [ -f $NISRESOUT ] ; then cp $NISRESOUT ${NISRESIN}  
@@ -577,28 +588,25 @@ cd $WDIR #in case the plugin made a 'cd'
     NISRES=$NISRESOUT 
   fi
   #
-  # Rebuild the ocean and ice restart from multiple restarts
-  [ $LOCE -eq 1 ] && OCERESCUR=$( SUBS ${OCERES} NUMPROC "")
-  [ $LICE -eq 1 ] && ICERESCUR=$( SUBS ${ICERES} NUMPROC "")
-  if [ $TOTAL_PROC_OCE -gt 1 ] ; then
-     # Begin with ice restarts which have a more specific pattern in filenames
-     if [ $LICE -eq 1 ] ; then 
-        if [ ${ICERESCUR} != ${ICERES} ] ; then
-	   $HOM_TOOL/rebuild_nemo -o tmpresice $( SUBS ${ICERES} NUMPROC "*")
-           rm -f $( SUBS ${ICERES} NUMPROC "*")
-        fi
-     fi
-     $HOM_TOOL/rebuild_nemo -o ${OCERESCUR} $( SUBS ${OCERES} NUMPROC "*")
+  if [ $LOCE -eq 1 ] ; then 
+    # move output restart to $RESTART/oce (cycling it is done at loop begin)
+    OCERESG=$(SUBM ${OCERESGEN} _DDDD_ ${NEXTDATE} "\.tar\$" '')
+    OCERES=$(SUBS ${OCERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_OCE})) 
+     ALL_OCERES="$(ls $(SUBM $OCERES _NUMPROC '*' )) "
+    for res in $ALL_OCERES ; do 
+       mv $res $(restart_name $RESTART/oce/$OCERESG NUMPROC $res $OCE_PROCN_REGEXP)
+    done
   fi
+  #
   if [ $LICE -eq 1 ] ; then 
-    if [ -s tmpresice.nc ] ; then mv tmpresice.nc ${ICERESCUR}
-    else
-       ICERESNP=$( SUBS ${ICERES} _NUMPROC "")   
-       [ $ICERESNP != $ICERESCUR ] && mv $ICERESNP ${ICERESCUR} ; 
-    fi
-    cp ${ICERESCUR} ${ICERESIN}
+    # move output restart to $RESTART/ice (cycling it is done at loop begin)
+    ICERESG=$(SUBM ${ICERESGEN} _DDDD_ ${NEXTDATE} "\.tar\$" '')
+    ICERES=$(SUBS ${ICERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_ICE})) 
+    ALL_ICERES="$(ls $(SUBM ${ICERES} _NUMPROC '*' NUMPROC '*')) "
+    for res in $ALL_ICERES ; do 
+      mv $res $(restart_name $RESTART/ice/$ICERESG NUMPROC $res $ICE_PROCN_REGEXP)
+    done
   fi
-  [ $LOCE -eq 1 ] && cp ${OCERESCUR} ${OCERESIN}
   #
   #-------------------------------------------------------------------------
   # Erase input restarts from FTEXP if they are not requested as saved output 
@@ -606,13 +614,15 @@ cd $WDIR #in case the plugin made a 'cd'
   #-------------------------------------------------------------------------
   if [ $((10#$MONTH%SAVE_PER)) -ne 1 -a $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -eq 0 ] 
   then
-     [ $LATM -eq 1 ] && rm -f $RESTART/atm/$( SUBS ${ATMRESGEN}    _DDDD_ ${YEAR}${MONTH}${DAY})
-     [ $LLSM -eq 1 ] && rm -f $RESTART/sfx/$( SUBS ${SFXFRESGEN}   _DDDD_ ${YEAR}${MONTH}${DAY})
+     [ $LATM -eq 1 ] && rm -f $RESTART/atm/$(SUBS ${ATMRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY})
+     [ $LLSM -eq 1 ] && rm -f $RESTART/sfx/$(SUBS ${SFXFRESGEN} _DDDD_ ${YEAR}${MONTH}${DAY})
      [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 0 ] && rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   _DDDD_ ${YEAR}${MONTH}${DAY})
-     [ $LOCE -eq 1 ] && rm -f $RESTART/oce/$( SUBS ${OCERESGEN}    _DDDD_ ${YEAR}${MONTH}${DAY})
-     [ $LICE -eq 1 ] && rm -f $RESTART/ice/$( SUBS ${ICERESGEN}    _DDDD_ ${YEAR}${MONTH}${DAY})
-     [ $LRIV -eq 1 ] && rm -f $RESTART/riv/$( SUBS ${RIVRESGEN}    _DDDD_ ${YEAR}${MONTH}${DAY})
-     [ $LNIS -eq 1 ] && rm -f $RESTART/nis/$( SUBS ${NISRESGEN}    _DDDD_ ${YEAR}${MONTH}${DAY})
+     [ $LOCE -eq 1 ] && rm -f $RESTART/oce/$(SUBM ${OCERESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "*" "\.tar\$" "" ) && \
+                        rm -f $RESTART/oce/$(SUBM ${OCERESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "") && \
+     [ $LICE -eq 1 ] && rm -f $RESTART/ice/$(SUBM ${ICERESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "*" "\.tar\$" "") && \
+                        rm -f $RESTART/ice/$(SUBM ${ICERESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "")
+     [ $LRIV -eq 1 ] && rm -f $RESTART/riv/$(SUBS ${RIVRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY})
+     [ $LNIS -eq 1 ] && rm -f $RESTART/nis/$(SUBS ${NISRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY})
      if [ $LCPL -eq 1 ] ; then 
        [ $LATM -eq 1 ] && rm -f $RESTART/cpl/$( SUBS ${CPLATMRESGEN} _DDDD_ ${YEAR}${MONTH}${DAY})
        [ $LLSM -eq 1 ] && [ "$CPLLSMRESGEN" ] && \
@@ -640,11 +650,11 @@ cd $WDIR #in case the plugin made a 'cd'
      fi
   fi
 
-  [ $LATM -eq 1 ] && TOPUT cp ${ATMRES} $RESTART/atm $ATMRESARCH ftputres.${RESDATE} $( SUBS ${ATMRESGEN} _DDDD_ ${NEXTDATE})
-  [ $LOCE -eq 1 ] && TOPUT mv ${OCERESCUR}  $RESTART/oce $OCERESARCH ftputres.${RESDATE} $( SUBS ${OCERESGEN} _DDDD_ ${NEXTDATE})
-  [ $LICE -eq 1 ] && TOPUT mv ${ICERESCUR}  $RESTART/ice $ICERESARCH ftputres.${RESDATE} $( SUBS ${ICERESGEN} _DDDD_ ${NEXTDATE})
-  [ $LRIV -eq 1 ] && TOPUT mv ${RIVRES}  $RESTART/riv $RIVRESARCH ftputres.${RESDATE} $( SUBS ${RIVRESGEN} _DDDD_ ${NEXTDATE})
-  [ $LNIS -eq 1 ] && TOPUT mv ${NISRES}  $RESTART/nis $NISRESARCH ftputres.${RESDATE} $( SUBS ${NISRESGEN} _DDDD_ ${NEXTDATE})
+  [ $LATM -eq 1 ] && TOPUT cp   ${ATMRES} $RESTART/atm $ATMRESARCH ftputres.${RESDATE} $( SUBS ${ATMRESGEN} _DDDD_ ${NEXTDATE})
+  [ $LOCE -eq 1 ] && TOPUT noop $RESTART/oce/${OCERESG} "" $OCERESARCH ftputres.${RESDATE} 
+  [ $LICE -eq 1 ] && TOPUT noop $RESTART/ice/${ICERESG} "" $ICERESARCH ftputres.${RESDATE} 
+  [ $LRIV -eq 1 ] && TOPUT mv   ${RIVRES} $RESTART/riv $RIVRESARCH ftputres.${RESDATE} $( SUBS ${RIVRESGEN} _DDDD_ ${NEXTDATE})
+  [ $LNIS -eq 1 ] && TOPUT mv   ${NISRES} $RESTART/nis $NISRESARCH ftputres.${RESDATE} $( SUBS ${NISRESGEN} _DDDD_ ${NEXTDATE})
   if [ $LCPL -eq 1 ] ; then 
     [ $LATM -eq 1 ] && TOPUT cp ${CPLATMRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLATMRESGEN} _DDDD_ ${NEXTDATE})
     [ $LCPL -eq 1 ] && [ "$CPLLSMRESGEN" ] && TOPUT cp ${CPLLSMRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLLSMRESGEN} _DDDD_ ${NEXTDATE})
@@ -862,19 +872,26 @@ fi     #for [ $ARCHIVING != BEFORE ]
 [ $LNIS -eq 1 ] && [ $LNISOUT -eq 1 ] && EFPUT ftputnis.${RESDATE} 
 
 #
-# Save restart files 
+# Save restart files : need some re-work on ftput directives and related files (tar, zip...)
 #
-if [ $LLSM -eq 1 ] ; then if [ $LSFXPGD -eq 1 ] ; then 
-  # Must compress Surfex restarts
-  > ftputres2
-  while read from to ; do
-    if [[ $from = */sfx/* ]] then 
-      gzip -f --fast $from ; 
-      echo ${from}.gz ${to}.gz
-    else echo $from $to ; fi
-  done < ftputres.${RESDATE} > ftputres2
-  mv ftputres2 ftputres.${RESDATE}
-fi ; fi
+> ftputres2
+while read from to ; do
+  if [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 1 ] && [[ $from = */sfx/* ]] ; then 
+    # Must compress Surfex restarts
+    gzip -f --fast $from ; 
+    echo ${from}.gz ${to}.gz
+  #
+  elif [[ $from = *_NUMPROC* ]] ; then 
+    # Must tar oce or ice restart files
+    TAR_RES=$(SUBM $from _NUMPROC '' )".tar" # Discard _NUMPROC in forming local tar filename
+    (cd $(dirname $from)
+      ALL_RES="$(ls $(SUBM $(basename $from) _NUMPROC '*' ))"  # Allow for single restart, with no # nor '_'
+      tar cf $TAR_RES $ALL_RES )
+    echo $TAR_RES $(SUBM $to _NUMPROC '')".tar" # Discard _NUMPROC in archive tar filename
+  #
+  else echo $from $to ; fi
+done < ftputres.${RESDATE} > ftputres2
+mv ftputres2 ftputres.${RESDATE}
 #
 OUT_PBS=""
 cat /dev/null > ftputout.${RESDATE}
@@ -1015,7 +1032,7 @@ if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
             set +x
             for f in $(ls $EXPID.rst.* $EXPID.cpl.* 2>/dev/null) 
               do 
-               dat=$(echo ${f/$EXPID/} | cut -d \. -f 4 | cut -c 2-)
+               dat=$(echo ${f/$EXPID/} | cut -d \. -f 4 | cut -c 2-9)
                if [ $dat -lt $earliest ] ; then rm -f $f ; fi
               done
     	    cd ..

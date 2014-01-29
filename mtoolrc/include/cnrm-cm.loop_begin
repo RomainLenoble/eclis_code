@@ -7,6 +7,7 @@ ENDDAY=$( printf "%02d" $(( $ENDDATE % 100 )) )
 HOUR=$(printf %02d ${INITIME})
 IMONTH=1
 AT_END=0
+AT_START=1
 while [ $IMONTH -le $NMONTH -a  ${AT_END} -eq 0 ] ;  do
   [ $YEAR -eq $ENDYEAR -a $MONTH -eq $ENDMONTH ] && AT_END=1  
   NEXTDAY=01
@@ -34,4 +35,5 @@ while [ $IMONTH -le $NMONTH -a  ${AT_END} -eq 0 ] ;  do
   DATEF=$YEAR$MONTH${DAYF}
   NEXTDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
   YYMMDATE=${YEAR}${MONTH}
+  RUNDATE=${YYMMDATE}$DAY
 

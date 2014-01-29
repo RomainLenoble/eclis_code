@@ -45,6 +45,83 @@
    }
 #
 # ===============================================================
+# -- To retrieve tar files from $ARCHIVE, that could already exist locally 
+# as un-tared or tar. Assume that component file names include a substring (arg#5) 
+# which stands for a number varying from 1 to arg#6, and that the tar file has 
+# the same name with that string replaced by the empty string, plus a .tar suffix
+# e.g :   "toto.nc.tar" has component files  "toto_NUMPROC.nc"  with arg5="NUMPROC"
+#
+# - Also handle the case of non-tar file (when arg1 does not end with ".tar")
+# - Also handle the case of tar file with a single sub-file (which does not show arg5 string )
+# - Does not un-tar by itself (see RECUPTAR_END)
+#
+  RECUPTAR () {
+# ===== RECUPTAR basename target_dir source_dir command_file pattern nmax [ ndigits ]
+   if [[ $1 != *.tar ]] ; then # Non-tar file, standard case
+       RECUP $1 $2 $3 $4
+   else
+       typeset pattern=$1
+       typeset targetdir=$2
+       typeset sourcedir=$3
+       typeset commandfile=$4
+       typeset substring=$5
+       typeset nmax=$6
+       typeset ndigit=${7:-4}
+       typeset i=0
+       typeset missing=0
+       typeset missing_unique=1
+       typeset tarfile=$(SUBS $pattern $substring "")
+       if [ ! -s $targetdir/$tarfile ] ; then 
+	   set +x
+	   # check if all component files do exist
+	   while [ $i -lt $nmax -a $missing -eq 0 ] ; do 
+	       [ ! -s $targetdir/$(SUBM $pattern $substring $(printf "%0${ndigit}d" $i) "\.tar\$" "" ) ] && \
+		   missing=1
+	       i=$(( i + 1 ))
+	   done
+	   # Check also for the case of a single file in the tar file
+	   [ -s $targetdir/$(SUBM $pattern $substring "" "\.tar\$" "" ) ] && missing_unique=0
+	   set -x
+	   [ $missing -eq 1 ] && [ $missing_unique -q 1 ] && RECUP $tarfile $targetdir $sourcedir $commandfile
+       fi
+   fi
+   return 0
+  }
+# ===============================================================
+#  After using RECUPTAR, untar the tar file designated by PATTERN 
+#  iff component files are not already available
+#
+  RECUPTAR_END () {
+# ===== RECUPTAR_END pattern substring nmax [ ndigits ]
+#
+    [[ $1 != *.tar ]] && return # Non-tar file, nothing to do
+    typeset pattern=$1
+    typeset substring=$2
+    typeset nmax=$3
+    typeset ndigit=${4:-4}
+    typeset i=0
+    typeset missing=0
+    typeset missing_unique=1
+    typeset tarfile
+
+#    set +x
+    # check if all component files do exist
+    while [ $i -lt $nmax -a $missing -eq 0 ] ; do 
+	[ ! -s $(SUBM $pattern $substring "_"$(printf "%0${ndigit}d" 10#$i) "\.tar\$" "" ) ] && missing=1
+	i=$(( i + 1 ))
+    done
+    # Check also for the case of a single file in the tar file
+    [ -s $(SUBM $pattern $substring "" "\.tar\$" "" ) ] && missing_unique=0
+#    set -x
+    # Act if needed
+    if [ $missing -eq 1 ] && [ $missing_unique -eq 1 ] ; then 
+	tarfile=$(SUBS $pattern $substring "")
+	[ ! -s $tarfile ] && echo "Issue in RECUPTAR_END : $tarfile missing" >&2 && exit 1
+	(cd $(dirname $tarfile) ; tar xf $(basename $tarfile))
+    fi
+    return 0
+  }
+# ===============================================================
 # -- Retrieve a series of files (commands written in a file)
 #  The files list is sorted unique, for avoiding redundant retrieval
 #
@@ -387,9 +464,9 @@ fi ; }
   typeset pattern=""
   typeset newstring=""
   while [ $# -ge 2 ] ; do
-      pattern=$1 ; shift ; newstring=$1 ; shift
+      pattern="$1" ; shift ; newstring="$1" ; shift
 #      name=${name/$pattern/$newstring}
-      name=$(SUBS $name $pattern $newstring)
+      name=$(SUBS "$name" "$pattern" "$newstring")
   done
   echo $name
 }
@@ -766,3 +843,22 @@ restore_sets () {
 set $vset $xset $eset
 }
 
+# 
+restart_name () {
+typeset pattern=$1
+typeset substring=$2
+typeset filename=$3
+typeset numregexp=$4
+# Instantiate value of SUBSTRING in PATTERN with the number extracted from $FILENAME 
+# using $NUMREGEXP. As a special case, if NUMREGEXP do not 
+# match $FILENAME, replaces _SUBSTRING with empty string. This applies to Nemo 
+# conventions on the name of input restarts (either piecewise of a single one)
+typeset rep
+rep=$(echo $filename | sed -r "s/$numregexp/\1/")
+if [ "$rep" = $filename ] ; then 
+    # No match
+    echo $(SUBS $pattern _$substring "")
+else
+    echo $(SUBS $pattern $substring $rep )
+fi
+}
