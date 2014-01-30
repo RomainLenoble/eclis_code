@@ -21,7 +21,8 @@ YEAR_ATM=SCEN_1979_2008 ; # 1979 forcing will be applied up to 1979
 
 #              MODEL BINARY and NAMELIST USED. 
 ########################################################
-SFXNAMREF=~decharme/surfex/bcond/sfx_cm5/OPTIONS.nam
+#SFXNAMREF=~decharme/surfex/bcond/sfx_cm5/OPTIONS.nam
+SFXNAMREF=~senesi/dev/eclis/testing/beaufix/namelists/OPTIONS.nam.sfx_off_cm5
 SFXSTEPOUT=21600. # 6-hly output
 SFXEXE=~decharme/surfex/sources/CNRM_CM6_DEV/exe/OFFLINE-LXifort-SFX-V7-3-0-MPIAUTO-O2
 
@@ -29,13 +30,15 @@ SFXEXE=~decharme/surfex/sources/CNRM_CM6_DEV/exe/OFFLINE-LXifort-SFX-V7-3-0-MPIA
 ########################################################
 #MACH_RESTART=beaufix ;  # Better not to quote it if it's same machine
 SFXREST=~decharme/surfex/bcond/sfx_cm5/PREP.fa
+SFXREST=~senesi/w/restarts/PREP.fa.gz
 # From SFXV7, you must either 
 #   - quote a PGD file full path, or 
 #   - have PGD colocated with SFXREST and named PGD.fa.gz and
 #        - either set LSFXPGD to 1, 
 #        - or quote a DATA_SFX 
 #LSFXPGD=1
-SFXPGD=~decharme/surfex/bcond/sfx_cm5/PGD.fa
+#SFXPGD=~decharme/surfex/bcond/sfx_cm5/PGD.fa
+SFXPGD=~senesi/w/restarts/PGD.fa.gz
 DATA_SFX="~decharme/ecoclimap_cnrm_cm6/ecoclimap*_covers_param.bin"
 
 #              FORCINGS
@@ -61,7 +64,7 @@ ELAPSFRONT=01:00:00 ; MEMFRONT=512Mb ; MEM=15gb
 #             SPECIALS FOR THIS CASE
 ###########################################################
 # There is sometime an issue with libmp5.so, thus :
-COMPUTE_BEFORE_ADD="source /opt/modules/3.2.9/Modules/init/ksh && module load intel"
+COMPUTE_BEFORE_ADD="source /opt/modules/3.2.9/Modules/init/ksh && module load intel && module load netcdf/4.3.0"
 
 #              Define INSTALL script and do install 
 ########################################################

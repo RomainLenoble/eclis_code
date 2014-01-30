@@ -31,7 +31,7 @@ YEAR_SDA=no ;   FORSDA=${aerosols/BC/sd}
 YEAR_SSA=no ;   FORSSA=${aerosols/BC/ss}
 
 YEAR_OZO=no   ; FOROZO=~alias/clim/ozone_$GEOM/EA1MM.ieee 
-YEAR_SST=SCEN_1977_1978 ; FORSST=~alias/clim/sst_$GEOM/sst_era40sfx_YYYYMM.ieee
+YEAR_SST=SCEN_1977_1978 ; FORSST=~alias/clim/sst$GEOM/sst_era40sfx_YYYYMM.ieee
 
 
 #            EAC specials : post-processing , and updcli

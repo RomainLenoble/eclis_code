@@ -268,7 +268,7 @@ function ERROR {
  elif [ $launch -eq 1 ]  ; then
    collect $YYMMDATE
    echo """ 
-   Execution error in running models for $YEAR$MONTH 
+   Execution error in running models for $YEAR$MONTH : $FAULT
    Look in [DIRREL] at last_stdall in priority 
    then all other last_*, and job output ${EXPID}_${YEAR}.o....
    Look at link 'steps' if job output is missing
@@ -544,11 +544,13 @@ done; fi
   # Next command is defined as a site-specific function in a Mtool include file
   mpi_launch [this:nproc_arp] [this:nproc_lsm] [this:nproc_oce] [this:nproc_ice] \
              [this:nproc_riv] [this:nproc_nis] [this:nproc_cpl] [this:nproc_ios]  
-  [ $? -ne 0 ] && ERROR
+  rep=$?
+  [ $LICE -eq 1 ] && grep -q STOP $ICELISTOUT && FAULT="see Icemodel output $ICELISTOUT"
+  [ $rep -ne 0 ] && ERROR
   # Surfex may end up with 0 status while it hasn't produced an ouput
-  [ ! -z "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && ERROR
+  [ ! -z "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && FAULT="see SURFEX output $SFXLISTOUT" && ERROR
   # Nemo may end up with 0 status while its ourtput reports an error
-  [ $LOCE -eq 1 ] && grep -q "E R R O R" ocean.output && ERROR
+  [ $LOCE -eq 1 ] && grep -q "E R R O R" ocean.output && FAULT="see NEMO output $OCELISTOUT" && ERROR
   echo """
   =====================================================================
           Model(s) execution successful
@@ -828,7 +830,7 @@ if [ $ARCHIVING != BEFORE ] ; then
        if [ $daterr -ne $RESDATE ] ; then 
          # We are not in a re-launch of a failed postpro -> raise error
          stepdir=$(cat $FTEXP/a_postpro_is_pending | cut -f 2 -d \  )
-         ERROR_TEXT="""
+         ERROR_TEXT="
             Archiving of output and restart files on [this:host] has not finished  
             properly for [MNEMO] and date = $daterr. \n
             Fix any error seen in $stepdir/step.03.out (it can be a problem of 
@@ -841,7 +843,7 @@ if [ $ARCHIVING != BEFORE ] ; then
                 ' sbatch $MTOOL_STEP_DEPOT/step.[this:number]'
             or  'relan $EXPID' (the latter would re-run the last period,  
             already processed once -in parallel with this failed archiving)
-            """
+            "
          ERROR_SUBJECT="$EXPID ftput error for $daterr on [this:host]"
          ERROR
       else
@@ -1045,13 +1047,8 @@ fi
 # Remove the pospro lock file for informing next job about success
 rm -f $FTEXP/a_postpro_is_pending
 
-#MTOOL clean path=$RESTART/atm old=5 recurse=on
-#MTOOL clean path=$RESTART/sfx old=5 recurse=on
-#MTOOL clean path=$RESTART/oce old=5 recurse=on
-#MTOOL clean path=$RESTART/ice old=5 recurse=on
-#MTOOL clean path=$RESTART/riv old=5 recurse=on
-#MTOOL clean path=$RESTART/nis old=5 recurse=on
-#MTOOL clean path=$RESTART/cpl old=5 recurse=on
+# an example of old stuff for cleaning restarts :
+#MTOO clean path=$RESTART/atm old=5 recurse=on
 #
 # If archiving is done before next computations, it's time to launch the latter
 if [ $ARCHIVING = BEFORE ]  
@@ -1072,7 +1069,7 @@ elif [ $ARCHIVING = DURING ]; then
   if [ ${ARCHIVE_RETRY:-false} = true -a ! -z "$RUNMAIL" ] ; then
      # warn user to maybe relaunch next period once archiving is fixed
      echo -e "Consider relaunching next period , e.g. by \n
-       'sbatch $MTOOL_STEP_DEPOT/step.[this:number]' or 'relan [EXPID]'" | \ 
+       'sbatch [DIRREL]/step.[this:number]' or 'relan [EXPID]'" | \ 
      mail -s "Archiving of [EXPID] finally succeeded for $daterr" $RUNMAIL
   fi
 fi 

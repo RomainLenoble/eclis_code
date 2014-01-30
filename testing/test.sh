@@ -75,11 +75,12 @@ if [ -d $mach ] ; then
 	for cas in $test_cases ; do
 	    log=logs/${prefix}${cas}${suffix}.log ;     > $log
 	    export EXPID=${prefix}${cas}${suffix}
+	    export EXPID=${EXPID:0:16}
 	    printf "Processing  % 30s ..." $EXPID 
 	    # If experiment exists and do not want to keep restarts, delete it
 	    dirof $EXPID >/dev/null && [ -z $nrst ] && delexp $EXPID >> $log 2>&1
 	    if [ $install = yes ] ; then 
-		./param_${cas} -noask $nrst -go >> $log 2>&1
+		./param_${cas} -noask $nrst -go -setx >> $log 2>&1
 		install_ret=$?
 		[ $install_ret -ne 0 ] && \
 		    nb_issues=$(( nb_issues + 1 )) && \
@@ -101,6 +102,7 @@ if [ -d $mach ] ; then
 	for cas in $test_cases ; do
 	    caspur=$cas
 	    cas=${prefix}$cas${suffix}
+	    cas=${cas:0:16}
 	    printf "%-30s " $cas
 	    d=$(dirof $cas)
 	    if [ "$d" -a -d $d ] ; then 
@@ -115,7 +117,7 @@ if [ -d $mach ] ; then
 			    log=logs/${cas}.log ; > $log
 			    stop=no
 			    if [ $retry = reinstall ] ; then 
-				export EXPID=${cas} ; delexp $EXPID >> $log 2>&1
+				export EXPID=${cas} ; #delexp $EXPID >> $log 2>&1
 				./param_${caspur} -noask -nogo >> $log 2>&1
 				[ $? -ne 0 ] && echo "problem : " && cat $log >&2 && stop=yes
 			    fi

@@ -58,11 +58,14 @@ CPLEXE=~senesi/SAVE/oasis3/BullX/bin/oasis3.MPI1.x ; DATA_CPL=~senesi/SAVE/oasis
 # Restart files location computation
 MACH_RESTART=cougar
 # Initial conditions. : expé et date à choisir
-EXPREF=CPICTL ; DATREF=19500101 ; restarts=/home/m/mrgu/mrgu556/AR5/SC/$EXPREF
+#EXPREF=CPICTL ; DATREF=19500101 ; restarts=/home/m/mrgu/mrgu556/AR5/SC/$EXPREF
+# Fichier de 1950 disparus - constat de janvier 2014
+EXPREF=CPICTL ; DATREF=18500101 ; restarts=/home/m/mrgu/mrgu556/AR5/SC/$EXPREF
 ATMREST=$restarts/atm/restart/$EXPREF.rst.atm.P$DATREF
 SFXREST=$restarts/sfx/restart/$EXPREF.rst.sfx.P$DATREF
 OCEREST=$restarts/oce/restart/$EXPREF.rst.oce.P${DATREF}.nc
-ICEREST=$restarts/ice/restart/$EXPREF.rst.ice.P20360101
+#ICEREST=$restarts/ice/restart/$EXPREF.rst.ice.P20360101
+ICEREST=$restarts/ice/restart/$EXPREF.rst.ice.P18600101
 RIVREST=${restarts}/riv/restart/${EXPREF}.rst.trp.P${DATREF}
 CPLATMRES=${restarts}/cpl/restart/${EXPREF}.cpl.atm.P${DATREF}.nc
 CPLOCERES=${restarts}/cpl/restart/${EXPREF}.cpl.oce.P${DATREF}.nc

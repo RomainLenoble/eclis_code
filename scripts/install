@@ -19,7 +19,7 @@
 [[ $* == *setx* ]] && set -x
 [[ $0 != *param_* ]] && echo -e "$0\nWarn : The installer should be sourced from a 'param_' file">&2 
 [ -z $EXPID ] && echo "You must set EXPID ">&2 && exit 1
-[ "${EXPID:17}" ] && echo "Because of NEMO, EXPID must have at most 16 characters">&2 && exit
+[ "${EXPID:16}" ] && echo "Because of NEMO, EXPID must have at most 16 characters">&2 && exit
 [ -z $INSTALLER ] && echo "You must set INSTALLER to a CNRM-CM experiment installation script path">&2 && exit 1
 INSTALLER=$(readlink -f $INSTALLER) ; INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
 . $INSTALLER_DIR/instexp_funcs
@@ -502,8 +502,8 @@ if [ $LICE -eq 1 ] ; then
     ICE_NC=${ICE_NC:-0}
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
     if [ $LLIM -eq 1 ] ; then ICERESGEN=${ICERESGEN:-$EXPID.rst.lim.P_DDDD__NUMPROC.nc.tar}
-    elif [ $ICE_NC -eq 1 ] ; then ICERESGEN=${ICERESGEN:-$EXPID.rst.glt.P_DDDD__NUMPROC.nc.tar} 
-    else ICERESGEN=${ICERESGEN:-$EXPID.rst.glt.P_DDDD__NUMPROC.tar} ; fi
+    elif [ $ICE_NC -eq 1 ] ; then ICERESGEN=${ICERESGEN:-$EXPID.rst.ice.P_DDDD__NUMPROC.nc.tar} 
+    else ICERESGEN=${ICERESGEN:-$EXPID.rst.ice.P_DDDD__NUMPROC.tar} ; fi
     # Names of restart inputs as expected by models
     if [ $LLIM -eq 1 ] ; then ICERESIN=${ICERESIN:-restart_ice_in_NUMPROC.nc}
     elif [ $ICE_NC -eq 1 ] ; then ICERESIN=${ICERESIN:-restart.glt_NUMPROC.nc} 
@@ -757,24 +757,24 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    [ ! -f  $RESTART/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${INIDATE}) ] && \
 		err=1 && echo "    surface txt restart $machr$SFXREST.txt">> $$.diag
 	else
-	    ( cd $RESTART/sfx/
-	    if [ ! -f  SFXREST ] ; then
+	    if [ ! -f  $RESTART/sfx/SFXREST ] ; then
 		err=1 && echo "    surface fa restart $machr$SFXREST" >> $$.diag
 	    else # gzip sfx initial restart if necessary
-		if [ ${SFXREST/.gz}.gz != $SFXREST ] ; then
-		    gzip SFXREST ; mv SFXREST.gz $( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE}) 
-		else mv SFXREST $( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE}) 
-		fi
+		( cd $RESTART/sfx/
+		    if [[ $SFXREST != *.gz ]] ; then
+			gzip SFXREST ; mv SFXREST.gz $( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE}) 
+		    else mv SFXREST $( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE}) 
+		    fi )
 	    fi
-	    if [ ! -f $SFXPGDIN ] ; then  
+	    if [ ! -f $RESTART/sfx/$SFXPGDIN ] ; then  
 		err=1  
 		echo "    surface PGD file $machr$SFXPGD" >> $$.diag
 	    else # gzip sfx PGD if necessary
-		if [ ${SFXPGD/.gz}.gz != $SFXPGD ] ; 
-		then gzip $SFXPGDIN 
-		else mv $SFXPGDIN $SFXPGDIN.gz ; fi
+		( cd $RESTART/sfx/
+		    if [ ${SFXPGD/.gz}.gz != $SFXPGD ] ; 
+		    then gzip $SFXPGDIN 
+		    else mv $SFXPGDIN $SFXPGDIN.gz ; fi )
 	    fi
-	    )
 	fi
     fi
     [ $LICEREST -eq 1 ] && [ ! -f  $RESTART/ice/$(SUBM $ICERESGEN _DDDD_ ${INIDATE} _NUMPROC '') ] && \
