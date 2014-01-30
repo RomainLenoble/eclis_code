@@ -1,0 +1,37 @@
+#!/bin/bash
+[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+TITRE="Testing the handling of multiple NetCDF Gelato restarts (derived from ~salas/param_NG10)"
+GROUP=ECLIS
+
+INIDATE=19480131 ; ENDDATE=19480301 ; INITIME=0
+NPROC_OCE=${NP:-48} ; 
+NPROC_IOS=0 ; NMONTH=1 ; ELAPS=0:30:00 ; MEM=30gb 
+ELAPSFRONT=02:00:00 ; MEMFRONT=3gb ; 
+
+OCEEXE=~salasd/NEMO/compil/ecefb44133_a053ecdc0b/NEMOGCM/CONFIG/ORCA1_GLT/BLD/bin/nemo.exe
+DATA_OCE=~senesi/SAVE/nemo/data_frc
+
+nams=~senesi/SAVE/eclis/V6.2.1/testing/beaufix/namelists
+OCENAMREF=/home/gmgec/mrgu/voldoirea/SAVE/param/NEMO/namelist_3.4_frc.4
+ICENAMREF=~salasd/public/namelists/namgel_NG1
+IOXNAMREF=~mrgu552/public/namelists/namiox_NG1.xml
+IOSNAMREF=~mrgu552/public/namelists/xmlio_server.def_frccore
+
+MACH_RESTART=cougar
+LOCEREST=0 ; ICEREST="~mrgu552/gelato/restarts/NEMO1/PICTL.rst.ice.P18500101.nc"
+ICE_NC=1 # Gelato restarts are in NetCDF format 
+
+OCEFORCINGS="U10 V10 Q2M T2M PCP SNW LWR RNF" 
+FORYEAR=SCEN_1948_2007 # Default value for YEAR_U10, YEAR_V10, ..(all forcings)
+FORGEN=/home/c/cglo/cglo765/COREv2/OONLY/xxx_core_yYYYY_oonly.nc
+FORU10GEN=${FORGEN/xxx/u10} ; FORV10GEN=${FORGEN/xxx/v10}     ; FORQ2MGEN=${FORGEN/xxx/q10} ; 
+FORT2MGEN=${FORGEN/xxx/t10} ; FORPCPGEN=${FORGEN/xxx/tprecip} ; FORSNWGEN=${FORGEN/xxx/precip} ; 
+FORLWRGEN=${FORGEN/xxx/rad} ; 
+FORRNFGEN=/home/c/cglo/cglo765/DaiTrenberthSummer/runoff_1m_yYYYY.nc
+
+RELDIR=$HOME/relances/${GROUP%/}/$EXPID  ; RUNMAIL=senesi@meteo.fr ; 
+QUEUE=normal32 ; ARCHIVING=DURING ; 
+
+ECLIS=~senesi/eclis/dev
+INSTALLER=${ECLIS?}/scripts/install
+. $INSTALLER $*

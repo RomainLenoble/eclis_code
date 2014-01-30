@@ -507,7 +507,7 @@ if [ $LICE -eq 1 ] ; then
     # Names of restart inputs as expected by models
     if [ $LLIM -eq 1 ] ; then ICERESIN=${ICERESIN:-restart_ice_in_NUMPROC.nc}
     elif [ $ICE_NC -eq 1 ] ; then ICERESIN=${ICERESIN:-restart.glt_NUMPROC.nc} 
-    else ICERESIN=${ICERESIN:-restart_NUMPROC.glt} ; fi
+    else ICERESIN=${ICERESIN:-restart.glt_NUMPROC} ; fi
     # Names of output restart as printed by models
     if [ $LLIM -eq 1 ] ; then ICERESOUT=${ICERESOUT:-${EXPID}__DDDD__restart_ice_NUMPROC.nc}
     elif [ $ICE_NC -eq 1 ] ; then ICERESOUT=${ICERESOUT:-restart.glt.out_NUMPROC.nc} 
@@ -825,7 +825,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 		mv $file $(restart_name $oceresg NUMPROC $file $OCE_PROCN_REGEXP) ; 
 	    done
 	    nbpieces=$(ls $(SUBS $oceresg _NUMPROC "*") | wc -l)
-	    [ ${OCE_REBUILD:-0} -eq 1 -o $nbpieces -ne $NPROC_OCE -a $nbpieces -ne 1 ] && $TOOL/rebuild_nemo_outputs.sh  
+	    [ ${OCE_REBUILD_ON_INSTALL:-0} -eq 1 -o $nbpieces -ne $NPROC_OCE -a $nbpieces -ne 1 ] && $TOOL/rebuild_nemo_outputs.sh  
 	    rm $RESTART/oce/$ocerestart ; tar -cf $RESTART/oce/$ocerestart * 
 	    cd .. ; rm -fR tartmp
 	fi
@@ -846,7 +846,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    done
 	    nbpieces=$(ls $(SUBS $iceresg _NUMPROC "*") | wc -l)
 	    nbice=$NPROC_ICE ; [ -z $nbice ] && nbice=$NPROC_OCE
-	    [ ${ICE_REBUILD:-0} -eq 1 -o $nbpieces -ne $nbice -a $nbpieces -ne 1 ] && $TOOL/rebuild_nemo_outputs.sh  
+	    [ ${ICE_REBUILD_ON_INSTALL:-0} -eq 1 -o $nbpieces -ne $nbice -a $nbpieces -ne 1 ] && $TOOL/rebuild_nemo_outputs.sh  
 	    rm $RESTART/ice/$icerestart ; tar -cf $RESTART/ice/$icerestart * 
 	    cd .. ; rm -fR tartmp
 	fi
