@@ -845,7 +845,7 @@ if [ $ARCHIVING != BEFORE ] ; then
             already processed once -in parallel with this failed archiving)
             "
          ERROR_SUBJECT="$EXPID ftput error for $daterr on [this:host]"
-	 #MTOOL broadcast id=[this:id] vars=exec_error,NEXTDATE,WRITE_RESTART
+#MTOOL broadcast id=[this:id] vars=exec_error,NEXTDATE,WRITE_RESTART
          ERROR
       else
          echo """ Trying again to archive [MNEMO] for date $daterr  """
