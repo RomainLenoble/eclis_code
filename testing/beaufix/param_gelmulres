@@ -32,6 +32,5 @@ FORRNFGEN=/home/c/cglo/cglo765/DaiTrenberthSummer/runoff_1m_yYYYY.nc
 RELDIR=$HOME/relances/${GROUP%/}/$EXPID  ; RUNMAIL=senesi@meteo.fr ; 
 QUEUE=normal32 ; ARCHIVING=DURING ; 
 
-ECLIS=~senesi/eclis/dev
 INSTALLER=${ECLIS?}/scripts/install
 . $INSTALLER $*

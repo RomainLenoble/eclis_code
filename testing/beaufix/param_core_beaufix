@@ -29,6 +29,5 @@ FORRNFGEN=/home/c/cglo/cglo765/DaiTrenberthSummer/runoff_1m_yYYYY.nc
 
 RUNMAIL=laurent.parent@mercator-ocean.fr ; QUEUE=normal32 ; ARCHIVING=BEFORE ; 
 
-ECLIS=~senesi/eclis/current
 INSTALLER=${ECLIS?}/scripts/install
 . $INSTALLER $*

@@ -36,6 +36,8 @@ mach=$(uname -n)
 [ $mach == login0 ] && mach=prefix
 [[ $mach = beaufix* ]] && mach=beaufix
 
+export ECLIS=$(dirname $0)/..
+
 dirof () { 
     ENAM=$1 ;
     if [ $# -eq 2 ] ; then UHOME=$(eval echo ~$2); else UHOME=$HOME ; fi
