@@ -43,8 +43,6 @@ INIDATE=19750101
 # Last date of the run 
 #ENDDATE=20081231
 ENDDATE=19750101
-# Start time of the run
-INITIME=0
 # How many months should we process in each job
 NMONTH=12
 #
@@ -165,24 +163,23 @@ YEAR_SSA=no ;   FORSSA=$CLIM/amip/aero_baltegen_SS.1989MM.ieee
 ATMEXE=~senesi/SAVE/arpege/pack/arp502_icesheetp.01.IMPI411IFC1301.sx/bin/MASTER
 # There is sometime an issue with libmp5.so, thus :
 COMPUTE_BEFORE_ADD="source /opt/modules/3.2.9/Modules/init/ksh && module load intel"
-#ATMEXE=/home/gmgec/mrga/piedelievrejp/VERSION6/V6.1.0/libV6.1.0/arpegeV6.1.0 
 UPDCLI=~senesi/SAVE/eclis/bin/updcli_gen_3
 UPDOZO=~senesi/SAVE/eclis/bin/updozo5.1.v5
 
-
-# Archive directories on cougar used to save diagnostics and
-# restarts. Next lines follow the CNRM-CM5 standard file organization
-# for CMIP5 outputs
 # The experiment can belong to a group (corresponding parent
 # directories will be automatically created)
 GROUP=ECLIS/
-EXPARCHDIR=${GROUP%/}/$EXPID  # Will hold a copy of the current file
-ATMARCH=$EXPARCHDIR/atm; ATMRESARCH=$ATMARCH/restart ; ATMOUTARCH=$ATMARCH/output
-SFXARCH=$EXPARCHDIR/sfx; SFXRESARCH=$SFXARCH/restart ; SFXOUTARCH=$SFXARCH/output
+
+# Archive directories on cougar used to save diagnostics and
+# restarts. Next lines follow the CNRM-CM5 standard file organization
+# for CMIP5 outputs, and are the default
+#EXPARCHDIR=${GROUP%/}/$EXPID  # Will hold a copy of the current file
+#ATMARCH=$EXPARCHDIR/atm; ATMRESARCH=$ATMARCH/restart ; ATMOUTARCH=$ATMARCH/output
+#SFXARCH=$EXPARCHDIR/sfx; SFXRESARCH=$SFXARCH/restart ; SFXOUTARCH=$SFXARCH/output
 
 # Directory for automatic relance (and hence job outputs). Default
-# value is fine for most uses
-RELDIR=$HOME/relances/$EXPARCHDIR
+# value is fine for most uses,and is :
+# RELDIR=$HOME/relances/$EXPARCHDIR
 
 INSTALLER=$ECLIS/scripts/install
 if [[ "$*"  != *nogo* ]] ; then . $INSTALLER $* ; fi

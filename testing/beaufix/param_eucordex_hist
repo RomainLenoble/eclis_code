@@ -89,7 +89,7 @@ ELAPS=${ELAPS:-"00:59:00"} ; MEM=30Gb
 
 
 ATMRESARCH=bull/ifs/restart/$EXPID
-RELDIR=$HOME/relances/${GROUP%/}/$EXPID 
+#RELDIR=$HOME/relances/${GROUP%/}/$EXPID 
 
 # Let us launch the preparation ('install') of the experiment
 INSTALLER=${ECLIS?}/scripts/install

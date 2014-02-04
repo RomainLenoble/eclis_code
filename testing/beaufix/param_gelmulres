@@ -29,7 +29,8 @@ FORT2MGEN=${FORGEN/xxx/t10} ; FORPCPGEN=${FORGEN/xxx/tprecip} ; FORSNWGEN=${FORG
 FORLWRGEN=${FORGEN/xxx/rad} ; 
 FORRNFGEN=/home/c/cglo/cglo765/DaiTrenberthSummer/runoff_1m_yYYYY.nc
 
-RELDIR=$HOME/relances/${GROUP%/}/$EXPID  ; RUNMAIL=senesi@meteo.fr ; 
+#RELDIR=$HOME/relances/${GROUP%/}/$EXPID  ; 
+RUNMAIL=senesi@meteo.fr ; 
 QUEUE=normal32 ; ARCHIVING=DURING ; 
 
 INSTALLER=${ECLIS?}/scripts/install

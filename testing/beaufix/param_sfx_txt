@@ -56,9 +56,9 @@ ARCHIVING=DURING
 #              MORE DETAILS 
 ########################################################
 # Defining outputs organization on cougar and relance directory
-EXPARCHDIR=${GROUP%/:-ECLIS}/$EXPID  # Root. Will hold a copy of the current file
-SFXARCH=$EXPARCHDIR/sfx; SFXRESARCH=$SFXARCH/restart ; SFXOUTARCH=$SFXARCH/output
-RELDIR=$HOME/relances/$EXPARCHDIR
+#EXPARCHDIR=${GROUP%/:-ECLIS}/$EXPID  # Root. Will hold a copy of the current file
+#SFXARCH=$EXPARCHDIR/sfx; SFXRESARCH=$SFXARCH/restart ; SFXOUTARCH=$SFXARCH/output
+#RELDIR=$HOME/relances/$EXPARCHDIR
 
 #                  Experiment INSTALL phase
 ########################################################

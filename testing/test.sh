@@ -6,12 +6,10 @@ test.sh do either
 files held by one machine-specific directory (the one which matches
 \$(uname -n) , or the experiments listed in its 'tested_cases' file)
   - or test the good termination of theses cases (and re-launch the failed 
-ones if requested). This case works only on NEC computers, yet
+ones if requested). 
 
 test.sh print verbose results on its stderr : install phases output, and
 relan output; it prints more synhtetic results on stdout
-
-For now, experiments good termination is not tested.
 "
 # One can add a suffix and/or prefix to case names
 export prefix=$1
@@ -35,8 +33,8 @@ delexp=${delexp:-no}
 mach=$(uname -n)
 [ $mach == login0 ] && mach=prefix
 [[ $mach = beaufix* ]] && mach=beaufix
+export ECLIS=$(cd $(dirname $0); pwd)/..
 
-export ECLIS=$(dirname $0)/..
 
 dirof () { 
     ENAM=$1 ;

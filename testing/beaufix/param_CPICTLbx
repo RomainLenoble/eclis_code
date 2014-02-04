@@ -72,14 +72,11 @@ CPLRIVRES=${restarts}/cpl/restart/${EXPREF}.cpl.trp.P${DATREF}.nc
 YEAR_OZO=no   ; FOROZO=$CLIM/ozone_sl_$GEOM/PROBnecCOEF_60_v3.2_coeff7.MM.ieee
 
 # Archive directories on cougar used to save diagnostics and
-# restarts. 
-EXPARCHDIR=${GROUP%/}/$EXPID  # Will hold a copy of the current file
-# Directory for automatic relance (and hence job outputs). 
-RELDIR=$HOME/relances/$EXPARCHDIR
+# restarts. Default is :
+#EXPARCHDIR=${GROUP%/}/$EXPID  # Will hold a copy of the current file
+# Directory for automatic relance (and hence job outputs). Default is :
+#RELDIR=$HOME/relances/$EXPARCHDIR
 
-# The relative path below should be changed to an absolute one
-# such as 
-#INSTALLER=$ECLIS/scripts/install
-INSTALLER=../../scripts/install
+INSTALLER=$ECLIS/scripts/install
 [[  "$*"  != *nogo* ]] && . $INSTALLER $*
 
