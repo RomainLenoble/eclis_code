@@ -888,7 +888,6 @@ while read from to ; do
     echo ${from}.gz ${to}.gz
   #
   elif [[ $from = *_NUMPROC* ]] ; then 
-echo date : $(date)
     # Must tar oce or ice restart files
     TAR_RES=$(SUBM $from _NUMPROC '' )".tar" # Discard _NUMPROC in forming local tar filename
     (cd $(dirname $from)
@@ -898,7 +897,6 @@ echo date : $(date)
   #
   else echo $from $to ; fi
 done < ftputres.${RESDATE} > ftputres2
-echo date : $(date)
 mv ftputres2 ftputres.${RESDATE}
 #
 OUT_PBS=""
@@ -957,13 +955,10 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
   # make a tar with ocean files
   if [ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] ; then
     if [ -d ${FTEXP}/ocedir.$YEAR$MONTH ] ; then
-echo date : $(date)
       cd ${FTEXP}/ocedir.$YEAR$MONTH
       # Rebuild the outputs if necessary 
       $HOM_TOOL/rebuild_nemo_outputs.sh 
-echo date : $(date)
       rm -f OCE$EXPID$YEAR$MONTH.tar ; tar -cf OCE$EXPID$YEAR$MONTH.tar ${CM_TAR_OPTIONS} *
-echo date : $(date)
       TOPUT noop OCE$EXPID$YEAR$MONTH.tar "" ${OCEOUTARCH} $FTEXP/ftputout.${RESDATE} 
       TO_ERASE=$TO_ERASE" "$(pwd)
     else
@@ -974,13 +969,10 @@ echo date : $(date)
      if [ -d ${FTEXP}/icedir.$YEAR$MONTH ] ; then
         cd ${FTEXP}/icedir.$YEAR$MONTH
         if $($LS $EXPID*gelato*.nc >/dev/null 2>&1 ); then 
-echo date : $(date)
            # Rebuild the outputs if necessary 
            $HOM_TOOL/rebuild_nemo_outputs.sh 
            rm -f ICE$EXPID$YEAR$MONTH.tar
-echo date : $(date)
            tar -cf ICE$EXPID$YEAR$MONTH.tar ${CM_TAR_OPTIONS} $EXPID*gelato*.nc
-echo date : $(date)
            TOPUT noop ICE$EXPID$YEAR$MONTH.tar "" ${ICEOUTARCH} $FTEXP/ftputice.${RESDATE} 
         fi
         TO_ERASE=$TO_ERASE" "$(pwd)
@@ -1033,7 +1025,7 @@ elif [ $RUNMAIL ] ; then
      Archiving is OK before that date " | \
   mail -s "$EXPID archiving error for $OUT_PBS_DATE" $RUNMAIL
 fi
-echo date : $(date)
+
 if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
     # Need to clean every non-necessary restart except a desired buffer
     # And also avoiding to erase restarts for later dates (because post-processing 
@@ -1044,7 +1036,6 @@ if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
           if [ -d $subdir ] ; then 
   	    cd $subdir ; 
             $LS $EXPID.rst.* $EXPID.cpl.* > tmp.restarts 2>/dev/null 
-echo date : $(date)
             set +x
             echo "removing $(wc tmp.restarts) old restarts in $subdir "
             while read f
@@ -1055,7 +1046,6 @@ echo date : $(date)
             rm tmp.restarts 
     	    cd ..
             set -x
-echo date : $(date)
           fi
        done 
      )
