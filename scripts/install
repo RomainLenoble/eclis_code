@@ -431,6 +431,7 @@ if [ $LRIV -eq 1 ]; then
     # Names of output listings produced by models
     RIVLISTOUT=${RIVLISTOUT:-output.trip}
     RIVARCH=${RIVARCH:-$RIVRESARCH}
+    POSTRIV=${POSTRIV:-$TOOL/post_river.sh} # dispo aussi : $TOOL/post_trip2.sh
 fi
 
 if [ $LNIS -eq 1 ]; then 
@@ -535,7 +536,8 @@ if [ $LCPL -eq 1 ] ; then
     [ -z $CPLRESARCH ] && [ "$EXPARCHDIR" ] && CPLRESARCH=$EXPARCHDIR/cpl/restart
     [ -z $CPLOUTARCH ] && [ "$EXPARCHDIR" ] && CPLOUTARCH=$EXPARCHDIR/cpl/output
     [ -z $CPLRESARCH ] && echo "CPLRESARCH variable must be set to a relative directory which will host the coupler restart files" && err=1
-    [ -z "$CPLEXE" -o ! -x $CPLEXE ] && echo "CPLEXE variable must be set to an executable coupler program"  && err=1
+    [ -z "$CPLEXE" -o ! -x $CPLEXE ] && [ $NPROC_CPL -ne 0 ] && \
+	echo "CPLEXE variable must be set to an executable coupler program"  && err=1
     [ -z $DATA_CPL ] && echo "$DATA_CPL variable must be set the coupler data directory "  && err=1
     [ ! -x $TOOL/update_namcpl.sh ] && echo "$TOOL must host an executable update_namcpl.sh script"&& err=1
     CPLLISTOUT=${CPLLISTOUT:-cplout*} # Names of coupler outputs

@@ -21,6 +21,12 @@ RCP=scp
 
 EFPUT_ERASE_RESTARTS=no
 
-#################################################################
 # Utility for testing a binary vs MPI calls. 
 NM=nm
+
+# Options for tar-ing files, for re-use on beaufix (e.g. for restarts)
+CM_TAR_OPTIONS=${CM_TAR_OPTIONS:-"--blocking-factor=2000"}
+
+# Options for tar-ing output files,  for un-taring on other systems
+CM_TAR_OPTIONS_OUTPUTS=${CM_TAR_OPTIONS_OUTPUT:-"--blocking-factor=2000"}
+

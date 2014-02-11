@@ -33,7 +33,7 @@ CM=$ECLIS
 cde () { 
     ENAM=$1 ;
     if [ $# -eq 2 ] ; then UHOME=$(eval echo ~$2); else UHOME=$HOME ; fi
-    RELDIR=$(grep ^$ENAM= ${UHOME}/.relances/relanrc | awk ' BEGIN {FS="="} {print $2} ' ) ;
+    RELDIR=$(grep -m 1 ^$ENAM= ${UHOME}/.relances/relanrc | awk ' BEGIN {FS="="} {print $2} ' ) ;
     RELDIR=${RELDIR:-${UHOME}/relances/$ENAM} ;
     if  [ -d $RELDIR ]  ; then echo $RELDIR ; cd $RELDIR ; return 0
     else echo "\nExperiment $ENAM not found for user $(basename ${UHOME})\n">&2; return 1 ;fi

@@ -60,6 +60,7 @@ cat >$JOB <<EOJ1
 #MTOOL set scalar=[this:frontend]
 #MTOOL set vector=[this:cpunodes]
 #MTOOL set logtarget=[this:frontend]
+#MTOOL include files=cnrm-cm.env.[this:host]
 #
 NMONTH=$NMONTH
 NEXTEXP=${NEXTEXP:-no}
@@ -115,15 +116,15 @@ set -vx
 function ERROR {
  set +e
  set -x
- ERROR_TEXT="""
+ ERROR_TEXT="
    Retrieve of input files on [this:host] has not finished properly
    Check if there is an error in the $EXPID*.o* file 
    (or, if missing, in $MTOOL_STEP_DEPOT/step.[this:number].out)
    Otherwise, it could be a problem of ELAPSFRONT too small 
-   """
+   "
  ERROR_SUBJECT="$EXPID ftget error $RESDATE on [this:host]" 
  echo ERROR
- [ $RUNMAIL ] && ( echo $ERROR_TEXT | mail -s "$ERROR_SUBJECT" $RUNMAIL)
+ [ $RUNMAIL ] && ( echo -e "$ERROR_TEXT" | mail -s "$ERROR_SUBJECT" $RUNMAIL)
 #MTOOL include files=epilog.clean.step,epilog.emergency.[this:autolog]
  exit 0
 }
@@ -337,15 +338,14 @@ else
   WRITE_RESTART=0
 fi
 #
-[ $RESDATE -eq $INIDATE ] && rm -f $FTEXP/a_postpro_is_pending
-#
-# Change the date of the atmospheric and surface restart according to RESDATE
-# Only for the first launch. Done on $RESTART
 if [ $RESDATE -eq $INIDATE ] ; then
+   rm -f $FTEXP/a_postpro_is_pending
    echo "$YEAR $MONTH $DAY $HOUR"  > bidon_datres
    if [ $LATM -eq 1 ] ; then 
+      # Change the date of the atmospheric and surface restart according to RESDATE
+      # Only for the first launch. Done on $RESTART
       cp ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE}) Restart
-      $HOM_TOOL/datres > stdo_datres.lst 2>&1 || { cat stdo_datres.lst ; ls -l ; ERROR ; }
+      $HOM_TOOL/datres > stdo_datres.lst 2>&1 || { cat stdo_datres.lst ; $LS -l ; ERROR ; }
       mv stdo_datres.lst [DIRREL]/last_stdo_datres.lst
       mv Restart ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE})
    fi
@@ -355,7 +355,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
      else 
        cp ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) Restart
        if [ $LSFXPGD -eq 0 ] ; then 
-         $HOM_TOOL/datres > stdo_datres_sfx.lst 2>&1 || { cat stdo_datres_sfx.lst ; ls -l ; ERROR ; }
+         $HOM_TOOL/datres > stdo_datres_sfx.lst 2>&1 || { cat stdo_datres_sfx.lst ; $LS -l ; ERROR ; }
          change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR
        else
          echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1 
@@ -415,13 +415,13 @@ cd $WDIR #in case the plugin made a 'cd'
 
 # Linking ocean restarts (from $RESTART) 
 if [ $LOCE -eq 1 ] && [ $LOCEREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then
-    for f in $(ls $RESTART/oce/$(SUBM ${OCERESGEN} _DDDD_ $RUNDATE _NUMPROC "*" "\.tar\$" "")) ; do 
+    for f in $($LS $RESTART/oce/$(SUBM ${OCERESGEN} _DDDD_ $RUNDATE _NUMPROC "*" "\.tar\$" "")) ; do 
       [[ $f != *.tar ]] && ln -sf $f $(restart_name $OCERESIN NUMPROC $f "$OCE_PROCN_REGEXP")
 done; fi
  
 # Linking ice restarts (from $RESTART) 
 if [ $LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then
-    for f in $(ls $RESTART/ice/$(SUBM ${ICERESGEN} _DDDD_ $RUNDATE _NUMPROC "*" "\.tar\$" "")) ; do 
+    for f in $($LS $RESTART/ice/$(SUBM ${ICERESGEN} _DDDD_ $RUNDATE _NUMPROC "*" "\.tar\$" "")) ; do 
       [[ $f != *.tar ]] && ln -sf $f $(restart_name $ICERESIN NUMPROC $f "$ICE_PROCN_REGEXP")
 done; fi
 
@@ -458,7 +458,8 @@ done; fi
   [ $LICE -eq 1 ] && [ "$ICEEXE" ] && ln -sf $ICEEXE gelato
   [ $LRIV -eq 1 ] && ln -sf $DATA_RIV/* . &&   ln -sf ${RIVEXE} trip
   [ $LNIS -eq 1 ] && ln -sf ${NISEXE} nis && [ "$DATA_NIS" ] && ln -sf $DATA_NIS/* .
-  [ $LCPL -eq 1 ] && ln -sf $DATA_CPL/* . && ln -sf ${CPLEXE} oasis
+  [ "$DATA_CPL" ] && ln -sf $DATA_CPL/* . 
+  [ "$CPLEXE"   ] && ln -sf ${CPLEXE} oasis
   [ $LIOS -eq 1 ] && ln -sf ${IOSEXE} ionemo
 
   OPA_RESTART=".true."
@@ -523,13 +524,13 @@ done; fi
 
   #
   if [ $LATM -eq 1 ] || [ $LLSM -eq 1 -a "$FORSST" ] ; then 
-     ./updcli > stdo_updcli.lst 2>&1 || { mv stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; ls -l ; ERROR ; }
+     ./updcli > stdo_updcli.lst 2>&1 || { mv stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; $LS -l ; ERROR ; }
      mv stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst
      rm -f SST SST_PREC SST_SUIV
   fi
   if [ $LATM -eq 1 ] ; then 
      if [ -f ./updozo ] ; then   
-       ./updozo > stdo_updozo.lst 2>&1 || { mv stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst ; ls -l ; ERROR ; }
+       ./updozo > stdo_updozo.lst 2>&1 || { mv stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst ; $LS -l ; ERROR ; }
        mv stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst
      fi
      rm -f aero_bc aero_or aero_sd aero_ss aero_su aero_vo Const.Clim.O3 
@@ -559,7 +560,7 @@ done; fi
   =====================================================================
   \n\n"""   
   launch=2
-  ls -l
+  $LS -l
   collect $YYMMDATE
 #MTOOL include files=COMPUTE_AFTER
   cd $WDIR #in case the plugin made a 'cd'
@@ -596,8 +597,8 @@ done; fi
     # move output restart to $RESTART/oce (cycling it is done at loop begin)
     OCERESG=$(SUBM ${OCERESGEN} _DDDD_ ${NEXTDATE} "\.tar\$" '')
     OCERES=$(SUBS ${OCERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_OCE})) 
-     ALL_OCERES="$(ls $(SUBM $OCERES _NUMPROC '*' )) "
-    for res in $ALL_OCERES ; do 
+    #ALL_OCERES=" "
+    for res in $($LS $(SUBM $OCERES _NUMPROC '*' )) ; do 
        mv $res $(restart_name $RESTART/oce/$OCERESG NUMPROC $res $OCE_PROCN_REGEXP)
     done
   fi
@@ -606,8 +607,8 @@ done; fi
     # move output restart to $RESTART/ice (cycling it is done at loop begin)
     ICERESG=$(SUBM ${ICERESGEN} _DDDD_ ${NEXTDATE} "\.tar\$" '')
     ICERES=$(SUBS ${ICERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_ICE})) 
-    ALL_ICERES="$(ls $(SUBM ${ICERES} _NUMPROC '*' NUMPROC '*')) "
-    for res in $ALL_ICERES ; do 
+    #ALL_ICERES=" "
+    for res in $($LS $(SUBM ${ICERES} _NUMPROC '*' NUMPROC '*')) ; do 
       mv $res $(restart_name $RESTART/ice/$ICERESG NUMPROC $res $ICE_PROCN_REGEXP)
     done
   fi
@@ -718,7 +719,7 @@ done; fi
            $NDAY $YEAR $MONTH $DAY $HOUR 00 
        else
           # Make sur there is a date in file names
-          for f in $(ls $SFXOUTPATT 2>/dev/null) ; do 
+          for f in $($LS $SFXOUTPATT 2>/dev/null) ; do 
             if [[ $f == *${YYMMDATE}* ]] ; then mv $f $FTSFXOUT/ 
             else mv $f $FTSFXOUT/${f/.nc/.${YYMMDATE}.nc} ; fi
           done
@@ -734,29 +735,26 @@ done; fi
   if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then
     mkdir -p $FTICEOUT
     # Next case apply only to Gelato (w/o IOS). LIM output go with Nemo outputs (except restart)
-    for file in $(ls 2d* 0d* 2>/dev/null); do
+    for file in $($LS 2d* 0d* 2>/dev/null); do
       TOPUT mv $file $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RESDATE} ${file}_$YEAR$MONTH
     done
     # Next case apply only to Gelato (with IOS). LIM output go with Nemo outputs (except restart)
-    for file in $(ls $EXPID*gelato*.nc 2>/dev/null); do mv $file $FTICEOUT/; done
+    for file in $($LS $EXPID*gelato*.nc 2>/dev/null); do mv $file $FTICEOUT/; done
   fi
   #
   # mv ocean diagnostics files
   #
   if [ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] ; then
     mkdir -p $FTOCEOUT
-    for file in ${EXPID}_*_$YEAR$MONTH${DAY}_${DATEF}_* ; do mv $file $FTOCEOUT/; done
+    for file in $($LS ${EXPID}_*_$YEAR$MONTH${DAY}_${DATEF}_*) ; do mv $file $FTOCEOUT/; done
   fi
   #
   # mv trip diagnostics files after monthly average
   if [ $LRIV -eq 1 ] && [ $LRIVOUT -eq 1 ] ; then
-    VEL0='05'
-    echo DL.${VEL0}.${DATEF}.out > list_files_DL
-    $HOM_TOOL/post_river.sh ${EXPID} ${YYMMDATE} $VEL0 $HOM_TOOL
-    rm DL.${VEL0}.${DATEF}.out
     mkdir -p $FTRIVOUT
-    TOPUT mv ${EXPID}.DA.${VEL0}.${YYMMDATE} $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RESDATE}
-    TOPUT mv ${EXPID}.MO.${VEL0}.${YYMMDATE} $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RESDATE}
+    for rivoutfile in $( $POSTRIV $EXPID $YYMMDATE $DATEF ) ; do 
+      TOPUT mv $rivoutfile $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RESDATE}
+    done
   fi
   #
   if [ $LNIS -eq 1 ] ; then 
@@ -792,17 +790,16 @@ function ERROR {
  trap
  set +e
  set -x
-[ -z "$ERROR_TEXT"] && ERROR_TEXT="""
+[ -z "$ERROR_TEXT"] && ERROR_TEXT="
  Store of output and restart files on [this:host] has not finished properly
  Check the error in the ${EXPID}_$YEAR.o* file (or, if missing, in 
  $MTOOL_STEP_DEPOT/step.[this:number].out 
  Otherwise, it could be a problem of ELAPSFRONT too small 
  You can thereafter resume this task by relaunching (by qsub or ll submit)
  $MTOOL_STEP_DEPOT/step.[this:number] (if duly changed)
- """
-echo $ERROR_TEXT >filemssg.txt
+ "
 ERROR_SUBJECT=${ERROR_SUBJECT:-"$EXPID ftput error $YEAR$MONTH on [this:host]"}
-[ $RUNMAIL ] && mail -s "$ERROR_SUBJECT" $RUNMAIL < filemssg.txt
+[ $RUNMAIL ] && echo -e "$ERROR_TEXT" | mail -s "$ERROR_SUBJECT" $RUNMAIL 
 #MTOOL include files=epilog.clean.step,epilog.emergency.[this:autolog]
  exit 0
 }
@@ -834,17 +831,20 @@ if [ $ARCHIVING != BEFORE ] ; then
          stepdir=$(cat $FTEXP/a_postpro_is_pending | cut -f 2 -d \  )
          ERROR_TEXT="
             Archiving of output and restart files on [this:host] has not finished  
-            properly for [MNEMO] and date = $daterr. \n
+            properly for [MNEMO] and date = $daterr. 
             Fix any error seen in $stepdir/step.03.out (it can be a problem of 
             ELAPSFRONT too small, or a temporary outage of archive machine) and then 
-               ' sbatch $stepdir/step.03 '
-            for completing this archiving.\n
+                  ' sbatch $stepdir/step.03 ' 
+               or ' sbatch steps_previous/step.03 ' 
+            for completing this archiving.
 
             After job completion, and because the issue occurred during  
             computation for the next period, you will have also to do 
-                ' sbatch $MTOOL_STEP_DEPOT/step.[this:number]'
-            or  'relan $EXPID' (the latter would re-run the last period,  
-            already processed once -in parallel with this failed archiving)
+                  ' sbatch $MTOOL_STEP_DEPOT/step.[this:number]' or
+              or  ' sbatch steps/step.[this:number] 
+              or  'relan $EXPID' 
+            The latter would re-run the last period,  already
+            processed once -in parallel with this failed archiving)
             "
          ERROR_SUBJECT="$EXPID ftput error for $daterr on [this:host]"
 #MTOOL broadcast id=[this:id] vars=exec_error,NEXTDATE,WRITE_RESTART
@@ -855,8 +855,9 @@ if [ $ARCHIVING != BEFORE ] ; then
       fi
     else # no pending postpro
       if [ ${NEXTDATE} -gt [DATE] ] ; then 
+        ln -sf $MTOOL_STEP_DEPOT [DIRREL]/steps_previous
         lrelan $relan_opt [MNEMO] ${DATFC}
-        if [ $relan_opt != '-nogo' ] ; then 
+        if [ "$relan_opt" != '-nogo' ] ; then 
           [ $NEXTEXP != no ] && relan ${NEXTEXP}
           [ "$EXP_END_CMD" ] && $EXP_END_CMD
         fi
@@ -887,15 +888,17 @@ while read from to ; do
     echo ${from}.gz ${to}.gz
   #
   elif [[ $from = *_NUMPROC* ]] ; then 
+echo date : $(date)
     # Must tar oce or ice restart files
     TAR_RES=$(SUBM $from _NUMPROC '' )".tar" # Discard _NUMPROC in forming local tar filename
     (cd $(dirname $from)
-      ALL_RES="$(ls $(SUBM $(basename $from) _NUMPROC '*' ))"  # Allow for single restart, with no # nor '_'
-      tar cf $TAR_RES $ALL_RES )
+      #ALL_RES=""  # Allow for single restart, with no # nor '_'
+      tar -cf $TAR_RES ${CM_TAR_OPTIONS} $($LS $(SUBM $(basename $from) _NUMPROC '*' ))) 
     echo $TAR_RES $(SUBM $to _NUMPROC '')".tar" # Discard _NUMPROC in archive tar filename
   #
   else echo $from $to ; fi
 done < ftputres.${RESDATE} > ftputres2
+echo date : $(date)
 mv ftputres2 ftputres.${RESDATE}
 #
 OUT_PBS=""
@@ -913,7 +916,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
    fi
   if [ $LATM -eq 1 -a $SAVE_RESTART_PER = "all" ] ; then
     cd resdir.$YEAR$MONTH
-    tar cf ../RE${EXPID}${YEAR}${MONTH}.tar *
+    tar -cf ../RE${EXPID}${YEAR}${MONTH}.tar ${CM_TAR_OPTIONS} *
     TO_ERASE=$TO_ERASE" "$(pwd)
     cd ..
     TOPUT noop RE${EXPID}${YEAR}${MONTH}.tar "" $ATMRESARCH $FTEXP/ftputout.${RESDATE} 
@@ -925,7 +928,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
     if [ -d ${FTEXP}/tardir.$YEAR$MONTH ] ; then
       cd ${FTEXP}/tardir.$YEAR$MONTH
       rm -f POST$EXPID$YEAR$MONTH 
-      tar cf POST$EXPID$YEAR$MONTH *
+      tar -cf POST$EXPID$YEAR$MONTH ${CM_TAR_OPTIONS_OUTPUT} *
       TOPUT noop POST$EXPID$YEAR$MONTH "" ${ATMOUTARCH} $FTEXP/ftputout.${RESDATE} 
       TO_ERASE=$TO_ERASE" "$(pwd)
     else 
@@ -937,10 +940,10 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
        cd ${FTEXP}/sfxdir.$YEAR$MONTH
        if [ $SFXOUTTAR -eq 1 ] ; then 
           rm -f SFXPOST$EXPID$YEAR$MONTH
-          tar cf SFXPOST$EXPID$YEAR$MONTH *
+          tar -cf SFXPOST$EXPID$YEAR$MONTH ${CM_TAR_OPTIONS_OUTPUT} *
           TOPUT noop SFXPOST$EXPID$YEAR$MONTH "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} 
        else 
-          for f in $(ls) ; do TOPUT noop $f "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} ; done
+          for f in $($LS)  ; do TOPUT noop $f "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} ; done
        fi
        TO_ERASE=$TO_ERASE" "$(pwd)
     else
@@ -954,10 +957,13 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
   # make a tar with ocean files
   if [ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] ; then
     if [ -d ${FTEXP}/ocedir.$YEAR$MONTH ] ; then
+echo date : $(date)
       cd ${FTEXP}/ocedir.$YEAR$MONTH
       # Rebuild the outputs if necessary 
       $HOM_TOOL/rebuild_nemo_outputs.sh 
-      rm -f OCE$EXPID$YEAR$MONTH.tar ; tar cf OCE$EXPID$YEAR$MONTH.tar *
+echo date : $(date)
+      rm -f OCE$EXPID$YEAR$MONTH.tar ; tar -cf OCE$EXPID$YEAR$MONTH.tar ${CM_TAR_OPTIONS} *
+echo date : $(date)
       TOPUT noop OCE$EXPID$YEAR$MONTH.tar "" ${OCEOUTARCH} $FTEXP/ftputout.${RESDATE} 
       TO_ERASE=$TO_ERASE" "$(pwd)
     else
@@ -967,11 +973,14 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
   if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then 
      if [ -d ${FTEXP}/icedir.$YEAR$MONTH ] ; then
         cd ${FTEXP}/icedir.$YEAR$MONTH
-        if ls $EXPID*gelato*.nc >/dev/null 2>&1 ; then 
+        if $($LS $EXPID*gelato*.nc >/dev/null 2>&1 ); then 
+echo date : $(date)
            # Rebuild the outputs if necessary 
            $HOM_TOOL/rebuild_nemo_outputs.sh 
            rm -f ICE$EXPID$YEAR$MONTH.tar
-           tar cf ICE$EXPID$YEAR$MONTH.tar $EXPID*gelato*.nc
+echo date : $(date)
+           tar -cf ICE$EXPID$YEAR$MONTH.tar ${CM_TAR_OPTIONS} $EXPID*gelato*.nc
+echo date : $(date)
            TOPUT noop ICE$EXPID$YEAR$MONTH.tar "" ${ICEOUTARCH} $FTEXP/ftputice.${RESDATE} 
         fi
         TO_ERASE=$TO_ERASE" "$(pwd)
@@ -1024,7 +1033,7 @@ elif [ $RUNMAIL ] ; then
      Archiving is OK before that date " | \
   mail -s "$EXPID archiving error for $OUT_PBS_DATE" $RUNMAIL
 fi
-
+echo date : $(date)
 if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
     # Need to clean every non-necessary restart except a desired buffer
     # And also avoiding to erase restarts for later dates (because post-processing 
@@ -1034,21 +1043,26 @@ if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
         do 
           if [ -d $subdir ] ; then 
   	    cd $subdir ; 
+            $LS $EXPID.rst.* $EXPID.cpl.* > tmp.restarts 2>/dev/null 
+echo date : $(date)
             set +x
-            for f in $(ls $EXPID.rst.* $EXPID.cpl.* 2>/dev/null) 
+            echo "removing $(wc tmp.restarts) old restarts in $subdir "
+            while read f
               do 
                dat=$(echo ${f/$EXPID/} | cut -d \. -f 4 | cut -c 2-9)
                if [ $dat -lt $earliest ] ; then rm -f $f ; fi
-              done
+              done < tmp.restarts
+            rm tmp.restarts 
     	    cd ..
             set -x
+echo date : $(date)
           fi
        done 
      )
 fi
 
 # Remove the pospro lock file for informing next job about success
-rm -f $FTEXP/a_postpro_is_pending
+rm -f $FTEXP/a_postpro_is_pending [DIRREL]/steps_previous
 
 # an example of old stuff for cleaning restarts :
 #MTOO clean path=$RESTART/atm old=5 recurse=on

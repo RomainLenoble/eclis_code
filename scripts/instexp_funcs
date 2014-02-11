@@ -554,6 +554,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	RIVRESOUT=${RIVRESOUT}
 	RIVLISTOUT=${RIVLISTOUT}
 	LRIVOUT=$LRIVOUT
+	POSTRIV=$POSTRIV
 	EOF
 if [ $LCPL -eq 1 ] ; then 
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf

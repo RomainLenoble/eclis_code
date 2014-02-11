@@ -7,6 +7,10 @@
 ###     - un fichier de debits journaliers
 ###    David Salas - 12/06/01
 ###    A. Voldoire - 15/06/07 Adapted for NEC
+###    S. Sénési   - adapt interface to ECLIS : 
+##        * only three input arguments : EXPID, YYMM, DATEF
+##        * echo the list of files to save
+##        * clean other files
 ### #######################################################################
 #
 #  usage: post_month_river <EXPID> <yyyymm> <vel0> <tool_path>
@@ -19,10 +23,13 @@
 ##
 EXPID=$1               # experience name
 MDATE=$2               # yyyymm date
-VEL0=$3                # river velocity code (ex. 0.5 m/s -->> 05)
-HOM_TOOL=$4            # path to find some tools
+DATEF=$3
+VEL0=${4:-'05'}        # river velocity code (ex. 0.5 m/s -->> 05)
+HOM_TOOL=$(dirname $0) # path to find some tools
 #
 ln -sf $HOM_TOOL/post_river post_river
+echo DL.${VEL0}.${DATEF}.out > list_files_DL
+
 #
 ##
 ##--- Parameters
@@ -45,3 +52,5 @@ export F_PROGINF=NO
 export F_FILEINF=NO
 ./post_river < input || { exit 1 ; }
 #
+rm -f DL.${VEL0}.${DATEF}.out list_files_DL
+echo ${EXPID}.DA.${VEL0}.${YYMMDATE}  ${EXPID}.MO.${VEL0}.${YYMMDATE} 
