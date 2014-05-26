@@ -63,7 +63,8 @@ module unload intelmpi
 module unload intel
 module load intel/13.1.4.183
 module load intelmpi/4.1.1.036
-mpirun $(mpi_list $*) > stdall.default.dump 2>&1 
+/opt/softs/bin/flush-lustre-locks
+mpirun -ordered-output -prepend-rank $CM_MPI_OPTIONS $(mpi_list $*) > stdall.default.dump 2>&1 
 }
 
 mpi_launch_single () {

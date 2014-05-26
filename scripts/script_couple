@@ -60,7 +60,6 @@ cat >$JOB <<EOJ1
 #MTOOL set scalar=[this:frontend]
 #MTOOL set vector=[this:cpunodes]
 #MTOOL set logtarget=[this:frontend]
-#MTOOL include files=cnrm-cm.env.[this:host]
 #
 NMONTH=$NMONTH
 NEXTEXP=${NEXTEXP:-no}
@@ -138,7 +137,8 @@ mkdir -p $RESTART ;
  [ $LLSM -eq 1 ] && mkdir -p sfx ; [ $LRIV -eq 1 ] && mkdir -p riv ; [ $LCPL -eq 1 ] && mkdir -p cpl 
  [ $LNIS -eq 1 ] && mkdir -p nis ; : )
 (cd  [DIRREL] ; rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps )
-cd ${FTEXP?} # Exits if FTEXP is not set
+mkdir -p ${FTEXP?} # Exits if FTEXP is not set
+cd $FTEXP 
 #
 #
 #  Collecting the restarts to run the model
@@ -270,7 +270,7 @@ function ERROR {
    collect $YYMMDATE
    echo """ 
    Execution error in running models for $YEAR$MONTH : $FAULT
-   Look in [DIRREL] at last_stdall in priority 
+   Then look in [DIRREL] first at last_stdall 
    then all other last_*, and job output ${EXPID}_${YEAR}.o....
    Look at link 'steps' if job output is missing
    and relan ${EXPID}
@@ -328,8 +328,6 @@ fi
 # if SAVE_RESTART_PER = 'all' then restarts are saved every 6h 
 # if SAVE_RESTART_PER = 'm15' mid-month restart are saved 
 #  otherwise, they are saved with a periodicity of SAVE_RESTART_PER 
-WRITE_RESTART=0
-SAVE_PER=1
 if [ "$SAVE_RESTART_PER" = "all" -o "$SAVE_RESTART_PER" = "m15" ] ; then
   SAVE_PER=1
   WRITE_RESTART=1
@@ -548,12 +546,12 @@ done; fi
   mpi_launch [this:nproc_arp] [this:nproc_lsm] [this:nproc_oce] [this:nproc_ice] \
              [this:nproc_riv] [this:nproc_nis] [this:nproc_cpl] [this:nproc_ios]  
   rep=$?
-  [ $LICE -eq 1 ] && grep -q STOP $ICELISTOUT && FAULT="see Icemodel output $ICELISTOUT"
+  [ $LICE -eq 1 ] && grep -q STOP $ICELISTOUT && FAULT="see Icemodel output last_$ICELISTOUT"
   [ $rep -ne 0 ] && ERROR
   # Surfex may end up with 0 status while it hasn't produced an ouput
-  [ ! -z "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && FAULT="see SURFEX output $SFXLISTOUT" && ERROR
+  [ ! -z "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && FAULT="see SURFEX output last_$SFXLISTOUT" && ERROR
   # Nemo may end up with 0 status while its ourtput reports an error
-  [ $LOCE -eq 1 ] && grep -q "E R R O R" ocean.output && FAULT="see NEMO output $OCELISTOUT" && ERROR
+  [ $LOCE -eq 1 ] && grep -q "E R R O R" ocean.output && FAULT="see NEMO output last_$OCELISTOUT" && ERROR
   echo """
   =====================================================================
           Model(s) execution successful
@@ -718,9 +716,9 @@ done; fi
           REDATE SFX+IECH.fa  ${FTSFXOUT}/"SFX"${EXPID}_DDDD_.fa $NFRSFXHIS $NSTOP \
            $NDAY $YEAR $MONTH $DAY $HOUR 00 
        else
-          # Make sur there is a date in file names
+          # Make sur there is a date in file names (except if $WRITE_RESTART -eq 1 )
           for f in $($LS $SFXOUTPATT 2>/dev/null) ; do 
-            if [[ $f == *${YYMMDATE}* ]] ; then mv $f $FTSFXOUT/ 
+            if [[ $f == *${YYMMDATE}* ]] || [ $WRITE_RESTART -eq 1 ] ; then mv $f $FTSFXOUT/ 
             else mv $f $FTSFXOUT/${f/.nc/.${YYMMDATE}.nc} ; fi
           done
        fi
@@ -790,7 +788,8 @@ function ERROR {
  trap
  set +e
  set -x
-[ -z "$ERROR_TEXT"] && ERROR_TEXT="
+if [ -z "$ERROR_SUBJECT"] ; then 
+ ERROR_TEXT="
  Store of output and restart files on [this:host] has not finished properly
  Check the error in the ${EXPID}_$YEAR.o* file (or, if missing, in 
  $MTOOL_STEP_DEPOT/step.[this:number].out 
@@ -798,7 +797,8 @@ function ERROR {
  You can thereafter resume this task by relaunching (by qsub or ll submit)
  $MTOOL_STEP_DEPOT/step.[this:number] (if duly changed)
  "
-ERROR_SUBJECT=${ERROR_SUBJECT:-"$EXPID ftput error $YEAR$MONTH on [this:host]"}
+ ERROR_SUBJECT="$EXPID ftput error $YEAR$MONTH on [this:host]"
+fi
 [ $RUNMAIL ] && echo -e "$ERROR_TEXT" | mail -s "$ERROR_SUBJECT" $RUNMAIL 
 #MTOOL include files=epilog.clean.step,epilog.emergency.[this:autolog]
  exit 0

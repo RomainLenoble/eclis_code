@@ -50,5 +50,4 @@ if [[ $(uname -n) == vargas* || $(uname -n) == ada* ]] ; then
 #    alias qs='qrun --self' 
 fi
 [[ $(uname -n) = vargas* ]] && alias sed=/opt/freeware/bin/sed
-
-
+return 0

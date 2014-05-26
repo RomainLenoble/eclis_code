@@ -15,7 +15,7 @@
 #   - saving experiment configuration ${EXPID}.conf for reference 
 #   - storing plugins and executing their PLUGIN_[PRE]INSTALL parts
 
-
+[[  "$*"  == *nogo* ]] && return 0
 [[ $* == *setx* ]] && set -x
 [[ $0 != *param_* ]] && echo -e "$0\nWarn : The installer should be sourced from a 'param_' file">&2 
 [ -z $EXPID ] && echo "You must set EXPID ">&2 && exit 1
@@ -124,7 +124,7 @@ RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12}
 MACH_NAMELIST=${MACH_NAMELIST:-$(uname -n)}
 MACH_RESTART=${MACH_RESTART:-$(uname -n)}
 
-WRK=$TMPDIR/eclis.$$ ; mkdir $WRK
+WRK=$TMPDIR/eclis.$$ ; mkdir -p $WRK
 ( cd $WRK
 #
 echo " ****** Fetching namelists "
@@ -163,7 +163,7 @@ case $MACH_NAMELIST in
    $ARCHIVE) [[ $* == *showftget* ]] && cat getnam ; $FTGET < getnam ; break ;;
    *) chmod +x getnam && ./getnam ;;
 esac || err=1
-rm -f getnam
+rm -f getnam 
 #
 
 
