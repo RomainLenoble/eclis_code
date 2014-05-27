@@ -53,6 +53,7 @@ cat >$JOB <<EOJ1
 # Specifying stack size is possible at IDRIS
 #MTOOL set stack=${STACK:-0.5gb}
 #MTOOL set queue=${QUEUE:-noqueue}
+#MTOOL set account=${ACCOUNT} 
 #MTOOL set fequeue=${FEQUEUE:-ft} 
 # On some systems, on may wish to activate the Simultaneous Multi Threading or Hyperthreading (with "yes") :
 #MTOOL set smt=${HYPERTHREADING:-no}
