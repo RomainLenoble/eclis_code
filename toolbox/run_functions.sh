@@ -82,7 +82,7 @@
 	   # Check also for the case of a single file in the tar file
 	   [ -s $targetdir/$(SUBM $pattern $substring "" "\.tar\$" "" ) ] && missing_unique=0
 	   set -x
-	   [ $missing -eq 1 ] && [ $missing_unique -q 1 ] && RECUP $tarfile $targetdir $sourcedir $commandfile
+	   [ $missing -eq 1 ] && [ $missing_unique -eq 1 ] && RECUP $tarfile $targetdir $sourcedir $commandfile
        fi
    fi
    return 0

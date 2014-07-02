@@ -275,14 +275,14 @@ default_crash_anal_func() {
     string_in_file last_NODE.001_01      "WIND TOO STRONG"    && echo "wind" && return 
     string_in_file last_ocean.output 'the zonal velocity is larger than 20 m/s' && \
 	echo "current" && return 
-    string_in_file last_stdall       'larmes.F90'  && echo "lagrangian_traj" && return 
-    string_in_file last_stdall       'procedure rrtm_setcoef_140gp_'  && echo "lagrangian_traj" && return 
-    string_in_file last_stdall       'acnebn_'  && echo "acnebn_" && return 
-    string_in_file last_stdall       'actqsat_'  && echo "actqsat_" && return 
+    string_in_file $STDALL       'larmes.F90'  && echo "lagrangian_traj" && return 
+    string_in_file $STDALL       'procedure rrtm_setcoef_140gp_'  && echo "lagrangian_traj" && return 
+    string_in_file $STDALL       'acnebn_'  && echo "acnebn_" && return 
+    string_in_file $STDALL       'actqsat_'  && echo "actqsat_" && return 
 
     # The cases which cannot be handled automatically
-    string_in_file last_stdall       'Fatal error from IOIPSL'  && echo "unknown" && return 
-    string_in_file last_stdall       '0031-250'  && echo "unknown" && return 
+    string_in_file $STDALL       'Fatal error from IOIPSL'  && echo "unknown" && return 
+    string_in_file $STDALL       '0031-250'  && echo "unknown" && return 
     # A test case
 #    string_in_file dummy_crash       'This is a dummy crash diagnostic'         && \
 #	echo "dummy" && return 
@@ -311,8 +311,8 @@ default_crash_modif_func() {
         # Next entry for testing on a real case
         dummy)            return ;;
         *) echo "No action known wrt cause $1 , trying to rerun anyway " ; 
-            local_rcp $QUSER@$MACHINE:$RELDIR/last_stdall $CHKREL/$ENAM.$MACHINE.$file.$DACT.$$ 
-            return  
+            local_rcp $QUSER@$MACHINE:$RELDIR/$STDALL $CHKREL/$ENAM.$MACHINE.$file.$DACT.$$ 
+            return 0 
 #        *) echo "For now, crash_modif_func do not handle crash reason \"$1\" " ; return 1 
         esac
 
@@ -350,6 +350,9 @@ ANALSCRIPT=default_crash_anal_func
 # before relaunch, based on the value returned by ANALSCRIPT
 # See how it is called if you want to provide yours. See also example above
 MODIFSCRIPT=default_crash_modif_func
+
+# Name of the file holding models output, which will be analyzed for errors
+STDALL=${STDALL:-last_stdall}
 
 # Minimum length of backward step on relaunch (in months) when a crash reason is fixed. 
 BACK=${BACK:-1}

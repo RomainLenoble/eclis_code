@@ -54,20 +54,21 @@ if [ $NPROC_ARP -ne 0 ] ; then
 else sed "/_nproc_arp_/d" $namelist > tmp.nam ; fi
 mv tmp.nam $namelist
 
-if [ $NPROC_LSM -ne 0 ] ; then 
-    sed -e "s/_nproc_lsm_.*/$NPROC_LSM $NPROC_LSM/" $namelist > tmp.nam
-    labellsm=surfex && lsm99=99
-    numprocs=$(( numprocs + 1 ))
-else sed "/_nproc_lsm_/d" $namelist > tmp.nam ; fi
-mv tmp.nam $namelist
-
 # Inspecting the namelist for name of Nemo (because of Nemo Med habits)
 nemo=$(grep "99" $namelist | sed -r -e 's/.* (opa[^ ]*) .*/\1/')
+nemo=${nemo:-ocean}
 if [ $NPROC_OCE -ne 0 ] ; then 
     sed -e "s/_nproc_opa_.*/$NPROC_OCE $NPROC_OCE/" $namelist > tmp.nam
     labeloce=$nemo && oce99=99
     numprocs=$(( numprocs + 1 ))
 else sed "/_nproc_oce_/d" $namelist > tmp.nam ; fi
+mv tmp.nam $namelist
+
+if [ $NPROC_LSM -ne 0 ] ; then 
+    sed -e "s/_nproc_lsm_.*/$NPROC_LSM $NPROC_LSM/" $namelist > tmp.nam
+    labellsm=surfex && lsm99=99
+    numprocs=$(( numprocs + 1 ))
+else sed "/_nproc_lsm_/d" $namelist > tmp.nam ; fi
 mv tmp.nam $namelist
 
 if [ $NPROC_ICE -ne 0 ] ; then 

@@ -357,7 +357,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	NHH=${NHH:-6}
 	EOF
 
-if [ $LCPL -eq 1 ] ;  then 
+if [ $LCPL -eq 1 ] && [ "$CPLATMRES" != "$CPLRES" ] ;  then 
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# Atmospheric coupling 
 	# At install, we had : 
@@ -386,6 +386,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	#  SFXREST=$MACH_RESTART:$SFXREST
 	#  SFXPGD=$MACH_RESTART:$SFXPGD
 	SFXNAM=$SFXNAM
+	UPDNAMLSM=$UPDNAMLSM
 	SFXFRESGEN=$SFXFRESGEN
 	SFXTRESGEN=$SFXTRESGEN
 	SFXOUTARCH=${SFXOUTARCH}
@@ -399,6 +400,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	SFXTRESOUT=${SFXTRESOUT}
 	SFXLISTOUT="${SFXLISTOUT}"
 	LSFXOUT=$LSFXOUT
+	LSFXSPINOUT=$LSFXSPINOUT
+	INIDATESFX=$INIDATESFX
 	LSFXPGD=$LSFXPGD
 	DATA_SFX=$DATA_SFX
 	EOF
@@ -412,7 +415,7 @@ if [ $LATM -eq 0 ] ;  then
 	SFXFRC_KEEP=$SFXFRC_KEEP
 	UPDCLI=$UPDCLI
 	EOF
-    if [ $LCPL -eq 1 ] ;  then 
+    if [ $LCPL -eq 1 ] && && [ "$CPLLSMRES" != "$CPLRES" ] ;  then 
 	cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# Surface coupling 
 	# At install, we had : 
@@ -460,7 +463,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	LICEREST=$LICEREST
 	LEAP=$LEAP
 	EOF
-if [ $LCPL -eq 1 ] ; then 
+if [ $LCPL -eq 1 ] && && [ "$CPLOCERES" != "$CPLRES" ] ; then 
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# At install, we had : 
 	#  CPLOCERES=$MACH_RESTART:$CPLOCERES
@@ -556,7 +559,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	LRIVOUT=$LRIVOUT
 	POSTRIV=$POSTRIV
 	EOF
-if [ $LCPL -eq 1 ] ; then 
+if [ $LCPL -eq 1 ] && && [ "$CPLRIVRES" != "$CPLRES" ]  ; then 
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# At install, we had : 
 	#  CPLRIVRES=$MACH_RESTART:$CPLRIVRES
@@ -596,7 +599,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	LNISOUT=$LNISOUT
 	POSTNIS=$POSTNIS
 	EOF
-if [ $LCPL -eq 1 ] ; then 
+if [ $LCPL -eq 1 ] && && [ "$CPLNISRES" != "$CPLRES" ] ; then 
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# At install, we had : 
 	#  CPLNISRES=$MACH_RESTART:$CPLNISRES
@@ -643,6 +646,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	#  ICEREST=$MACH_RESTART:$ICEREST
 	LLIM=$LLIM
 	ICENAM=$ICENAM
+	UPDNAMICE=$UPDNAMICE
 	ICERESGEN=$ICERESGEN
 	ICEOUTARCH=${ICEOUTARCH}
 	ICERESARCH=${ICERESARCH}
@@ -651,7 +655,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	ICE_PROCN_REGEXP="$ICE_PROCN_REGEXP"
 	ICELISTOUT=${ICELISTOUT}
 	EOF
-if [ $LCPL -eq 1 ] ; then 
+if [ $LCPL -eq 1 ] && && [ "$CPLICERES" != "$CPLRES" ] ; then 
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# At install, we had : 
 	#  CPLICE=$MACH_RESTART:$CPLNICERES

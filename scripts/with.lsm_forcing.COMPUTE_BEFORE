@@ -1,2 +1,5 @@
     YYEFF=$(YEAR_EFF $YEAR $YEAR_ATM)
     ln -sf $SFXFRC/FORCING_${YYEFF}${MONTH}.nc FORCING.nc
+    # Must change again namcpl to account for YYEFF ( != YEAR)
+    NDAY=$( NBDAY_MONTH $YYEFF $MONTH $DAY $LEAP)
+    [ $LCPL -eq 1 ] && $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YYEFF $MONTH $DAY $NDAY $FRCPL "$TOTAL_PROC_ARP" "$TOTAL_PROC_LSM" "$TOTAL_PROC_OCE" "$TOTAL_PROC_ICE" "$TOTAL_PROC_RIV" "$TOTAL_PROC_NIS" "$TOTAL_PROC_IOS"
