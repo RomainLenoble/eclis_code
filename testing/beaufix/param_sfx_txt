@@ -21,7 +21,7 @@ ELAPS=01:59:00
 #              MODEL BINARY and NAMELIST USED. 
 ########################################################
 SFXNAMREF=~brun/SAVE/SURFEX_offline/EXPORT_v7-3/experience/OPTIONS.nam_Groenland_PC_OK
-SFXSTEPOUT=21600. # 6-hly output
+SFXSTEPOUT=21600. # 6-hly output - Has priority over namelist value
 SFXEXE=~brun/SAVE/SURFEX_offline/EXPORT_v7-3/brun_dev/src/dir_obj-LXifort-SFX-V7-3-0-MPIAUTO-O2/MYSRC/OFFLINE
 
 #       Specifics for this case

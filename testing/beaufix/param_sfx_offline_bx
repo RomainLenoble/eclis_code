@@ -22,7 +22,7 @@ ELAPS=01:59:00
 ########################################################
 #SFXNAMREF=~decharme/surfex/bcond/GLOHD/OPTIONS.nam   : n'a pas l'option YALG_MPI='TILL' !
 SFXNAMREF=~senesi/dev/eclis/testing/beaufix/namelists/nam_sfx_offline_bx
-SFXSTEPOUT=21600. # 6-hly output
+SFXSTEPOUT=21600. # 6-hly output - Has priority over namelist value
 SFXEXE=~decharme/surfex/sources/CNRM_CM6_DEV/exe/OFFLINE-LXifort-SFX-V7-3-0-MPIAUTO-O2
 
 #              PREP, PGD and ECOCLIMAP
