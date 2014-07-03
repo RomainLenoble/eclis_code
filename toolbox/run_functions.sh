@@ -680,6 +680,7 @@ set_lag_in_namcouple () {
 NAMCOUPLE=$1
 LAG=$2 # value of LAG to insert (without sign) e.g 1800 (seconds)
 RFN=$3 # Restart file name on first line e.g "atm.nc"
+DUMMY=$4
 RFNPOS=6 # Restart file name field number
 LAGKW="LAG=" #Keyword for the lag field
 LAGKWPOS=3  # lag keyword field number
@@ -701,8 +702,24 @@ awk -v lag=$LAG -v rfn=$RFN -v rfnpos=$RFNPOS -v lagkw=$LAGKW -v lagkwpos=$LAGKW
          else # No match is pending
               print $0 # Print other lines without changes
   }
-' $1 > $$.tmpnamc
-mv $$.tmpnamc $1 
+' $NAMCOUPLE > $$.tmpnamc
+mv $$.tmpnamc $NAMCOUPLE 
+}
+
+set_lag_in_namcouple_2 () {
+#########################
+
+# Modifies the lag value for a given model in the namcouple file,
+# assuming that it shows strings like e.g. "LAG=atmosphere"
+
+NAMCOUPLE=$1
+LAG=$2 # value of LAG to insert (without sign) e.g 1800 (seconds)
+DUMMY=$3
+ANCHOR=$4 # Which is the symboic value to replace (e.g. surface, ocean, seaice...)
+LAGKW="LAG=" #Keyword for the lag field
+
+sed -e "s/$LAGKW$ANCHOR/${LAGKW}+${LAG}/g" $NAMCOUPLE > $$.tmpnamc
+mv $$.tmpnamc $NAMCOUPLE 
 }
 
 

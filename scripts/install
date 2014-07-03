@@ -231,7 +231,6 @@ if [ $LATM -eq 1 ] ; then
 else
     LATMOUT=0
 fi
-
 if [ $LLSM -eq 1 ] ; then 
     [ "$SFXEXE" ] && [ -z $NPROC_LSM ] && echo "NPROC_LSM must be set" && err=1
     [ "$CREDAS" -a $LATM -eq 0 ] && SFXEXE=${SFXEXE:-$CREDAS/bin/$MACHTYPE/lsm/model}  
@@ -559,7 +558,7 @@ if [ $LCPL -eq 1 ] ; then
     # CPLxxxRESIO= Names of restart inputs as expected by models
 
     if [ $LATM -eq 1 ] ; then 
-        if [ -z $CPLATMRES -a ! -z $CPLRES ] ; then
+        if [ -z $CPLATMRES ] && [ $CPLRES ] ; then
            CPLATMRES=$CPLRES ; CPLATMRESGEN=$CPLRESGEN ; CPLATMRESIO=$CPLRESIO
         fi
 	[ -z $CPLATMRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLATMRES=$CREDAS/cpl/restarts/atm/$CREDAS_RESTARTS
@@ -570,7 +569,7 @@ if [ $LCPL -eq 1 ] ; then
         fi
     fi
     if [ $LLSM -eq 1 ] && [ "$SFXEXE" ]  ; then 
-        if [ -z $CPLLSMRES ] && [ ! -z $CPLRES ] ; then
+        if [ -z $CPLLSMRES ] && [ $CPLRES ] ; then
            CPLLSMRES=$CPLRES ; CPLLSMRESGEN=$CPLRESGEN ; CPLLSMRESIO=$CPLRESIO
         fi
 	if [ -z $CPLLSMRES ] ; then 
@@ -581,7 +580,7 @@ if [ $LCPL -eq 1 ] ; then
 	fi
     fi
     if [ $LOCE -eq 1 ] ; then 
-        if [ -z $CPLOCERES ] && [ ! -z $CPLRES ] ; then
+        if [ -z $CPLOCERES ] && [ $CPLRES ] ; then
            CPLOCERES=$CPLRES ; CPLOCERESGEN=$CPLRESGEN ; CPLOCERESIO=$CPLRESIO
         fi
 	[ -z $CPLOCERES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLOCERES=$CREDAS/cpl/restarts/oce/$CREDAS_RESTARTS
@@ -592,7 +591,7 @@ if [ $LCPL -eq 1 ] ; then
         fi
     fi
     if [ $LICE -eq 1 ] && [ "$ICEEXE" ] ; then 
-        if [ -z $CPLICERES ] && [ ! -z $CPLRES ] ; then
+        if [ -z $CPLICERES ] && [ $CPLRES ] ; then
            CPLICERES=$CPLRES ; CPLICERESGEN=$CPLRESGEN ; CPLICERESIO=$CPLRESIO
         fi
 	if [ -z $CPLICERES ] ; then 
@@ -694,15 +693,24 @@ if [ $LCPL -eq 1 ] ; then
 	TS=$(get_timestep arpege $RELDIR/$ATMNAM)
 	change_var_in_namelist $RELDIR/$ATMNAM NFRCPL  $(( FRCPL / TS )) arpege
     fi
-    # Set LAG values for the coupling according to the timestep of each model. 
-    # Coupling restart name is the anchor in namcouple for each model
-    # AV : Les eux lignes suivantes a revoir... ainsi que le get_timestep...
-#    [ $LATM -eq 1 ] && [ $CPLATMRES != "None" ] && set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep arpege $RELDIR/$ATMNAM` $CPLATMRESIO
-#    [ $LLSM -eq 1 ] && [ $CPLLSMRES != "None" ] && [ "$SFXEXE" ] && set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep nemo   $RELDIR/$OCENAM` $CPLLSMRESIO
-    [ $LOCE -eq 1 ] && [ $CPLOCERES != "None" ] && set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep nemo   $RELDIR/$OCENAM` $CPLOCERESIO
-    [ $LICE -eq 1 ] && [ "$ICEEXE" ] && [ $CPLICERES != "None" ] && set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep gelato $RELDIR/$ICENAM` $CPLICERESIO
-#    [ $LRIV -eq 1 ] && [ $CPLRIVRES != "None" ] && set_lag_in_namcouple $RELDIR/$CPLNAM `get_timestep trip   $RELDIR/$RIVNAM` $CPLRIVRESIO
-    [ $LNIS -eq 1 ] && [ $CPLNISRES != "None" ] && set_lag_in_namcouple $RELDIR/$CPLNAM $($NISGTS $RELDIR/$NISNAM) $CPLNISRESIO
+
+    # Set LAG values for the coupling according to the timestep of each model, using a relevant script: 
+    setlag=set_lag_in_namcouple ; # Using coupler restart filenames as anchors for editing coupling namelist
+    if [ $CPLRES ] ; then  
+        # If a unique coupler restart file is used, the coupling namelist must shows strings like e.g. "LAG=ocean"
+	# and fields coming from Surfex or Arpege must show LAG=atmosphere
+	setlag=set_lag_in_namcouple_2
+    fi
+    [ $OCEEXE ] && $setlag $RELDIR/$CPLNAM `get_timestep nemo   $RELDIR/$OCENAM` $CPLOCERESIO ocean
+    [ $ICEEXE ] && $setlag $RELDIR/$CPLNAM `get_timestep gelato $RELDIR/$ICENAM` $CPLICERESIO seaice
+    [ $RIVEXE ] && $setlag $RELDIR/$CPLNAM `get_timestep trip   $RELDIR/$RIVNAM` $CPLRIVRESIO rivers
+    [ $NISEXE ] && $setlag $RELDIR/$CPLNAM $($NISGTS $RELDIR/$NISNAM)            $CPLNISRESIO nis
+
+    # Default case is that Arpege does run, and handles the coupling
+    ref_model=arpege ; ref_namelist=$ATMNAM ; [ $SFXEXE ] && ref_model=surfex && ref_namelist=$SFXNAM
+    [ $ATMEXE ] || [ $SFXEXE] && \
+	$setlag $RELDIR/$CPLNAM `get_timestep $ref_model $RELDIR/$ref_namelist` $CPLATMRESIO atmosphere
+
 
     # Setting the coupling period in namcouple, based on anchors=restart filenames 
     set_coupling_period_in_namcouple $RELDIR/$CPLNAM $FRCPL $CPLATMRESIO $CPLLSMRESIO $CPLOCERESIO \
@@ -836,11 +844,11 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	else
 	    [ $LATM -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) ] && \
 		err=1 && echo "    coupler atmospheric restart $machr$CPLATMRES" >> $$.diag
-	    [ $LLSM -eq 1 ] && [ "$CPLLSMRESGEN" ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE}) ] && \
+	    [ $LLSM -eq 1 ] && [ $SFXEXE ] && [ "$CPLLSMRESGEN" ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE}) ] && \
 		err=1 && echo "    coupler lans model restart $machr$CPLLSMRES" >> $$.diag
 	    [ $LOCE -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE}) ] && \
 		err=1 && echo "    coupler oceanic restart $machr$CPLOCERES" >> $$.diag    
-	    [ $LICE -eq 1 ] && [ "$CPLICERESGEN" ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE}) ] && \
+	    [ $LICE -eq 1 ] && [ "$ICEEXE" ] && [ "$CPLICERESGEN" ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE}) ] && \
 		err=1 && echo "    coupler seaice restart $machr$CPLICERES" >> $$.diag    
 	    [ $LRIV -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE}) ] && \
 		err=1 && echo "    coupler river restart $machr$CPLRIVRES" >> $$.diag
@@ -910,10 +918,10 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    echo "$RESTART/cpl/$( SUBS $CPLRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLRESGEN _DDDD_ ${INIDATE})" >> putrest
 	else
 	    [ $LATM -eq 1 ] && echo "$RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" >> putrest
-	    [ $LLSM -eq 1 ] && [ "$CPLLSMRES" ] && \
+	    [ $LLSM -eq 1 ] && [ $SFXEXE ] && [ "$CPLLSMRES" ] && \
 		echo "$RESTART/cpl/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE})" >> putrest
 	    [ $LOCE -eq 1 ] && echo "$RESTART/cpl/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" >> putrest
-	    [ $LICE -eq 1 ] && [ "$CPLICERES" ] && \
+	    [ $LICE -eq 1 ] && [ "$ICEEXE" ] && [ "$CPLICERES" ] && \
 		echo "$RESTART/cpl/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE})" >> putrest
 	    [ $LRIV -eq 1 ] && echo "$RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" >> putrest
 	    [ $LNIS -eq 1 ] && [ "$CPLNISRES" ] && \

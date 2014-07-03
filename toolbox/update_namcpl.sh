@@ -19,6 +19,8 @@ shift
 NPROC_NIS=${9:-0}
 shift
 NPROC_IOS=${9:-0}
+shift
+LSFXCPL=${9:-0}
 #
 RUNTIME=$(( $NDAY * 86400 ))
 #
@@ -50,12 +52,13 @@ numprocs=0
 if [ $NPROC_ARP -ne 0 ] ; then 
     sed -e "s/_nproc_arp_.*/$NPROC_ARP $NPROC_ARP/" $namelist > tmp.nam
     labelarp=arpege && arp99=99
+    [ $LSFXCPL -eq 1 ] && labelarp=surfex
     numprocs=$(( numprocs + 1 ))
 else sed "/_nproc_arp_/d" $namelist > tmp.nam ; fi
 mv tmp.nam $namelist
 
 # Inspecting the namelist for name of Nemo (because of Nemo Med habits)
-nemo=$(grep "99" $namelist | sed -r -e 's/.* (opa[^ ]*) .*/\1/')
+nemo=$(grep "99" $namelist | sed -r -e 's/.* ((opa|nemo)[^ ]*) .*/\1/')
 nemo=${nemo:-ocean}
 if [ $NPROC_OCE -ne 0 ] ; then 
     sed -e "s/_nproc_opa_.*/$NPROC_OCE $NPROC_OCE/" $namelist > tmp.nam
