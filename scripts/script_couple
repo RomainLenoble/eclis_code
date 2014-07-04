@@ -397,12 +397,12 @@ fi
 
 if [ $LCPL -eq 1 ] ; then 
  # Initial flux conditions (coupler restarts) need to be copied
- [ $LATM -eq 1 ] && [ ! -z $CPLATMRESGEN ] && cp $RESTART/cpl/$( SUBS ${CPLATMRESGEN} _DDDD_ ${RESDATE}) ${CPLATMRESIO}
- [ $LLSM -eq 1 ] && [ ! -z $CPLLSMRESGEN ] && [ "$CPLLSMRESGEN" ] && cp $RESTART/cpl/$( SUBS ${CPLLSMRESGEN} _DDDD_ ${RESDATE}) ${CPLLSMRESIO}
- [ $LOCE -eq 1 ] && [ ! -z $CPLOCERESGEN ] && cp $RESTART/cpl/$( SUBS ${CPLOCERESGEN} _DDDD_ ${RESDATE}) ${CPLOCERESIO}
- [ $LICE -eq 1 ] && [ ! -z $CPLICERESGEN ] && [ "$CPLICERESGEN" ] && cp $RESTART/cpl/$( SUBS ${CPLICERESGEN} _DDDD_ ${RESDATE}) ${CPLICERESIO}
- [ $LRIV -eq 1 ] && [ ! -z $CPLRIVRESGEN ] && cp $RESTART/cpl/$( SUBS ${CPLRIVRESGEN} _DDDD_ ${RESDATE}) ${CPLRIVRESIO}
- [ $LNIS -eq 1 ] && [ ! -z $CPLNISRESGEN ] && [ "$CPLNISRESGEN" ]  && cp $RESTART/cpl/$( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE}) ${CPLNISRESIO}
+ [ $LATM -eq 1 ] && [ $CPLATMRESGEN ] && cp $RESTART/cpl/$( SUBS ${CPLATMRESGEN} _DDDD_ ${RESDATE}) ${CPLATMRESIO}
+ [ $LLSM -eq 1 ] && [ $CPLLSMRESGEN ] && cp $RESTART/cpl/$( SUBS ${CPLLSMRESGEN} _DDDD_ ${RESDATE}) ${CPLLSMRESIO}
+ [ $LOCE -eq 1 ] && [ $CPLOCERESGEN ] && cp $RESTART/cpl/$( SUBS ${CPLOCERESGEN} _DDDD_ ${RESDATE}) ${CPLOCERESIO}
+ [ $LICE -eq 1 ] && [ $CPLICERESGEN ] && cp $RESTART/cpl/$( SUBS ${CPLICERESGEN} _DDDD_ ${RESDATE}) ${CPLICERESIO}
+ [ $LRIV -eq 1 ] && [ $CPLRIVRESGEN ] && cp $RESTART/cpl/$( SUBS ${CPLRIVRESGEN} _DDDD_ ${RESDATE}) ${CPLRIVRESIO}
+ [ $LNIS -eq 1 ] && [ $CPLNISRESGEN ] && cp $RESTART/cpl/$( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE}) ${CPLNISRESIO}
 fi
 
 #MTOOL include files=COMPUTE_INIT

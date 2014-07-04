@@ -12,7 +12,7 @@
 #   - fetching namelists and modifying it for EXPID
 #   - fetching restarts and copying them on the archive machine
 #   - creating the re-launch history file 
-#   - saving experiment configuration ${EXPID}.conf for reference 
+#   - saving experiment configuration file ${EXPID}.conf for reference 
 #   - storing plugins and executing their PLUGIN_[PRE]INSTALL parts
 
 
@@ -689,9 +689,16 @@ if [ $LOCE -eq 1 ] ; then
 fi
 if [ $LCPL -eq 1 ] ; then 
     change_var_in_namelist $RELDIR/$CPLNAM JOBNAME $EXPID oasis
-    if [ $LATM -eq 1 ] ; then 
-	TS=$(get_timestep arpege $RELDIR/$ATMNAM)
-	change_var_in_namelist $RELDIR/$ATMNAM NFRCPL  $(( FRCPL / TS )) arpege
+    if [ $LSFXCPL -eq 1 ] ; then 
+	if [ $LSFX -eq 1 ] ; then 
+	    change_var_in_namelist $RELDIR/$SFXNAM XTSTEP_CPL_LAND $FRCPL surfex
+	    change_var_in_namelist $RELDIR/$SFXNAM XTSTEP_CPL_SEA  $FRCPL surfex
+	fi
+    else
+	if [ $LATM -eq 1 -a ] ; then 
+	    TS=$(get_timestep arpege $RELDIR/$ATMNAM)
+	    change_var_in_namelist $RELDIR/$ATMNAM NFRCPL  $(( FRCPL / TS )) arpege
+	fi
     fi
 
     # Set LAG values for the coupling according to the timestep of each model, using a relevant script: 
