@@ -9,7 +9,7 @@ DAY=$4
 NDAY=$5
 #
 # Read time-step length
-grep "rdt=" $Namelist | sed 's/,/ /' | sed 's/ //g' |sed 's/\.//' > ccT1 ; . ccT1
+grep "rdt=" $Namelist | sed 's/,/ /' | sed 's/ //g' |sed 's/\.//' > ccT1 ; . ./ccT1
 #
 # Number of time step per day
 TSPDAYR=$(( 86400 / $rdt ))

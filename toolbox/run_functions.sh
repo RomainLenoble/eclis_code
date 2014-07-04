@@ -314,11 +314,12 @@
                 # used for numbering the files 
     DUR=$4      # total duration for the run, in the same unit
     NBJOUR=$5   # number of days of the run
-    MIN=${10}
-    HEURE=$9
-    JOUR=$8
-    MOIS=$7
     ANNEE=$6
+    MOIS=$7
+    JOUR=$8
+    HEURE=$9
+    MIN=${10}
+    NUMBERPATTERN=${11:-"+IECH"}
     NBFILE=$(( DUR / STEP_DUR ))
     STEP_DUR_MIN=$(( NBJOUR * 24 * 60 / NBFILE ))
     IFL=0
@@ -326,7 +327,7 @@
       IFL=$(( IFL + 1 ))
       IECH=$( printf "%04d" $(( STEP_DUR * IFL )) )
       DATE=$(ON2DATE $IFL $STEP_DUR_MIN $ANNEE $MOIS $JOUR $HEURE $MIN )
-      mv $( SUBS $PATTERN +IECH +${IECH} ) $( SUBS ${PATTERNOUT} _DDDD_ $DATE)
+      mv $( SUBS $PATTERN $NUMBERPATTERN +${IECH} ) $( SUBS ${PATTERNOUT} _DDDD_ $DATE)
     done ; }
 #
 #

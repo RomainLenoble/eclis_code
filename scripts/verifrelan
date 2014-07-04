@@ -50,7 +50,10 @@ delay=0 in your environment
 For the relaunch on MACHINE, your .profile (or .bash_profile on beaufix), which 
 will be sourced, must set the relevant PATH for invoking 'relan'
 
-You may setx=1 in your environment for getting echo of commands executed
+You may set some environment variables for tuning the behaviour :
+  - setx=1             for getting echo of commands executed
+  - STDALL=...         name of the listing to analyze (default=last_stdall)
+  - reverse_modif=yes  if you want that namelist modification are reversed later on
 
 Example : 
    $(basename $0) -exp CT0 -machine beaufix -try 1 -mail moi@mto.fr,moi@titus.fr 
@@ -483,8 +486,11 @@ else
 		      
                       # Launch a user's script for modifying some namelist, based 
                       # on diagnostic of faulty model
- 		      $MODIFSCRIPT "$fautif" $MACHINE $EUSER $RELDIR $ENAM $CHKREL || exit 1
-		      
+		      modifdone=no
+ 		      if [ $fautif !=  unknown ] ; then 
+			  $MODIFSCRIPT "$fautif" $MACHINE $EUSER $RELDIR $ENAM $CHKREL && modifdone=yes
+		      fi
+
             	      # Compute the date for re-starting the model
 		      restart_date=$(back_date $fautif)
 		      
@@ -493,7 +499,7 @@ else
 		      cause="pour la cause $fautif"
 		      echo """ - relance #$nbrel/$TRIAL en $restart_date sur plantage apres $DAFC $cause (relance d'avant en $dateprec  - see relance out in $log) " >> OUTPUT
 		      rep=2
-		      local_rsh $MACHINE -n -l $EUSER  ". ./.${WBASH}profile && export FTDIR=/scratch/utmp/ftdir/$EUSER/mtool && relan -r -nc $ENAM  "  >> $log
+		      local_rsh $MACHINE -n -l $EUSER  ". ./.${WBASH}profile >/dev/null 2>&1 ; export FTDIR=/scratch/utmp/ftdir/$EUSER/mtool ; relan -r -nc $ENAM  "  >> $log
 		      echo "$restart_date relance $nbrel $fautif" >  $RELFILE
                       # Send an email
 		      cat > ~/tmp/mail.$$ <<-EOG
@@ -506,11 +512,13 @@ else
 		      [ "$ADR" ] && mail -s "verifrelan : relance $nbrel de $ENAM en $restart_date" $ADR < ~/tmp/mail.$$ 
 		      rm ~/tmp/mail.$$ 
     	              # Launch reverse modification for some hours later
-		      cat > ~/tmp/now.$$ <<-EON
-			$MODIFSCRIPT $fautif $MACHINE $EUSER $RELDIR $ENAM $CHKREL >> $OUTPUTG
-			EON
-		      echo "This will be launch in 5 hours : " >&2 ; cat ~/tmp/now.$$ >&2
-		      at now + 5 hours < ~/tmp/now.$$  #; rm ~/tmp/now.$$ 
+ 		      if [ $modifdone = yes -a ${reverse_modif:-no} = yes ] ; then 
+			  cat > ~/tmp/now.$$ <<-EON
+				$MODIFSCRIPT $fautif $MACHINE $EUSER $RELDIR $ENAM $CHKREL >> $OUTPUTG
+				EON
+			  echo "This will be launch in 5 hours : " >&2 ; cat ~/tmp/now.$$ >&2
+			  at now + 5 hours < ~/tmp/now.$$  #; rm ~/tmp/now.$$ 
+		      fi
 		  fi
 	      fi
       else 

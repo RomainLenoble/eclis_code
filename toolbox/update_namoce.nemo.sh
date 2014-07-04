@@ -2,6 +2,7 @@
 #
 # Update OPA namelist according to YEAR and MONTH to run NDAY
 #
+set -x
 namelist=$1
 YEAR=$2
 MONTH=$3

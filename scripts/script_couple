@@ -53,6 +53,7 @@ cat >$JOB <<EOJ1
 # Specifying stack size is possible at IDRIS
 #MTOOL set stack=${STACK:-0.5gb}
 #MTOOL set queue=${QUEUE:-noqueue}
+#MTOOL set account=${ACCOUNT} 
 #MTOOL set fequeue=${FEQUEUE:-ft} 
 # On some systems, on may wish to activate the Simultaneous Multi Threading or Hyperthreading (with "yes") :
 #MTOOL set smt=${HYPERTHREADING:-no}
@@ -138,7 +139,8 @@ mkdir -p $RESTART ;
  [ $LLSM -eq 1 ] && mkdir -p sfx ; [ $LRIV -eq 1 ] && mkdir -p riv ; [ $LCPL -eq 1 ] && mkdir -p cpl 
  [ $LNIS -eq 1 ] && mkdir -p nis ; : )
 (cd  [DIRREL] ; rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps )
-cd ${FTEXP?} # Exits if FTEXP is not set
+mkdir -p ${FTEXP?} # Exits if FTEXP is not set
+cd $FTEXP 
 #
 #
 #  Collecting the restarts to run the model
@@ -166,15 +168,15 @@ fi
 [ $LRIV -eq 1 ] && RECUP $( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE}) $RESTART/riv ${RIVRESARCH} ftres
 [ $LNIS -eq 1 ] && RECUP $( SUBS ${NISRESGEN} _DDDD_ ${RESDATE}) $RESTART/nis ${NISRESARCH} ftres
 if [ $LCPL -eq 1 ] ; then
-   [ $LATM -eq 1 ] && [ ! -z $CPLATMRESGEN ] && [ "$CPLATMRESGEN" ] && \
+   [ $LATM -eq 1 ] && [ "$CPLATMRESGEN" ] && \
      RECUP $( SUBS ${CPLATMRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
-   [ $LLSM -eq 1 ] && [ ! -z $CPLLSMRESGEN ] && [ "$CPLLSMRESGEN" ] && \
+   [ $LLSM -eq 1 ] && [ "$CPLLSMRESGEN" ] && \
      RECUP $( SUBS ${CPLLSMRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
-   [ $LOCE -eq 1 ] && [ ! -z $CPLOCERESGEN ] && RECUP $( SUBS ${CPLOCERESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
-   [ $LICE -eq 1 ] && [ ! -z $CPLICERESGEN ] && [ "$CPLICERESGEN" ] && \
+   [ $LOCE -eq 1 ] && RECUP $( SUBS ${CPLOCERESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
+   [ $LICE -eq 1 ] && [ "$CPLICERESGEN" ] && \
      RECUP $( SUBS ${CPLICERESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
-   [ $LRIV -eq 1 ] && [ -a ! -z $CPLRIVRESGEN ] && RECUP $( SUBS ${CPLRIVRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
-   [ $LNIS -eq 1 ] && [ ! -z $CPLNISRESGEN ] && [ "$CPLNISRESGEN" ] && \
+   [ $LRIV -eq 1 ] && RECUP $( SUBS ${CPLRIVRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
+   [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && \
      RECUP $( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
 fi
 
@@ -324,8 +326,6 @@ fi
 # if SAVE_RESTART_PER = 'all' then restarts are saved every 6h 
 # if SAVE_RESTART_PER = 'm15' mid-month restart are saved 
 #  otherwise, they are saved with a periodicity of SAVE_RESTART_PER 
-WRITE_RESTART=0
-SAVE_PER=1
 if [ "$SAVE_RESTART_PER" = "all" -o "$SAVE_RESTART_PER" = "m15" ] ; then
   SAVE_PER=1
   WRITE_RESTART=1
@@ -485,7 +485,7 @@ done; fi
        $UPDNAMOCE ${OCENAM} $YEAR $MONTH $DAY $NDAY $OPA_RESTART defvars $TOTAL_PROC_OCE $FRQOCE &&\
        . ./defvars
   [ $LICE -eq 1 ] && [ "$UPDNAMICE" ] && $UPDNAMICE ${ICENAM} $YEAR $MONTH $DAY $NDAY $ICE_RESTART
-  [ $LRIV -eq 1 ] && [ "$UPDNAMTRP" != "None" ] && $UPDNAMTRP ${RIVNAM} $YEAR $MONTH $DAY $NDAY
+  [ $LRIV -eq 1 ] && [ "$UPDNAMTRP" ] && $UPDNAMTRP ${RIVNAM} $YEAR $MONTH $DAY $NDAY
   [ $LNIS -eq 1 ] && $UPDNAMNIS ${NISNAM} $EXPID $YEAR $MONTH $DAY $NDAY $TOTAL_PROC_NIS
   [ $LCPL -eq 1 ] && $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "$TOTAL_PROC_ARP" "$TOTAL_PROC_LSM" "$TOTAL_PROC_OCE" "$TOTAL_PROC_ICE" "$TOTAL_PROC_RIV" "$TOTAL_PROC_NIS" "$TOTAL_PROC_IOS" "$LSFXCPL"
   [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS
@@ -563,12 +563,12 @@ done; fi
   mpi_launch [this:nproc_arp] [this:nproc_lsm] [this:nproc_oce] [this:nproc_ice] \
              [this:nproc_riv] [this:nproc_nis] [this:nproc_cpl] [this:nproc_ios]  
   rep=$?
-  [ $LICE -eq 1 ] && grep -q STOP $ICELISTOUT && FAULT="see Icemodel output $ICELISTOUT"
+  [ $LICE -eq 1 ] && grep -q STOP $ICELISTOUT && FAULT="see Icemodel output last_$ICELISTOUT"
   [ $rep -ne 0 ] && ERROR
   # Surfex may end up with 0 status while it hasn't produced an ouput
-  [ ! -z "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && FAULT="see SURFEX output $SFXLISTOUT" && ERROR
+  [ ! -z "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && FAULT="see SURFEX output last_$SFXLISTOUT" && ERROR
   # Nemo may end up with 0 status while its ourtput reports an error
-  [ $LOCE -eq 1 ] && grep -q "E R R O R" ocean.output && FAULT="see NEMO output $OCELISTOUT" && ERROR
+  [ $LOCE -eq 1 ] && grep -q "E R R O R" ocean.output && FAULT="see NEMO output last_$OCELISTOUT" && ERROR
   echo """
   =====================================================================
           Model(s) execution successful
@@ -735,9 +735,10 @@ done; fi
              REDATE SFX+IECH.fa  ${FTSFXOUT}/"SFX"${EXPID}_DDDD_.fa $NFRSFXHIS $NSTOP \
               $NDAY $YEAR $MONTH $DAY $HOUR 00 
           else
-             # Make sur there is a date in file names
+             # Make sur there is a date in file names (except if $WRITE_RESTART -eq 1 )
              for f in $($LS $SFXOUTPATT 2>/dev/null) ; do 
-               if [[ $f == *${YYMMDATE}* ]] ; then mv $f $FTSFXOUT/ 
+               if [[ $f == *${YYMMDATE}* ]] || [ $WRITE_RESTART -eq 1 ] ; 
+               then mv $f $FTSFXOUT/ 
                else mv $f $FTSFXOUT/${f/.nc/.${YYMMDATE}.nc} ; fi
              done
           fi
@@ -778,7 +779,6 @@ done; fi
   #
   # mv ocean diagnostics files
   #
-# AV Pb with DATEF not defined in the script!!!
   if [ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] ; then
     mkdir -p $FTOCEOUT
     for file in $($LS ${EXPID}_*_$YEAR$MONTH${DAY}_${DATEF}_*) ; do mv $file $FTOCEOUT/; done
@@ -836,7 +836,8 @@ function ERROR {
  trap
  set +e
  set -x
-[ -z "$ERROR_TEXT"] && ERROR_TEXT="
+if [ -z "$ERROR_SUBJECT"] ; then 
+ ERROR_TEXT="
  Store of output and restart files on [this:host] has not finished properly
  Check the error in the ${EXPID}_$YEAR.o* file (or, if missing, in 
  $MTOOL_STEP_DEPOT/step.[this:number].out 
@@ -844,7 +845,8 @@ function ERROR {
  You can thereafter resume this task by relaunching (by qsub or ll submit)
  $MTOOL_STEP_DEPOT/step.[this:number] (if duly changed)
  "
-ERROR_SUBJECT=${ERROR_SUBJECT:-"$EXPID ftput error $YEAR$MONTH on [this:host]"}
+ ERROR_SUBJECT="$EXPID ftput error $YEAR$MONTH on [this:host]"
+fi
 [ $RUNMAIL ] && echo -e "$ERROR_TEXT" | mail -s "$ERROR_SUBJECT" $RUNMAIL 
 #MTOOL include files=epilog.clean.step,epilog.emergency.[this:autolog]
  exit 0
