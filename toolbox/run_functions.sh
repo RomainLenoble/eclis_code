@@ -625,10 +625,11 @@ get_timestep () {
 model=$1; 
 namlist=$2; 
 case $model in
-    arpege) grep "TSTEP="    $namlist | sed -e 's/[\\.\\,]//g' -e 's/TSTEP=//' ;;
-    gelato) grep "^ *dtt *=" $namlist | sed -e 's/\( *dtt *= *\)\([0-9]*\)\(.*\)/\2/g' ;;
-    trip)   grep "^ *rdt *=" $namlist | sed -e 's/\( *rdt *= *\)\([0-9]*\)\(.*\)/\2/g' ;;
-    nemo3.1) grep "^ *rdt *=" $namlist | sed -e 's/\( *rdt *= *\)\([0-9]*\)\(.*\)/\2/g' ;;
+    arpege)  grep "TSTEP="         $namlist | sed -e 's/[\\.\\,]//g' -e 's/TSTEP=//' ;;
+    surfex)  grep "XTSTEP_SURF *=" $namlist | sed -r -e 's/[\\.\\,]//g' -e 's/[[:space:]]*XTSTEP_SURF *= *//' ;;
+    gelato)  grep "^ *dtt *="      $namlist | sed -e 's/\( *dtt *= *\)\([0-9]*\)\(.*\)/\2/g' ;;
+    trip)    grep "^ *rdt *="      $namlist | sed -e 's/\( *rdt *= *\)\([0-9]*\)\(.*\)/\2/g' ;;
+    nemo3.1) grep "^ *rdt *="      $namlist | sed -e 's/\( *rdt *= *\)\([0-9]*\)\(.*\)/\2/g' ;;
     nemo3.2|nemo) grep "^ *rn_rdt *=" $namlist | sed -e 's/\( *rn_rdt *= *\)\([0-9]*\)\(.*\)/\2/g' ;;
 esac
 }
@@ -650,7 +651,7 @@ case $model in
          { if ($0 ~ "^ *"var" *= *" ) printf( " %s=%s\n",var,val); else print }
      ' $namlist > $$.namlist 
        mv $$.namlist $namlist ;;
-    arpege|trip) 
+    arpege|trip|surfex) 
        change_var_in_namelist $namlist $var $val"," generic ;;
     nemo)   
        change_string_ocenam $namlist $var ${val} ;;
