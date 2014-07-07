@@ -35,6 +35,10 @@ if [ "$NN" ] ; then
       NPROC_LSM=${NPROC_LSM:-$(( NN * ${NNP:-24} ))}
    fi
 fi
+if [ ${LCOMPAT_64:-0} -eq 1 ] ; then # Ensure compatibility with Eclis versions before 6.4
+    LSFXCPL=${LSFXCPL:-0}
+    CPLLISTOUT=${CPLLISTOUT:-nout*}
+fi
 
 # Diagnose active components from binaries/namelists/restarts/nprocs which are set
 # (but allowing user's explicit setting through Lxxx flags)
@@ -549,73 +553,50 @@ if [ $LCPL -eq 1 ] ; then
     [ ! -x $TOOL/update_namcpl.sh ] && echo "$TOOL must host an executable update_namcpl.sh script"&& err=1
     CPLLISTOUT=${CPLLISTOUT:-cplout*} # Names of coupler outputs
     CPLARCH=${CPLARCH:-$CPLRESARCH}
-    # pattern in case of a unique file containing all components restarts
-    if [ $CPLRES ] ; then
-      CPLRESGEN=${CPLRESGEN:-$EXPID.cpl.P_DDDD_.nc}
-      CPLRESIO=${CPLRESIO:-cpl.nc}
-    fi
     # CPLxxxRESGEN= pattern for output restart files names , _DDDD_ is a pattern for date 
     # CPLxxxRESIO= Names of restart inputs as expected by models
 
     if [ $LATM -eq 1 ] ; then 
-        if [ -z $CPLATMRES ] && [ $CPLRES ] ; then
-           CPLATMRES=$CPLRES ; CPLATMRESGEN=$CPLRESGEN ; CPLATMRESIO=$CPLRESIO
-        fi
 	[ -z $CPLATMRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLATMRES=$CREDAS/cpl/restarts/atm/$CREDAS_RESTARTS
-	if [ -z $CPLATMRES ] ; then echo "CPLATMRES or CPLRES variable must be set to a coupler atmospheric restart filename" && err=1 
+	if [ -z $CPLATMRES ] ; then echo "CPLATMRES variable must be set to a coupler atmospheric restart filename" && err=1 
         else 
 	  CPLATMRESGEN=${CPLATMRESGEN:-$EXPID.cpl.atm.P_DDDD_.nc}
 	  CPLATMRESIO=${CPLATMRESIO:-atm.nc}
         fi
     fi
     if [ $LLSM -eq 1 ] && [ "$SFXEXE" ]  ; then 
-        if [ -z $CPLLSMRES ] && [ $CPLRES ] ; then
-           CPLLSMRES=$CPLRES ; CPLLSMRESGEN=$CPLRESGEN ; CPLLSMRESIO=$CPLRESIO
-        fi
 	if [ -z $CPLLSMRES ] ; then 
-	    echo "CPLLSMRES or CPLRES variable must be set to a coupler atmospheric restart filename" && err=1 
+	    echo "CPLLSMRES variable must be set to a coupler atmospheric restart filename" && err=1 
 	else 
 	    CPLLSMRESGEN=${CPLLSMRESGEN:-$EXPID.cpl.lsm.P_DDDD_.nc} ; 
 	    CPLLSMRESIO=${CPLLSMRESIO:-lsm.nc} ;
 	fi
     fi
     if [ $LOCE -eq 1 ] ; then 
-        if [ -z $CPLOCERES ] && [ $CPLRES ] ; then
-           CPLOCERES=$CPLRES ; CPLOCERESGEN=$CPLRESGEN ; CPLOCERESIO=$CPLRESIO
-        fi
 	[ -z $CPLOCERES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLOCERES=$CREDAS/cpl/restarts/oce/$CREDAS_RESTARTS
-	if [ -z $CPLOCERES ] ; then echo "CPLOCERES or CPLRES variable must be set to a coupler ocean restart filename" && err=1
+	if [ -z $CPLOCERES ] ; then echo "CPLOCERES variable must be set to a coupler ocean restart filename" && err=1
         else  
 	    CPLOCERESGEN=${CPLOCERESGEN:-$EXPID.cpl.oce.P_DDDD_.nc}
 	    CPLOCERESIO=${CPLOCERESIO:-ocean.nc}
         fi
     fi
     if [ $LICE -eq 1 ] && [ "$ICEEXE" ] ; then 
-        if [ -z $CPLICERES ] && [ $CPLRES ] ; then
-           CPLICERES=$CPLRES ; CPLICERESGEN=$CPLRESGEN ; CPLICERESIO=$CPLRESIO
-        fi
 	if [ -z $CPLICERES ] ; then 
-	    echo "CPLICERES or CPLRES variable must be set to a coupler seaice restart filename" && err=1 
+	    echo "CPLICERES variable must be set to a coupler seaice restart filename" && err=1 
 	else 
 	    CPLICERESIO=${CPLICERESIO:-ice.nc} ;
 	    CPLICERESGEN=${CPLICERESGEN:-$EXPID.cpl.ice.P_DDDD_.nc} ; 
 	fi
     fi
     if [ $LRIV -eq 1 ] ; then 
-        if [ -z $CPLRIVRES ] && [ $CPLRES ] ; then
-           CPLRIVRES=$CPLRES ; CPLRIVRESGEN=$CPLRESGEN ; CPLRIVRESIO=$CPLRESIO
-        fi
 	[ -z $CPLRIVRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLRIVRES=$CREDAS/cpl/restarts/riv/$CREDAS_RESTARTS
-	if [ -z $CPLRIVRES ] ; then echo "CPLRIVRES or CPLRES variable must be set to a coupler river restart filename" && err=1 
+	if [ -z $CPLRIVRES ] ; then echo "CPLRIVRES variable must be set to a coupler river restart filename" && err=1 
         else
 	    CPLRIVRESGEN=${CPLRIVRESGEN:-$EXPID.cpl.trp.P_DDDD_.nc}
 	    CPLRIVRESIO=${CPLRIVRESIO:-trip.nc}
         fi
     fi
     if [ $LNIS -eq 1 ] ; then 
-        if [ -z $CPLNISRES  ] && [ ! -z $CPLRES ] ; then
-           CPLNISRES=$CPLRES ; CPLNISRESGEN=$CPLRESGEN ; CPLNISRESIO=$CPLRESIO
-        fi
 	#[ -z $CPLNISRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLNISRES=$CREDAS/cpl/restarts/nis/$CREDAS_RESTARTS
 	if [ -z $CPLNISRES ] ; then echo "Assuming that the coupler has no input from component NIS" 
 	else 
@@ -684,30 +665,36 @@ SAVE_LISTING=${SAVE_LISTING:-no}
 
 # Update reference namelists
 if [ $LOCE -eq 1 ] ; then
-    change_var_in_namelist $RELDIR/$OCENAM cexper \"$EXPID\" nemo
-    change_var_in_namelist $RELDIR/$OCENAM cn_exp \"$EXPID\" nemo
+    change_var_in_namelist $RELDIR/$OCENAM cexper \"$EXPID\" nemo 
+    change_var_in_namelist $RELDIR/$OCENAM cn_exp \"$EXPID\" nemo 
 fi
 if [ $LCPL -eq 1 ] ; then 
-    change_var_in_namelist $RELDIR/$CPLNAM JOBNAME $EXPID oasis
-    if [ $LSFXCPL -eq 1 ] ; then 
-	if [ $LSFX -eq 1 ] ; then 
-	    change_var_in_namelist $RELDIR/$SFXNAM XTSTEP_CPL_LAND $FRCPL surfex
-	    change_var_in_namelist $RELDIR/$SFXNAM XTSTEP_CPL_SEA  $FRCPL surfex
-	fi
+    change_var_in_namelist $RELDIR/$CPLNAM JOBNAME $EXPID oasis 
+    if [ ${LSFXCPL:-1} -eq 1 ] ; then 
+	# if [ $LSFX -eq 1 ] ; then 
+	#     [ $FRCPL_LAND ] && change_var_in_namelist $RELDIR/$SFXNAM XTSTEP_CPL_LAND $FRCPL_LAND surfex 
+	#     [ $FRCPL_SEA  ] && change_var_in_namelist $RELDIR/$SFXNAM XTSTEP_CPL_SEA  $FRCPL_SEA  surfex 
+	# fi
+	# # It occurs that Trip began to handle these namelist values when Surfex was changed to handle the coupling
+	# if [ $LRIV -eq 1 ] ; then 
+	#     [ $FRCPL_LAND ] && change_var_in_namelist $RELDIR/$RIVNAM XTSTEP_CPL_LAND $FRCPL_LAND trip 
+	#     [ $FRCPL_SEA  ] && change_var_in_namelist $RELDIR/$RIVNAM XTSTEP_CPL_SEA  $FRCPL_SEA  trip 
+	# fi
+	# [ $FRCPL_LAND ] && change_cplfreq_in_namcouple $RELDIR/$CPLNAM $CPLRIVRESIO  $FRCPL_LAND 
+	# [ $FRCPL_SEA  ] && change_cplfreq_in_namcouple $RELDIR/$CPLNAM $CPLRIVRESIO  $FRCPL_SEA   
+	echo "When Surfex couples, Eclis does not update coupling frequency in atmospheric nor coupler namelist"
     else
 	if [ $LATM -eq 1 -a ] ; then 
 	    TS=$(get_timestep arpege $RELDIR/$ATMNAM)
-	    change_var_in_namelist $RELDIR/$ATMNAM NFRCPL  $(( FRCPL / TS )) arpege
+	    change_var_in_namelist $RELDIR/$ATMNAM NFRCPL  $(( FRCPL / TS )) arpege AUTO
 	fi
+        # Setting the coupling period in namcouple, based on anchors=restart filenames 
+	set_coupling_period_in_namcouple $RELDIR/$CPLNAM $FRCPL $CPLATMRESIO $CPLLSMRESIO $CPLOCERESIO \
+	                                                    $CPLICERESIO $CPLRIVRESIO $CPLNISRESIO
     fi
 
     # Set LAG values for the coupling according to the timestep of each model, using a relevant script: 
     setlag=set_lag_in_namcouple ; # Using coupler restart filenames as anchors for editing coupling namelist
-    if [ $CPLRES ] ; then  
-        # If a unique coupler restart file is used, the coupling namelist must shows strings like e.g. "LAG=ocean"
-	# and fields coming from Surfex or Arpege must show LAG=atmosphere
-	setlag=set_lag_in_namcouple_2
-    fi
     [ $OCEEXE ] && $setlag $RELDIR/$CPLNAM `get_timestep nemo   $RELDIR/$OCENAM` $CPLOCERESIO ocean
     [ $ICEEXE ] && $setlag $RELDIR/$CPLNAM `get_timestep gelato $RELDIR/$ICENAM` $CPLICERESIO seaice
     [ $RIVEXE ] && $setlag $RELDIR/$CPLNAM `get_timestep trip   $RELDIR/$RIVNAM` $CPLRIVRESIO rivers
@@ -719,9 +706,6 @@ if [ $LCPL -eq 1 ] ; then
 	$setlag $RELDIR/$CPLNAM `get_timestep $ref_model $RELDIR/$ref_namelist` $CPLATMRESIO atmosphere
 
 
-    # Setting the coupling period in namcouple, based on anchors=restart filenames 
-    set_coupling_period_in_namcouple $RELDIR/$CPLNAM $FRCPL $CPLATMRESIO $CPLLSMRESIO $CPLOCERESIO \
-	                                                    $CPLICERESIO $CPLRIVRESIO $CPLNISRESIO
 fi
 
 
@@ -779,22 +763,18 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     [ $LRIV -eq 1 ]     && echo "$ACT $machr$RIVREST     $RESTART/riv/$(SUBS $RIVRESGEN _DDDD_ ${INIDATE})"    >> getrest
     [ $LNIS -eq 1 ]     && echo "$ACT $machr$NISREST     $RESTART/nis/$(SUBS $NISRESGEN _DDDD_ ${INIDATE})"    >> getrest
     if [ $LCPL -eq 1 ] ; then 
-       if [ $CPLRES ] ; then
-	   echo "$ACT $machr$CPLRES   $RESTART/cpl/$( SUBS $CPLRESGEN _DDDD_ ${INIDATE})" >> getrest
-       else
-           [ $LATM -eq 1 ] && \
-	       echo "$ACT $machr$CPLATMRES   $RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" >> getrest
-           [ $LLSM -eq 1 ] && [ "$CPLLSMRESGEN" ] && \
-	       echo "$ACT $machr$CPLLSMRES   $RESTART/cpl/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE})" >> getrest
-           [ $LOCE -eq 1 ] && \
-	       echo "$ACT $machr$CPLOCERES   $RESTART/cpl/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" >> getrest
-           [ $LICE -eq 1 ] && [ "$CPLICERESGEN" ] &&\
+        [ $LATM -eq 1 ] && \
+	    echo "$ACT $machr$CPLATMRES   $RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" >> getrest
+        [ $LLSM -eq 1 ] && [ "$CPLLSMRESGEN" ] && \
+	    echo "$ACT $machr$CPLLSMRES   $RESTART/cpl/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE})" >> getrest
+        [ $LOCE -eq 1 ] && \
+	    echo "$ACT $machr$CPLOCERES   $RESTART/cpl/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" >> getrest
+        [ $LICE -eq 1 ] && [ "$CPLICERESGEN" ] &&\
 	    echo "$ACT $machr$CPLICERES   $RESTART/cpl/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE})" >> getrest
-           [ $LRIV -eq 1 ] && \
-	       echo "$ACT $machr$CPLRIVRES   $RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" >> getrest
-           [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && \
-	       echo "$ACT $machr$CPLNISRES   $RESTART/cpl/$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" >> getrest
-       fi	   
+        [ $LRIV -eq 1 ] && \
+	    echo "$ACT $machr$CPLRIVRES   $RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" >> getrest
+        [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && \
+	    echo "$ACT $machr$CPLNISRES   $RESTART/cpl/$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" >> getrest
     fi
     [[ $* == *showftget* ]] && cat getrest
     if [ -s getrest ] ; then 
@@ -845,24 +825,18 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     [ $LNIS -eq 1 ]     && [ ! -f  $RESTART/nis/$( SUBS $NISRESGEN _DDDD_ ${INIDATE}) ] && \
 	err=1 && echo "    Norther ice sheet restart $machr$NISREST" >> $$.diag
     if [ $LCPL -eq 1 ] ; then 
-	if [ $CPLRES ] then
-	    [ ! -f  $RESTART/cpl/$( SUBS $CPLRESGEN _DDDD_ ${INIDATE}) ] && \
-	    err=1 && echo "    coupler restart $machr$CPLRES" >> $$.diag
-	else
-	    [ $LATM -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) ] && \
-		err=1 && echo "    coupler atmospheric restart $machr$CPLATMRES" >> $$.diag
-	    [ $LLSM -eq 1 ] && [ $SFXEXE ] && [ "$CPLLSMRESGEN" ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE}) ] && \
-		err=1 && echo "    coupler lans model restart $machr$CPLLSMRES" >> $$.diag
-	    [ $LOCE -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE}) ] && \
-		err=1 && echo "    coupler oceanic restart $machr$CPLOCERES" >> $$.diag    
-	    [ $LICE -eq 1 ] && [ "$ICEEXE" ] && [ "$CPLICERESGEN" ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE}) ] && \
-		err=1 && echo "    coupler seaice restart $machr$CPLICERES" >> $$.diag    
-	    [ $LRIV -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE}) ] && \
-		err=1 && echo "    coupler river restart $machr$CPLRIVRES" >> $$.diag
-	    [ $LNIS -eq 1 ] && [ "$CPLNISRES" ] &&  [ ! -f  $RESTART/cpl/$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE}) ] && \
-		err=1 && echo "    coupler Northern ice sheet restart $machr$CPLNISRES" >> $$.diag
-	fi
-
+	[ $LATM -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) ] && \
+	    err=1 && echo "    coupler atmospheric restart $machr$CPLATMRES" >> $$.diag
+	[ $LLSM -eq 1 ] && [ $SFXEXE ] && [ "$CPLLSMRESGEN" ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE}) ] && \
+	    err=1 && echo "    coupler lans model restart $machr$CPLLSMRES" >> $$.diag
+	[ $LOCE -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE}) ] && \
+	    err=1 && echo "    coupler oceanic restart $machr$CPLOCERES" >> $$.diag    
+	[ $LICE -eq 1 ] && [ "$ICEEXE" ] && [ "$CPLICERESGEN" ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE}) ] && \
+	    err=1 && echo "    coupler seaice restart $machr$CPLICERES" >> $$.diag    
+	[ $LRIV -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE}) ] && \
+	    err=1 && echo "    coupler river restart $machr$CPLRIVRES" >> $$.diag
+	[ $LNIS -eq 1 ] && [ "$CPLNISRES" ] &&  [ ! -f  $RESTART/cpl/$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE}) ] && \
+	    err=1 && echo "    coupler Northern ice sheet restart $machr$CPLNISRES" >> $$.diag
     fi
 #
     echo " ****** Copying restarts to $ARCHIVE (renamed with $EXPID and $INIDATE) "
@@ -921,19 +895,15 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     [ $LRIV -eq 1 ]     && echo "$RESTART/riv/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE})    $RIVRESARCH/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE})"    >> putrest
     [ $LNIS -eq 1 ] && echo "$RESTART/nis/$( SUBS $NISRESGEN _DDDD_ ${INIDATE}) $NISRESARCH/$( SUBS $NISRESGEN _DDDD_ ${INIDATE})" >> putrest
     if [ $LCPL -eq 1 ] ; then 
-	if [ $CPLRES ] then 
-	    echo "$RESTART/cpl/$( SUBS $CPLRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLRESGEN _DDDD_ ${INIDATE})" >> putrest
-	else
-	    [ $LATM -eq 1 ] && echo "$RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" >> putrest
-	    [ $LLSM -eq 1 ] && [ $SFXEXE ] && [ "$CPLLSMRES" ] && \
-		echo "$RESTART/cpl/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE})" >> putrest
-	    [ $LOCE -eq 1 ] && echo "$RESTART/cpl/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" >> putrest
-	    [ $LICE -eq 1 ] && [ "$ICEEXE" ] && [ "$CPLICERES" ] && \
-		echo "$RESTART/cpl/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE})" >> putrest
-	    [ $LRIV -eq 1 ] && echo "$RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" >> putrest
-	    [ $LNIS -eq 1 ] && [ "$CPLNISRES" ] && \
-		echo "$RESTART/cpl/$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" >> putrest
-	fi
+	[ $LATM -eq 1 ] && echo "$RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" >> putrest
+	[ $LLSM -eq 1 ] && [ $SFXEXE ] && [ "$CPLLSMRES" ] && \
+	    echo "$RESTART/cpl/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE})" >> putrest
+	[ $LOCE -eq 1 ] && echo "$RESTART/cpl/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" >> putrest
+	[ $LICE -eq 1 ] && [ "$ICEEXE" ] && [ "$CPLICERES" ] && \
+	    echo "$RESTART/cpl/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE})" >> putrest
+	[ $LRIV -eq 1 ] && echo "$RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" >> putrest
+	[ $LNIS -eq 1 ] && [ "$CPLNISRES" ] && \
+	    echo "$RESTART/cpl/$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" >> putrest
     fi
     if [ -s putrest ] ; then 
 	$FTPUT < putrest > $$.ftputout
