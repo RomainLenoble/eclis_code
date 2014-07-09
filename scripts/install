@@ -109,7 +109,7 @@ if [ ${LCOMPAT_64:-0} -eq 1 ] ; then # Ensure compatibility with Eclis versions 
     RIVRESOUT=${RIVRESOUT:-restart.trip.new}
     RIVLISTOUT=${RIVLISTOUT:-output.trip}
     POSTRIV=${POSTRIV:-$TOOL/post_river.sh} 
-    UPDNAMTRP=${UPDNAMTRP:-$TOOL/update_namtrp.sh}
+    UPDNAMRIV=${UPDNAMRIV:-$TOOL/update_namtrp.sh}
     RIVNAM=${RIVNAM:-namtrp}
 fi
 
@@ -440,7 +440,7 @@ if [ $LRIV -eq 1 ]; then
     [ -z $RIVREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && RIVREST=$CREDAS/riv/restarts/$CREDAS_RESTARTS
     [ -z $RIVREST ] && echo "RIVREST variable must be set to a river model restart filename" && err=1 
 #    UPDNAMTRP=${UPDNAMTRP:-"None"}
-    [ $UPDNAMTRP ] && [ ! -x $UPDNAMTRP ] && echo "UPDNAMTRP script $UPDNAMTRP must be executable" && err=1
+    [ $UPDNAMRIV RIVP ] && echo "UPDNAMTRP script $UPDNAMRIV must be executable" && err=1
     [ ! -x $TOOL/post_river.sh ] && echo "$TOOL must host an executable post_river.sh script"&& err=1
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
     RIVRESGEN=${RIVRESGEN:-$EXPID.rst.trp.P_DDDD_}
