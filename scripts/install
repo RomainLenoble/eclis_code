@@ -100,6 +100,8 @@ if [ ! -z "$CREDAS" ] ; then
     . $CREDAS/geometry
 fi
 
+instexp_prolog script_couple $*
+
 if [ ${LCOMPAT_64:-0} -eq 1 ] ; then # Ensure compatibility with Eclis versions before 6.4
     LSFXCPL=${LSFXCPL:-0}
 
@@ -114,7 +116,6 @@ if [ ${LCOMPAT_64:-0} -eq 1 ] ; then # Ensure compatibility with Eclis versions 
 fi
 
 NO_MPI=0 # Default case is to use MPI
-instexp_prolog script_couple $*
 STORE_LOC=${STORE_LOC:-$FTDIR/eclis/transfers}
 FTEXP=${STORE_LOC}/${EXPID}  
 RUNDIR=${RUNDIR:-$FTDIR/eclis/rundirs}/$EXPID 
