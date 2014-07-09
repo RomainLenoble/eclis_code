@@ -1,0 +1,61 @@
+#!/bin/bash
+# Mise en place de flags de compilation pour updlci, updozo, et autres tools
+
+mach=$(uname -n)
+case $mach in
+tori|yuki)   F_RECLUNIT=BYTE
+  FRT_NAME="sxmpif90"
+  OPTF="-Ep -float0 -Wf\"-O nooverlap -pvctl loopcnt=1000000 -P l -L map\""
+  OPTF="$OPTF -Chopt"
+  INC="-I. -I/SX/usr/include"
+  LOADER=sxmpif90
+  OPTSLDR="-float0 -Wl \"-h muldefs\" "
+  XRD=/cnrm/gc/mrga/mrga589/public/lib/libxrd.a
+  EMOS=/usr/local/lib/PORT/libemos.a ;;  
+vargas*)  FRT_NAME="xlf90_r "
+  BASEFLAGS="-qrealsize=8 -qarch=auto -qtune=auto -qmaxmem=-1 -q64 \
+    -O3 -qstrict -qnohot -qsource  -qsuffix=f=f90 -qsuffix=cpp=F -qextname"
+  F90FLAGS=$BASEFLAGS
+  FFLAGS="$F90FLAGS -qfixed"
+  INC="-I."
+  LOADER=xlf90_r
+  OPTSLDR="-lpmapi -qsmp=omp"
+  #u="no_"
+  #XRD=/homegpfs/rech/jvg/rjvg003/CNRM-CM5/MODELS/arpege/packs/arp502${u}_export.03.5724-X15.x/lib/libxrd.local.a
+  XRD=/homegpfs/rech/jvg/rjvg003/CNRM-CM5/MODELS/arpege/library/XRD32/libfa-xlf90.a
+  XRD=/homegpfs/rech/jvg/rjvg003/CNRM-CM5/MODELS/arpege/library/XRD32/libfa.a
+  #XRD=/workgpfs/rech/jvg/rjvg003/arpege/library/libfa.a
+  #EMOS=/homegpfs/rech/jvg/rjvg003/CNRM-CM5/MODELS/arpege/auxlibs/lib/libgribex.a 
+  ;;
+ada*|login0) 
+  FRT_NAME=ifort
+  #BASEFLAGS="-r8 -convert big_endian -assume byterecl -traceback -fpic -fp-model precise -g -O2 -finline-limit=500  -vec-report3 -ftrapuv -C " 
+  BASEFLAGS="-r8 -convert big_endian -assume byterecl -traceback -fpic -fp-model precise -g -O2 -finline-limit=500  -ftrapuv -C" 
+#  BASEFLAGS="-convert big_endian -assume byterecl -traceback -fpic -fp-model precise -g -O2 -finline-limit=500  -ftrapuv -C" 
+#-xAVX
+  F90FLAGS=$BASEFLAGS
+  FFLAGS=$F90FLAGS
+  INC=-I.
+  LOADER=ifort
+  OPTSLDR=
+  XRD=/workgpfs/rech/jvg/rjvg003/arpege/library/XRD32/libfa-ifort.a
+  if [ $mach = login0 ] ; then 
+      XRD=$(cd $(dirname $0); pwd)/XRD/libfa-ifort.a
+      module load intel/13.1.2.146
+      LOADER=ifort
+  fi
+  ;;
+*beaufixlogin*)
+  FRT_NAME="/home/gmap/mrpm/khatib/public/bin/impi-4.1.1.036_ifc-13.1.4.183"
+  BASEFLAGS="-c -convert big_endian -assume byterecl -traceback -fpic -openmp -openmp-threadprivate compat -fp-model precise "
+  F90FLAGS=$BASEFLAGS
+  FFLAGS="$F90FLAGS "
+  INC="-I. -I/usr/include"
+  LOADER="/home/gmap/mrpm/khatib/public/bin/impi-4.1.1.036_ifc-13.1.4.183"
+  OPTSLDR="-v -fp-stack-check -openmp -openmp-threadprivate compat -shared-intel "
+  XRD=~alias/public/packs/arp601_export.00.IMPI411IFC1301.2cx/lib/libxrd.local.a
+  EMOS=/opt/softs/libraries/ICC13.1.4.183/gribex/lib/libgribex.a
+  ;;
+*) echo "compile_setup in not tuned to $mach" ; exit ;;
+esac
+
