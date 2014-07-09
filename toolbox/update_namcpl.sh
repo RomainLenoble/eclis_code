@@ -2,6 +2,7 @@
 #
 # Update oasis namelist according to YEAR and MONTH to run NDAY
 #
+set -x
 namelist=$1
 YEAR=$2
 MONTH=$3
@@ -50,15 +51,15 @@ change_entry \$RUNTIME $RUNTIME 1 $namelist
 
 numprocs=0
 if [ $NPROC_ARP -ne 0 ] ; then 
-    sed -e "s/_nproc_arp_.*/$NPROC_ARP $NPROC_ARP/" $namelist > tmp.nam
+    sed -e "s/_nproc_arp_.*/$NPROC_ARP $NPROC_ARP/" $namelist > tmp.nam # Useless from MCT version of Oasis 
     labelarp=arpege && arp99=99
     [ $LSFXCPL -eq 1 ] && labelarp=surfex
     numprocs=$(( numprocs + 1 ))
 else sed "/_nproc_arp_/d" $namelist > tmp.nam ; fi
 mv tmp.nam $namelist
 
-# Inspecting the namelist for name of Nemo (because of Nemo Med habits)
-nemo=$(grep "99" $namelist | sed -r -e 's/.* ((opa|nemo)[^ ]*) .*/\1/')
+# Inspecting the namelist for name of Nemo (because of Nemo Med habits, and change with MCT)
+nemo=$(grep "99" $namelist | sed -r -e 's/.* ((opa|nemo|ocean)[^ ]*) .*/\1/')
 nemo=${nemo:-ocean}
 if [ $NPROC_OCE -ne 0 ] ; then 
     sed -e "s/_nproc_opa_.*/$NPROC_OCE $NPROC_OCE/" $namelist > tmp.nam

@@ -169,15 +169,16 @@ fi
 [ $LNIS -eq 1 ] && RECUP $( SUBS ${NISRESGEN} _DDDD_ ${RESDATE}) $RESTART/nis ${NISRESARCH} ftres
 if [ $LCPL -eq 1 ] ; then
    [ $LATM -eq 1 ] && [ "$CPLATMRESGEN" ] && \
-     RECUP $( SUBS ${CPLATMRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
+      RECUP $( SUBS ${CPLATMRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
    [ $LLSM -eq 1 ] && [ "$CPLLSMRESGEN" ] && \
-     RECUP $( SUBS ${CPLLSMRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
+      RECUP $( SUBS ${CPLLSMRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
    [ $LOCE -eq 1 ] && RECUP $( SUBS ${CPLOCERESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
    [ $LICE -eq 1 ] && [ "$CPLICERESGEN" ] && \
-     RECUP $( SUBS ${CPLICERESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
-   [ $LRIV -eq 1 ] && RECUP $( SUBS ${CPLRIVRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
+      RECUP $( SUBS ${CPLICERESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
+   [ $LRIV -eq 1 ] && [ "$CPLRIVRESGEN" ] && \
+      RECUP $( SUBS ${CPLRIVRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
    [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && \
-     RECUP $( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
+      RECUP $( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
 fi
 
 #
@@ -563,12 +564,20 @@ done; fi
   mpi_launch [this:nproc_arp] [this:nproc_lsm] [this:nproc_oce] [this:nproc_ice] \
              [this:nproc_riv] [this:nproc_nis] [this:nproc_cpl] [this:nproc_ios]  
   rep=$?
-  [ $LICE -eq 1 ] && grep -q STOP $ICELISTOUT && FAULT="see Icemodel output last_$ICELISTOUT"
-  [ $rep -ne 0 ] && ERROR
-  # Surfex may end up with 0 status while it hasn't produced an ouput
-  [ ! -z "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && FAULT="see SURFEX output last_$SFXLISTOUT" && ERROR
-  # Nemo may end up with 0 status while its ourtput reports an error
-  [ $LOCE -eq 1 ] && grep -q "E R R O R" ocean.output && FAULT="see NEMO output last_$OCELISTOUT" && ERROR
+  if   [ $rep -ne 0 ] ; then 
+    [ $LICE -eq 1 ] && [ -f $ICELISTOUT ] && \
+       grep -q STOP $ICELISTOUT && FAULT+="see Icemodel output last_$ICELISTOUT" && ERROR
+    # Surfex may end up with 0 status while it hasn't produced an ouput
+    # Surfex in Arpege may have called sfx_abort
+    [ "$ATMEXE" ] && [ $LLSM -eq 1 ] && [ -f $ATMLISTOUT ] && \
+      grep -q "abort by abor1_sfx" $ATMLISTOUT && FAULT+="see bottom of last_$ATMLISTOUT" && ERROR
+    # Nemo may end up with 0 status while its ourtput reports an error
+    [ $LOCE -eq 1 ] && grep -q "E R R O R" ocean.output && \
+       FAULT+="see NEMO output last_$OCELISTOUT" && ERROR
+    [ "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && \
+       FAULT+="No SFX state file - see SURFEX output last_$SFXLISTOUT" 
+    ERROR
+  fi
   echo """
   =====================================================================
           Model(s) execution successful
