@@ -1,0 +1,29 @@
+#!/bin/bash
+doc="Compute differences between two experiment's outputs, for all oce files of one month"
+exp1=$1
+exp2=$2
+month=$3
+tmp=$TMPDIR/diffoce.$$ ; mkdir -p $tmp ; 
+(
+    cd $tmp
+
+    . $ECLIS/cm_setup
+    for exp in $exp1 $exp2 ; do
+	conf=$(cde $exp)/$exp.conf
+	oce=$(grep OCEOUTARCH $conf | cut -d "=" -f 2)
+	ftget $oce/OCE${exp}${month}.tar $exp.tar 
+	[ ! -s $exp.tar ] && exit 1
+	tar -xf ${exp}.tar 
+    done
+
+    module load intel
+    module load cdo
+    for f in $(ls ${exp1}*.nc | grep _1m_) ; do
+	echo -n "$f :" ; cdo diffn $f ${f/$exp1/$exp2} 2>/dev/null
+    done
+    # cdo -output -seltimestep,1 -fldmax -sub $f ${f/$exp1/$exp2}
+)
+rm -fR $tmp
+
+
+    
