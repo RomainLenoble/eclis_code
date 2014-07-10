@@ -195,6 +195,12 @@ fi
 #MTOOL include files=[this:oceforcing].oce_forcing.FETCH
 cd $FTEXP
 EFGET ftres
+if [ "$LLSM" -eq 1 -a  "$LSFXPGD" -eq 1 ] ; then 
+  cd $RESTART/sfx
+  [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES 
+  [ ! -f  ${SFXPGDIN}     ] && gunzip ${SFXPGDIN}.gz
+  cd $FTEXP
+fi 
 
 if [ $LOCE -eq 1 ] && [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then 
   # extract pieces of restart from tar file if needed
@@ -349,17 +355,13 @@ if [ $RESDATE -eq $INIDATE ] ; then
      if [ $SFXFRESIN = PREP.txt ] ; then 
        $HOM_TOOL/change_date_sfx_txt ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR 
      else 
-       SFXINIRES=$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) 
-       cp ${RESTART}/sfx/${SFXINIRES}* .
-       [ ! -f ${SFXINIRES} ] && gunzip ${SFXINIRES}.gz
-       mv ${SFXINIRES} Restart
+       cp ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) Restart
        echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1 
        if [ $LSFXPGD -eq 0 ] ; then 
          change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR
        fi
        mv stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst
-       gzip -f --fast Restart
-       mv Restart.gz ${RESTART}/sfx/${SFXINIRES}.gz
+       mv Restart ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE})
      fi
    fi
    if [ $LRIV -eq 1 ] ; then
@@ -388,11 +390,12 @@ if [ $LLSM -eq 1 ] ; then
     SFXINIRES=$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) 
     # Un-zipping was anticipated in scalar step 1, but zipping 
     # may have occurred in between if ARCHVING=DURING
-    cp $RESTART/sfx/${SFXPGDIN}* .
-    [ ! -f ${SFXPGDIN} ] && gunzip ${SFXPGDIN}.gz 
-    cp $RESTART/sfx/${SFXINIRES}* .
-    [ ! -f ${SFXINIRES} ] && gunzip ${SFXINIRES}.gz
-    mv ${SFXINIRES} ${SFXFRESIN}
+    cd $RESTART/sfx ; 
+      [ ! -f $SFXINIRES ] && gunzip $SFXINIRES.gz 
+      [ ! -f $SFXPGDIN  ] && gunzip ${SFXPGDIN}.gz
+    cd $WDIR
+    cp $RESTART/sfx/$SFXINIRES ${SFXFRESIN}
+     [ ! -f  ${SFXPGDIN} ] && cp $RESTART/sfx/${SFXPGDIN} .
   fi
 fi
 
@@ -567,13 +570,13 @@ done; fi
   if   [ $rep -ne 0 ] ; then 
     [ $LICE -eq 1 ] && [ -f $ICELISTOUT ] && \
        grep -q STOP $ICELISTOUT && FAULT+="see Icemodel output last_$ICELISTOUT" && ERROR
-    # Surfex may end up with 0 status while it hasn't produced an ouput
     # Surfex in Arpege may have called sfx_abort
     [ "$ATMEXE" ] && [ $LLSM -eq 1 ] && [ -f $ATMLISTOUT ] && \
       grep -q "abort by abor1_sfx" $ATMLISTOUT && FAULT+="see bottom of last_$ATMLISTOUT" && ERROR
     # Nemo may end up with 0 status while its ourtput reports an error
     [ $LOCE -eq 1 ] && grep -q "E R R O R" ocean.output && \
        FAULT+="see NEMO output last_$OCELISTOUT" && ERROR
+    # Surfex may end up with 0 status while it hasn't produced an ouput
     [ "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && \
        FAULT+="No SFX state file - see SURFEX output last_$SFXLISTOUT" 
     ERROR
@@ -1161,7 +1164,7 @@ EOJ
 # Placement dans le repertoire ok pour le retour des listings
 cd [DIRREL]
 # Mise en place de l'environnement ECLIS pour choisir la version de mtool
-# et la méthode de submit, et mettre en place l'environnement de mtool. 
+# et la methode de submit, et mettre en place l'environnement de mtool. 
 # La version ECLIS est lue dans le fichier .conf. Si on ne la trouve pas, on marche à l'ancienne
 export $(grep "ECLIS=" [MNEMO].conf)
 if [ ! -z $ECLIS ] ; then 
@@ -1175,6 +1178,6 @@ if [ ! -z $ECLIS ] ; then
 fi
 export MTOOL_INCPATH=[DIRREL]/plugins:$(dirname $0):$ECLIS/scripts:$MTOOL_INCPATH 
 
-# Création et soumission des steps via mtool
+# Creation et soumission des steps via mtool
 $MTOOL_ROOT/bin/mtool_filter.pl $JOB $CM_SUBMIT_METHOD 
 
