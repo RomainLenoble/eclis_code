@@ -2,7 +2,7 @@
 # Script for generating and launching a job running the CNRM-CM Climate Coupled Model
 # or any coupled configuration (sfx+trip, sfx+trip+oce, sfx+trip+oce+ice)
 # Must be executed by 'relan', which instantiates some values between square brackets
-# 2009-2013 : Stéphane Sénési
+# 2009-2013 : StÃ©phane SÃ©nÃ©si
 # Extends work by Aurore Voldoire. Unifies 3 scripts.
 
 # If elapse is written as : HH:MM[:SS], then convert in minutes to be able to compute elaps_warn
@@ -803,9 +803,10 @@ done; fi
      if [ $LRIVOUT -eq 1 ] ; then
         if [ $LRIVSPINSAVE -eq 1 ] ; then
            mkdir -p $FTRIVOUT
-           for rivoutfile in $( $POSTRIV $EXPID $YYMMDATE $DATEF ) ; do 
+           rivoutfiles=$( $POSTRIV $EXPID $YYMMDATE $DATEF ) 
+           if [ $rivoutfiles ] ; then for rivoutfile in $rivoutfiles ; do 
               TOPUT mv $rivoutfile $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RESDATE}
-           done
+           done; fi
         else
           touch ${FTEXP}/norivdiagspin.${YYMMDATE}
           rm TRIP_DIAG_*.nc
@@ -1165,7 +1166,7 @@ EOJ
 cd [DIRREL]
 # Mise en place de l'environnement ECLIS pour choisir la version de mtool
 # et la methode de submit, et mettre en place l'environnement de mtool. 
-# La version ECLIS est lue dans le fichier .conf. Si on ne la trouve pas, on marche à l'ancienne
+# La version ECLIS est lue dans le fichier .conf. Si on ne la trouve pas, on marche Ã  l'ancienne
 export $(grep "ECLIS=" [MNEMO].conf)
 if [ ! -z $ECLIS ] ; then 
     if [ ! -d $ECLIS ] ; then 
