@@ -703,7 +703,7 @@ if [ $LCPL -eq 1 ] ; then
 	# [ $FRCPL_SEA  ] && change_cplfreq_in_namcouple $RELDIR/$CPLNAM $CPLRIVRESIO  $FRCPL_SEA   
 	echo "When Surfex couples, Eclis does not update coupling frequency in coupler (nor atmospheric) namelist"
     else
-	if [ $LATM -eq 1 -a ] ; then 
+	if [ $LATM -eq 1 ] ; then 
 	    TS=$(get_timestep arpege $RELDIR/$ATMNAM)
 	    change_var_in_namelist $RELDIR/$ATMNAM NFRCPL  $(( FRCPL / TS )) arpege
 	fi
