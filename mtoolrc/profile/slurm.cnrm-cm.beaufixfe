@@ -1,3 +1,4 @@
+#!/bin/bash
 #SBATCH --verbose
 #SBATCH --job-name=[this:jobname]_[this:id]
 #SBATCH --nodes=1
@@ -8,6 +9,8 @@
 #SBATCH --partition=transfert
 #SBATCH --share
 
-#source /opt/modules/3.2.9/Modules/init/ksh
-#module add intel
-#module add netcdf
+alias module="/opt/modules/default/Modules/bin/modulecmd bash"
+module add intel
+module add intelmpi
+module add netcdf
+module add nco

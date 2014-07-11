@@ -35,9 +35,6 @@ export I_MPI_DEBUG=10
 # No limit for the stack (this is not the default on BullX, while it is for VM and heap)
 ulimit -s unlimited
 
-# Control used modules
-source /opt/modules/3.2.9/Modules/init/ksh && module purge
-
 mpi_list () {
 # Function building the args for mpirun with multiple binaries 
     set -x
@@ -61,12 +58,11 @@ mpi_list () {
 }
 
 mpi_launch () {
-source /opt/modules/3.2.9/Modules/init/ksh
+/opt/softs/bin/flush-lustre-locks
 module unload intelmpi
 module unload intel
 module load intel/13.1.4.183
 module load intelmpi/4.1.1.036
-/opt/softs/bin/flush-lustre-locks
 mpirun -ordered-output -prepend-rank $CM_MPI_OPTIONS $(mpi_list $*) > run_stdout 2> run_stderr
 }
 
@@ -77,6 +73,5 @@ mpi_launch_single () {
 module load intel
 module load intelmpi
 mpirun $1 -n ${2:-1} -np ${3:-1} > run_stdout 2> run_stderr
-#/home/gmap/mrpm/marguina/SAVE/mpiauto/mpiauto --nn ${2:-1} --nnp ${3:-1} --openmp $OMP_NUM_THREADS --wrap --wrap-stdeo -- $1 --
 }
 
