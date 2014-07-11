@@ -1,4 +1,0 @@
-#!/usr/bin/env ksh
-file=$1
-module load nco
-ncrename -v t_ave_01month,time_counter $file

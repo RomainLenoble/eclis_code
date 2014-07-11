@@ -1,0 +1,8 @@
+#!/usr/bin/env ksh
+set -x
+for file in $(ls *1m*grid_T_table2.2.nc ) ; do
+    ncrename -v t_ave_01month,time_counter $file 
+done
+for file in $(ls *1d*grid_T_table2.2.nc ) ; do
+    ncrename -v t_ave_00086400,time_counter $file 
+done
