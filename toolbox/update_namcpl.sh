@@ -58,7 +58,7 @@ else sed "/_nproc_arp_/d" $namelist > tmp.nam ; fi
 mv tmp.nam $namelist
 
 # Inspecting the namelist for name of Nemo (because of Nemo Med habits, and change with MCT)
-nemo=$(grep "99" $namelist | sed -r -e 's/.* ((opa|nemo|ocean)[^ ]*) .*/\1/')
+nemo=$(grep -E "(opa|nemo|ocean).* 99" $namelist | sed -r -e 's/.* ((opa|nemo|ocean)[^ ]*) .*/\1/')
 nemo=${nemo:-ocean}
 if [ $NPROC_OCE -ne 0 ] ; then 
     sed -e "s/_nproc_opa_.*/$NPROC_OCE $NPROC_OCE/" $namelist > tmp.nam
