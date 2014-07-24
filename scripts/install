@@ -47,8 +47,8 @@ fi
 [ "$IOSEXE"                                 ] && LIOS=${LIOS:-1}
 # "$IOSEXE" -o "$IOXNAMREF" -o "$IOSNAMREF" ] && LIOS=${LIOS:-1}
 [ "$CPLEXE" -o "$CPLNAMREF"               ]   && LCPL=${LCPL:-1} 
-[ $(( LLSM + LOCE + LRIV + LNIS )) -ge 1 ] && LCPL=${LCPL:-1} 
-[ $(( LATM + LOCE + LRIV + LNIS )) -ge 1 ] && LCPL=${LCPL:-1} 
+[ $(( LLSM + LOCE + LRIV + LNIS )) -gt 1 ] && LCPL=${LCPL:-1} 
+[ $(( LATM + LOCE + LRIV + LNIS )) -gt 1 ] && LCPL=${LCPL:-1} 
 
 # If a CREDAS is used, set component flags accordingly (if not yet set)
 if [ "$CREDAS" ] ; then 
@@ -357,6 +357,8 @@ if [ $LOCE -eq 1 ] ; then
     elif [ -f $DATA_OCE/$IOXNAM -o -f $DATA_OCE/$IOSNAM ] ; then
 	echo "DATA_OCE ($DATA_OCE) must not contain any file named $IOXNAM or $IOSNAM "  && err=1
     fi
+    [ -z "$POSTOCE" ] && [ -x $HOM_TOOL/fix_nemo_time_counter ] && POSTOCE=$HOM_TOOL/fix_nemo_time_counter
+    [ ! -x $POSTOCE ] && echo "POSTOCE must be set to an executable ocean diagnostics post-processing script "&& err=1
     UPDNAMOCE=${UPDNAMOCE:-$TOOL/update_namoce.nemo.sh}
     [ ! -x $UPDNAMOCE ] && echo "UPDNAMOCE script $UPDNAMOCE must be executable" && err=1
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
@@ -563,7 +565,7 @@ if [ $LCPL -eq 1 ] ; then
     [ -z $CPLRESARCH ] && echo "CPLRESARCH variable must be set to a relative directory which will host the coupler restart files" && err=1
     [ $NPROC_CPL -gt 0 ] && [ -z "$CPLEXE" -o ! -x $CPLEXE ] && \
 	echo "CPLEXE variable must be set to an executable coupler program"  && err=1
-    [ -z $DATA_CPL ] && echo "$DATA_CPL variable must be set the coupler data directory "  && err=1
+    [ -z $DATA_CPL ] && echo "DATA_CPL variable must be set the to coupler data directory "  && err=1
     [ ! -x $TOOL/update_namcpl.sh ] && echo "$TOOL must host an executable update_namcpl.sh script"&& err=1
     CPLLISTOUT=${CPLLISTOUT:-nout*} # Names of coupler outputs
     CPLARCH=${CPLARCH:-$CPLRESARCH}

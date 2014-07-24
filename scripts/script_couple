@@ -160,10 +160,10 @@ if [ $LLSM -eq 1 ] ; then
  fi
 fi
 if [ $LOCE -eq 1 ] && [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
-  RECUPTAR $(SUBS ${OCERESGEN} _DDDD_ ${RESDATE}) $RESTART/oce ${OCERESARCH} ftres _NUMPROC $NPROC_OCE
+  RECUPTAR $(SUBS ${OCERESGEN} _DDDD_ ${RESDATE}) $RESTART/oce ${OCERESARCH} ftres _NUMPROC _$NPROC_OCE
 fi 
 if [ LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
-  RECUPTAR $(SUBS ${ICERESGEN} _DDDD_ ${RESDATE}) $RESTART/ice ${ICERESARCH} ftres _NUMPROC $NPROC_OCE
+  RECUPTAR $(SUBS ${ICERESGEN} _DDDD_ ${RESDATE}) $RESTART/ice ${ICERESARCH} ftres _NUMPROC _$NPROC_OCE
 fi
 [ $LRIV -eq 1 ] && RECUP $( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE}) $RESTART/riv ${RIVRESARCH} ftres
 [ $LNIS -eq 1 ] && RECUP $( SUBS ${NISRESGEN} _DDDD_ ${RESDATE}) $RESTART/nis ${NISRESARCH} ftres
@@ -481,7 +481,7 @@ done; fi
   YYEFF=$( YEAR_EFF $YEAR $YEAR_GHG )
   if [ $LATM -eq 1 ] ; then  
      $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY \
-              $TOTAL_PROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL
+              $TOTAL_PROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL "$NHH"
      . ./defvars
   fi
   [ $LLSM -eq 1 ] && [ "$UPDNAMLSM" ] && $UPDNAMLSM ${SFXNAM} $YEAR $MONTH $DAY $NDAY
@@ -572,8 +572,8 @@ done; fi
        grep -q STOP $ICELISTOUT && FAULT+="see Icemodel output last_$ICELISTOUT" && ERROR
     # Surfex in Arpege may have called sfx_abort
     [ "$ATMEXE" ] && [ $LLSM -eq 1 ] && [ -f $ATMLISTOUT ] && \
-      grep -q "abort by abor1_sfx" $ATMLISTOUT && FAULT+="see bottom of last_$ATMLISTOUT" && ERROR
-    # Nemo may end up with 0 status while its ourtput reports an error
+      grep -q "abort by abor1_sfx" $ATMLISTOUT && FAULT+="Sfx pb - see bottom of last_$ATMLISTOUT" && ERROR
+    # Nemo may end up with 0 status while its output reports an error
     [ $LOCE -eq 1 ] && grep -q "E R R O R" ocean.output && \
        FAULT+="see NEMO output last_$OCELISTOUT" && ERROR
     # Surfex may end up with 0 status while it hasn't produced an ouput
@@ -690,7 +690,7 @@ done; fi
     [ $LATM -eq 1 ] && [ $CPLATMRESGEN ] && TOPUT cp ${CPLATMRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLATMRESGEN} _DDDD_ ${NEXTDATE})
     [ $LLSM -eq 1 ] && [ $CPLLSMRESGEN ] && [ "$CPLLSMRESGEN" ] && TOPUT cp ${CPLLSMRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLLSMRESGEN} _DDDD_ ${NEXTDATE})
     [ $LOCE -eq 1 ] && [ $CPLOCERESGEN ] && TOPUT cp ${CPLOCERESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLOCERESGEN} _DDDD_ ${NEXTDATE})
-    [ $LICE -eq 1 ] && [ $CPLICERESGEN ] && [ "$CPLICERESGEN" ] && TOPUT cp ${CPLICERESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLICERESGEN} _DDDD_ ${NEXTDATE})
+    [ $LICE -eq 1 ] && [ $CPLICERESGEN ] && TOPUT cp ${CPLICERESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLICERESGEN} _DDDD_ ${NEXTDATE})
     [ $LRIV -eq 1 ] && [ $CPLRIVRESGEN ] && TOPUT cp ${CPLRIVRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLRIVRESGEN} _DDDD_ ${NEXTDATE})
     [ $LNIS -eq 1 ] && [ $CPLNISRESGEN ] && [ "$CPLNISRESGEN" ] && TOPUT cp ${CPLNISRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLNISRESGEN} _DDDD_ ${NEXTDATE})
   fi
@@ -949,10 +949,9 @@ while read from to ; do
     echo ${from}.gz ${to}.gz
   #
   elif [[ $from = *_NUMPROC* ]] ; then 
-    # Must tar oce or ice restart files
+    # Must tar oce restart files which, like oce or ice restart, may be in pieces
     TAR_RES=$(SUBM $from _NUMPROC '' )".tar" # Discard _NUMPROC in forming local tar filename
     (cd $(dirname $from)
-      #ALL_RES=""  # Allow for single restart, with no # nor '_'
       tar -cf $TAR_RES ${CM_TAR_OPTIONS} $($LS $(SUBM $(basename $from) _NUMPROC '*' ))) 
     echo $TAR_RES $(SUBM $to _NUMPROC '')".tar" # Discard _NUMPROC in archive tar filename
   #
@@ -1021,7 +1020,8 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       cd ${FTEXP}/ocedir.$YEAR$MONTH
       # Rebuild the outputs if necessary 
       $HOM_TOOL/rebuild_nemo_outputs.sh 
-      $HOM_TOOL/fix_nemo_time_counter || :
+#      $HOM_TOOL/fix_nemo_time_counter || :
+      $POSTOCE $EXPID $YEAR $MONTH || :
       rm -f OCE$EXPID$YEAR$MONTH.tar ; tar -cf OCE$EXPID$YEAR$MONTH.tar ${CM_TAR_OPTIONS} *
       TOPUT noop OCE$EXPID$YEAR$MONTH.tar "" ${OCEOUTARCH} $FTEXP/ftputout.${RESDATE} 
       TO_ERASE=$TO_ERASE" "$(pwd)

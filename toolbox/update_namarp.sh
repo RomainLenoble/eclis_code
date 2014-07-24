@@ -16,6 +16,7 @@ namvars=$9
 namscen=${10}
 year_ghg=${11}
 LCPL=${12:-0}
+NHH=${13}
 #shift
 #ARPOUTSTEP=$9 # Interval between two ARpege diagnostics output (hours)
 #shift
@@ -62,6 +63,7 @@ sed -e "s/;.*//"  -e "/^ *$/d" \
     -e "s/NFRHIS=.*/NFRHIS=$NFRHIS,/" \
     -e "s/NFRSFXHIS=.*/NFRSFXHIS=$NFRSFXHIS,/" \
     -e "s/NFRCORM=.*AUTO.*/NFRCORM=$NFRPOS,/" \
+    -e "s/NFRPOS=.*AUTO.*/NFRPOS=$NFRPOS,/" \
     -e "s/NFRRAZ=.*AUTO.*/NFRRAZ=$NFRPOS,/" \
     -e "s/NPROC=.*/NPROC=$NPROC,/" \
     -e "s/NPRTRW=.*AUTO.*/NPRTRW=$NPRTRW,/" \
