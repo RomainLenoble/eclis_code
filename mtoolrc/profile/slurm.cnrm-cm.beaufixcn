@@ -8,5 +8,5 @@
 #SBATCH --exclusive
 #NO SBATCH --export=NONE
 #SBATCH --partition=[this:queue]
-alias module="/opt/modules/default/Modules/bin/modulecmd bash"
+module() { eval `/opt/modules/default/Modules/bin/modulecmd bash $*`; }
 

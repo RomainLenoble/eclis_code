@@ -9,7 +9,9 @@
 #SBATCH --partition=transfert
 #SBATCH --share
 
-alias module="/opt/modules/default/Modules/bin/modulecmd bash"
+set -x
+uname -n
+module() { eval `/opt/modules/default/Modules/bin/modulecmd bash $*`; }
 module add intel
 module add intelmpi
 module add netcdf
