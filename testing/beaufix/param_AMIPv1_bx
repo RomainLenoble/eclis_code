@@ -181,5 +181,6 @@ GROUP=ECLIS/
 # value is fine for most uses,and is :
 # RELDIR=$HOME/relances/$EXPARCHDIR
 
+LCOMPAT_64=1 
 INSTALLER=$ECLIS/scripts/install
 if [[ "$*"  != *nogo* ]] ; then . $INSTALLER $* ; fi

@@ -80,6 +80,7 @@ SAVE_RESTART_PER=1 # one every month, for test
 ATMRESARCH=bull/ifs/restart/$EXPID ; SFXRESARCH=bull/ifs/restart/$EXPID
 
 # Let us launch the preparation ('install') of the experiment
+LCOMPAT_64=1 
 INSTALLER=${ECLIS?}/scripts/install
 [[  "$*"  != *nogo* ]] && . $INSTALLER $*
 

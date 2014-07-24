@@ -3,7 +3,7 @@
 TITRE="Testing the handling of multiple NetCDF Gelato restarts (derived from ~salas/param_NG10)"
 GROUP=ECLIS
 
-INIDATE=19480131 ; ENDDATE=19480301 ; INITIME=0
+INIDATE=19480130 ; ENDDATE=19480305 ; INITIME=0
 NPROC_OCE=${NP:-48} ; 
 NPROC_IOS=0 ; NMONTH=1 ; ELAPS=0:30:00 ; MEM=30gb 
 ELAPSFRONT=02:00:00 ; MEMFRONT=3gb ; 
@@ -33,5 +33,6 @@ FORRNFGEN=/home/c/cglo/cglo765/DaiTrenberthSummer/runoff_1m_yYYYY.nc
 RUNMAIL=senesi@meteo.fr ; 
 QUEUE=normal32 ; ARCHIVING=DURING ; 
 
+LCOMPAT_64=1 
 INSTALLER=${ECLIS?}/scripts/install
 . $INSTALLER $*

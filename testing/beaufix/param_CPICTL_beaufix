@@ -74,6 +74,7 @@ CPLRIVRES=${restarts}/cpl/restart/${EXPREF}.cpl.trp.P${DATREF}.nc
 # The relative path below should be changed to an absolute one
 # such as 
 #INSTALLER=$ECLIS/scripts/install
+LCOMPAT_64=1 
 INSTALLER=../../scripts/install
 [[  "$*"  != *nogo* ]] && . $INSTALLER $*
 
