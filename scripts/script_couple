@@ -804,7 +804,7 @@ done; fi
         if [ $LRIVSPINSAVE -eq 1 ] ; then
            mkdir -p $FTRIVOUT
            rivoutfiles=$( $POSTRIV $EXPID $YYMMDATE $DATEF ) 
-           if [ $rivoutfiles ] ; then for rivoutfile in $rivoutfiles ; do 
+           if [ "$rivoutfiles" ] ; then for rivoutfile in $rivoutfiles ; do 
               TOPUT mv $rivoutfile $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RESDATE}
            done; fi
         else
