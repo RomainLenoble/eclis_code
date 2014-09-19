@@ -56,7 +56,7 @@ export MTOOL_RC=$MTOOLDIR ; mkdir -p ${MTOOL_RC}/sto
 
 export ECLIS_MTOOL=$ECLIS/mtoolrc                   # Mtool config files for CNRM-CM
 # Mtool seeks ECLIS-relevant definitions there :
-export MTOOL_INCPATH=$ECLIS/scripts:$ECLIS_MTOOL:$ECLIS_MTOOL/include:$ECLIS_MTOOL/include/ksh:.:$MTOOL_INCPATH 
+export MTOOL_INCPATH=$ECLIS/scripts:$ECLIS_MTOOL:$ECLIS_MTOOL/include:$ECLIS_MTOOL/include/ksh:$ECLIS_MTOOL/profile:.:$MTOOL_INCPATH 
 
 # Must have a TMPDIR. Use WORKDIR if needed
 [ -z $TMPDIR ] && export TMPDIR=$WORKDIR/tmp && mkdir -p $TMPDIR

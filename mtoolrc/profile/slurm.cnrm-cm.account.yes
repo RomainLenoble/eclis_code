@@ -1,1 +1,1 @@
-#SBATCH --account=[this:account]
+#SBATCH --account=[this:other_account]
