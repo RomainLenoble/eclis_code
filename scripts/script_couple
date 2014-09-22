@@ -521,10 +521,10 @@ done; fi
     mv sfxnam.tmp $SFXNAM 
     # Must change offline sfx restart date to forcing date (for spin-up cases)
     if [ $SFXFRESIN = PREP.txt ] ; then 
-       $HOM_TOOL/change_date_sfx_txt $SFXFRESIN $YEAR $MONTH $DAY $HOUR 
+       $HOM_TOOL/change_date_sfx_txt $SFXFRESIN $YYEFF $MONTH $DAY $HOUR 
     else 
        if [ $LSFXPGD -eq 0 ] ; then 
-         change_date_sfx $SFRFRESIN $YEAR $MONTH $DAY $HOUR
+         change_date_sfx $SFRFRESIN $YYEFF $MONTH $DAY $HOUR
        else
          ln -sf $SFXFRESIN Restart
          echo $YYEFF $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa 
