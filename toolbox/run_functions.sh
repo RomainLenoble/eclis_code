@@ -65,7 +65,7 @@
        typeset sourcedir=$3
        typeset commandfile=$4
        typeset substring=$5
-       typeset nmax=$6
+       typeset nmax=${6/_/}
        typeset ndigit=${7:-4}
        typeset i=0
        typeset missing=0
