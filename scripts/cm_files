@@ -306,7 +306,7 @@ if rep_relance_in_relanrc == True :
     f.close()
 
 # Nettoyage du repertoire de relance et du FTDIR si effacement total 
-if ((rep_relance is not None) and (rep_relance != ".")) :  shutil.rmtree(rep_relance)
+if ((rep_relance is not None) and (rep_relance != ".")) :  shutil.rmtree(rep_relance,ignore_errors=True)
 if (ftexp is not None) :
     try :
         shutil.rmtree(ftexp)
