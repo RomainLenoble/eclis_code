@@ -21,13 +21,11 @@ elif [[ $(uname -n) = vargas* || $(uname -n) = ada* ]] ; then
     # The current machine has a full ECLIS package, with mtool sources
     export MTOOL_ROOT=$(ls -d $ECLIS/Ext_tools/mtool-* | tail -n 1) # Version of Mtool adequate for CNRM-CM
     export MTOOL_HOST=ada                      # nom générique des noeuds, pour mtool
-    [ $(uname -n) = vargas* ] && export MTOOL_HOST=vargas && alias sed=/opt/freeware/bin/sed
-    export CM_ARCHIVE=gaya                        # machine used for archiving model outputs
     # Mtool must know how to submit jobs on $MTOOL_HOST
     export CM_SUBMIT_METHOD="--submitcmd=llsubmit --submitmethod=loadl" 
     export CM_SUBMIT_METHOD=$CM_SUBMIT_METHOD" --host=$MTOOL_HOST" # 
     export FTDIR=$WORKDIR/ftdir; mkdir -p $FTDIR  # CNRM-CM needs a semi-permanent location
-    export CM_ARCHIVE=gaya
+    export CM_ARCHIVE=ergon
 else # Assuming this is a machine for testing scripts
     #export CM_ARCHIVE=$(uname -n)                 # machine used for archiving model outputs
     #export MTOOL_HOST=unix
