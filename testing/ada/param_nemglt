@@ -1,0 +1,35 @@
+#!/bin/bash
+[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+TITRE="NEMO-GLT with AR5 version, on ada"
+GROUP=TEST_CM
+
+INIDATE=19480101 ; ENDDATE=19480102 ; INITIME=0
+ELAPSFRONT=00:30:00 ; MEMFRONT=3gb ; 
+NPROC_OCE=12 ; NMONTH=12 ; ELAPS=00:30:00 ; MEM=3gb 
+
+OCEEXE=/workgpfs/rech/jvg/rjvg003/nemo/bin/nemo3.3_o1.5.47f.v11.3.${NPROC_OCE}P.GLT.FRC
+DATA_OCE=/workgpfs/rech/jvg/rjvg003/nemo/data_frc/
+IOSEXE=/workgpfs/rech/jvg/rjvg003/nemo/bin/ioserverFRC
+
+nams=~rjvg003/eclis/dev/testing/ada/namelists
+OCENAMREF=$nams/namelist_FRCGLTAR5     ; ICENAMREF=/smphome/rech/jvg/rjvg003/w/credas/ice/namgel_sc
+IOXNAMREF=$nams/iodef_frccoreglt.3.xml ; IOSNAMREF=$nams/xmlio_server.def_frccore_1Gb
+
+LOCEREST=0 ; ICEREST=~rjvg003/w/credas/ice/restarts/pictl
+
+OCEFORCINGS="U10 V10 Q2M T2M PCP SNW LWR RNF" 
+FORGEN=/u/rech/jvg/rjvg003/credas/oce/forcings/CORE/xxx_core_yYYYY_oonly.nc
+FORU10GEN=${FORGEN/xxx/u10} ; FORV10GEN=${FORGEN/xxx/v10}     ; FORQ2MGEN=${FORGEN/xxx/q10} ; 
+FORT2MGEN=${FORGEN/xxx/t10} ; FORPCPGEN=${FORGEN/xxx/tprecip} ; FORSNWGEN=${FORGEN/xxx/precip} ; 
+FORLWRGEN=${FORGEN/xxx/rad} ; 
+FORRNFGEN=/u/rech/jvg/rjvg003/credas/oce/forcings/DaiTrenberthSummer/runoff_1m_yYYYY.nc
+YEAR_U10=SCEN_1948_2007 ; YEAR_V10=SCEN_1948_2007 ; YEAR_Q2M=SCEN_1948_2007
+YEAR_T2M=SCEN_1948_2007 ; YEAR_PCP=SCEN_1948_2007 ; YEAR_SNW=SCEN_1948_2007
+YEAR_LWR=SCEN_1948_2007 ; YEAR_RNF=SCEN_1948_2007
+
+KEEPTMP=1
+RELDIR=$HOME/relances/${GROUP%/}/$EXPID  ; RUNMAIL=senesi@meteo.fr ; 
+EXPARCHDIR=CM/ARCHIVE/${GROUP%/}/$EXPID  # This setting implies 'standard' hierarchy
+
+INSTALLER=$ECLIS/scripts/install
+. $INSTALLER $*

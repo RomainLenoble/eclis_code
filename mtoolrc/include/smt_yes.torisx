@@ -1,3 +1,0 @@
-echo "You have requested the SMT feature, whihc is not available on torisx"
-echo "Rerun without setting environment variable SMT, or setting it to no"
-exit

@@ -2,7 +2,7 @@
 # Script for generating and launching a job running the CNRM-CM Climate Coupled Model
 # or any coupled configuration (sfx+trip, sfx+trip+oce, sfx+trip+oce+ice)
 # Must be executed by 'relan', which instantiates some values between square brackets
-# 2009-2013 : StÃ©phane SÃ©nÃ©si
+# 2009-2013 : Stéphane Sénési
 # Extends work by Aurore Voldoire. Unifies 3 scripts.
 
 # If elapse is written as : HH:MM[:SS], then convert in minutes to be able to compute elaps_warn
@@ -1126,7 +1126,9 @@ rm -f $FTEXP/a_postpro_is_pending [DIRREL]/steps_previous
 # an example of old stuff for cleaning restarts :
 #MTOO clean path=$RESTART/atm old=5 recurse=on
 #
+  
 # If archiving is done before next computations, it's time to launch the latter
+export PATH=$ECLIS/Ext_tools/relan:$PATH 
 if [ $ARCHIVING = BEFORE ]  
 then 
   # Relance
@@ -1170,7 +1172,7 @@ EOJ
 cd [DIRREL]
 # Mise en place de l'environnement ECLIS pour choisir la version de mtool
 # et la methode de submit, et mettre en place l'environnement de mtool. 
-# La version ECLIS est lue dans le fichier .conf. Si on ne la trouve pas, on marche Ã  l'ancienne
+# La version ECLIS est lue dans le fichier .conf. Si on ne la trouve pas, on marche à l'ancienne
 export $(grep "ECLIS=" [MNEMO].conf)
 if [ ! -z $ECLIS ] ; then 
     if [ ! -d $ECLIS ] ; then 
