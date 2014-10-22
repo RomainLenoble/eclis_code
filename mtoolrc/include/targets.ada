@@ -1,4 +1,4 @@
-#MTOOL set frontend=[this:host]tx
-#MTOOL set sxtarget=[this:host]sx
+#MTOOL set frontend=[this:host]fe
+#MTOOL set cpunodes=[this:host]cn
 #MTOOL set submitmethod=loadl
 #MTOOL set submitcmd=llsubmit

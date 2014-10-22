@@ -59,8 +59,6 @@ cat >$JOB <<EOJ1
 # On some systems, on may wish to activate the Simultaneous Multi Threading or Hyperthreading (with "yes") :
 #MTOOL set smt=${HYPERTHREADING:-no}
 #MTOOL include files=[MNEMO].conf
-#MTOOL set scalar=[this:frontend]
-#MTOOL set vector=[this:cpunodes]
 #MTOOL set logtarget=[this:frontend]
 #MTOOL include files=cnrm-cm.env.[this:host]
 #

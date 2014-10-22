@@ -1,1 +1,8 @@
-loadl.cnrm-cm.adatx
+#@ job_name = [this:jobname]
+#@ shell = /bin/ksh
+#@ job_type = serial
+#@ wall_clock_limit = [this:elapsfront]
+#@ as_limit = [this:memfront]
+#@ output = [this:output]
+#@ error = [this:output]
+#@ queue

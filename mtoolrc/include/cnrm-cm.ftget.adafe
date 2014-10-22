@@ -1,1 +1,74 @@
-cnrm-cm.ftget.adatx
+#################################################################
+# Functions for emulating MF ftput and ftget, and ftp at IDRIS
+
+mfftget_file () {
+    # Emulates one of the behaviour of Meteo-France s ftget using
+    # IDRIS  mfget
+    # Receives lines on stdin, which each quotes a path on remote
+    # machine (file to fetch) and a path on the local machine (target)
+    # Uses a loop of mfget with automatic IDRIS authentication
+    getret=0
+    while read remote local foo ; do
+        /smplocal/bin/mfget $remote $local #|| :
+#        getret=$(expr $getret + $? )
+    done
+#    return $getret
+}
+
+mfftget () {
+    # Emulates Meteo-France s ftget using IDRIS  mfget
+    # With arguments : copy file arg1 on $CM_ARCHIVE to local file arg2
+    # Without argument : uses each file of stdin as for arg1 and arg2 above
+    if [ $# -eq 0 ] ; then mfftget_file
+    else echo $1 ${2:-$(basename $1)} | mfftget_file ; fi
+}
+
+FTGET=mfftget
+
+mfftput_file () {
+    # Emulates one of the behaviour of Meteo-France s ftput using
+    # IDRIS  mfput
+    # Receives lines on stdin, which each quotes a path on local
+    # machine (file to put) and a path on the remote machine (target)
+    # Uses a loop of mfput with IDRIS automatic authentication
+    putret=0
+    while read local remote foo ; do
+    	rdir=$(dirname $remote)
+	#if [ $rdir != "./" ] ; then rsh -n $CM_ARCHIVE mkdir -p $rdir	; fi
+        /smplocal/bin/mfput $local $remote #|| pb=1
+#        putret=$(expr $putret + $pb )
+    done
+#    return $putret
+}
+
+mfftput () {
+    # Emulates Meteo-France s ftput using IDRIS  mfput
+    # With arguments : copy local file arg1 to file arg2 on $CM_ARCHIVE
+    # Without argument : uses each file of stdin as for arg1 and arg2 above
+    if [ $# -eq 0 ] ; then mfftput_file 
+    else echo $1 $2 | mfftput_file ; fi
+}
+
+FTPUT=mfftput
+
+# Settings for EFPUT
+FTABORT=UNDEF #String in FTPUT stderr or stdout for each file with aborted transfer
+FTFIELDNUMBER=UNDEF # Field number for the aborted filename (in FTPUT stdout or stderr)
+
+
+# At MF, ftp is used, only during experiment install for creating directories 
+# on archive machine. But IDRIS mfput does not need to create directories before 
+# pushing files. Hence, a void command is fine
+
+FTP=sftp 
+
+# End of functions for emulating MF ftput and ftget, and ftp at IDRIS
+#################################################################
+
+# At IDRIS, disk space is short on $FTEXP. Hence, restarts must be erased after 
+# being saved on CM_ARCHIVE (even if some have to be fetched again for next job)
+EFPUT_ERASE_RESTARTS=yes
+
+#################################################################
+# Utility for testing a binary vs MPI calls. 
+NM=nm
