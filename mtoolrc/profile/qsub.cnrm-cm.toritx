@@ -1,8 +1,0 @@
-#PBS -N [this:jobname]
-#PBS -S /usr/bin/ksh
-#PBS -q [this:fequeue]           # frontale
-#PBS -b 1                        # 1 noeud
-#PBS -l cpunum_job=1             # nbre de procs par noeud
-#PBS -l elapstim_req="[this:elapsfront]:00,[this:elapsfront_warn]:00" # temps reel
-#PBS -j o                        # -eo
-#PBS -l memsz_job=[this:memfront]

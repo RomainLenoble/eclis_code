@@ -1,1 +1,4 @@
-arch.tmploc.vargassx
+# Setting platform-specific environment for parallel computations
+
+# There is no TMP_LOC on vargas : TMPDIR automatically adapts to job profile
+TMP_LOC=$TMPDIR

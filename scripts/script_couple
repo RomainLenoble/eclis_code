@@ -1,10 +1,10 @@
 #!/bin/bash
+#set -xv
 # Script for generating and launching a job running the CNRM-CM Climate Coupled Model
 # or any coupled configuration (sfx+trip, sfx+trip+oce, sfx+trip+oce+ice)
 # Must be executed by 'relan', which instantiates some values between square brackets
 # 2009-2013 : Stéphane Sénési
 # Extends work by Aurore Voldoire. Unifies 3 scripts.
-
 # If elapse is written as : HH:MM[:SS], then convert in minutes to be able to compute elaps_warn
 read hh mm ss <<< ${ELAPS//:/ } 
 if [ ! -z "${mm}" ] ; then  ELAPS=$(( 10#$hh * 60 +  10#$mm  )) ; fi
@@ -179,7 +179,7 @@ if [ $LCPL -eq 1 ] ; then
    [ $LRIV -eq 1 ] && [ "$CPLRIVRESGEN" ] && \
       RECUP $( SUBS ${CPLRIVRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
    [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && \
-      RECUP $( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
+     RECUP $( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
 fi
 
 #
@@ -199,7 +199,7 @@ EFGET ftres
 if [ "$LLSM" -eq 1 -a  "$LSFXPGD" -eq 1 ] ; then 
   cd $RESTART/sfx
   [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES 
-  [ ! -f  ${SFXPGDIN}     ] && gunzip ${SFXPGDIN}.gz
+  [ ! -f  ${SFXPGDIN}          ] && gunzip  ${SFXPGDIN}.gz
   cd $FTEXP
 fi 
 
@@ -325,6 +325,7 @@ TOTAL_PROC_RIV=$(( $(echo $NPROC_RIV|sed -e s/","/"+"/g) ))
 TOTAL_PROC_NIS=$(( $(echo $NPROC_NIS|sed -e s/","/"+"/g) ))
 TOTAL_PROC_CPL=$(( $(echo $NPROC_CPL|sed -e s/","/"+"/g) ))
 TOTAL_PROC_IOS=$(( $(echo $NPROC_IOS|sed -e s/","/"+"/g) ))
+
 if [ $LCPL -eq 1 ] ; then 
   export OASIS3=yes
   export MPIEXPORT=$MPIEXPORT",OASIS3" # For NEC MPI !
@@ -649,8 +650,8 @@ done; fi
   #-------------------------------------------------------------------------
   if [ $((10#$MONTH%SAVE_PER)) -ne 1 -a $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -eq 0 ] 
   then
-     [ $LATM -eq 1 ] && rm -f $RESTART/atm/$(SUBS ${ATMRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY})
-     [ $LLSM -eq 1 ] && rm -f $RESTART/sfx/$(SUBS ${SFXFRESGEN} _DDDD_ ${YEAR}${MONTH}${DAY})
+     [ $LATM -eq 1 ] && rm -f $RESTART/atm/$( SUBS ${ATMRESGEN}    _DDDD_ ${YEAR}${MONTH}${DAY})
+     [ $LLSM -eq 1 ] && rm -f $RESTART/sfx/$( SUBS ${SFXFRESGEN}   _DDDD_ ${YEAR}${MONTH}${DAY})
      [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 0 ] && rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   _DDDD_ ${YEAR}${MONTH}${DAY})
      [ $LOCE -eq 1 ] && rm -f $RESTART/oce/$(SUBM ${OCERESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "*" "\.tar\$" "" ) && \
                         rm -f $RESTART/oce/$(SUBM ${OCERESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "") && \
@@ -674,6 +675,8 @@ done; fi
   # them on ARCHIVE machine
   #--------------------------------------------------------------------------
   #
+echo "cerfacs > Add machr=$MACH_RESTART (=globull) to the remote directories to copy correctly the results on globull"
+machr="globull:"
   cat /dev/null > ftputres.${RESDATE}
 
   if [ $LLSM -eq 1 ] ; then
@@ -1011,7 +1014,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
     elif [ -f ${FTEXP}/nosfxdiagspin.${YYMMDATE} ] ; then
        TO_ERASE=$TO_ERASE" "${FTEXP}/nosfxdiagspin.${YYMMDATE}
     else
-       OUT_PBS=$OUT_PBS" Surfex"
+      OUT_PBS=$OUT_PBS" Surfex"
     fi
   fi
   #
@@ -1126,7 +1129,6 @@ rm -f $FTEXP/a_postpro_is_pending [DIRREL]/steps_previous
 # an example of old stuff for cleaning restarts :
 #MTOO clean path=$RESTART/atm old=5 recurse=on
 #
-  
 # If archiving is done before next computations, it's time to launch the latter
 export PATH=$ECLIS/Ext_tools/relan:$PATH 
 if [ $ARCHIVING = BEFORE ]  

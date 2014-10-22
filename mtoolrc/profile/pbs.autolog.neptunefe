@@ -1,0 +1,6 @@
+#PBS -N [this:jobname]
+#PBS -S /bin/ksh
+#PBS -l walltime=00:20:00 
+#PBS -l select=2:mpiprocs=16:ncpus=16
+#PBS -l place=scatter:excl
+#PBS -j eo

@@ -1,0 +1,4 @@
+#MTOOL set frontend=[this:host]fe
+#MTOOL set sxtarget=[this:host]cn
+#MTOOL set submitmethod=pbs
+#MTOOL set submitcmd=qsub

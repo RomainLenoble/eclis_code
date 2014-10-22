@@ -16,7 +16,11 @@ fi
 
 PATH=$PATH:$ECLIS/scripts:$ECLIS/Ext_tools/relan:$ECLIS/Ext_tools/mtool/bin
 CM=$ECLIS
-[[ $(uname -n) = vargas* ]] && module load python # For use of 'cm_files' script
+if [[ $(uname -n) = ada* ]] ; then 
+    export CM_ARCHIVE=ergon
+    module load python # For use of 'cm_files' script
+fi
+
 
 # ******************
 
@@ -46,8 +50,7 @@ function cds { cd $FTDIR/mtool/depot/; cd $(ls | grep $1 |tail -1) ;  }
 #Miscellaneous
 if [[ $(uname -n) == vargas* || $(uname -n) == ada* ]] ; then 
     alias qs='llq -u $USER'                       # shortcut for listing pending jobs
-#else
-#    alias qs='qrun --self' 
+else
+    alias qs='qrun --self' 
 fi
-[[ $(uname -n) = vargas* ]] && alias sed=/opt/freeware/bin/sed
 return 0
