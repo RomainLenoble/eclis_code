@@ -50,7 +50,7 @@ EOF
 export MPIPROGINF=OFF
 export F_PROGINF=NO
 export F_FILEINF=NO
-./post_river < input > post_river.out 2>&1 || { cat post_river.out && exit 1 ; }
+$(dirname $0)/post_river < input > post_river.out 2>&1 || { cat post_river.out && exit 1 ; }
 #
 rm -f DL.${VEL0}.${DATEF}.out list_files_DL
 # Echo output filenames only if they exists (for 1-day long runs, they don't  
