@@ -30,7 +30,7 @@ export KMP_MONITOR_STACKSIZE=128M
 # Option d'environnement pour l execution de nemo
 export NC_BLOCKSIZE=33554432
 
-export I_MPI_DEBUG=10
+#export I_MPI_DEBUG=10
 
 # No limit for the stack (this is not the default on BullX, while it is for VM and heap)
 ulimit -s unlimited

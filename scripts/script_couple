@@ -312,7 +312,7 @@ else
     cd ${TMPDIR?} #Exits if TMPDIR is not set 
 fi
 WDIR=$(pwd)
-mkdir plugins
+mkdir -p plugins
 #
 #
 TOTAL_PROC_ARP=$(( $(echo $NPROC_ARP|sed -e s/","/"+"/g) ))
