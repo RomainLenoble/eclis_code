@@ -52,8 +52,8 @@ else # Assuming this is a machine for testing scripts
 fi
 
 export MTOOLDIR=${MTOOLDIR:-$FTDIR/mtool}           # Mtool stores jobs steps there 
-# Mtool writes its counters there, and may read there user specific definitions :
-export MTOOL_RC=$MTOOLDIR ; mkdir -p ${MTOOL_RC}/sto 
+# Mtool writes its counters in $MTOOL_RC. Do not put it on Lustre (may cause troubles re. flushing delays)
+export MTOOL_RC=~/.mtoolrc ; mkdir -p ${MTOOL_RC}/sto 
 
 export ECLIS_MTOOL=$ECLIS/mtoolrc                   # Mtool config files for CNRM-CM
 # Mtool seeks ECLIS-relevant definitions there :

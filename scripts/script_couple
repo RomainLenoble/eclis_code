@@ -6,8 +6,10 @@
 # 2009-2013 : Stéphane Sénési
 # Extends work by Aurore Voldoire. Unifies 3 scripts.
 # If elapse is written as : HH:MM[:SS], then convert in minutes to be able to compute elaps_warn
+ELAPS_HHMMSS=$ELAPS
 read hh mm ss <<< ${ELAPS//:/ } 
 if [ ! -z "${mm}" ] ; then  ELAPS=$(( 10#$hh * 60 +  10#$mm  )) ; fi
+ELAPSFRONT_HHMMSS=$ELAPSFRONT
 read hh mm ss <<< ${ELAPSFRONT//:/ }
 if [ ! -z "${mm}" ] ; then  ELAPSFRONT=$(( 10#$hh * 60 +  10#$mm  )) ; fi
 
@@ -45,7 +47,8 @@ cat >$JOB <<EOJ1
 #MTOOL set nthreads_per_task=${ARPEGE_THREADS_PER_TASK:-1}
 
 #MTOOL set elapsfront=${ELAPSFRONT}
-#MTOOL set elapsfront_warn=$((ELAPSFRONT-2))
+#MTOOL set elapsfront_hhmmss=${ELAPSFRONT_HHMMSS}
+#MTOOL set elaps_hhmmss=${ELAPS_HHMMSS}
 #MTOOL set elaps=${ELAPS}
 #MTOOL set elaps_warn=$((ELAPS-2))
 #MTOOL set memfront=${MEMFRONT}

@@ -1,0 +1,94 @@
+# Setting environment variables for Arpege (Fortran, DrHook) and MPI 
+# and defining MPI functions/alias for CNRM-CM and IDRIS' IBM Power 6 Vargas
+# Note : record_length unit's default value is Byte , for XLFortran
+alias mail="echo"
+
+#shopt -s extglob
+
+# Ensure compatibility with compilations 
+. /smplocal/pub/Modules/default/init/ksh
+module load intel/2013.1
+
+export DR_HOOK=0
+export DR_HOOK_IGNORE_SIGNALS=-1
+export DR_HOOK_SILENT=1
+export DR_HOOK_NOT_MPI=1
+
+export EC_PROFILE_HEAP=0
+export EC_MPI_ATEXIT=0  # pour faire fonctionner l' abort collectif de MPI dans IFS
+# Taille de la boite aux lettres MPI d'ODB (pour Arpege : idem en namelist)
+export MPL_MBX_SIZE=1024000 
+
+# OpenMP
+export OMP_NUM_THREADS=[this:nthreads_per_task]
+# Pour la pile spécifique à OpenMP, le cas échéant
+export KMP_STACKSIZE=128M
+export KMP_MONITOR_STACKSIZE=128M
+
+# Option d'environnement pour l execution de nemo
+export NC_BLOCKSIZE=33554432
+
+mpi_list () {
+# Function building the input for xmpirun launcher 
+set +x
+> exec_list
+while read model number reste; do 
+      modnum=0 
+      while [ $modnum -lt $number ] ; do 
+	echo $model >> exec_list 
+	modnum=$(( modnum + 1 ))
+    done
+done <<EOMN
+./oasis   ${7:-0}
+./arpege  ${1:-0}
+./surfex  ${2:-0}
+./ocean   ${3:-0}
+./gelato  ${4:-0}
+./trip    ${5:-0}
+./nis     ${6:-0}
+./ionemo  ${8:-0}
+EOMN
+set -x
+}
+
+mpi_launch () {
+set -x
+mpi_list $*
+/usr/bin/poe  -pgmmodel mpmd -cmdfile exec_list -stdoutmode ordered -infolevel 1 > run_stdout 2>run_stderr
+#-corefile_format STDERR 
+}
+
+mpi_launch_single () {
+module load idrmem
+/usr/bin/poe idrmem ./$1 -pgmmodel spmd -nodes [this:nprocs] -stdoutmode ordered -infolevel 1 > run_stdout 2>run_stderr 
+# echo ./$1 | time /usr/bin/poe  ... -corefile_format STDERR -statistics print 
+}
+
+mpi_listb () {
+# Function building the args for mpirun with multiple binaries 
+    set -x
+    args=""
+    while read model number reste; do 
+	if [ $number -ne 0 ] ; then 
+      	    if [ "$args" ] ;then args=$args" : -np  $number $model"
+	    else args=$args" : -np  $number $model" ; fi
+	fi
+    done <<-EOMN
+           ./oasis   ${7:-0}
+           ./arpege  ${1:-0}
+           ./surfex  ${2:-0}
+           ./ocean   ${3:-0}
+           ./gelato  ${4:-0}
+           ./trip    ${5:-0}
+           ./nis     ${6:-0}
+           ./ionemo  ${8:-0}
+	EOMN
+    echo $args
+}
+
+mpi_launch () {
+mpirun -ordered-output -prepend-rank $CM_MPI_OPTIONS $(mpi_listb $*) > run_stdout 2> run_stderr
+}
+
+
+JOBACCT=""
