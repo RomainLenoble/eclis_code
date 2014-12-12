@@ -75,7 +75,7 @@
 	   set +x
 	   # check if all component files do exist
 	   while [ $i -lt $nmax -a $missing -eq 0 ] ; do 
-	       [ ! -s $targetdir/$(SUBM $pattern $substring $(printf "%0${ndigit}d" $i) "\.tar\$" "" ) ] && \
+	       [ ! -s $targetdir/$(SUBM $pattern $substring "_"$(printf "%0${ndigit}d" $i) "\.tar\$" "" ) ] && \
 		   missing=1
 	       i=$(( i + 1 ))
 	   done
