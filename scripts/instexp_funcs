@@ -708,7 +708,14 @@ instexp_epilog ()
 		echo -e "If relan is not in your \$PATH, you may use : \n\t\$ECLIS/Ext_tools/relan"
 		ret=0
 	    fi 
-	else relan $EXPID ; ret=$? ; fi
+	else 
+	    relan $EXPID | tee relan.out.$EXPID; ret=$? ; 
+	    if [[ $ret -eq 0 -a "$*" = *wait_completion* ]] ; then 
+		wait_job_end relan.out.$EXPID
+		ret=$?
+	    fi
+	    rm -f relan.out.$EXPID
+	fi
     fi
     rm -f $$.diag 
 }

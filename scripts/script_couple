@@ -31,6 +31,7 @@ cat >$JOB <<EOJ1
 
 # Number of procs per node; NEC only; default fits tori # At IDRIS, proc number is computed automatically
 #MTOOL set nprocs_per_node=${NNP:-24} 
+#MTOOL set nn=${NN:-24} 
 # Number of requested nodes; at IDRIS, node number is computed automatically
 #MTOOL set nproc_arp=${NPROC_ARP:-0}
 #MTOOL set nproc_lsm=${NPROC_LSM:-0}
@@ -576,14 +577,14 @@ done; fi
     # Surfex in Arpege may have called sfx_abort
     [ "$ATMEXE" ] && [ $LLSM -eq 1 ] && [ -f $ATMLISTOUT ] && \
       grep -q "abort by abor1_sfx" $ATMLISTOUT && FAULT+="Sfx pb - see bottom of last_$ATMLISTOUT" && ERROR
-    # Nemo may end up with 0 status while its output reports an error
-    [ $LOCE -eq 1 ] && grep -q "E R R O R" ocean.output && \
-       FAULT+="see NEMO output last_$OCELISTOUT" && ERROR
-    # Surfex may end up with 0 status while it hasn't produced an ouput
+    # Surfex offlone may end up with 0 status while it hasn't produced an ouput
     [ "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && \
        FAULT+="No SFX state file - see SURFEX output last_$SFXLISTOUT" 
     ERROR
   fi
+  # Nemo may end up with 0 status while its output reports an error
+  [ $LOCE -eq 1 ] && grep -q "E R R O R" ocean.output && \
+     FAULT+="see NEMO output last_$OCELISTOUT" && ERROR
   echo """
   =====================================================================
           Model(s) execution successful
@@ -625,6 +626,16 @@ done; fi
     NISRES=$NISRESOUT 
   fi
   #
+  if [ $LICE -eq 1 ] ; then 
+    # move output restart to $RESTART/ice (cycling it is done at loop begin)
+    ICERESG=$(SUBM ${ICERESGEN} _DDDD_ ${NEXTDATE} "\.tar\$" '')
+    ICERES=$(SUBS ${ICERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_ICE:-$NSTEP_OCE})) 
+    #ALL_ICERES=" "
+    for res in $($LS $(SUBM ${ICERES} _NUMPROC '*' NUMPROC '*')) ; do 
+      mv $res $(restart_name $RESTART/ice/$ICERESG NUMPROC $res $ICE_PROCN_REGEXP)
+    done
+  fi
+  #
   if [ $LOCE -eq 1 ] ; then 
     # move output restart to $RESTART/oce (cycling it is done at loop begin)
     OCERESG=$(SUBM ${OCERESGEN} _DDDD_ ${NEXTDATE} "\.tar\$" '')
@@ -632,16 +643,6 @@ done; fi
     #ALL_OCERES=" "
     for res in $($LS $(SUBM $OCERES _NUMPROC '*' )) ; do 
        mv $res $(restart_name $RESTART/oce/$OCERESG NUMPROC $res $OCE_PROCN_REGEXP)
-    done
-  fi
-  #
-  if [ $LICE -eq 1 ] ; then 
-    # move output restart to $RESTART/ice (cycling it is done at loop begin)
-    ICERESG=$(SUBM ${ICERESGEN} _DDDD_ ${NEXTDATE} "\.tar\$" '')
-    ICERES=$(SUBS ${ICERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_ICE})) 
-    #ALL_ICERES=" "
-    for res in $($LS $(SUBM ${ICERES} _NUMPROC '*' NUMPROC '*')) ; do 
-      mv $res $(restart_name $RESTART/ice/$ICERESG NUMPROC $res $ICE_PROCN_REGEXP)
     done
   fi
   #
@@ -1028,7 +1029,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       cd ${FTEXP}/ocedir.$YEAR$MONTH
       # Rebuild the outputs if necessary 
       $HOM_TOOL/rebuild_nemo_outputs.sh 
-      $POSTOCE $EXPID $YEAR $MONTH || :
+      [ $POSTOCE ] && $POSTOCE $EXPID $YEAR $MONTH || : 
       rm -f OCE$EXPID$YEAR$MONTH.tar ; tar -cf OCE$EXPID$YEAR$MONTH.tar ${CM_TAR_OPTIONS} *
       TOPUT noop OCE$EXPID$YEAR$MONTH.tar "" ${OCEOUTARCH} $FTEXP/ftputout.${RESDATE} 
       TO_ERASE=$TO_ERASE" "$(pwd)
