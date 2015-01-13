@@ -1,15 +1,13 @@
 #!/bin/bash
-#set -xv
 # Script for generating and launching a job running the CNRM-CM Climate Coupled Model
 # or any coupled configuration (sfx+trip, sfx+trip+oce, sfx+trip+oce+ice)
 # Must be executed by 'relan', which instantiates some values between square brackets
-# 2009-2013 : Stéphane Sénési
+# 2009-2013 : StÃ©phane SÃ©nÃ©si
 # Extends work by Aurore Voldoire. Unifies 3 scripts.
+
 # If elapse is written as : HH:MM[:SS], then convert in minutes to be able to compute elaps_warn
-ELAPS_HHMMSS=$ELAPS
 read hh mm ss <<< ${ELAPS//:/ } 
 if [ ! -z "${mm}" ] ; then  ELAPS=$(( 10#$hh * 60 +  10#$mm  )) ; fi
-ELAPSFRONT_HHMMSS=$ELAPSFRONT
 read hh mm ss <<< ${ELAPSFRONT//:/ }
 if [ ! -z "${mm}" ] ; then  ELAPSFRONT=$(( 10#$hh * 60 +  10#$mm  )) ; fi
 
@@ -31,7 +29,6 @@ cat >$JOB <<EOJ1
 
 # Number of procs per node; NEC only; default fits tori # At IDRIS, proc number is computed automatically
 #MTOOL set nprocs_per_node=${NNP:-24} 
-#MTOOL set nn=${NN:-24} 
 # Number of requested nodes; at IDRIS, node number is computed automatically
 #MTOOL set nproc_arp=${NPROC_ARP:-0}
 #MTOOL set nproc_lsm=${NPROC_LSM:-0}
@@ -48,8 +45,7 @@ cat >$JOB <<EOJ1
 #MTOOL set nthreads_per_task=${ARPEGE_THREADS_PER_TASK:-1}
 
 #MTOOL set elapsfront=${ELAPSFRONT}
-#MTOOL set elapsfront_hhmmss=${ELAPSFRONT_HHMMSS}
-#MTOOL set elaps_hhmmss=${ELAPS_HHMMSS}
+#MTOOL set elapsfront_warn=$((ELAPSFRONT-2))
 #MTOOL set elaps=${ELAPS}
 #MTOOL set elaps_warn=$((ELAPS-2))
 #MTOOL set memfront=${MEMFRONT}
@@ -57,12 +53,13 @@ cat >$JOB <<EOJ1
 # Specifying stack size is possible at IDRIS
 #MTOOL set stack=${STACK:-0.5gb}
 #MTOOL set queue=${QUEUE:-noqueue}
-#MTOOL set use_other_account=${USE_OTHER_ACCOUNT} 
-#MTOOL set other_account=${OTHER_ACCOUNT} 
+#MTOOL set account=${ACCOUNT} 
 #MTOOL set fequeue=${FEQUEUE:-ft} 
 # On some systems, on may wish to activate the Simultaneous Multi Threading or Hyperthreading (with "yes") :
 #MTOOL set smt=${HYPERTHREADING:-no}
 #MTOOL include files=[MNEMO].conf
+#MTOOL set scalar=[this:frontend]
+#MTOOL set vector=[this:cpunodes]
 #MTOOL set logtarget=[this:frontend]
 #MTOOL include files=cnrm-cm.env.[this:host]
 #
@@ -181,7 +178,7 @@ if [ $LCPL -eq 1 ] ; then
    [ $LRIV -eq 1 ] && [ "$CPLRIVRESGEN" ] && \
       RECUP $( SUBS ${CPLRIVRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
    [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && \
-     RECUP $( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
+      RECUP $( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
 fi
 
 #
@@ -201,7 +198,7 @@ EFGET ftres
 if [ "$LLSM" -eq 1 -a  "$LSFXPGD" -eq 1 ] ; then 
   cd $RESTART/sfx
   [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES 
-  [ ! -f  ${SFXPGDIN}          ] && gunzip  ${SFXPGDIN}.gz
+  [ ! -f  ${SFXPGDIN}     ] && gunzip ${SFXPGDIN}.gz
   cd $FTEXP
 fi 
 
@@ -316,7 +313,7 @@ else
     cd ${TMPDIR?} #Exits if TMPDIR is not set 
 fi
 WDIR=$(pwd)
-mkdir -p plugins
+mkdir plugins
 #
 #
 TOTAL_PROC_ARP=$(( $(echo $NPROC_ARP|sed -e s/","/"+"/g) ))
@@ -327,7 +324,6 @@ TOTAL_PROC_RIV=$(( $(echo $NPROC_RIV|sed -e s/","/"+"/g) ))
 TOTAL_PROC_NIS=$(( $(echo $NPROC_NIS|sed -e s/","/"+"/g) ))
 TOTAL_PROC_CPL=$(( $(echo $NPROC_CPL|sed -e s/","/"+"/g) ))
 TOTAL_PROC_IOS=$(( $(echo $NPROC_IOS|sed -e s/","/"+"/g) ))
-
 if [ $LCPL -eq 1 ] ; then 
   export OASIS3=yes
   export MPIEXPORT=$MPIEXPORT",OASIS3" # For NEC MPI !
@@ -519,8 +515,15 @@ done; fi
      [ ! -z "$FORVOL" ] && ln -sf $( FORCING $FORVOL $YEAR $MONTH $YEAR_VOL ) aero_vo
      [ ! -z "$FOROZO" ] && ln -sf $( FORCING $FOROZO $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
   fi
-  if [ $LATM -eq 0 -a $LLSM -eq 1 ] ; then	
-    sed -e "s/XTSTEP_OUTPUT.*=.*,/XTSTEP_OUTPUT  = ${SFXSTEPOUT} ,/" $SFXNAM > sfxnam.tmp
+  if [ $LATM -eq 0 -a $LLSM -eq 1 ] ; then
+     LSFXSPINUP=0
+     [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && LSFXSPINUP=1	
+     if [ $LSFXSPINUP -eq 1 ] ; then
+      SFXSPINSTEPOUT=86400.
+      sed -e "s/XTSTEP_OUTPUT.*=.*,/XTSTEP_OUTPUT  = ${SFXSPINSTEPOUT} ,/" $SFXNAM > sfxnam.tmp
+     else 
+      sed -e "s/XTSTEP_OUTPUT.*=.*,/XTSTEP_OUTPUT  = ${SFXSTEPOUT} ,/" $SFXNAM > sfxnam.tmp
+     fi
     mv sfxnam.tmp $SFXNAM 
     # Must change offline sfx restart date to forcing date (for spin-up cases)
     if [ $SFXFRESIN = PREP.txt ] ; then 
@@ -577,7 +580,7 @@ done; fi
     # Surfex in Arpege may have called sfx_abort
     [ "$ATMEXE" ] && [ $LLSM -eq 1 ] && [ -f $ATMLISTOUT ] && \
       grep -q "abort by abor1_sfx" $ATMLISTOUT && FAULT+="Sfx pb - see bottom of last_$ATMLISTOUT" && ERROR
-    # Surfex offlone may end up with 0 status while it hasn't produced an ouput
+    # Surfex may end up with 0 status while it hasn't produced an ouput
     [ "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && \
        FAULT+="No SFX state file - see SURFEX output last_$SFXLISTOUT" 
     ERROR
@@ -626,16 +629,6 @@ done; fi
     NISRES=$NISRESOUT 
   fi
   #
-  if [ $LICE -eq 1 ] ; then 
-    # move output restart to $RESTART/ice (cycling it is done at loop begin)
-    ICERESG=$(SUBM ${ICERESGEN} _DDDD_ ${NEXTDATE} "\.tar\$" '')
-    ICERES=$(SUBS ${ICERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_ICE:-$NSTEP_OCE})) 
-    #ALL_ICERES=" "
-    for res in $($LS $(SUBM ${ICERES} _NUMPROC '*' NUMPROC '*')) ; do 
-      mv $res $(restart_name $RESTART/ice/$ICERESG NUMPROC $res $ICE_PROCN_REGEXP)
-    done
-  fi
-  #
   if [ $LOCE -eq 1 ] ; then 
     # move output restart to $RESTART/oce (cycling it is done at loop begin)
     OCERESG=$(SUBM ${OCERESGEN} _DDDD_ ${NEXTDATE} "\.tar\$" '')
@@ -646,14 +639,24 @@ done; fi
     done
   fi
   #
+  if [ $LICE -eq 1 ] ; then 
+    # move output restart to $RESTART/ice (cycling it is done at loop begin)
+    ICERESG=$(SUBM ${ICERESGEN} _DDDD_ ${NEXTDATE} "\.tar\$" '')
+    ICERES=$(SUBS ${ICERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_ICE})) 
+    #ALL_ICERES=" "
+    for res in $($LS $(SUBM ${ICERES} _NUMPROC '*' NUMPROC '*')) ; do 
+      mv $res $(restart_name $RESTART/ice/$ICERESG NUMPROC $res $ICE_PROCN_REGEXP)
+    done
+  fi
+  #
   #-------------------------------------------------------------------------
   # Erase input restarts from FTEXP if they are not requested as saved output 
   # restarts or by the desired restart buffer length (e.g. short disk space at IDRIS)
   #-------------------------------------------------------------------------
   if [ $((10#$MONTH%SAVE_PER)) -ne 1 -a $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -eq 0 ] 
   then
-     [ $LATM -eq 1 ] && rm -f $RESTART/atm/$( SUBS ${ATMRESGEN}    _DDDD_ ${YEAR}${MONTH}${DAY})
-     [ $LLSM -eq 1 ] && rm -f $RESTART/sfx/$( SUBS ${SFXFRESGEN}   _DDDD_ ${YEAR}${MONTH}${DAY})
+     [ $LATM -eq 1 ] && rm -f $RESTART/atm/$(SUBS ${ATMRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY})
+     [ $LLSM -eq 1 ] && rm -f $RESTART/sfx/$(SUBS ${SFXFRESGEN} _DDDD_ ${YEAR}${MONTH}${DAY})
      [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 0 ] && rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   _DDDD_ ${YEAR}${MONTH}${DAY})
      [ $LOCE -eq 1 ] && rm -f $RESTART/oce/$(SUBM ${OCERESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "*" "\.tar\$" "" ) && \
                         rm -f $RESTART/oce/$(SUBM ${OCERESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "") && \
@@ -677,8 +680,6 @@ done; fi
   # them on ARCHIVE machine
   #--------------------------------------------------------------------------
   #
-echo "cerfacs > Add machr=$MACH_RESTART (=globull) to the remote directories to copy correctly the results on globull"
-machr="globull:"
   cat /dev/null > ftputres.${RESDATE}
 
   if [ $LLSM -eq 1 ] ; then
@@ -1016,7 +1017,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
     elif [ -f ${FTEXP}/nosfxdiagspin.${YYMMDATE} ] ; then
        TO_ERASE=$TO_ERASE" "${FTEXP}/nosfxdiagspin.${YYMMDATE}
     else
-      OUT_PBS=$OUT_PBS" Surfex"
+       OUT_PBS=$OUT_PBS" Surfex"
     fi
   fi
   #
@@ -1029,7 +1030,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       cd ${FTEXP}/ocedir.$YEAR$MONTH
       # Rebuild the outputs if necessary 
       $HOM_TOOL/rebuild_nemo_outputs.sh 
-      [ $POSTOCE ] && $POSTOCE $EXPID $YEAR $MONTH || : 
+      $POSTOCE $EXPID $YEAR $MONTH || :
       rm -f OCE$EXPID$YEAR$MONTH.tar ; tar -cf OCE$EXPID$YEAR$MONTH.tar ${CM_TAR_OPTIONS} *
       TOPUT noop OCE$EXPID$YEAR$MONTH.tar "" ${OCEOUTARCH} $FTEXP/ftputout.${RESDATE} 
       TO_ERASE=$TO_ERASE" "$(pwd)
@@ -1132,7 +1133,6 @@ rm -f $FTEXP/a_postpro_is_pending [DIRREL]/steps_previous
 #MTOO clean path=$RESTART/atm old=5 recurse=on
 #
 # If archiving is done before next computations, it's time to launch the latter
-export PATH=$ECLIS/Ext_tools/relan:$PATH 
 if [ $ARCHIVING = BEFORE ]  
 then 
   # Relance
@@ -1176,7 +1176,7 @@ EOJ
 cd [DIRREL]
 # Mise en place de l'environnement ECLIS pour choisir la version de mtool
 # et la methode de submit, et mettre en place l'environnement de mtool. 
-# La version ECLIS est lue dans le fichier .conf. Si on ne la trouve pas, on marche à l'ancienne
+# La version ECLIS est lue dans le fichier .conf. Si on ne la trouve pas, on marche Ã  l'ancienne
 export $(grep "ECLIS=" [MNEMO].conf)
 if [ ! -z $ECLIS ] ; then 
     if [ ! -d $ECLIS ] ; then 
