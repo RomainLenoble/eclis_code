@@ -1,0 +1,48 @@
+#!/bin/bash
+
+# Updates Surfex FA PREP file (which name is provided as arg $1) with the 3 monthly files 
+# provided as args 2-4
+# Depending on arg5, can work on SST (default), SSS, SIC or SIT 
+
+# The actual binary used is $UPDCLI (if variable is set) or updcli in same dir
+# It is provided with a Namelist which avoids to read Arpege restart
+
+# S.Senesi - Feb 2014
+set -x
+
+prep=${1?"Missing arg 1 PREP"} ; [ ! -f $prep ] && echo Issue with PREP=$prep && exit 1
+sstp=${2?"Missing arg 2 sst_prev"}
+sst=${3?"Missing arg 3 sst_current"}
+ssts=${4?"Missing arg 4 sst_suiv"}
+variable=${5:-SST} # Name of the variable to update
+
+# Rename existing files which names must be used by the updcli binary
+[ -f fort.4 ]        && mv fort.4 fort.4.sav 
+[ -f ICMSH0123INIT ] && mv ICMSH0123INIT ICMSH0123INIT.sav 
+
+# Create a short namelist which excludes touching Arpege fields 
+cat<<-EOF > fort.4
+	&NAMARPHY   LMSE=.TRUE., LARP=.FALSE., CVAR='$variable'	/
+	&NAMMCC	/
+	&NAMNUD	/
+	EOF
+
+# Provide inputs to updcli using mandatory names, and run it 
+if [ $prep != SURFIN.fa ] ; then 
+    [ -f SURFIN.fa ] && mv SURFIN.fa SURFIN.fa.sav  
+    ln -sf $prep SURFIN.fa
+fi
+ln -sf $prep ICMSH0123INIT # The Surfex restart is shown to updcli as an Arpege restart
+ln -sf $sstp SST_PREC ; ln -sf $sst  SST ; ln -sf $ssts SST_SUIV
+# Next command may be needed on PC, depending on how the data files were prepared
+#export GFORTRAN_CONVERT_UNIT='swap:7-9'
+UPDCLI=${UPDCLI:-$(dirname $(readlink -f $0))/updcli}
+$UPDCLI
+rep=$?
+
+# Restore names of renamed files
+[ $prep != SURFIN.fa ] && [ -f SURFIN.fa.sav ] && rm SURFIN.fa && mv SURFIN.fa.sav SURFIN.fa
+rm fort.4 ; [ -f fort.4.sav ] && mv fort.4.sav fort.4 
+rm ICMSH0123INIT  ; [ -f ICMSH0123INIT.sav ] && mv ICMSH0123INIT.sav ICMSH0123INIT
+
+exit $rep

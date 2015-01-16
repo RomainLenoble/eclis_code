@@ -1,0 +1,45 @@
+# -*- mode: shell-script -*-
+# First version : S.Senesi - 04/2014
+
+"This file is the set of commands that have to be included by ECLIS
+in a Surfex or Arpege-Surfex experiment job in order to provide 
+Surfex + Gelato with sea ice cover forcing or nudging fields 
+
+Here , we assume that this forcing data is already available on the
+file system (no ferch from archive machine) 
+
+You will basically only have to add in your ECLIS param_ file :
+    - setting FORSIC to a path pattern for SIC forcing files
+    - optionnally, setting YEAR_SIC to pattern indicating the
+      SIC evolution scenario (see doc. of e.g. FORSST). Default value
+      is FORSST
+    - setting UPDCLI to a script that handles the update of SIC in
+      Surfex restart files (in april 2014, this was OK with : 
+      ~senesi/arpege/library/updcli_and_sic_5 )
+
+"
+
+#################################################################################
+[ PLUGIN_INSTALL ] 
+
+[ -z $FORSIC ] && echo "When using sic_forcing plugin, must provide SIC forcing filenames pattern (in FORSIC)" && err=1 
+YEAR_SIC=${YEAR_SIC:-$YEAR_SST}
+check_forcing_file SIC $FORSIC $YEAR_SIC $INIDATE ${GEOMH:-$GEOM} >> $$.diag
+err=$(( $err + $? ))
+
+
+cat <<EOF >> $RELEXP/$EXPID.conf
+
+# Variables used by plugin sic_forcing
+FORSIC=$FORSIC
+YEAR_SIC=$YEAR_SIC
+EOF
+
+
+#################################################################################
+[ PLUGIN_COMPUTE_BEFORE ]
+  # Prepare SIC forcing files for updsst
+  ln -sf $( FORCING $FORSIC $PREVYEAR $PREVMONTH ${YEAR_SIC:-$YEAR_SST} ) SIC_PREC
+  ln -sf $( FORCING $FORSIC $YEARP1   $MONTHP1   ${YEAR_SIC:-$YEAR_SST} ) SIC_SUIV
+  ln -sf $( FORCING $FORSIC $YEAR     $MONTH     ${YEAR_SIC:-$YEAR_SST} ) SIC
+  ! readlink -e SIC || ! readlink -e SIC_PREC || ! readlink -e SIC_SUIV && ERROR

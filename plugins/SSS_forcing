@@ -1,0 +1,45 @@
+# -*- mode: shell-script -*-
+# First version : S.Senesi - 04/2014
+
+"This file is the set of commands that have to be included by ECLIS
+in a Surfex or Arpege-Surfex experiment job in order to provide 
+Surfex + Gelato with sea surface salinity forcing or nudging fields 
+
+Here , we assume that this forcing data is already available on the
+file system (no ferch from archive machine) 
+
+You will basically only have to add in your ECLIS param_ file :
+    - setting FORSSS to a path pattern for SSS forcing files
+    - optionnally, setting YEAR_SSS to pattern indicating the
+      SSS evolution scenario (see doc. of e.g. FORSST). Default value
+      is FORSST
+    - setting UPDCLI to a script that handles the update of SSS in
+      Surfex restart files (in april 2014, this was OK with : 
+      ~senesi/arpege/library/updcli_and_sic_5 )
+
+"
+
+#################################################################################
+[ PLUGIN_INSTALL ] 
+
+[ -z $FORSSS ] && echo "When using sss_forcing plugin, must provide SSS forcing filenames pattern (in FORSSS)" && err=1 
+YEAR_SSS=${YEAR_SSS:-$YEAR_SST}
+check_forcing_file SSS $FORSSS $YEAR_SSS $INIDATE ${GEOMH:-$GEOM} >> $$.diag
+err=$(( $err + $? ))
+
+
+cat <<EOF >> $RELEXP/$EXPID.conf
+
+# Variables used by plugin sss_forcing_plugin
+FORSSS=$FORSSS
+YEAR_SSS=$YEAR_SSS
+EOF
+
+
+#################################################################################
+[ PLUGIN_COMPUTE_BEFORE ]
+  # Prepare SIC forcing files for updsst
+  ln -sf $( FORCING $FORSSS $PREVYEAR $PREVMONTH ${YEAR_SSS:-$YEAR_SST} ) SSS_PREC
+  ln -sf $( FORCING $FORSSS $YEARP1   $MONTHP1   ${YEAR_SSS:-$YEAR_SST} ) SSS_SUIV
+  ln -sf $( FORCING $FORSSS $YEAR     $MONTH     ${YEAR_SSS:-$YEAR_SST} ) SSS
+  ! readlink -e SSS || ! readlink -e SSS_PREC || ! readlink -e SSS_SUIV && ERROR

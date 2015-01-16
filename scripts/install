@@ -120,6 +120,10 @@ STORE_LOC=${STORE_LOC:-$FTDIR/eclis/transfers}
 FTEXP=${STORE_LOC}/${EXPID}  
 RUNDIR=${RUNDIR:-$FTDIR/eclis/rundirs}/$EXPID 
 
+# If some forcing is required, add the corresponding plugin to plugins list
+for field in SIC SIT SSS ; do 
+    eval var=FOR$field ; eval val=\$$var ;  [ $val ] && PLUGINS+=" "${field}_forcing
+done
 instexp_process_plugins
 . $TOOL/run_functions.sh
 

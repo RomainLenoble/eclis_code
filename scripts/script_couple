@@ -53,7 +53,8 @@ cat >$JOB <<EOJ1
 # Specifying stack size is possible at IDRIS
 #MTOOL set stack=${STACK:-0.5gb}
 #MTOOL set queue=${QUEUE:-noqueue}
-#MTOOL set account=${ACCOUNT} 
+#MTOOL set use_other_account=${USE_OTHER_ACCOUNT} 
+#MTOOL set other_account=${OTHER_ACCOUNT} 
 #MTOOL set fequeue=${FEQUEUE:-ft} 
 # On some systems, on may wish to activate the Simultaneous Multi Threading or Hyperthreading (with "yes") :
 #MTOOL set smt=${HYPERTHREADING:-no}
@@ -455,7 +456,12 @@ done; fi
   #
   # Data and exe files -linking datafiles each month is due to house-keeping above
   #
-  if [ $LATM -eq 1 ] || [ $LLSM -eq 1 -a "$FORSST" ] ; then ln -sf $UPDCLI updcli ; fi
+  DO_UPDCLI=0
+  if [ $LATM -eq 1 ] || \
+     [[ $LLSM -eq 1 && ( "$FORSST" || "$FORSIC" || "$FORSIT" || "$FORSSS" ) ]] ; then 
+       DO_UPDCLI=1
+       ln -sf $HOM_TOOL/updclims updcligen ; export UPDCLI FORSIC FORSIT FORSSS 
+  fi
   if [ $LATM -eq 1 ] ; then 
      [ ! -z "$UPDOZO" ] && ln -sf ${UPDOZO} updozo
      ln -sf ${ATMEXE} arpege
@@ -547,12 +553,13 @@ done; fi
        rm date_trip ${RIVRESOUT}
      fi
    fi
-
   #
-  if [ $LATM -eq 1 ] || [ $LLSM -eq 1 -a "$FORSST" ] ; then 
-     ./updcli > stdo_updcli.lst 2>&1 || { mv stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; $LS -l ; ERROR ; }
+  if [ $DO_UPDCLI -eq 1 ]  ; then 
+     ./updcligen > stdo_updcli.lst 2>&1 || \
+      { mv stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; $LS -l ; ERROR ; }
      mv stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst
-     rm -f SST SST_PREC SST_SUIV
+     rm -f SST SST_PREC SST_SUIV SSS SSS_PREC SSS_SUIV 
+     rm -f SIC SIC_PREC SIC_SUIV SIT SIT_PREC SIT_SUIV 
   fi
   if [ $LATM -eq 1 ] ; then 
      if [ -f ./updozo ] ; then   

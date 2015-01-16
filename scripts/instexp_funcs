@@ -12,7 +12,7 @@ instexp_banner () {
 echo 
 echo "********************************************************************************"
 echo " Thanks for using again ECLIS, the Environment for CLImate Simulations, "
-echo " designed and maintained by CNRM-GAME "
+echo " used for CNRM-CM, and designed and maintained by CNRM-GAME "
 echo 
 echo " Credits to GMGEC/ASTER (overall design and development), A.Braun (relan), "
 echo " E.Sevault (Mtool), and numerous contributors at GMGEC. "
@@ -192,12 +192,8 @@ function create_his_file () {
     add_param $hisfile MEM       ${MEM:-10gb} "Memory requested for vector/parallel steps"
     add_param $hisfile ELAPS     ${ELAPS:-04:00:00} "Elapsed time requested for vector/parallel steps"
     add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job" 
-    USE_OTHER_ACCOUNT=no 
-    if  [ $ACCOUNT ]  ; then 
-	USE_OTHER_ACCOUNT=yes
-	add_param $hisfile OTHER_ACCOUNT  $ACCOUNT \
-	    "Alternate account charged if USE_OTHER_ACCOUNT is set to yes"
-    fi
+    USE_OTHER_ACCOUNT=no ;     [ $ACCOUNT ]&& USE_OTHER_ACCOUNT=yes
+    add_param $hisfile OTHER_ACCOUNT  ${ACCOUNT:-nil} "Alternate account charged if USE_OTHER_ACCOUNT is set to yes"
     add_param $hisfile USE_OTHER_ACCOUNT  $USE_OTHER_ACCOUNT \
 	"Should we charge OTHER_ACCOUNT rather than default account for the user (yes/no)"
     add_param $hisfile QUEUE     ${QUEUE:-normal32} "Partition / job queue (if applicable)"
