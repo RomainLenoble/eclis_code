@@ -1102,7 +1102,7 @@ RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 
 # Cleaning all output dirs if archiving OK
 if [ -z "$OUT_PBS" ] ; then rm -fR $TO_ERASE
-elif [ $RUNMAIL ] ; then 
+elif [ $RUNMAIL -a $exec_error -eq 0 ] ; then 
   echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. \n
      Archiving is OK before that date " | \
   mail -s "$EXPID archiving error for $OUT_PBS_DATE" $RUNMAIL

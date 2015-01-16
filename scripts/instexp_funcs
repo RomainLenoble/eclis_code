@@ -706,7 +706,7 @@ instexp_epilog ()
 	    fi 
 	else 
 	    relan $EXPID | tee relan.out.$EXPID; ret=$? ; 
-	    if [[ $ret -eq 0 -a "$*" = *wait_completion* ]] ; then 
+	    if [[ $ret -eq 0 && "$*" = *wait_completion* ]] ; then 
 		wait_job_end relan.out.$EXPID
 		ret=$?
 	    fi
