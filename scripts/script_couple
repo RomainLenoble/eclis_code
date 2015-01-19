@@ -167,7 +167,13 @@ if [ LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
   RECUPTAR $(SUBS ${ICERESGEN} _DDDD_ ${RESDATE}) $RESTART/ice ${ICERESARCH} ftres _NUMPROC _$NPROC_OCE
 fi
 [ $LRIV -eq 1 ] && RECUP $( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE}) $RESTART/riv ${RIVRESARCH} ftres
-[ $LNIS -eq 1 ] && RECUP $( SUBS ${NISRESGEN} _DDDD_ ${RESDATE}) $RESTART/nis ${NISRESARCH} ftres
+if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
+  if [ $NISTAR -eq 1  ] ; then 
+    RECUPTAR $(SUBS ${NISRESGEN} _DDDD_ ${RESDATE}) $RESTART/nis ${NISRESARCH} ftres _NUMPROC _$NPROC_NIS
+  else 
+    RECUP $( SUBS ${NISRESGEN} _DDDD_ ${RESDATE}) $RESTART/nis ${NISRESARCH} ftres
+  fi
+fi
 if [ $LCPL -eq 1 ] ; then
    [ $LATM -eq 1 ] && [ "$CPLATMRESGEN" ] && \
       RECUP $( SUBS ${CPLATMRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
@@ -213,6 +219,12 @@ if [ $LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
   NPIECES_ICE=$NPROC_ICE ; [ $NPIECES_ICE -eq 0 ] && NPIECES_ICE=$NPROC_OCE
   RECUPTAR_END $RESTART/ice/$(SUBS ${ICERESGEN} _DDDD_ ${RESDATE} )  _NUMPROC $NPIECES_ICE
 fi
+
+if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RESDATE -gt $INIDATE ] && [ $NISTAR -eq 1 ]; then 
+  # extract pieces of restart from tar file if needed
+  RECUPTAR_END $RESTART/nis/$(SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )  _NUMPROC $NPROC_NIS
+fi
+
 
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=[this:oceforcing].oce_forcing.FETCH_LOOP2
@@ -435,6 +447,12 @@ if [ $LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then
       [[ $f != *.tar ]] && ln -sf $f $(restart_name $ICERESIN NUMPROC $f "$ICE_PROCN_REGEXP")
 done; fi
 
+# Linking nis restarts (from $RESTART) 
+if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RUNDATE -gt $INIDATE ] && [ $NISTAR -eq 1 ] ; then
+    for f in $($LS $RESTART/nis/$(SUBM ${NISRESGEN} _DDDD_ $RUNDATE _NUMPROC "*" "\.tar\$" "")) ; do 
+      [[ $f != *.tar ]] && ln -sf $f $(restart_name $NISRESIN NUMPROC $f "$NIS_PROCN_REGEXP")
+done; fi
+ 
   # Getting base namelists
   [ $LATM -eq 1 ] && cp [DIRREL]/$ATMNAM .
   [ $LLSM -eq 1 ] && cp [DIRREL]/$SFXNAM .
@@ -481,6 +499,8 @@ done; fi
   [ $RESDATE -eq $INIDATE -a $IMONTH -eq 1 -a ${LOCEREST:-1} -eq 0 ] && OPA_RESTART=".false."
   ICE_RESTART=".true."
   [ $RESDATE -eq $INIDATE -a $IMONTH -eq 1 -a ${LICEREST:-1} -eq 0 ] && ICE_RESTART=".false."
+  NIS_RESTART=".true."
+  [ $RESDATE -eq $INIDATE -a $IMONTH -eq 1 -a ${LNISREST:-1} -eq 0 ] && NIS_RESTART=".false."
   #
   # Adaptation of all namelists
   #
@@ -849,7 +869,7 @@ RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 NEXTDATE=$RESDATE
 #
-$JOBACCT 
+$JOBACCT || :
 STEPEND=$(date +%s)
 echo COMPUTE_ELAPSE $(( 10#$STEPEND -  10#$STEPBEGIN ))
 cd [this:depot]
@@ -966,7 +986,7 @@ while read from to ; do
     echo ${from}.gz ${to}.gz
   #
   elif [[ $from = *_NUMPROC* ]] ; then 
-    # Must tar oce restart files which, like oce or ice restart, may be in pieces
+    # Must tar restart files which, like oce or ice restart, may be in pieces
     TAR_RES=$(SUBM $from _NUMPROC '' )".tar" # Discard _NUMPROC in forming local tar filename
     (cd $(dirname $from)
       tar -cf $TAR_RES ${CM_TAR_OPTIONS} $($LS $(SUBM $(basename $from) _NUMPROC '*' ))) 
@@ -1036,6 +1056,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
     if [ -d ${FTEXP}/ocedir.$YEAR$MONTH ] ; then
       cd ${FTEXP}/ocedir.$YEAR$MONTH
       # Rebuild the outputs if necessary 
+      export REBUILD
       $HOM_TOOL/rebuild_nemo_outputs.sh 
       $POSTOCE $EXPID $YEAR $MONTH || :
       rm -f OCE$EXPID$YEAR$MONTH.tar ; tar -cf OCE$EXPID$YEAR$MONTH.tar ${CM_TAR_OPTIONS} *
@@ -1050,6 +1071,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
         cd ${FTEXP}/icedir.$YEAR$MONTH
         if $($LS $EXPID*gelato*.nc >/dev/null 2>&1 ); then 
            # Rebuild the outputs if necessary 
+           export REBUILD
            $HOM_TOOL/rebuild_nemo_outputs.sh 
            rm -f ICE$EXPID$YEAR$MONTH.tar
            tar -cf ICE$EXPID$YEAR$MONTH.tar ${CM_TAR_OPTIONS} $EXPID*gelato*.nc

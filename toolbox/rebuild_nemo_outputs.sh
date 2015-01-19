@@ -9,21 +9,26 @@
 # Files to merge have name such as :
 #     VALIDP_1d_18720101_18720131_grid_T_table2.2_nnnn.nc, 
 # where nnnn is the proc number
-# We use a minimal assumption : proc number stands between "_" and ".nc"
+# We use minimal assumptions : proc number stands between "_" and ".nc" and has 4 digits
 cd ${1:-./}
 shopt -s extglob
 filenames=$(ls *_[0-9][0-9][0-9][0-9].nc) 
-#filenames=$(ls *_+([0-9]).nc 2>/dev/null) 
+format="%04d"  # How to format proc numbers when re-numbering files from 0
+
 if [ "$filenames" ] ; then 
     # compute file name patterns which differ only by string "_nnnn" just before ".nc"
     patterns=$(echo $filenames | awk '{gsub("_[0-9]*.nc",""); print $0}' | tr " " "\n" | sort -u )
     for pat in $patterns ; do 
+	# For each pattern , build the filenames list
 	tomerge=$(ls ${pat/.nc/}_*.nc)
-	if [ $(echo $tomerge | wc -w) -gt 1 ] ; then 
-  	    if $(dirname $0)/rebuild_nemo -f -o ${pat}.nc $tomerge 
-	    then 
-		if [ -f ${pat}.nc ] 
-		then  rm $tomerge 
+	nproc=$(echo $tomerge | wc -w)
+	if [ $nproc -gt 1 ] ; then 
+	    # Launch rebuild on files list, test result, and clean input files
+	    if [ -z "$REBUILD" ] # REBUILD must be set for 'new' rebuild script
+	    then $(dirname $0)/rebuild_nemo -f -o ${pat}.nc $tomerge
+	    else $REBUILD ${pat} $nproc ; fi 
+	    if [ $? -eq 0 ] ; then 
+		if [ -f ${pat}.nc ] ; then  rm -f $tomerge nam_rebuild
 		else echo "Issue while rebuilding $pat" >&2 ; exit 1 ; fi
 	    else echo "Cannot rebuild on $pat" >&2 ; exit 1 ; fi
 	fi

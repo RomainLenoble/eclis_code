@@ -468,6 +468,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	LICEOUT=$LICEOUT
 	LICEREST=$LICEREST
 	LEAP=$LEAP
+	REBUILD=$REBUILD
 	EOF
 if [ $LCPL -eq 1 ] ; then 
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
@@ -595,6 +596,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# At install, we had : 
 	#  NISNAMREF=$MACH_NAMELIST:$NISNAMREF
 	#  NISREST=$MACH_RESTART:$NISREST
+	LNISREST=$LNISREST
 	NISNAM=$NISNAM
 	UPDNAMNIS=$UPDNAMNIS
 	NISRESGEN=$NISRESGEN
@@ -603,9 +605,11 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	NISRESARCH=${NISRESARCH}
 	NISRESIN=${NISRESIN}
 	NISRESOUT=${NISRESOUT}
+	NIS_PROCN_REGEXP="$NIS_PROCN_REGEXP"
 	NISLISTOUT=${NISLISTOUT}
 	LNISOUT=$LNISOUT
 	POSTNIS=$POSTNIS
+	NISTAR=$NISTAR
 	EOF
 if [ $LCPL -eq 1 ] ; then 
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
@@ -739,4 +743,34 @@ while [ $i -le $(( ${#flags[@]} - 1 )) -a $REP -eq 0 ]; do
     i=$((i + 1))
 done
 echo $REP
+}
+
+manage_tar_restart () {
+    # auxilliary function : create a restart tar file with right number of well-named components
+    # from file $REST, and put it in directory $RESTART/$COMP
+    local RESGEN=$1    # target name pattern
+    local REST=$2      # name of the actual restart file
+    local REGEXP=$3    # regexp for getting the proc number from filename
+    local REBUILD_ON_INSTALL=$4 # should we rebuild if components number != proc numbers 
+    local NPROC=$5     # proc number 
+    local COMP=$6      # name of the model component (oce,ice nis ...)
+    local resg
+    restartpat=$(SUBM $RESGEN _DDDD_ ${INIDATE} _NUMPROC '') 
+    if [[ $REST != *.tar ]] ; then 
+	# If restart is not a tar file, tar it (for homogeneity with standard case)
+	( cd $RESTART/$COMP/ ; mv $restartpat ${restartpat/.tar/} ;
+	    tar -cf ocres.tmp ${restartpat/.tar/} ; mv -f ocres.tmp $restartpat; )
+    else # Must rename component files according to current experiment. And optionnaly rebuild 
+	echo " ****** Renaming $COMP restart pieces "
+	mkdir -p tartmp ; cd tartmp ; tar -xf $RESTART/$COMP/$restartpat ; 
+	resg=$(SUBM $RESGEN _DDDD_ ${INIDATE} ".tar" "")
+	for file in $(ls) ; do 
+	    mv $file $(restart_name $resg NUMPROC $file $REGEXP) ; 
+	done
+	nbpieces=$(ls $(SUBS $resg _NUMPROC "*") | wc -l)
+	[ ${REBUILD_ON_INSTALL:-0} -eq 1 -o $nbpieces -ne $NPROC -a $nbpieces -ne 1 ] && \
+	    $TOOL/rebuild_nemo_outputs.sh  
+	rm $RESTART/$COMP/$restartpat ; tar -cf $RESTART/$COMP/$restartpat * 
+	cd .. ; rm -fR tartmp
+    fi
 }
