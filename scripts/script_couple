@@ -365,6 +365,13 @@ if [ $RESDATE -eq $INIDATE ] ; then
       mv Restart ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE})
    fi
    if [ $LLSM -eq 1 ] ; then
+     if [ "$LSFXPGD" -eq 1 ] ; then 
+       ( cd $RESTART/sfx
+       SFXINIRES=$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${RESDATE}) 
+       [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES 
+       [ ! -f  ${SFXPGDIN}     ] && gunzip ${SFXPGDIN}.gz
+       cd $FTEXP )
+     fi 
      if [ $SFXFRESIN = PREP.txt ] ; then 
        $HOM_TOOL/change_date_sfx_txt ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR 
      else 
@@ -390,11 +397,10 @@ if [ $RESDATE -eq $INIDATE ] ; then
    fi
 fi
 
-# Atm, river, surface restarts  (oce and ice restarts, which may be numerous, are handled 
+# Atm, river, surface restarts  (oce, ice and nis restarts, which may be numerous, are handled 
 # in the loop on month, at first iteration, because of the rm -fr !(${ATMRE... further below )
 [ $LATM -eq 1 ] && cp $RESTART/atm/$( SUBS ${ATMRESGEN} _DDDD_ ${RESDATE}) ${ATMRESIN}
 [ $LRIV -eq 1 ] && cp $RESTART/riv/$( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE}) ${RIVRESIN}
-[ $LNIS -eq 1 ] && cp $RESTART/nis/$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE}) ${NISRESIN}
 if [ $LLSM -eq 1 ] ; then
   if [ $LSFXPGD -eq 0 ] ; then 
     cp $RESTART/sfx/$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE}) ${SFXFRESIN}
@@ -448,10 +454,15 @@ if [ $LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then
 done; fi
 
 # Linking nis restarts (from $RESTART) 
-if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RUNDATE -gt $INIDATE ] && [ $NISTAR -eq 1 ] ; then
+if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then 
+  if [ $NISTAR -eq 1 ] ; then
     for f in $($LS $RESTART/nis/$(SUBM ${NISRESGEN} _DDDD_ $RUNDATE _NUMPROC "*" "\.tar\$" "")) ; do 
       [[ $f != *.tar ]] && ln -sf $f $(restart_name $NISRESIN NUMPROC $f "$NIS_PROCN_REGEXP")
-done; fi
+    done; 
+  else
+    cp $RESTART/nis/$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE}) ${NISRESIN}
+  fi
+fi
  
   # Getting base namelists
   [ $LATM -eq 1 ] && cp [DIRREL]/$ATMNAM .
@@ -494,6 +505,7 @@ done; fi
   [ "$DATA_CPL" ] && ln -sf $DATA_CPL/* . 
   [ "$CPLEXE"   ] && ln -sf ${CPLEXE} oasis
   [ $LIOS -eq 1 ] && ln -sf ${IOSEXE} ionemo
+  for f in $OTHER_FILES ; do eval g=$f ; cp -f $g . || exit ; done
 
   OPA_RESTART=".true."
   [ $RESDATE -eq $INIDATE -a $IMONTH -eq 1 -a ${LOCEREST:-1} -eq 0 ] && OPA_RESTART=".false."
@@ -513,10 +525,11 @@ done; fi
   [ $LLSM -eq 1 ] && [ "$UPDNAMLSM" ] && $UPDNAMLSM ${SFXNAM} $YEAR $MONTH $DAY $NDAY
   [ $LOCE -eq 1 ] && \
        $UPDNAMOCE ${OCENAM} $YEAR $MONTH $DAY $NDAY $OPA_RESTART defvars $TOTAL_PROC_OCE $FRQOCE &&\
-       . ./defvars
+       . ./defvars && rm ./defvars
   [ $LICE -eq 1 ] && [ "$UPDNAMICE" ] && $UPDNAMICE ${ICENAM} $YEAR $MONTH $DAY $NDAY $ICE_RESTART
   [ $LRIV -eq 1 ] && [ "$UPDNAMRIV" ] && $UPDNAMRIV ${RIVNAM} $YEAR $MONTH $DAY $NDAY
   [ $LNIS -eq 1 ] && $UPDNAMNIS ${NISNAM} $EXPID $YEAR $MONTH $DAY $NDAY $TOTAL_PROC_NIS
+     [ -f ./defvars ] && . ./defvars
   [ $LCPL -eq 1 ] && $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "$TOTAL_PROC_ARP" "$TOTAL_PROC_LSM" "$TOTAL_PROC_OCE" "$TOTAL_PROC_ICE" "$TOTAL_PROC_RIV" "$TOTAL_PROC_NIS" "$TOTAL_PROC_IOS" "$LSFXCPL"
   [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS
 
@@ -648,12 +661,21 @@ done; fi
   fi
   [ $LRIV -eq 1 ] && RIVRES=${RIVRESOUT} && cp ${RIVRES} ${RIVRESIN}
   if [ $LNIS -eq 1 ] ; then 
-    if [ -f $NISRESOUT ] ; then cp $NISRESOUT ${NISRESIN}  
+    if [ $NISTAR -eq 1 ] ; then 
+      # move output restart to $RESTART/nis (cycling it is done at loop begin)
+      NISRESG=$(SUBM ${NISRESGEN} _DDDD_ ${NEXTDATE} "\.tar\$" '')
+      NISRES=$(SUBS ${NISRESOUT} _DDDD_ $(printf "%08d" ${NSTEP_NIS})) 
+      for res in $($LS $(SUBM $NISRES _NUMPROC '*' )) ; do 
+         mv $res $(restart_name $RESTART/nis/$NISRESG NUMPROC $res $NIS_PROCN_REGEXP)
+      done
     else 
-       cp $NISRESIN $NISRESOUT && 
-       echo "No output restart for NIS, using input restart instead"
+      if [ -f $NISRESOUT ] ; then cp $NISRESOUT ${NISRESIN}  
+      else 
+         cp $NISRESIN $NISRESOUT && 
+         echo "No output restart for NIS, using input restart instead"
+      fi
+      NISRES=$NISRESOUT 
     fi
-    NISRES=$NISRESOUT 
   fi
   #
   if [ $LOCE -eq 1 ] ; then 
@@ -722,7 +744,13 @@ done; fi
   [ $LOCE -eq 1 ] && TOPUT noop $RESTART/oce/${OCERESG} "" $OCERESARCH ftputres.${RESDATE} 
   [ $LICE -eq 1 ] && TOPUT noop $RESTART/ice/${ICERESG} "" $ICERESARCH ftputres.${RESDATE} 
   [ $LRIV -eq 1 ] && TOPUT mv   ${RIVRES} $RESTART/riv $RIVRESARCH ftputres.${RESDATE} $( SUBS ${RIVRESGEN} _DDDD_ ${NEXTDATE})
-  [ $LNIS -eq 1 ] && TOPUT mv   ${NISRES} $RESTART/nis $NISRESARCH ftputres.${RESDATE} $( SUBS ${NISRESGEN} _DDDD_ ${NEXTDATE})
+  if [ $LNIS -eq 1 ] ; then 
+    if [ $NISTAR -eq 1 ] ; then 
+       TOPUT noop $RESTART/nis/${NISRESG} "" $NISRESARCH ftputres.${RESDATE} 
+    else 
+       TOPUT mv   ${NISRES} $RESTART/nis $NISRESARCH ftputres.${RESDATE} $( SUBS ${NISRESGEN} _DDDD_ ${NEXTDATE})
+    fi
+  fi
   if [ $LCPL -eq 1 ] ; then 
     [ $LATM -eq 1 ] && [ $CPLATMRESGEN ] && TOPUT cp ${CPLATMRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLATMRESGEN} _DDDD_ ${NEXTDATE})
     [ $LLSM -eq 1 ] && [ $CPLLSMRESGEN ] && [ "$CPLLSMRESGEN" ] && TOPUT cp ${CPLLSMRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLLSMRESGEN} _DDDD_ ${NEXTDATE})
@@ -855,8 +883,10 @@ done; fi
   #
   if [ $LNIS -eq 1 ] ; then 
     mkdir -p $FTNISOUT
-    for nisoutfile in $( $POSTNIS $EXPID $YYMMDATE ) ; do 
-      TOPUT mv $nisoutfile $FTNISOUT ${NISOUTARCH} ${FTEXP}/ftputnis.${RESDATE}
+    liste=$( $POSTNIS $EXPID $YYMMDATE 2>/dev/null)
+    echo liste=$liste
+    for nisoutfile in $liste ; do 
+      [ -f $nisoutfile ] && TOPUT mv $nisoutfile $FTNISOUT ${NISOUTARCH} ${FTEXP}/ftputnis.${RESDATE}
     done
   fi
 #MTOOL include files=COMPUTE_AFTER_LATE

@@ -791,11 +791,13 @@ if [ ! -r $file ] ; then
     echo "Issue accessing forcing file $file for pattern $PAT, scenario $SCEN and date $DATE" 
     return 1
 else
-    # A set of cases whare file size is not checked
     [[ $NAM = GHG ]] && return 0  # No check for size on GHG files
     if [[ $NAM = BCOND ]] ; then
 	pb=0
 	case $GEOM in
+	    *tl359* ) if [[ $file = *tl359* ]] ; then return 0 ; else 
+	         wc -c $file > $$.tmp.size ; read siz bid < $$.tmp.size ; rm $$.tmp.size
+		 if [ $siz == 22831104 ] ; then return 0 ; else pb=1 ; fi  ; fi ;;
 	    *tl127* ) if [[ $file = *tl127* ]] ; then return 0 ; else 
 	         wc -c $file > $$.tmp.size ; read siz bid < $$.tmp.size ; rm $$.tmp.size
 		 if [ $siz == 3170304 ] ; then return 0 ; else pb=1 ; fi  ; fi ;;

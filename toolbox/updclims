@@ -17,16 +17,21 @@ UPDCLI=${UPDCLI:-$(dirname $(readlink -f $0))/updcli}
 # This step handles SST , implicitly, depending on the namelist flag which describes coupling
 $UPDCLI || exit 1
 
-for field in SIC SIT SSS ; 
+for field in SIC SIT SSS WG 
 do
     var=\$FOR$field
     eval val=$var
     if [ $val ] ; then 
 	# Build input files list and test existence
-	files="${field}_PREC ${field}_SUIV $field"
-	for f in $files ; do [ ! -f $f ] && echo "file $f is missing - abort" ; done
+	files="${field}_PREC ${field} ${field}_SUIV"
+	for f in $files ; do 
+	    if [ ! -f $f ] ; then 
+		echo "file $f is missing - abort" 
+		exit 1
+	    fi
+	done
 	# Actually updates 
 	export UPDCLI
-	$(dirname $(readlink -f $0))/updclim SURFIN.fa $field $files
+	$(dirname $(readlink -f $0))/updclim SURFIN.fa $files $field
     fi
 done

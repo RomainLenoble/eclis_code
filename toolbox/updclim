@@ -6,6 +6,7 @@
 
 # The actual binary used is $UPDCLI (if variable is set) or updcli in same dir
 # It is provided with a Namelist which avoids to read Arpege restart
+# and which indicates if forcing files are in NetCDF format
 
 # S.Senesi - Feb 2014
 set -x
@@ -21,8 +22,15 @@ variable=${5:-SST} # Name of the variable to update
 [ -f ICMSH0123INIT ] && mv ICMSH0123INIT ICMSH0123INIT.sav 
 
 # Create a short namelist which excludes touching Arpege fields 
-cat<<-EOF > fort.4
+if [[ ( $(readlink -e $sst)  == *.nc ]] ; then 
+    cat<<-EO1 > fort.4
+	&NAMARPHY   LMSE=.TRUE., LARP=.FALSE., CVAR='$variable'	, LNC=.TRUE. /
+	EO1
+else
+    cat<<-EO2 > fort.4
 	&NAMARPHY   LMSE=.TRUE., LARP=.FALSE., CVAR='$variable'	/
+	EO2
+cat<<-EOF >> fort.4
 	&NAMMCC	/
 	&NAMNUD	/
 	EOF
@@ -32,7 +40,9 @@ if [ $prep != SURFIN.fa ] ; then
     [ -f SURFIN.fa ] && mv SURFIN.fa SURFIN.fa.sav  
     ln -sf $prep SURFIN.fa
 fi
-ln -sf $prep ICMSH0123INIT # The Surfex restart is shown to updcli as an Arpege restart
+# The Surfex restart is shown to updcli as an Arpege restart
+ln -sf $prep ICMSH0123INIT 
+# The forcing files are shown under the name SST
 ln -sf $sstp SST_PREC ; ln -sf $sst  SST ; ln -sf $ssts SST_SUIV
 # Next command may be needed on PC, depending on how the data files were prepared
 #export GFORTRAN_CONVERT_UNIT='swap:7-9'

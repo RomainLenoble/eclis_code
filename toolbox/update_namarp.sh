@@ -75,6 +75,7 @@ sed -e "s/;.*//"  -e "/^ *$/d" \
     -e "s/NSTROUT=.*AUTO.*/NSTROUT=$NPROC,/" \
     -e "s/NSTRIN=.*NPROC.*/NSTRIN=$NPROC,/" \
     -e "s/NSTROUT=.*NPROC.*/NSTROUT=$NPROC,/" \
+    -e "s/MBX_SIZE=.*AUTO.*/MBX_SIZE=2048000000,/" \
     $Namelist > Namelist.tmp
 
 if egrep -q "LMCC03=.*AUTO" Namelist.tmp ; then

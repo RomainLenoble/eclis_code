@@ -1,2 +1,3 @@
 #!/bin/ksh
+export CM_ARCHIVE
 $(dirname $0)/cm_files --action=delete $*

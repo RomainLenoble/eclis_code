@@ -265,7 +265,7 @@ experiment in the group of another one"""
 #################################################################################################
 
 write_conf_file_common () {
-    
+
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# Beginning of CM common parameters
@@ -311,6 +311,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	YEAR_PATTERN=$YEAR_PATTERN
 	MONTH_PATTERN=$MONTH_PATTERN
 	EXP_END_CMD="$EXP_END_CMD"
+	OTHER_FILES="$OTHER_FILES"
 	EOF
 }
 
@@ -515,11 +516,12 @@ write_conf_file_ios () {
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# IO server parameters
-	IOSEXE=$IOSEXE
 	# At install, we had : 
 	#  IOSNAMREF=$IOSNAMREF
 	#  IOXNAMREF=$IOXNAMREF
+	IOSEXE=$IOSEXE
 	IOSNAM=$IOSNAM
+	IOXNAM=$IOXNAM
 	EOF
 }
 
@@ -591,7 +593,7 @@ write_conf_file_nis () {
     
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
-	# Northern Ice Sheet model parameters
+	# Additional component model parameters (e.g. for Northern Ice Sheet - hence : NIS)
 	NISEXE=$NISEXE
 	# At install, we had : 
 	#  NISNAMREF=$MACH_NAMELIST:$NISNAMREF

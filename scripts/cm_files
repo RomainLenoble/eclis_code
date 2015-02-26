@@ -106,7 +106,7 @@ if (archive is None) :    archive='cougar'
 
 if USER is not None :
   HOME = os.path.expanduser("~%s"%USER)
-  if archive == 'cougar' : ARCHIVE_HOME = "~%s"%USER
+  if archive == 'cougar'  or archive == 'hendrix' : ARCHIVE_HOME = "~%s"%USER
 
 # Recherche du repertoire de relance
 f = open('%s/.relances/relanrc'%(HOME))

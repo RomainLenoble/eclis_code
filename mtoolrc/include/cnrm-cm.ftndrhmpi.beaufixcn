@@ -8,7 +8,7 @@ JOBACCT="${CM_ACCT:-/opt/softs/bin/ja} $SLURM_JOBID "
 export EC_PROFILE_HEAP=0
 export EC_MPI_ATEXIT=0  # pour faire fonctionner l' abort collectif de MPI dans IFS
 # Taille de la boite aux lettres MPI d'ODB (pour Arpege : idem en namelist)
-export MPL_MBX_SIZE=1024000000 
+export MPL_MBX_SIZE=2048000000 
 
 # Settings for DRHOOK
 export DR_HOOK=0
@@ -45,6 +45,7 @@ mpi_list () {
 	    else args=$args" : -np  $number $model" ; fi
 	fi
     done <<-EOMN
+           ./ionemo  ${8:-0}
            ./oasis   ${7:-0}
            ./arpege  ${1:-0}
            ./surfex  ${2:-0}
@@ -52,7 +53,6 @@ mpi_list () {
            ./gelato  ${4:-0}
            ./trip    ${5:-0}
            ./nis     ${6:-0}
-           ./ionemo  ${8:-0}
 	EOMN
     echo $args
 }
