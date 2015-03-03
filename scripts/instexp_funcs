@@ -727,8 +727,8 @@ will_nemo_interpolate_forcings () {
 # used will be interpolated by NEMO
 local namelist=$1
 local REP=0
-declare -a nams=(sbc_rnf sbc_clio core sbc_flx ssr tra_qsr)
-declare -a flags=(ln_rnf ln_blk_clio ln_blk_core ln_flx ln_ssr nn_chldata)
+declare -a nams=(sbc_rnf  sbc_clio      sbc_core    sbc_flx   sbc_ssr tra_qsr   )
+declare -a flags=(ln_rnf  ln_blk_clio   ln_blk_core ln_flx    ln_ssr  nn_chldta)
 local i=0
 while [ $i -le $(( ${#flags[@]} - 1 )) -a $REP -eq 0 ]; do 
     local flag
@@ -739,7 +739,7 @@ while [ $i -le $(( ${#flags[@]} - 1 )) -a $REP -eq 0 ]; do
 	local toggles
 	#echo "Looking in namelist nam${nams[$i]}" >&2
 	# The flag is activated. Look for interpolation flag for each variable in the namelist
-	toggles=$(sed -n -r -e "/^&namsbc_${nams[$i]}.*/,/^\// p" $namelist | grep "=.*,.*," | cut -d, -f 4)
+	toggles=$(sed -n -r -e "/^&nam${nams[$i]}.*/,/^\// p" $namelist | grep "=.*,.*," | cut -d, -f 4)
 	for t in $toggles ; do [[ $t = *.true.* ]] && REP=1 ; done
     fi
     i=$((i + 1))

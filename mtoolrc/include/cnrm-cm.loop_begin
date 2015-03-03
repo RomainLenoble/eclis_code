@@ -11,16 +11,18 @@ AT_START=1
 while [ $IMONTH -le $NMONTH -a  ${AT_END} -eq 0 ] ;  do
   [ $YEAR -eq $ENDYEAR -a $MONTH -eq $ENDMONTH ] && AT_END=1  
   NEXTDAY=01
+
   # NEXTYEAR/PREVYEAR and NEXTMONTH/PREVMONTH are the years/month of next/previous day
-  NEXTMONTH=$( printf "%02d" $(( 10#$MONTH%12 + 1)) ) ;  NEXTYEAR=$YEAR 
-  [ $NEXTMONTH -eq 01 ] && NEXTYEAR=$( printf "%04d" $((YEAR + 1)) )
-
-  # MONTHP1 is the next month , YEARP1 is its year. Not the same values at end ! 
-  MONTHP1=$NEXTMONTH ;  YEARP1=$NEXTYEAR
-
   PREVMONTH=$( printf "%02d" $(( ( 10#$MONTH + 10)%12 + 1)) )    
   PREVYEAR=$YEAR
   [ $PREVMONTH -eq 12 ] && PREVYEAR=$( printf "%04d" $((YEAR - 1)) )
+
+  NEXTMONTH=$( printf "%02d" $(( 10#$MONTH%12 + 1)) ) ;  NEXTYEAR=$YEAR 
+  [ $NEXTMONTH -eq 01 ] && NEXTYEAR=$( printf "%04d" $((YEAR + 1)) )
+
+  # MONTHP1 is the next month , YEARP1 is its year. Values will differ at 
+  # job end , if the job does not cover a full month ! 
+  MONTHP1=$NEXTMONTH ;  YEARP1=$NEXTYEAR
 
   if [ $AT_END -eq 0 ] ; then
      NDAY=$( NBDAY_MONTH $YEAR $MONTH $DAY $LEAP)
@@ -36,4 +38,5 @@ while [ $IMONTH -le $NMONTH -a  ${AT_END} -eq 0 ] ;  do
   NEXTDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
   YYMMDATE=${YEAR}${MONTH}
   RUNDATE=${YYMMDATE}$DAY
+
 

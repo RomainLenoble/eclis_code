@@ -506,9 +506,8 @@ fi ; }
 forcing_names ()
 { 
 # Computes forcing filename and linkname , from their patterns, the forcing_scenario pattern, 
-# and a year, month and a shift (in months)
-# The shift is interpreted in years if the pattern doesn't match $MONTH_PATTERN, 
-# and in month in the other case
+# and a year, month and a shift (in months, and less than 12)
+# The shift is interpreted in month even if if the pattern doesn't match $MONTH_PATTERN, 
 # Both names are echoed on standard output
 
     typeset filepattern=$1  # e.g. /home/c/cglo/cglo765/COREv2/OONLY/v10_core_yYYYY_oonly.nc
@@ -516,21 +515,14 @@ forcing_names ()
     typeset yearpatt=$3     # e.g. SCEN_1979_1983 - see function YEFF
     typeset IYEAR=$4 
     typeset IMONTH=$5
-    typeset tshift=${6:-0}
-    if echo $filepattern | grep -q  ${MONTH_PATTERN} ; then 
-	IMONTH=$((10#$IMONTH + $tshift))
-	[ $IMONTH -eq 0  ] && IYEAR=$(( 10#$IYEAR - 1 )) && IMONTH=12
-	[ $IMONTH -eq 13 ] && IYEAR=$(( 10#$IYEAR + 1 )) && IMONTH=01
-	IMONTH=$(printf "%02d" $IMONTH)
-	filename=$(FORCING "$filepattern" $IYEAR $IMONTH $yearpatt) 
+    IMONTH=$(printf "%02d" $IMONTH)
+    filename=$(FORCING "$filepattern" $IYEAR $IMONTH $yearpatt) 
+    if [ "$linkpattern" ] ; then 
 	linkname=$(NAME "$linkpattern" ${IYEAR} $IMONTH)
-    else
-	IYEAR=$(printf "%02d" $((10#$IYEAR + $tshift)))
-	filename=$(FORCING "$filepattern" $IYEAR "" $yearpatt) 
-	linkname=$(NAME "$linkpattern" ${IYEAR} "" )
+	echo $filename $linkname
+    else 
+	echo $filename ; 
     fi
-    if [ "$linkname" ] ; then echo $filename $linkname
-    else echo $filename ; fi
 }
 
 

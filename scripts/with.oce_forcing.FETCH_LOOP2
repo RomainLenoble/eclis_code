@@ -4,10 +4,18 @@ for forname in $OCEFORCINGS ; do
   eval fortar=\$FOR${forname}TAR 
   if [ "$fortar" ] ; then 
     eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
-    tar xf $(basename $(forcing_names $fortar "" $foryear $YEAR $MONTH)) $(forcing_names $forgen "" $foryear $YEAR $MONTH) 
+    #
+    tarfile=$(basename $(forcing_names $fortar "" $foryear $YEAR $MONTH ))
+    target=$(forcing_names $forgen "" $foryear $YEAR $MONTH ) 
+    [ ! -f $target ] && tar xf $tarfile $target
+    #
     if [ $LINTERP_FORCING -eq 1  ] ; then 
-        tar xf $(basename $(forcing_names $fortar "" $foryear $YEAR $MONTH -1 )) $(forcing_names $forgen "" $foryear $YEAR $MONTH -1) 
-        tar xf $(basename $(forcing_names $fortar "" $foryear $YEAR $MONTH -1 )) $(forcing_names $forgen "" $foryear $YEAR $MONTH -1) 
+        tarfile=$(basename $(forcing_names $fortar "" $foryear $PREVYEAR $PREVMONTH ))
+	target=$(forcing_names $forgen "" $foryear $PREVYEAR $PREVMONTH ) 
+        [ ! -f $target ] && tar xf $tarfile $target
+        tarfile=$(basename $(forcing_names $fortar "" $foryear $YEARP1   $MONTHP1 ))
+	target=$(forcing_names $forgen "" $foryear $YEARP1   $MONTHP1 ) 
+        [ ! -f $target ] && tar xf $tarfile $target
     fi
   fi
 done

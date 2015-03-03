@@ -883,9 +883,7 @@ fi
   #
   if [ $LNIS -eq 1 ] ; then 
     mkdir -p $FTNISOUT
-    liste=$( $POSTNIS $EXPID $YYMMDATE 2>/dev/null)
-    echo liste=$liste
-    for nisoutfile in $liste ; do 
+    for nisoutfile in $( $POSTNIS $EXPID $YYMMDATE 2>/dev/null) ; do 
       [ -f $nisoutfile ] && TOPUT mv $nisoutfile $FTNISOUT ${NISOUTARCH} ${FTEXP}/ftputnis.${RESDATE}
     done
   fi

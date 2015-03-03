@@ -3,7 +3,7 @@
      if [ "$forgen" ] ; then 
        ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $YEAR $MONTH) 
        [ $LINTERP_FORCING -eq 1  ] && \
-           ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $YEAR $MONTH  1) &&\
-           ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $YEAR $MONTH -1) 
+           ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $PREVYEAR $PREVMONTH) &&\
+           ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $YEARP1   $MONTHP1  ) 
      fi
   done

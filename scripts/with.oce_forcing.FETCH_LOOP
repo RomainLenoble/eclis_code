@@ -6,8 +6,9 @@ for forname in $OCEFORCINGS ; do
   [ "$fortar" ] && forgen=$fortar  # Use pattern for tar files if it exists
   if [ "$forgen" ] ; then 
     RECUPD $(forcing_names $forgen "" $foryear $YEAR $MONTH) $FTFORCING $FTEXP/ftfor
-    [ $LINTERP_FORCING -eq 1  ] && \
-        RECUPD $(forcing_names $forgen "" $foryear $YEAR $MONTH -1) $FTFORCING $FTEXP/ftfor &&\
-        RECUPD $(forcing_names $forgen "" $foryear $YEAR $MONTH  1) $FTFORCING $FTEXP/ftfor  
+    if [ $LINTERP_FORCING -eq 1  ] ; then 
+        RECUPD $(forcing_names $forgen "" $foryear $PREVYEAR $PREVMONTH) $FTFORCING $FTEXP/ftfor 
+        RECUPD $(forcing_names $forgen "" $foryear $YEARP1   $MONTHP1  ) $FTFORCING $FTEXP/ftfor 
+    fi 
   fi
 done

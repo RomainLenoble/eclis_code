@@ -64,7 +64,8 @@ else
     # except LSM and LICE, 
     LATM=${LATM:-0}; LOZO=${LOZO:-0} ; 
     LOCE=${LOCE:-0}; LIOS=${LIOS:-0}; 
-    if [ $LIOS  -eq 1 ] ; then NPROC_IOS=${NPROC_IOS:-1} ; else  NPROC_IOS=${NPROC_IOS:-0} ; fi
+    if [ $LIOS  -eq 1 ] ; then NPROC_IOS=${NPROC_IOS:-1} ; 
+    else  NPROC_IOS=${NPROC_IOS:-0} ; fi
     LRIV=${LRIV:-0}; LCPL=${LCPL:-0}
     LNIS=${LNIS:-0}
 fi
@@ -164,8 +165,11 @@ LLIM=${LLIM:-0 }
 if [ $LLIM -eq 1 ] ; then ICENAM=${ICENAM:-namelist_ice}
                      else ICENAM=${ICENAM:-gltpar} ; fi
 CPLNAM=${CPLNAM:-namcouple}
-[ "$IOXNAMREF" ] && IOXNAM=${IOXNAM:-iodef.xml}
-IOSNAM=${IOSNAM:-xmlio_server.def}
+if [ "$IOXNAMREF" ] ; then 
+    IOXNAM=${IOXNAM:-iodef.xml}
+    [ -z $IOXARCH ] && [ "$EXPARCHDIR" ] && IOXARCH=$EXPARCHDIR/iox/restart
+fi
+[ "$IOSNAMREF" ] && IOSNAM=${IOSNAM:-xmlio_server.def}
 
 case $MACH_NAMELIST in
    `uname -n`)  ACT="cp"  ;;
@@ -410,8 +414,8 @@ if [ $LOCE -eq 1 ] ; then
 	    i=$(( i + 1 ))
 	done
 
-        # Does Nemo have use of forcing files from previous and next month ?
-	LINTERP_FORCING=$(will_nemo_interpolate_forcings $RELDIR/$OCENAM)
+        # Does Nemo have use of forcing files from previous and next month ?(the user may force it )
+	LINTERP_FORCING=${LINTERP_FORCING:-$(will_nemo_interpolate_forcings $RELDIR/$OCENAM)}
     fi
 
     for forc in $OCEFORCINGS ; do
@@ -953,7 +957,7 @@ echo " ****** Copying namelists and param_$EXPID on archive "
 [ $LCPL -eq 1 ] && echo " $RELDIR/$CPLNAM $CPLARCH/namelist.cpl" >> putnam
 [ $LRIV -eq 1 ] && echo " $RELDIR/$RIVNAM $RIVARCH/namelist.riv" >> putnam
 [ $LNIS -eq 1 ] && echo " $RELDIR/$NISNAM $NISARCH/namelist.nis" >> putnam
-[ $IOXNAMREF ]  && echo " $RELDIR/$IOXNAM $OCEARCH/namelist.iox" >> putnam
+[ $IOXNAMREF ]  && echo " $RELDIR/$IOXNAM $IOXARCH/namelist.iox" >> putnam
 [ $IOSNAMREF ]  && echo " $RELDIR/$IOSNAM $OCEARCH/namelist.ios" >> putnam
 [ ! -z $param_file ] && echo " ${param_file}   $PARAMDIRARCH/param_$EXPID" >> putnam
 $FTPUT < putnam | grep -v "successful" | grep -v "Debut de la demande:"  | \
