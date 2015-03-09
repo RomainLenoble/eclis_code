@@ -438,6 +438,13 @@ if [ $LCPL -eq 0 -o "$FORATM" ] ;  then
 	YEAR_ATM=$YEAR_ATM
 	EOF
 fi
+if [ "$FORSST" ] ;  then 
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	# Atmospheric forcing 
+	FORSST="$FORSST"
+	YEAR_SST=$YEAR_SST
+	EOF
+fi
 }
 #################################################################################################
 

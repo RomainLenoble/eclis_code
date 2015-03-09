@@ -2,8 +2,9 @@
      eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} for=\$FOR${forname}
      if [ "$forgen" ] ; then 
        ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $YEAR $MONTH) 
-       [ $LINTERP_FORCING -eq 1  ] && \
-           ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $PREVYEAR $PREVMONTH) &&\
+       if [ $LINTERP_FORCING -eq 1  ] ; then 
+           ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $PREVYEAR $PREVMONTH) 
            ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $YEARP1   $MONTHP1  ) 
+       fi
      fi
   done

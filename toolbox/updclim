@@ -22,7 +22,7 @@ variable=${5:-SST} # Name of the variable to update
 [ -f ICMSH0123INIT ] && mv ICMSH0123INIT ICMSH0123INIT.sav 
 
 # Create a short namelist which excludes touching Arpege fields 
-if [[ ( $(readlink -e $sst)  == *.nc ]] ; then 
+if [[ $(readlink -e $sst)  == *.nc ]] ; then 
     cat<<-EO1 > fort.4
 	&NAMARPHY   LMSE=.TRUE., LARP=.FALSE., CVAR='$variable'	, LNC=.TRUE. /
 	EO1
@@ -30,6 +30,7 @@ else
     cat<<-EO2 > fort.4
 	&NAMARPHY   LMSE=.TRUE., LARP=.FALSE., CVAR='$variable'	/
 	EO2
+fi
 cat<<-EOF >> fort.4
 	&NAMMCC	/
 	&NAMNUD	/
@@ -42,10 +43,13 @@ if [ $prep != SURFIN.fa ] ; then
 fi
 # The Surfex restart is shown to updcli as an Arpege restart
 ln -sf $prep ICMSH0123INIT 
+
 # The forcing files are shown under the name SST
-ln -sf $sstp SST_PREC ; ln -sf $sst  SST ; ln -sf $ssts SST_SUIV
+[ $sst != SST ] && ln -sf $sstp SST_PREC && ln -sf $sst  SST && ln -sf $ssts SST_SUIV
+
 # Next command may be needed on PC, depending on how the data files were prepared
 #export GFORTRAN_CONVERT_UNIT='swap:7-9'
+
 UPDCLI=${UPDCLI:-$(dirname $(readlink -f $0))/updcli}
 $UPDCLI
 rep=$?

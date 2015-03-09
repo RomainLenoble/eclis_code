@@ -1,9 +1,9 @@
 #!/bin/bash 
 
 # Calls UPDCLI without args, and then repetititvely for updating all
-# fiels in PREP.FA that should be updated, according to the value of
-# some ECLIS environment variables (e.g. FORSIC for SeaIceCover.. SIT,
-# SSS)
+# fiels in ATM and LSM restart that should be updated, according to
+# the value of some ECLIS environment variables (e.g. FORSIC for
+# SeaIceCover.. SIT, SSS)
 
 # Does check for existence of input files
 
@@ -13,11 +13,13 @@
 set -x
 UPDCLI=${UPDCLI:-$(dirname $(readlink -f $0))/updcli}
 
-#echo "Launching updcli
-# This step handles SST , implicitly, depending on the namelist flag which describes coupling
-$UPDCLI || exit 1
+# First step handles atmospheric forcing fields and may handle 
+# SST , depending on the namelist flag which describes coupling
+if [ $LATM -eq 1 ] ; then $UPDCLI || exit 1 ; fi
 
-for field in SIC SIT SSS WG 
+# Update all forcings (but atmospheric) for the Land Surface Model 
+# (sea-ice, soil, ...)
+for field in SST SIC SIT SSS WG 
 do
     var=\$FOR$field
     eval val=$var
@@ -32,6 +34,8 @@ do
 	done
 	# Actually updates 
 	export UPDCLI
-	$(dirname $(readlink -f $0))/updclim SURFIN.fa $files $field
+	if [ $LATM -eq 0 -o $field != SST ] ; then 
+	    $(dirname $(readlink -f $0))/updclim $SFXFRESIN $files $field || exit 1
+	fi
     fi
 done

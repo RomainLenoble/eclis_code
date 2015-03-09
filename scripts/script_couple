@@ -486,10 +486,11 @@ fi
   # Data and exe files -linking datafiles each month is due to house-keeping above
   #
   DO_UPDCLI=0
+  export LATM
   if [ $LATM -eq 1 ] || \
      [[ $LLSM -eq 1 && ( "$FORSST" || "$FORSIC" || "$FORSIT" || "$FORSSS" ) ]] ; then 
        DO_UPDCLI=1
-       ln -sf $HOM_TOOL/updclims updcligen ; export UPDCLI FORSIC FORSIT FORSSS 
+       ln -sf $HOM_TOOL/updclims updcligen ; export UPDCLI FORSST FORSIC FORSIT FORSSS SFXFRESIN 
   fi
   if [ $LATM -eq 1 ] ; then 
      [ ! -z "$UPDOZO" ] && ln -sf ${UPDOZO} updozo
