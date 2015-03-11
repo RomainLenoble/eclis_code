@@ -7,15 +7,15 @@ for forname in $OCEFORCINGS ; do
     #
     tarfile=$(basename $(forcing_names $fortar "" $foryear $YEAR $MONTH ))
     target=$(forcing_names $forgen "" $foryear $YEAR $MONTH ) 
-    [ ! -f $target ] && tar xf $tarfile $target
+    if [ ! -f $target ] ; then tar xf $tarfile $target ; fi
     #
     if [ $LINTERP_FORCING -eq 1  ] ; then 
         tarfile=$(basename $(forcing_names $fortar "" $foryear $PREVYEAR $PREVMONTH ))
 	target=$(forcing_names $forgen "" $foryear $PREVYEAR $PREVMONTH ) 
-        [ ! -f $target ] && tar xf $tarfile $target
+        if [ ! -f $target ] ; then tar xf $tarfile $target ; fi
         tarfile=$(basename $(forcing_names $fortar "" $foryear $YEARP1   $MONTHP1 ))
 	target=$(forcing_names $forgen "" $foryear $YEARP1   $MONTHP1 ) 
-        [ ! -f $target ] && tar xf $tarfile $target
+        if [ ! -f $target ] ; then tar xf $tarfile $target ; fi
     fi
   fi
 done
