@@ -169,7 +169,9 @@ fi
 [ $LRIV -eq 1 ] && RECUP $( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE}) $RESTART/riv ${RIVRESARCH} ftres
 if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
   if [ $NISTAR -eq 1  ] ; then 
-    RECUPTAR $(SUBS ${NISRESGEN} _DDDD_ ${RESDATE}) $RESTART/nis ${NISRESARCH} ftres _NUMPROC _$NPROC_NIS
+    # A dirty trick for coping with AGRIF being NIS
+    nproc=$NPROC_NIS ; [ $nproc -eq 0 ] && nproc=$NPROC_OCE
+    RECUPTAR $(SUBS ${NISRESGEN} _DDDD_ ${RESDATE}) $RESTART/nis ${NISRESARCH} ftres _NUMPROC _$nproc
   else 
     RECUP $( SUBS ${NISRESGEN} _DDDD_ ${RESDATE}) $RESTART/nis ${NISRESARCH} ftres
   fi
@@ -222,7 +224,9 @@ fi
 
 if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RESDATE -gt $INIDATE ] && [ $NISTAR -eq 1 ]; then 
   # extract pieces of restart from tar file if needed
-  RECUPTAR_END $RESTART/nis/$(SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )  _NUMPROC $NPROC_NIS
+  # A dirty trick for coping with AGRIF being NIS
+  nproc=$NPROC_NIS ; [ $nproc -eq 0 ] && nproc=$NPROC_OCE
+  RECUPTAR_END $RESTART/nis/$(SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )  _NUMPROC $nproc
 fi
 
 
