@@ -13,11 +13,11 @@
 export MTOOL_NODE=$(uname -n)  
 [ -z $WORKDIR ] && export WORKDIR=~/tmp
 
-if [[ $(uname -n) = beaufixlogin* || $(uname -n) = beaufixlogin* ]] ; then  
+if [[ $(uname -n) = beaufixlogin* || $(uname -n) = beaufixtransfer* ]] ; then  
     export MTOOL_ROOT=~esevault/public/mtool-2.1.4
     export MTOOL_HOST=beaufix                     # Utilisé par l'install 
     export CM_SUBMIT_METHOD=$CM_SUBMIT_METHOD" --host=beaufix" # sinon, pb avec beaufixtransfert
-    export CM_ARCHIVE=cougar                      # machine used for archiving model outputs
+    export CM_ARCHIVE=hendrix                     # machine used for archiving model outputs
     export CM_KEEPTMP=1                           # because can use system-cleaned FTDIR as RUNDIR
     #export CM_ACCT="sacct -j"                    # Everybody can tune the accounting command. But end it with '-j'
     export MTOOLDIR=/scratch/mtool/$USER          # a dedicated place, on beaufix
