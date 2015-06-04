@@ -1,0 +1,19 @@
+# Post-processing of Nemo output files, where all files are tar-ed in a single one
+# Usually selected for ORCA-1 grid, but not for higher resolutions
+
+# For use in Eclis, such scripts must :
+#   - process all files in local dir (Eclis ensures that it contains only Nemo outputs)
+#   - echo (on stdout) the list of files to save on archive machine
+#   - avoid to echo anything else on stdout : rather redirect it as 
+#       examplified below for getting feedback in job output through Eclis
+# No need to clean up local dir 
+
+EXPID=$1
+YEAR=$2
+MONTH=$3
+
+$(dirname $0)/rebuild_nemo_outputs.sh > $(basename $0).out 
+$(dirname $0)/fix_nemo_time_counter >> $(basename $0).out
+rm -f OCE$EXPID$YEAR$MONTH.tar >> $(basename $0).out
+tar -cf OCE$EXPID$YEAR$MONTH.tar ${CM_TAR_OPTIONS} *nc >> $(basename $0).out
+echo OCE$EXPID$YEAR$MONTH.tar 

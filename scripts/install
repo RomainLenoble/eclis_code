@@ -223,7 +223,7 @@ if [ $LATM -eq 1 ] ; then
     [ -z $ATMREST ] && echo "ATMREST variable must be set to an atmospheric restart filename" && err=1 
     [ ! -x $TOOL/datres ] && echo "$TOOL must host an executable datres "&& err=1
     UPDNAMARP=${UPDNAMARP:-$TOOL/update_namarp.sh}
-    [ ! -x $UPDNAMARP ] && echo "UPDNAMARP script $UPDNAMARP must be executable" && err=1
+    [ ! -x "$UPDNAMARP" ] && echo "UPDNAMARP script $UPDNAMARP must be executable" && err=1
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
     ATMRESGEN=${ATMRESGEN:-$EXPID.rst.atm.P_DDDD_}
     # Names of restart inputs as expected by models
@@ -337,7 +337,7 @@ fi
 if [ $LIOS -eq 1 ] ; then 
     [ "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  
     NPROC_IOS=${NPROC_IOS:-1} 
-    [ ! -x $IOSEXE ] && echo "IOSEXE ($IOSEXE) must be set and executable" && err=1
+    [ ! -x "$IOSEXE" ] && echo "IOSEXE ($IOSEXE) must be set and executable" && err=1
     [ -z $IOXNAMREF ] && echo "IOXNAMREF must be set " && err=1
 else
     NPROC_IOS=0 
@@ -366,10 +366,10 @@ if [ $LOCE -eq 1 ] ; then
     elif [ -f $DATA_OCE/$IOXNAM -o -f $DATA_OCE/$IOSNAM ] ; then
 	echo "DATA_OCE ($DATA_OCE) must not contain any file named $IOXNAM or $IOSNAM "  && err=1
     fi
-    [ -z "$POSTOCE" ] && [ -x $HOM_TOOL/fix_nemo_time_counter ] && POSTOCE=$HOM_TOOL/fix_nemo_time_counter
-    [ ! -x $POSTOCE ] && echo "POSTOCE must be set to an executable ocean diagnostics post-processing script "&& err=1
+    [ -z "$POSTOCE" ] && [ -x $TOOL/postoce_with_tar ] && POSTOCE=$TOOL/postoce_with_tar
+    [ ! -x "$POSTOCE" ] && echo "POSTOCE must be set to an executable ocean diagnostics post-processing script "&& err=1
     UPDNAMOCE=${UPDNAMOCE:-$TOOL/update_namoce.nemo.sh}
-    [ ! -x $UPDNAMOCE ] && echo "UPDNAMOCE script $UPDNAMOCE must be executable" && err=1
+    [ ! -x "$UPDNAMOCE" ] && echo "UPDNAMOCE script $UPDNAMOCE must be executable" && err=1
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
     OCERESGEN=${OCERESGEN:-$EXPID.rst.oce.P_DDDD__NUMPROC.nc.tar}
     # Names of restart inputs as expected by models
@@ -484,10 +484,10 @@ if [ $LNIS -eq 1 ]; then
     [ -z $NISREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && NISREST=$CREDAS/nis/restarts/$CREDAS_RESTARTS
     [ -z $NISREST ] && [ $LNISREST -eq 1 ] && echo "NISREST variable must be set to a restart filename for added model" && err=1 
     UPDNAMNIS=${UPDNAMNIS:-$TOOL/update_namnis.sh}
-    [ ! -x $UPDNAMNIS ] && [ $UPDNAMNIS != echo ] && echo "UPDNAMNIS script $UPDNAMNIS must be executable" && err=1
-    [ -z "$POSTNIS" ] && [ -x $HOM_TOOL/post_nis.sh ] && POSTNIS=$HOM_TOOL/post_nis.sh
-    [ ! -x $POSTNIS ] && echo "POSTNIS must be set to an executable post-processing script "&& err=1
-    [ ! -x $NISGTS ] && echo "NISGTS must be set to an executable script inspecting NIS namelist for timestep"&& err=1
+    [ ! -x "$UPDNAMNIS" ] && [ $UPDNAMNIS != echo ] && echo "UPDNAMNIS script $UPDNAMNIS must be executable" && err=1
+    [ -z "$POSTNIS" ] && [ -x $TOOL/post_nis.sh ] && POSTNIS=$TOOL/post_nis.sh
+    [ ! -x "$POSTNIS" ] && echo "POSTNIS must be set to an executable post-processing script "&& err=1
+    [ ! -x "$NISGTS" ] && echo "NISGTS must be set to an executable script inspecting NIS namelist for timestep"&& err=1
     # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
     NISRESGEN=${NISRESGEN:-$EXPID.rst.nis.P_DDDD_}
     # Names of restart inputs as expected by models

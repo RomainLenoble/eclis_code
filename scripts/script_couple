@@ -1089,11 +1089,12 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
     if [ -d ${FTEXP}/ocedir.$YEAR$MONTH ] ; then
       cd ${FTEXP}/ocedir.$YEAR$MONTH
       # Rebuild the outputs if necessary 
-      export REBUILD
-      $HOM_TOOL/rebuild_nemo_outputs.sh 
-      $POSTOCE $EXPID $YEAR $MONTH || :
-      rm -f OCE$EXPID$YEAR$MONTH.tar ; tar -cf OCE$EXPID$YEAR$MONTH.tar ${CM_TAR_OPTIONS} *
-      TOPUT noop OCE$EXPID$YEAR$MONTH.tar "" ${OCEOUTARCH} $FTEXP/ftputout.${RESDATE} 
+      export REBUILD CM_TAR_OPTIONS
+      outfiles=$($POSTOCE $EXPID $YEAR $MONTH)
+      [ $? -ne 0 ] && [ -f $(basename $POSTOCE).out ] && cat $(basename $POSTOCE).out 
+      for oceoutfile in $outfiles ; do 
+        [ -f $oceoutfile ] && TOPUT noop $oceoutfile "" ${OCEOUTARCH} $FTEXP/ftputout.${RESDATE} 
+      done
       TO_ERASE=$TO_ERASE" "$(pwd)
     else
       OUT_PBS=$OUT_PBS" Nemo"
