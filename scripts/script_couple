@@ -1091,7 +1091,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       # Rebuild the outputs if necessary 
       export REBUILD CM_TAR_OPTIONS
       outfiles=$($POSTOCE $EXPID $YEAR $MONTH)
-      [ $? -ne 0 ] && [ -f $(basename $POSTOCE).out ] && cat $(basename $POSTOCE).out 
+      [ -f $(basename $POSTOCE).out ] && cat $(basename $POSTOCE).out 
       for oceoutfile in $outfiles ; do 
         [ -f $oceoutfile ] && TOPUT noop $oceoutfile "" ${OCEOUTARCH} $FTEXP/ftputout.${RESDATE} 
       done
