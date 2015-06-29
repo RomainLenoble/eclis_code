@@ -8,6 +8,8 @@
 #       examplified below for getting feedback in job output through Eclis
 # No need to clean up local dir 
 
+set -x
+
 EXPID=$1
 YEAR=$2
 MONTH=$3
