@@ -1173,7 +1173,7 @@ if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
         do 
           if [ -d $subdir ] ; then 
   	    cd $subdir ; 
-            $LS $EXPID.rst.* $EXPID.cpl.* > tmp.restarts 2>/dev/null 
+            $LS $EXPID.rst.* $EXPID.cpl.* > tmp.restarts 2>/dev/null || :
             set +x
             echo "removing $(wc tmp.restarts) old restarts in $subdir "
             while read f
