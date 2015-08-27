@@ -1,13 +1,18 @@
 #!/bin/ksh
 #
-# Update the IOserver namelist (usually named xmlio_server.def) according 
+# Update the IOserver namelist  according 
 # to the number of launched IO server processes 
+# Handle both (old) xmlio_server.def and (new) XML syntax
 #
 namios=$1
 nproc=$2
-if [ $nproc -gt 0 ] ; then 
-    sed -e 's/using_server *=.*/using_server = .true./' $namios > $$.namtmp
-else
-    sed -e 's/using_server *=.*/using_server = .false./' $namios > $$.namtmp
-fi
-mv $$.namtmp $namios
+lcpl=$3
+#
+value=false ; 
+[ $nproc -gt 0 ] && value=true
+##### Nasty dirty change for testing with ionemo + xios.x
+#value=false
+sed -i -r -e "s/(.*)using_server(.*)([\.>]).*([\.<])(.*)/\1using_server\2\3${value}\4\5/" $namios 
+#
+value=false; [ $lcpl -eq 1 ] && value=true
+sed -i -r -e "s/(.*)using_oasis(.*)([\.>]).*([\.<])(.*)/\1using_oasis\2\3${value}\4\5/" $namios 

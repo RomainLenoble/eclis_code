@@ -21,6 +21,8 @@ shift
 NPROC_IOS=${9:-0}
 shift
 LSFXCPL=${9:-0}
+shift
+OFILES=${9:-0}  # Just to guess what is the name 
 #
 RUNTIME=$(( $NDAY * 86400 ))
 #
@@ -98,6 +100,7 @@ mv tmp.nam $namelist
 if [ $NPROC_IOS -ne 0 ] ; then 
     sed -e "s/_nproc_ios_.*/$NPROC_IOS 0/" $namelist > tmp.nam
     labelios=ionemo && ios99=99
+    [[ "$OFILES" == *xiosdef.xml* ]] && labelios=xios.x
     numprocs=$(( numprocs + 1 ))
 else sed "/_nproc_ios_/d" $namelist > tmp.nam ; fi
 mv tmp.nam $namelist

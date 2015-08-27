@@ -16,5 +16,5 @@ MONTH=$3
 $(dirname $0)/rebuild_nemo_outputs.sh > $(basename $0).out 
 $(dirname $0)/fix_nemo_time_counter >> $(basename $0).out
 rm -f OCE$EXPID$YEAR$MONTH.tar >> $(basename $0).out
-tar -cf OCE$EXPID$YEAR$MONTH.tar ${CM_TAR_OPTIONS} *nc >> $(basename $0).out
+tar -cf OCE$EXPID$YEAR$MONTH.tar ${CM_TAR_OPTIONS} * >> $(basename $0).out
 echo OCE$EXPID$YEAR$MONTH.tar 

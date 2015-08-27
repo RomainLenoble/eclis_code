@@ -17,10 +17,7 @@ namscen=${10}
 year_ghg=${11}
 LCPL=${12:-0}
 NHH=${13}
-#shift
-#ARPOUTSTEP=$9 # Interval between two ARpege diagnostics output (hours)
-#shift
-#SFXOUTSTEP=${9:-$ARPOUTSTEP} # Interval between two Surfex diagnostics output (hours)
+sfxnamelist=${14}
 
 # Some namelist variables are transformed into UNIX variables
 grep "TSTEP=" $Namelist >cc1
@@ -35,11 +32,19 @@ if [[ $NFRPOS = *AUTO* ]] ; then
     NFRPOS=$(( NHH * 3600 ))
     NFRPOS=$(( NFRPOS / ISTEP ))
 fi
-if [[ "$(grep "NFRSFXHIS=" $Namelist)" = *AUTO* ]] ; then 
+
+if  [ "$sfxnamelist" ] ; then 
+    export $(grep -E "^ *CTIMESERIES_FILETYPE *=" $sfxnamelist | \
+	sed -e s/,// -e s/\ *//g -e s/\'//g)
+fi
+
+if [ "$CTIMESERIES_FILETYPE" == XIOS ] ; then 
+    # When Sfx outputs are handled by XIOS, it make sense that Arpege 
+    # calls Sfx IO scheme at each time-step (no addtional cost )
+    NFRSFXHIS=1 ; 
+else
     if [ "$SFXSTEPOUT" ] ; then NFRSFXHIS=$(( SFXSTEPOUT / ISTEP ))
     else NFRSFXHIS=$NFRPOS ; fi
-else
-    export $(grep "NFRSFXHIS=" $Namelist | sed -e s/,//)
 fi
 NSTOP=$(( NDAY * 86400 / ISTEP ))
 if [ $save_all_restart -ne 0 ] ; then NFRHIS=$NFRPOS ; else NFRHIS=$NSTOP; fi
@@ -105,6 +110,8 @@ if [ ! -z "$namscen" -a ! -z "$year_ghg" ] ; then
 else 
   mv Namelist.tmp $Namelist
 fi
+
+export $(grep -E "^ *NFRSFXHIS=" $Namelist | sed -e s/,//)
 echo "NSTOP="$NSTOP > $namvars
 echo "NFRHIS="$NFRHIS >> $namvars
 echo "NFRSFXHIS="$NFRSFXHIS >> $namvars

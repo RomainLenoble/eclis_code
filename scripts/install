@@ -165,12 +165,15 @@ LLIM=${LLIM:-0 }
 if [ $LLIM -eq 1 ] ; then ICENAM=${ICENAM:-namelist_ice}
                      else ICENAM=${ICENAM:-gltpar} ; fi
 CPLNAM=${CPLNAM:-namcouple}
-if [ "$IOXNAMREF" ] ; then 
-    IOXNAM=${IOXNAM:-iodef.xml}
-    [ -z $IOXARCH ] && [ "$EXPARCHDIR" ] && IOXARCH=$EXPARCHDIR/iox/restart
-fi
-[ "$IOSNAMREF" ] && IOSNAM=${IOSNAM:-xmlio_server.def}
+[ "$IOXNAMREF" ] && IOXNAM=${IOXNAM:-iodef.xml}
+[ -z $IOXARCH ] && [ "$EXPARCHDIR" ] && IOXARCH=$EXPARCHDIR/iox/restart
 
+if [ "$IOSNAMREF" -a -z "$IOSNAM" ] ; then 
+    if [[ $IOSNAMREF == *iodef.xml ]] ; then IOSNAM=iodef.xml
+    elif [[ $IOSNAMREF == *xiosdef.xml ]] ; then IOSNAM=xiosdef.xml
+    else IOSNAM=xmlio_server.def ; fi
+fi
+set +x
 case $MACH_NAMELIST in
    `uname -n`)  ACT="cp"  ;;
    $ARCHIVE|cougar|hendrix)    ACT=""  ;;
@@ -230,8 +233,9 @@ if [ $LATM -eq 1 ] ; then
     ATMRESIN=${ATMRESIN:-ICMSH0123INIT}
     # Names of output restart as printed by models
     ATMRESOUT=${ATMRESOUT:-ICMSH0123+_DDDD_}
+    [ $ATMRESIN = $ATMRESOUT ] && err=1 && echo "Cannot have the same name for ATMRESIN and ATMRESOUT ($ATMRESIN)"
     # Names of output listings produced by models
-    ATMLISTOUT=${ATMLISTOUT:-NODE.001_01}
+    ATMLISTOUT=${ATMLISTOUT:-"NODE.001_01 ifs.stat"}
     ATMARCH=${ATMARCH:-$ATMRESARCH}
     if [ $LCPL -eq 0 ] ; then 
         # Checks that SST forcings are defined
@@ -276,8 +280,7 @@ if [ $LLSM -eq 1 ] ; then
 	echo "SFXOUTARCH variable must be set to a relative directory which will host the surface model diagnostics" && err=1
     SFXARCH=${SFXARCH:-$SFXRESARCH}
     # Pattern for Surfex diagnostics output files
-    SFXOUTPATT=${SFXOUTPATT:-"SURFOUT.*.fa ISBA_*.OUT.nc SURF_ATM.*OUT.nc"}
-    SFXOUTTAR=${SFXOUTTAR:-1} # Should we tar together the set of Surfex outputs for one month ?
+    SFXOUTTAR=${SFXOUTTAR:-1} # Should we tar together the set of Surfex outputs for one month ? (in a file named SFXPOST...)
     [ $UPDNAMLSM ] && [ ! -x $UPDNAMLSM ] && echo "UPDNAMLSM script $UPDNAMLSM must be executable" && err=1
     if [ $LATM -eq 0 ] ; then 
 	[ -z $SFXEXE ] || [ ! -x $SFXEXE ]&& echo "SFXEXE variable ($SFXEXE) must be set to an executable Surfex offline binary"  && err=1
@@ -285,6 +288,7 @@ if [ $LLSM -eq 1 ] ; then
 	    if [ "$HH" ] ; then SFXSTEPOUT=$(( HH * 3600 ))
 	    else err=1 && echo "Must specify SXFSTEPOUT or HH " ; fi
 	fi
+	SFXOUTPATT=${SFXOUTPATT:-"SURFOUT.*.fa ISBA_*.OUT.nc SURF_ATM.*OUT.nc"}
 	SFXLISTOUT=${SFXLISTOUT:-"LISTING_OFFLINE0.txt LISTING_OFFLINE.txt"}
 	# Input and output filenames for Surfex 
 	SFXTRESIN=${SFXTRESIN:-PREP.txt} ; SFXTRESOUT=${SFXTRESOUT:-SURFOUT.txt}
@@ -318,6 +322,7 @@ if [ $LLSM -eq 1 ] ; then
 	SFXTRESOUT=${SFXTRESOUT:-SFX_RESTART.txt}
 	SFXPGDIN=PGD.fa
     fi
+    [ $SFXFRESIN = $SFXFRESOUT ] && err=1 && echo "Cannot have the same name for SFXFRESIN and SFXFRESOUT ($SFXFRESIN)"
     if [ $LSFXPGD -eq 0 ] ; then 
 	SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.P_DDDD_.fa}
 	SFXTRESGEN=${SFXTRESGEN:-$EXPID.rst.sfx.P_DDDD_.txt}
@@ -328,6 +333,8 @@ if [ $LLSM -eq 1 ] ; then
 	    echo "~decharme/ecoclimap_gmgec/ecoclimap*.bin" && err=1
 	[ -z "$SFXPGD" ] && SFXPGD=$(dirname $SFXREST)/$SFXPGDIN.gz
     fi
+    [ $POSTSFX ] && [ ! -x $POSTSFX ] && \
+	echo "Issue with POSTSFX (=$POSTSFX) : not executable " && err=1
 else
     LSFXOUT=0
     LSFXPGD=0
@@ -336,9 +343,11 @@ fi
 
 if [ $LIOS -eq 1 ] ; then 
     [ "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  
-    NPROC_IOS=${NPROC_IOS:-1} 
-    [ ! -x "$IOSEXE" ] && echo "IOSEXE ($IOSEXE) must be set and executable" && err=1
-    [ -z $IOXNAMREF ] && echo "IOXNAMREF must be set " && err=1
+    [ -z $NPROC_IOS ] && echo "You must set NPROC_IOS" && err=1
+    IOSLISTOUT=${IOSLISTOUT:-"xios_client_02.out xios_client_02.err xios_server_*.* "}
+    # NPROC_IOS=${NPROC_IOS:-1} 
+    # [ ! -x "$IOSEXE" ] && echo "IOSEXE ($IOSEXE) must be set and executable" && err=1
+    # [ -z $IOXNAMREF ] && echo "IOXNAMREF must be set " && err=1
 else
     NPROC_IOS=0 
 fi
@@ -353,7 +362,7 @@ if [ $LOCE -eq 1 ] ; then
     LOCEREST=${LOCEREST:-1}
     LOCEOUT=${LOCEOUT:-1}
     [ -z $OCENAMREF ] && echo "OCENAMREF variable must be set to the ocean model namelist filename" && err=1 
-    [ -z $IOXNAMREF ] && echo "Warning: IOXNAMREF not set" 
+    # [ -z $IOXNAMREF ] && echo "Warning: IOXNAMREF not set" 
     [ -z $OCERESARCH ] && [ "$EXPARCHDIR" ] && OCERESARCH=$EXPARCHDIR/oce/restart
     [ -z $OCERESARCH ] && echo "OCERESARCH variable must be set to a relative directory which will host the ocean model restart files" && err=1
     [ -z $OCEOUTARCH ] && [ "$EXPARCHDIR" ] && OCEOUTARCH=$EXPARCHDIR/oce/output
@@ -376,6 +385,7 @@ if [ $LOCE -eq 1 ] ; then
     OCERESIN=${OCERESIN:-restart_NUMPROC.nc}
     # Names of output restart as printed by models
     OCERESOUT=${OCERESOUT:-${EXPID}__DDDD__restart_NUMPROC.nc}
+    [ $OCERESIN = $OCERESOUT ] && err=1 && echo "Cannot have the same name for OCERESIN and OCERESOUT ($OCERESIN)"
     # Regexp for extracting the processor number from a restart filename
     OCE_PROCN_REGEXP=".*_([0-9]{4}).nc"
     # Names of output listings produced by models
@@ -452,16 +462,15 @@ if [ $LRIV -eq 1 ]; then
     [ -z $DATA_RIV ] && echo "DATA_RIV variable must be set the river model data directory "  && err=1
     [ -z $RIVREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && RIVREST=$CREDAS/riv/restarts/$CREDAS_RESTARTS
     [ -z $RIVREST ] && echo "RIVREST variable must be set to a river model restart filename" && err=1 
-#    UPDNAMTRP=${UPDNAMTRP:-"None"}
-    [ $UPDNAMTRIP ] && echo "UPDNAMTRP script $UPDNAMRIV must be executable" && err=1
     [ ! -x $TOOL/post_river.sh ] && echo "$TOOL must host an executable post_river.sh script"&& err=1
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
-    RIVRESGEN=${RIVRESGEN:-$EXPID.rst.trp.P_DDDD_}
+    RIVRESGEN=${RIVRESGEN:-$EXPID.rst.trp.P_DDDD_.nc}
 
     # Names of restart inputs as expected by models
     RIVRESIN=${RIVRESIN:-TRIP_PREP.nc}
     # Names of output restart as printed by models
     RIVRESOUT=${RIVRESOUT:-TRIP_RESTART.nc}
+    [ $RIVRESIN = $RIVRESOUT ] && err=1 && echo "Cannot have the same name for RIVRESIN and RIVRESOUT ($RIVRESIN)"
     # Names of output listings produced by models
     RIVLISTOUT=${RIVLISTOUT:-TRIP_RUN_LISTING.txt}
     POSTRIV=${POSTRIV:-$TOOL/post_trip2.sh} 
@@ -494,6 +503,7 @@ if [ $LNIS -eq 1 ]; then
     NISRESIN=${NISRESIN:-restart.nis}
     # Names of output restart as printed by models
     NISRESOUT=${NISRESOUT:-restart.nis.new}
+    [ $NISRESIN = $NISRESOUT ] && err=1 && echo "Cannot have the same name for NISRESIN and NISRESOUT ($NISRESIN)"
     # Regexp for extracting the processor number from a restart filename
     NIS_PROCN_REGEXP=".*_([0-9]{4}).nc"
     # Names of output listings produced by models
@@ -553,6 +563,7 @@ if [ $LICE -eq 1 ] ; then
     if [ $LLIM -eq 1 ] ; then ICERESOUT=${ICERESOUT:-${EXPID}__DDDD__restart_ice_NUMPROC.nc}
     elif [ $ICE_NC -eq 1 ] ; then ICERESOUT=${ICERESOUT:-restart.glt.out_NUMPROC.nc} 
     else ICERESOUT=${ICERESOUT:-restart.glt.out_NUMPROC} ; fi
+    [ $ICERESIN = $ICERESOUT ] && err=1 && echo "Cannot have the same name for ICERESIN and ICERESOUT ($ICERESIN)"
     # Regexp for extracting the processor number from a restart filename
     ICE_PROCN_REGEXP=".*_([0-9]{4}).nc"
     # Names of output listings produced by models
@@ -643,6 +654,16 @@ if [ $LCPL -eq 1 ] ; then
     fi
 fi
 
+# Consistency between components, their namelist, and XIOS use
+if [ $LOCE -eq 0 -a $NPROC_IOS -gt 0 ] ; then 
+    if [ $LATM -eq 1 -o $LLSM -eq 1 ] && [ "$SFXNAMREF" ] && \
+	! grep -q "^ *CTIMESERIES_FILETYPE *= *'XIOS *'" $RELDIR/$SFXNAM ; then
+	echo "Surfex cannot cope with a launched MPI task running an XIOS server if it does not use it."
+	echo "Change CTIMESERIES_FILETYPE to 'XIOS' in its namelist or NPROC_IOS in param_EXPID file"
+	err=1
+    fi
+fi
+
 # Managing begin and end date , possibly for Spinups of SFX or OCE offline runs
 if [[ ! -z "$SFXEXE" && "$YEAR_ATM" = SCYC* ]] ||  
     [[ ! -z "$OCEEXE" && "$FORYEAR" = SCYC* ]]   ; then # offline sfx or forced Nemo, with spinup
@@ -724,7 +745,7 @@ if [ $LCPL -eq 1 ] ; then
 	# fi
 	# [ $FRCPL_LAND ] && change_cplfreq_in_namcouple $RELDIR/$CPLNAM $CPLRIVRESIO  $FRCPL_LAND 
 	# [ $FRCPL_SEA  ] && change_cplfreq_in_namcouple $RELDIR/$CPLNAM $CPLRIVRESIO  $FRCPL_SEA   
-	echo "When Surfex couples, Eclis does not update coupling frequency in coupler (nor atmospheric) namelist"
+	echo "When Surfex couples, Eclis does not update coupling frequency in coupler namelist"
     else
 	if [ $LATM -eq 1 ] ; then 
 	    TS=$(get_timestep arpege $RELDIR/$ATMNAM)
@@ -946,11 +967,31 @@ if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-${GEOM:-none}} ] ; th
     # Atmospheric forcing (for SFX or Nemo) not checked, because it is on cougar -> more complex 
 fi
 
+#set -x
+#
+> putnam
+if [ "$OTHER_FILES" ] ; then 
+    if [ -z $OTHER_FILES_BASENAMES ] ; then 
+	OTHER_FILES_BASENAMES=""
+	for f in $OTHER_FILES ; do 
+	    eval g=$f ; bn=$(basename $g)
+	    OTHER_FILES_BASENAMES+=" "$bn
+	done
+    fi
+     echo " ****** Copying auxilliary files $OTHER_FILES_BASENAMES in RELDIR "
+    i=1
+    for f in $OTHER_FILES_BASENAMES ; do 
+	eval g=$(echo $OTHER_FILES | awk "{print \$$i}")
+	cp -f $g $RELDIR/$f || err=1
+	echo " $RELDIR/$f $IOXARCH/$f" >> putnam
+	i=$((i + 1))
+    done
+fi
 #
 echo " ****** Copying namelists and param_$EXPID on archive "
 # IF ATMARCH, etc are not defined, use ATMRESARCH instead
 #
-[ $LATM -eq 1 ] && echo " $RELDIR/$ATMNAM $ATMARCH/namelist.atm" > putnam
+[ $LATM -eq 1 ] && echo " $RELDIR/$ATMNAM $ATMARCH/namelist.atm" >> putnam
 [ $LLSM -eq 1 ] && echo " $RELDIR/$SFXNAM $SFXARCH/namelist.sfx" >> putnam
 [ $LOCE -eq 1 ] && echo " $RELDIR/$OCENAM $OCEARCH/namelist.oce" >> putnam
 [ $LICE -eq 1 ] && echo " $RELDIR/$ICENAM $ICEARCH/namelist.ice" >> putnam
@@ -958,12 +999,12 @@ echo " ****** Copying namelists and param_$EXPID on archive "
 [ $LRIV -eq 1 ] && echo " $RELDIR/$RIVNAM $RIVARCH/namelist.riv" >> putnam
 [ $LNIS -eq 1 ] && echo " $RELDIR/$NISNAM $NISARCH/namelist.nis" >> putnam
 [ $IOXNAMREF ]  && echo " $RELDIR/$IOXNAM $IOXARCH/namelist.iox" >> putnam
-[ $IOSNAMREF ]  && echo " $RELDIR/$IOSNAM $OCEARCH/namelist.ios" >> putnam
+[ $IOSNAMREF ]  && echo " $RELDIR/$IOSNAM $IOXARCH/namelist.ios" >> putnam
+#
 [ ! -z $param_file ] && echo " ${param_file}   $PARAMDIRARCH/param_$EXPID" >> putnam
 $FTPUT < putnam | grep -v "successful" | grep -v "Debut de la demande:"  | \
     grep -v "transfer Ok." | grep -v "MB/s"
 rm putnam
-#
 #
 echo " ****** Writing experiment configuration file ${EXPID}.conf "
 #

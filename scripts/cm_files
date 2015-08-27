@@ -29,8 +29,8 @@ Migrate or delete files related to a CNRM-CM experiment
       EXPE.conf file includes a 'RUNMAIL' line (it should)
 
    In the following,
-      - single letters A, L, O, I, R, C stand for Atmosphere, Land, Ocean, seaIce, Rivers,
-      Coupler
+      - single letters A, L, O, I, R, C, X stand for Atmosphere, Land, Ocean, seaIce, Rivers,
+      Coupler and Xios
 
       - ATMRESARCH means 'atmospheric restarts archive directory',
       and the same apply to OCERESARCH, ICERESARCH ... See your experiment param_ file
@@ -83,7 +83,7 @@ action=options.action
 #if ( action == 'VersMediaArchive') : action='VersMediaLent'
 copy_request=options.copy_request
 mail=options.mail
-realm_names = dict( A='ATM', I='ICE', O='OCE', L='SFX', C='CPL', T='RIV')   #, M='POSTM', G='POSTG', E='POSTE', R='POSTR' )
+realm_names = dict( A='ATM', I='ICE', O='OCE', L='SFX', C='CPL', T='RIV', X='IOX' )   #, M='POSTM', G='POSTG', E='POSTE', R='POSTR' )
 
 def realm_long(char) :
    return realm_names[char]

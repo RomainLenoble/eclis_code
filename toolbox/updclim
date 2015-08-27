@@ -11,11 +11,15 @@
 # S.Senesi - Feb 2014
 set -x
 
-prep=${1?"Missing arg 1 PREP"} ; [ ! -f $prep ] && echo Issue with PREP=$prep && exit 1
-sstp=${2?"Missing arg 2 sst_prev"}
-sst=${3?"Missing arg 3 sst_current"}
-ssts=${4?"Missing arg 4 sst_suiv"}
-variable=${5:-SST} # Name of the variable to update
+daily=$1
+prep=${2?"Missing arg 1 PREP"} ; [ ! -f $prep ] && echo Issue with PREP=$prep && exit 1
+variable=${3:-SST} # Name of the variable to update
+sstp=$4
+sst=$5
+ssts=$6
+ssts2=$7
+
+daynudg=.F. ; [ $daily -eq 1 ] && daynudg=.T.
 
 # Rename existing files which names must be used by the updcli binary
 [ -f fort.4 ]        && mv fort.4 fort.4.sav 
@@ -24,11 +28,13 @@ variable=${5:-SST} # Name of the variable to update
 # Create a short namelist which excludes touching Arpege fields 
 if [[ $(readlink -e $sst)  == *.nc ]] ; then 
     cat<<-EO1 > fort.4
-	&NAMARPHY   LMSE=.TRUE., LARP=.FALSE., CVAR='$variable'	, LNC=.TRUE. /
+	&NAMARPHY   LMSE=.TRUE., LARP=.FALSE., CVAR='$variable'	, LDAYNUDG=$daynudg, LNC=.TRUE. /
+	!&NAMARPHY   LMSE=.TRUE., LARP=.FALSE., CVAR='$variable'	, LNC=.TRUE. /
 	EO1
 else
     cat<<-EO2 > fort.4
-	&NAMARPHY   LMSE=.TRUE., LARP=.FALSE., CVAR='$variable'	/
+	&NAMARPHY   LMSE=.TRUE., LARP=.FALSE., CVAR='$variable'	, LDAYNUDG=$daynudg, /
+	!&NAMARPHY   LMSE=.TRUE., LARP=.FALSE., CVAR='$variable'	, /
 	EO2
 fi
 cat<<-EOF >> fort.4
@@ -44,8 +50,11 @@ fi
 # The Surfex restart is shown to updcli as an Arpege restart
 ln -sf $prep ICMSH0123INIT 
 
-# The forcing files are shown under the name SST
-[ $sst != SST ] && ln -sf $sstp SST_PREC && ln -sf $sst  SST && ln -sf $ssts SST_SUIV
+if [ $daily -eq 0 ] ; then 
+    # The forcing files are shown under the name SST
+    [ $sst != SST ] && ln -sf $sstp SST_PREC && ln -sf $sst  SST \
+	&& ln -sf $ssts SST_SUIV && ln -sf $ssts2 SST_SUIV2
+fi
 
 # Next command may be needed on PC, depending on how the data files were prepared
 #export GFORTRAN_CONVERT_UNIT='swap:7-9'

@@ -11,7 +11,8 @@
 # except for root binary, updcli, which is taken from $UPDCLI if set
 
 set -x
-UPDCLI=${UPDCLI:-$(dirname $(readlink -f $0))/updcli}
+export UPDCLI=${UPDCLI:-$(dirname $(readlink -f $0))/updcli}
+LDAYNUDG=${LDAYNUDG:-0}  # Do we have daily nudging files ?
 
 # First step handles atmospheric forcing fields and may handle 
 # SST , depending on the namelist flag which describes coupling
@@ -24,18 +25,20 @@ do
     var=\$FOR$field
     eval val=$var
     if [ $val ] ; then 
-	# Build input files list and test existence
-	files="${field}_PREC ${field} ${field}_SUIV"
-	for f in $files ; do 
-	    if [ ! -f $f ] ; then 
-		echo "file $f is missing - abort" 
-		exit 1
-	    fi
-	done
-	# Actually updates 
-	export UPDCLI
+	files=""
+	if [ $LDAYNUDG -eq 0 ] ; then 
+	    # Build input files triplet and test existence
+	    files="${field}_PREC ${field} ${field}_SUIV  ${field}_SUIV2"
+	    for f in $files ; do 
+		if [ ! -f $f ] ; then 
+		    echo "file $f is missing - abort" 
+		    exit 1
+		fi
+	    done
+	fi
+	# Actually updates, except if dealing both with SST and an Arpege run
 	if [ $LATM -eq 0 -o $field != SST ] ; then 
-	    $(dirname $(readlink -f $0))/updclim $SFXFRESIN $files $field || exit 1
+	    $(dirname $(readlink -f $0))/updclim $LDAYNUDG $SFXFRESIN $field $files  || exit 1
 	fi
     fi
 done

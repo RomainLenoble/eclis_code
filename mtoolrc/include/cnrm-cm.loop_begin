@@ -21,8 +21,12 @@ while [ $IMONTH -le $NMONTH -a  ${AT_END} -eq 0 ] ;  do
   [ $NEXTMONTH -eq 01 ] && NEXTYEAR=$( printf "%04d" $((YEAR + 1)) )
 
   # MONTHP1 is the next month , YEARP1 is its year. Values will differ at 
-  # job end , if the job does not cover a full month ! 
+  # from NEXTMONTH and NEXTYEAR at job end , if the job does not cover a full month ! 
   MONTHP1=$NEXTMONTH ;  YEARP1=$NEXTYEAR
+
+  # MONTHP2 is the next next month , YEARP2 is its year. 
+  MONTHP2=$( printf "%02d" $(( 10#$MONTHP1%12 + 1)) ) ;  YEARP2=$YEARP1 
+  [ $MONTHP2 -eq 01 ] && YEARP2=$( printf "%04d" $((YEARP1 + 1)) )
 
   if [ $AT_END -eq 0 ] ; then
      NDAY=$( NBDAY_MONTH $YEAR $MONTH $DAY $LEAP)

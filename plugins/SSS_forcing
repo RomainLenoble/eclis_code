@@ -41,5 +41,6 @@ EOF
   # Prepare SIC forcing files for updsst
   ln -sf $( FORCING $FORSSS $PREVYEAR $PREVMONTH ${YEAR_SSS:-$YEAR_SST} ) SSS_PREC
   ln -sf $( FORCING $FORSSS $YEARP1   $MONTHP1   ${YEAR_SSS:-$YEAR_SST} ) SSS_SUIV
+  ln -sf $( FORCING $FORSSS $YEARP2   $MONTHP2   ${YEAR_SSS:-$YEAR_SST} ) SSS_SUIV2
   ln -sf $( FORCING $FORSSS $YEAR     $MONTH     ${YEAR_SSS:-$YEAR_SST} ) SSS
-  ! readlink -e SSS || ! readlink -e SSS_PREC || ! readlink -e SSS_SUIV && ERROR
+  ! readlink -e SSS || ! readlink -e SSS_PREC || ! readlink -e SSS_SUIV || ! readlink -e SSS_SUIV2 && ERROR

@@ -794,7 +794,7 @@ else
 	         wc -c $file > $$.tmp.size ; read siz bid < $$.tmp.size ; rm $$.tmp.size
 		 if [ $siz == 3170304 ] ; then return 0 ; else pb=1 ; fi  ; fi ;;
 	    *tl63*  ) if [[ $file = *tl63* ]] ; then return 0 ; else pb=1 ; fi ;;
-	    MAD12|EUC50  ) if [[ $file = *$GEOM* ]] ; then 
+	    MAD*|EUC50  ) if [[ $file = *$GEOM* ]] ; then 
 		   # echo "BCOND filename does make sense; size not checked">&2; 
 		   return 0 ; 
 		else 

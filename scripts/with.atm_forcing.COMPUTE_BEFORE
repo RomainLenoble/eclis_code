@@ -1,5 +1,7 @@
   # Prepare SST forcing files for updcli
   ln -sf $( FORCING $FORSST $PREVYEAR $PREVMONTH $YEAR_SST ) SST_PREC
   ln -sf $( FORCING $FORSST $YEARP1   $MONTHP1   $YEAR_SST ) SST_SUIV
+  ln -sf $( FORCING $FORSST $YEARP2   $MONTHP2   $YEAR_SST ) SST_SUIV2	
   ln -sf $( FORCING $FORSST $YEAR $MONTH $YEAR_SST ) SST
-  ! readlink -e SST || ! readlink -e SST_PREC || ! readlink -e SST_SUIV && ERROR
+  ! readlink -e SST || ! readlink -e SST_PREC || \
+    ! readlink -e SST_SUIV || ! readlink -e SST_SUIV2 && ERROR
