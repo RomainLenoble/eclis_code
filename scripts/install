@@ -978,7 +978,7 @@ if [ "$OTHER_FILES" ] ; then
 	    OTHER_FILES_BASENAMES+=" "$bn
 	done
     fi
-     echo " ****** Copying auxilliary files $OTHER_FILES_BASENAMES in RELDIR "
+     echo " ****** Copying auxilliary files in RELDIR : $OTHER_FILES_BASENAMES "
     i=1
     for f in $OTHER_FILES_BASENAMES ; do 
 	eval g=$(echo $OTHER_FILES | awk "{print \$$i}")
