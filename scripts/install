@@ -496,7 +496,11 @@ if [ $LNIS -eq 1 ]; then
     [ ! -x "$UPDNAMNIS" ] && [ $UPDNAMNIS != echo ] && echo "UPDNAMNIS script $UPDNAMNIS must be executable" && err=1
     [ -z "$POSTNIS" ] && [ -x $TOOL/post_nis.sh ] && POSTNIS=$TOOL/post_nis.sh
     [ ! -x "$POSTNIS" ] && echo "POSTNIS must be set to an executable post-processing script "&& err=1
-    [ ! -x "$NISGTS" ] && echo "NISGTS must be set to an executable script inspecting NIS namelist for timestep"&& err=1
+    if [ $NISGTS ] ; then 
+	[ ! -x "$NISGTS" ] && echo "NISGTS must be set to an executable script inspecting NIS namelist for timestep"&& err=1
+    else
+	echo "Warning : Using component NIS without updating the coupling timestep for it"
+    fi
     # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
     NISRESGEN=${NISRESGEN:-$EXPID.rst.nis.P_DDDD_}
     # Names of restart inputs as expected by models
@@ -761,7 +765,7 @@ if [ $LCPL -eq 1 ] ; then
     [ $OCEEXE ] && $setlag $RELDIR/$CPLNAM `get_timestep nemo   $RELDIR/$OCENAM` $CPLOCERESIO ocean
     [ $ICEEXE ] && $setlag $RELDIR/$CPLNAM `get_timestep gelato $RELDIR/$ICENAM` $CPLICERESIO seaice
     [ $RIVEXE ] && $setlag $RELDIR/$CPLNAM `get_timestep trip   $RELDIR/$RIVNAM` $CPLRIVRESIO rivers
-    [ $NISEXE ] && $setlag $RELDIR/$CPLNAM $($NISGTS $RELDIR/$NISNAM)            $CPLNISRESIO nis
+    [ $NISGTS ] && $setlag $RELDIR/$CPLNAM $($NISGTS $RELDIR/$NISNAM)            $CPLNISRESIO nis
 
     # Default case is that Arpege does run, and handles the coupling
     ref_model=arpege ; ref_namelist=$ATMNAM ; [ $SFXEXE ] && ref_model=surfex && ref_namelist=$SFXNAM
