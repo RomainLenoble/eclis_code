@@ -276,10 +276,19 @@ function collect {
     ELAPS in ${EXPID}_his.    
     """ > run_stdout
   fi
-  mv run_stderr [DIRREL]/last_run_stderr
-  mv run_stdout [DIRREL]/last_run_stdout
+  cp run_stderr [DIRREL]/last_run_stderr
+  cp run_stdout [DIRREL]/last_run_stdout
+
+  # Save rundir by changing its name (but on the same file system)
+  # and save a link to steps dir
+set -x
+  eval ALTRUNDIR=$RUNDIR"_errors/error_"$RESDATE"_"$(date +"%Y-%m-%dT%H:%M")
+  mkdir -p $(dirname $ALTRUNDIR)
+  ln -sf $MTOOL_STEP_DEPOT steps 
+  cd [DIRREL] ; mv $RUNDIR $ALTRUNDIR ; ln -sf $ALTRUNDIR . 
   set -vx
 }
+
 function ERROR {
  set +e
  set -x
