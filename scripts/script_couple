@@ -278,14 +278,6 @@ function collect {
   fi
   cp run_stderr [DIRREL]/last_run_stderr
   cp run_stdout [DIRREL]/last_run_stdout
-
-  # Save rundir by changing its name (but on the same file system)
-  # and save a link to steps dir
-set -x
-  eval ALTRUNDIR=$RUNDIR"_errors/error_"$RESDATE"_"$(date +"%Y-%m-%dT%H:%M")
-  mkdir -p $(dirname $ALTRUNDIR)
-  ln -sf $MTOOL_STEP_DEPOT steps 
-  cd [DIRREL] ; mv $RUNDIR $ALTRUNDIR ; ln -sf $ALTRUNDIR . 
   set -vx
 }
 
@@ -320,6 +312,13 @@ function ERROR {
    """>filemssg.txt
    [ $RUNMAIL  ] && mail -s "$EXPID pre-compute error $YEAR$MONTH on [this:host]" $RUNMAIL < filemssg.txt
  fi
+  # Save rundir by changing its name (but on the same file system)
+  # and save a link to steps dir
+set -x
+  eval ALTRUNDIR=$RUNDIR"_errors/error_"$RESDATE"_"$(date +"%Y-%m-%dT%H:%M")
+  mkdir -p $(dirname $ALTRUNDIR)
+  ln -sf $MTOOL_STEP_DEPOT steps 
+  cd [DIRREL] ; mv $RUNDIR $ALTRUNDIR ; ln -sf $ALTRUNDIR . 
 #MTOOL include files=epilog.clean.step
 NEXTDATE=$YEAR$MONTH 
 #MTOOL broadcast id=[next:id] vars=exec_error,NEXTDATE
