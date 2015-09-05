@@ -318,7 +318,7 @@ set -x
   eval ALTRUNDIR=$RUNDIR"_errors/error_"$RESDATE"_"$(date +"%Y-%m-%dT%H:%M")
   mkdir -p $(dirname $ALTRUNDIR)
   ln -sf $MTOOL_STEP_DEPOT steps 
-  cd [DIRREL] ; mv $RUNDIR $ALTRUNDIR ; ln -sf $ALTRUNDIR . 
+  cd [DIRREL] ; mv $RUNDIR $ALTRUNDIR ; ln -sf $ALTRUNDIR . ; ln -sf $ALTRUNDIR rundir ; 
 #MTOOL include files=epilog.clean.step
 NEXTDATE=$YEAR$MONTH 
 #MTOOL broadcast id=[next:id] vars=exec_error,NEXTDATE
