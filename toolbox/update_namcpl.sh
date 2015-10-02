@@ -22,7 +22,7 @@ NPROC_IOS=${9:-0}
 shift
 LSFXCPL=${9:-0}
 shift
-OFILES=${9:-0}  # Just to guess what is the name 
+OFILES=${*:-0}  # Just to guess what is the name 
 #
 RUNTIME=$(( $NDAY * 86400 ))
 #

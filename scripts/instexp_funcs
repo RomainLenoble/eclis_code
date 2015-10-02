@@ -248,6 +248,7 @@ instexp_create_archive_dirs () {
     [ ${LNIS:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${NISRESARCH} cmd_mkdir
     [ ${LNISOUT:-0} -eq 1 ] && $TOOL/cree_arbo.sh ${NISOUTARCH} cmd_mkdir
     [ ${LCPL:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${CPLRESARCH} cmd_mkdir
+    [ ${LIOS:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${IOXRESARCH} cmd_mkdir
     $TOOL/cree_arbo.sh ${PARAMDIRARCH} cmd_mkdir
 #
     $FTP $ARCHIVE < cmd_mkdir > $$.outftp 2>&1
