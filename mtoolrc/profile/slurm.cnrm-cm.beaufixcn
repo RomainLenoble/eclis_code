@@ -9,6 +9,5 @@
 #SBATCH --exclusive
 #NO SBATCH --export=NONE
 #SBATCH --partition=[this:queue]
-#Just a test nn=[this:nn] nprocs_per_node=[this:nprocs_per_node]
 module() { eval `/opt/modules/default/Modules/bin/modulecmd bash $*`; }
 
