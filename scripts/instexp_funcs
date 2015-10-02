@@ -226,6 +226,8 @@ function create_his_file () {
     fi
     [ $LCPL -eq 1 ] && add_param EEE_his NPROC_CPL $NPROC_CPL
     [ $LIOS -eq 1 ] && add_param EEE_his NPROC_IOS $NPROC_IOS
+    add_param EEE_his NN $NN "For batch systems which request to set number of requested nodes"
+    add_param EEE_his NNP $NNP "For batch systems which request to set number of procs per node" 
 #    add_param $hisfile STACK     ${STACK:-0.5gb} "Stack memory requested per process (at IDRIS)"
     #add_param $hisfile FEQUEUE   ${FEQUEUE:-ft}
 #

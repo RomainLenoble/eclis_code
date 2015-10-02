@@ -1,6 +1,7 @@
 #PBS -N [this:jobname]
 #PBS -S /bin/ksh
-#PBS -l walltime=[this:elaps_hhmmss]
+#walltime=[this:elaps_hhmmss]
+#PBS -l walltime=03:30:00  
 #PBS -l select=[this:nn]:mpiprocs=[this:nprocs_per_node]:ncpus=[this:nprocs_per_node]
 #PBS -l place=scatter:excl
 #PBS -j eo

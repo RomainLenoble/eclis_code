@@ -1,3 +1,4 @@
+ARCHIVE=globull
 #################################################################
 # Functions for emulating MF ftput and ftget, and ftp on Neptune at Cerfacs
 

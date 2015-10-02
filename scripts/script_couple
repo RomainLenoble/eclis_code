@@ -17,7 +17,7 @@ cat >$JOB <<EOJ1
 #MTOOL autolog
 #MTOOL autoclean
 #MTOOL setconf files=targets.[this:host]
-#MTOOL set jobname=[MNEMO]_[AN][MOIS]
+#MTOOL set jobname=${JOBNAME:-[MNEMO]_[AN][MOIS]}
 #MTOOL set jobtag=[this:jobname]
 
 #MTOOL set atmforcing=${atmforcing:-without}
@@ -28,7 +28,8 @@ cat >$JOB <<EOJ1
 #MTOOL set nisforcing=${nisforcing:-without}
 
 # Number of procs per node; NEC only; default fits tori # At IDRIS, proc number is computed automatically
-#MTOOL set nprocs_per_node=${NNP:-24} 
+#MTOOL set nprocs_per_node=${NNP:-16} 
+#MTOOL set nn=${NN:-2} 
 # Number of requested nodes; at IDRIS, node number is computed automatically
 #MTOOL set nproc_arp=${NPROC_ARP:-0}
 #MTOOL set nproc_lsm=${NPROC_LSM:-0}

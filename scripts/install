@@ -173,11 +173,11 @@ if [ "$IOSNAMREF" -a -z "$IOSNAM" ] ; then
     elif [[ $IOSNAMREF == *xiosdef.xml ]] ; then IOSNAM=xiosdef.xml
     else IOSNAM=xmlio_server.def ; fi
 fi
-set +x
 case $MACH_NAMELIST in
    `uname -n`)  ACT="cp"  ;;
    $ARCHIVE|cougar|hendrix)    ACT=""  ;;
-   *)           ACT=${RCP:-rcp}; machn="$MACH_NAMELIST:" ; [ $(uname -n) = login0 ] && ACT=scp;;
+   *)           ACT=${RCP:-rcp}; machn="$MACH_NAMELIST:" ; \
+                   [ $(uname -n) = login0 -o $(uname -n) = login ] && ACT=scp;;
 esac
 > getnam
 [ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  echo "$ACT $machn$ATMNAMREF $RELDIR/$ATMNAM" >> getnam
@@ -712,7 +712,7 @@ if [ -z $PARAMDIRARCH ] ; then
 fi
 [ $err -eq 1 ] && exit 1
 
-#instexp_create_archive_dirs
+[ $(uname -n) = login0 -o $(uname -n) = login ] && instexp_create_archive_dirs
 #
 echo -e "\n\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" >> $$.diag
 echo "There are install issues to be solved, some may show above, some below " >> $$.diag
@@ -811,7 +811,8 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     case $MACH_RESTART in
 	`uname -n`)  ACT="cp" ;;
           $ARCHIVE|cougar|hendrix)  ACT=""  ;;
-          *)         ACT=${RCP:-rcp}; machr="$MACH_RESTART:" ; [ $(uname -n) = login0 ] && ACT=scp ;;
+          *)         ACT=${RCP:-rcp}; machr="$MACH_RESTART:" ; \
+	               [ $(uname -n) = login0 -o $(uname -n) = login ] && ACT=scp;;
     esac
 
     [ $LATM -eq 1 ]     && echo "$ACT $machr$ATMREST   $RESTART/atm/$(SUBS $ATMRESGEN _DDDD_ ${INIDATE})" >> getrest
