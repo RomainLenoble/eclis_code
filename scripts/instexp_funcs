@@ -151,8 +151,7 @@ instexp_process_plugins () {
 function add_param () {
    # adds a VARI line in file $1, as "VARI export $2=$3", after all VARI lines (or at the end if none)
    his=$1 ; 
-   comment="" ; [ ! -z "$4" ] && comment="# $4\n"
-   awk -v nomvar=$2 -v val=$3 -v comment="$comment" '
+   awk -v nomvar=$2 -v val=$3 -v comment="# $4\n" '
     BEGIN {varivu=0 ; done=0} 
           {
             if ( $1 == "VARI" )  { varivu=1 } 
