@@ -434,15 +434,21 @@ fi ; }
           else YYYY="CLIM" ; fi  ;;
       "SCYC")
 	  INIYEAR=$(echo $INIDATE | cut -b 1-4)
-	  [ $YEAR -lt $INIYEAR ] && \
-	      echo "YEAR_EFF with SCYC doesn't handle YEAR < INIDATE" >&2 && exit 1
+	  # [ $YEAR -lt $INIYEAR ] && \
+	  #     echo "YEAR_EFF with SCYC doesn't handle YEAR < INIDATE" >&2 && exit 1
 	  CYCLE=$(( yyfin - yydeb + 1 ))
 	  yyy3=$( echo $TYPE  | cut -b 16-19 )
 	  if [ -z $yyy3 -o $YEAR -lt $yydeb ] ; then 
 	      YYYY=$(( yydeb + ( YEAR - INIYEAR ) % CYCLE )) 
 	  else
 	      YYYY=$YEAR
-	  fi ;;
+	  fi 
+          if [ $YEAR -gt ${yydeb} ] ; then
+              if [ $YEAR -lt ${yyfin} ] ; then
+		  YYYY=$YEAR
+              else YYYY=$yyfin ; fi
+          else YYYY=$yydeb ; fi  
+	  ;;
   esac
   echo $YYYY ; }
   
