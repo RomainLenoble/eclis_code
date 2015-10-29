@@ -1021,8 +1021,11 @@ fi     #for [ $ARCHIVING != BEFORE ]
 > ftputres2
 while read from to ; do
   if [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 1 ] && [[ $from = */sfx/* ]] ; then 
-    # Must compress Surfex restarts
-    gzip -f --fast $from ; 
+    from=${from/.gz} ; to=${to/.gz}
+    if [ ! -f ${from}.gz ] ; then
+      # Must compress Surfex restarts
+      gzip -f --fast $from ;
+    fi
     echo ${from}.gz ${to}.gz
   #
   elif [[ $from = *_NUMPROC* ]] ; then 
