@@ -440,14 +440,7 @@ fi ; }
 	  yyy3=$( echo $TYPE  | cut -b 16-19 )
 	  if [ -z $yyy3 -o $YEAR -lt $yydeb ] ; then 
 	      YYYY=$(( yydeb + ( YEAR - INIYEAR ) % CYCLE )) 
-	  else
-	      YYYY=$YEAR
-	  fi 
-          if [ $YEAR -gt ${yydeb} ] ; then
-              if [ $YEAR -lt ${yyfin} ] ; then
-		  YYYY=$YEAR
-              else YYYY=$yyfin ; fi
-          else YYYY=$yydeb ; fi  
+	  else YYYY=$YEAR ; fi 
 	  ;;
   esac
   echo $YYYY ; }

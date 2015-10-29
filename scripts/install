@@ -191,7 +191,7 @@ esac
 [ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  echo "$ACT $machn$RIVNAMREF $RELDIR/$RIVNAM" >> getnam
 case $MACH_NAMELIST in
    $(uname -n)) chmod +x getnam && ./getnam ;;
-   $ARCHIVE|cougar|hendrix) [[ $* == *showftget* ]] && cat getnam ; $FTGET < getnam ; break ;;
+   $ARCHIVE|cougar|hendrix) [[ $* == *showftget* ]] && cat getnam ; $FTGET < getnam ;;
    *) chmod +x getnam && ./getnam ;;
 esac || err=1
 rm -f getnam 
