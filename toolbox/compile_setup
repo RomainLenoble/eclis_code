@@ -45,7 +45,7 @@ ada*|login0)
       LOADER=ifort
   fi
   ;;
-*beaufixlogin*)
+*beaufixlogin*|*prolixlogin*)
   FRT_NAME="/home/gmap/mrpm/khatib/public/bin/impi-4.1.1.036_ifc-13.1.4.183"
   BASEFLAGS="-c -convert big_endian -assume byterecl -traceback -fpic -openmp -openmp-threadprivate compat -fp-model precise "
   F90FLAGS=$BASEFLAGS
