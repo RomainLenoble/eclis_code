@@ -569,8 +569,8 @@ fi
      ln -sf $( FORCING $FORSDA $YEAR $MONTH $YEAR_SDA ) aero_sd
      ln -sf $( FORCING $FORSSA $YEAR $MONTH $YEAR_SSA ) aero_ss
      ln -sf $( FORCING $FORSUL $YEAR $MONTH $YEAR_SUL ) aero_su
-     [ ! -z "$FORVOL" ] && ln -sf $( FORCING $FORVOL $YEAR $MONTH $YEAR_VOL ) aero_vo
-     [ ! -z "$FOROZO" ] && ln -sf $( FORCING $FOROZO $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
+     [ "$FORVOL" ] && ln -sf $( FORCING $FORVOL $YEAR $MONTH $YEAR_VOL ) aero_vo
+     [ "$FOROZO" ] && ln -sf $( FORCING $FOROZO $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
   fi
   if [ $LATM -eq 0 -a $LLSM -eq 1 ] ; then
      LSFXSPINUP=0
@@ -904,6 +904,9 @@ fi
 #MTOOL include files=cnrm-cm.loop_end 
 
 #MTOOL include files=COMPUTE_END
+for pp in $POSTPROS; do 
+  $pp --run $EXPNS $RESDATE
+done
 cd [this:depot]
 RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
@@ -1109,7 +1112,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       cd ${FTEXP}/ocedir.$YEAR$MONTH
       # Rebuild the outputs if necessary 
       export REBUILD CM_TAR_OPTIONS
-      outfiles=$($POSTOCE $EXPID $YEAR $MONTH)
+      outfiles=$($POSTOCE $EXPID $YEAR $MONTH $DATA_OCE)
       [ -f $(basename $POSTOCE).out ] && cat $(basename $POSTOCE).out || :
       for oceoutfile in $outfiles ; do 
         [ -f $oceoutfile ] && TOPUT noop $oceoutfile "" ${OCEOUTARCH} $FTEXP/ftputout.${RESDATE} 
