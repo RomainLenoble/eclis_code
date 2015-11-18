@@ -71,8 +71,11 @@ mpi_launch_single () {
 # mpiauto does a job similar to "module load" for the relevant
 # versions of 'intel' and 'intelmpi' (which it finds in the binary)
 #/home/gmap/mrpm/marguina/SAVE/mpiauto/mpiauto --nn ${2:-1} --nnp ${3:-1} --openmp $OMP_NUM_THREADS --wrap --wrap-stdeo -- $1 --  
-module load intel
-module load intelmpi
-mpirun $1 -n ${2:-1} -np ${3:-1} > run_stdout 2> run_stderr
+module unload intelmpi
+module unload intel
+module load intel/13.1.4.183
+module load intelmpi/4.1.1.036
+/opt/softs/bin/flush-lustre-locks
+mpirun $1 -n ${2:-1} > run_stdout 2> run_stderr
 }
 
