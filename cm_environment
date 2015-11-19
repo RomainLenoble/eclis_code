@@ -21,7 +21,7 @@ if [[ $(uname -n) = beaufixlogin* || $(uname -n) = beaufixtransfer* || $(uname -
 	export MTOOL_ROOT=~esevault/public/mtool-2.1.5
 	export MTOOL_HOST=prolix                      # Utilisé par l'install 
     fi
-    export CM_SUBMIT_METHOD=$CM_SUBMIT_METHOD" --host=beaufix" # sinon, pb avec beaufixtransfert
+    export CM_SUBMIT_METHOD=$CM_SUBMIT_METHOD" --host=$MTOOL_HOST" # sinon, pb avec beaufixtransfert
     export CM_ARCHIVE=hendrix                     # machine used for archiving model outputs
     export CM_KEEPTMP=1                           # because can use system-cleaned FTDIR as RUNDIR
     #export CM_ACCT="sacct -j"                    # Everybody can tune the accounting command. But end it with '-j'
