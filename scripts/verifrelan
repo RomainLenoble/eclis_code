@@ -108,12 +108,12 @@ analargs () {
 ##############################################################################
 local_rsh (){
 # Implements choice between rsh and ssh based on target machine name
-if  [[ "$*" = *beaufix* || "$*" = *ada*.idris.fr* ]] ; then ssh ${*/-n //}; else rsh $* ; fi
+if  [[ "$*" = *beaufix* || "$*" = *prolix* || "$*" = *ada*.idris.fr* ]] ; then ssh ${*/-n //}; else rsh $* ; fi
 }
 
 local_rcp (){
 # Implements choice between rcp and scp based on target machine name
-if  [[ "$*" = *beaufix* || "$*" = *ada*.idris.fr* ]] ; then scp $* ; else rcp $* ; fi
+if  [[ "$*" = *beaufix* || "$*" = *prolix* || "$*" = *ada*.idris.fr* ]] ; then scp $* ; else rcp $* ; fi
 }
 
 ##############################################################################
@@ -366,7 +366,7 @@ BACK=${BACK:-1}
 # and possibly EUSER.
 analargs $*
 MACHINE=${MACHINE:-beaufix}
-[ $MACHINE = beaufix ] && WBASH=bash_  # Prefix for .profile 
+[ $MACHINE = beaufix -o $MACHINE = prolix ] && WBASH=bash_  # Prefix for .profile 
 
 # 1.4. Argument error detection
 # ---------------------------
@@ -425,7 +425,7 @@ else
 #  qstat="/usr/local/bin/qstat_all | grep $EUSER "
   qstat="/cnrm/gp/mrpm/mrpm631/public/bin/qrun | grep $EUSER "
   [[ $MACHINE =  vargas.idris.fr || "$*" = *ulam.idris.fr* ]]  && qstat="llq -u $EUSER -f %jn"
-  [[ $MACHINE =  beaufix ]]  && qstat="squeue -u $EUSER --format=%.30j"
+  [[ $MACHINE =  beaufix -o $MACHINE = prolix ]]  && qstat="squeue -u $EUSER --format=%.30j"
   local_rsh $MACHINE -l $QUSER "$qstat" | grep $ENAM"_" > QRUN
 # 
 # .. If the model is not running: we are possibly just between two relances.

@@ -64,7 +64,10 @@ source /etc/kshrc
 module load compiler/intel/2013.2.146
 module load mpi/intelmpi/4.1.2.040
 
-time mpirun $(mpi_list $*) > stdall.default.dump 2>&1 
+sleep 60
+cat $PBS_NODEFILE |  sed "1,2d" > machinefile.txt
+time mpirun  -machinefile machinefile.txt $(mpi_list $*) > stdall.default.dump 2>&1
+#time mpirun $(mpi_list $*) > stdall.default.dump 2>&1 
 	
 }
 

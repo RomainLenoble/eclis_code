@@ -151,8 +151,7 @@ instexp_process_plugins () {
 function add_param () {
    # adds a VARI line in file $1, as "VARI export $2=$3", after all VARI lines (or at the end if none)
    his=$1 ; 
-   comment="" ; [ ! -z "$4" ] && comment="# $4\n"
-   awk -v nomvar=$2 -v val=$3 -v comment="$comment" '
+   awk -v nomvar=$2 -v val="$3" -v comment="# $4\n" '
     BEGIN {varivu=0 ; done=0} 
           {
             if ( $1 == "VARI" )  { varivu=1 } 
@@ -226,6 +225,10 @@ function create_his_file () {
     fi
     [ $LCPL -eq 1 ] && add_param EEE_his NPROC_CPL $NPROC_CPL
     [ $LIOS -eq 1 ] && add_param EEE_his NPROC_IOS $NPROC_IOS
+    add_param EEE_his NN "$NN" "For batch systems which request to set number of requested nodes"
+    add_param EEE_his NNP "$NNP" "For batch systems which request to set number of procs per node" 
+    add_param EEE_his JOBNAME "$JOBNAME" "For batch systems which request control on its length" 
+    
 #    add_param $hisfile STACK     ${STACK:-0.5gb} "Stack memory requested per process (at IDRIS)"
     #add_param $hisfile FEQUEUE   ${FEQUEUE:-ft}
 #
@@ -248,6 +251,7 @@ instexp_create_archive_dirs () {
     [ ${LNIS:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${NISRESARCH} cmd_mkdir
     [ ${LNISOUT:-0} -eq 1 ] && $TOOL/cree_arbo.sh ${NISOUTARCH} cmd_mkdir
     [ ${LCPL:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${CPLRESARCH} cmd_mkdir
+    [ ${LIOS:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${IOXRESARCH} cmd_mkdir
     $TOOL/cree_arbo.sh ${PARAMDIRARCH} cmd_mkdir
 #
     $FTP $ARCHIVE < cmd_mkdir > $$.outftp 2>&1
