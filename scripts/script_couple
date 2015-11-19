@@ -404,8 +404,9 @@ if [ $RESDATE -eq $INIDATE ] ; then
    if [ $LRIV -eq 1 ] ; then
      if [ $RIVRESIN = TRIP_PREP.nc ] ; then
        $CPRST ${RESTART}/riv/$( SUBS $RIVRESGEN _DDDD_ ${RESDATE}) ${RIVRESOUT}
-       echo $YEAR $MONTH $DAY $HOUR > date_trip 
-       mpi_launch_single $HOM_TOOL/TRIP_CHANGE_DATE 
+       #echo $YEAR $MONTH $DAY $HOUR > date_trip 
+       #mpi_launch_single $HOM_TOOL/TRIP_CHANGE_DATE 
+       $HOM_TOOL/trip_change_date.sh $YEAR $MONTH $DAY $HOUR $RIVRESOUT > run_stdout 2>run_stderr
        cat run_stdout > [DIRREL]/last_stdo_datres_riv.lst
        cat run_stderr > [DIRREL]/last_stdo_datres_riv.lst
        mv ${RIVRESOUT} ${RESTART}/riv/$( SUBS $RIVRESGEN _DDDD_ ${RESDATE})
