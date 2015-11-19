@@ -63,6 +63,7 @@ module unload intelmpi
 module unload intel
 module load intel/13.1.4.183
 module load intelmpi/4.1.1.036
+module load grib_api/1.10.4
 mpirun -ordered-output -prepend-rank $CM_MPI_OPTIONS $(mpi_list $*) > run_stdout 2> run_stderr
 }
 
