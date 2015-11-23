@@ -1,0 +1,18 @@
+# This plugin redefines the Eclis MPMD launch function , for loading 
+# alternate environments 
+###################################################
+
+
+[ PLUGIN_COMPUTE_EARLY_INIT ]
+
+mpi_launch () {
+/opt/softs/bin/flush-lustre-locks
+module unload intelmpi
+module unload intel
+module load intel/15.0.0.090
+module load intelmpi/5.1.1.109
+module load grib_api/1.10.4
+mpirun -ordered-output -prepend-rank $CM_MPI_OPTIONS $(mpi_list $*) > run_stdout 2> run_stderr
+}
+
+
