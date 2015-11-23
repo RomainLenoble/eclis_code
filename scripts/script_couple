@@ -28,7 +28,7 @@ cat >$JOB <<EOJ1
 #MTOOL set nisforcing=${nisforcing:-without}
 
 # Number of procs per node; NEC only; default fits tori # At IDRIS, proc number is computed automatically
-#MTOOL set nprocs_per_node=${NNP:-16} 
+#MTOOL set nprocs_per_node=${NNP:-24} 
 #MTOOL set nn=${NN:-2} 
 # Number of requested nodes; at IDRIS, node number is computed automatically
 #MTOOL set nproc_arp=${NPROC_ARP:-0}
@@ -404,13 +404,10 @@ if [ $RESDATE -eq $INIDATE ] ; then
    if [ $LRIV -eq 1 ] ; then
      if [ $RIVRESIN = TRIP_PREP.nc ] ; then
        $CPRST ${RESTART}/riv/$( SUBS $RIVRESGEN _DDDD_ ${RESDATE}) ${RIVRESOUT}
-       #echo $YEAR $MONTH $DAY $HOUR > date_trip 
-       #mpi_launch_single $HOM_TOOL/TRIP_CHANGE_DATE 
        $HOM_TOOL/trip_change_date.sh $YEAR $MONTH $DAY $HOUR $RIVRESOUT > run_stdout 2>run_stderr
        cat run_stdout > [DIRREL]/last_stdo_datres_riv.lst
-       cat run_stderr > [DIRREL]/last_stdo_datres_riv.lst
+       cat run_stderr >> [DIRREL]/last_stdo_datres_riv.lst
        mv ${RIVRESOUT} ${RESTART}/riv/$( SUBS $RIVRESGEN _DDDD_ ${RESDATE})
-       rm date_trip 
      fi
    fi
 fi
@@ -598,11 +595,10 @@ fi
    if [ $LATM -eq 0 -a $LRIV -eq 1 ] ; then
      if [ $RIVRESIN = TRIP_PREP.nc ] ; then
        ln -s TRIP_PREP.nc ${RIVRESOUT}
-       echo $YYEFF $MONTH $DAY $HOUR > date_trip 
-       mpi_launch_single $HOM_TOOL/TRIP_CHANGE_DATE 
+       $HOM_TOOL/trip_change_date.sh $YEAR $MONTH $DAY $HOUR $RIVRESOUT > run_stdout 2>run_stderr
        cat run_stdout > [DIRREL]/last_stdo_datres_riv.lst
-       cat run_stderr > [DIRREL]/last_stdo_datres_riv.lst
-       rm date_trip ${RIVRESOUT}
+       cat run_stderr >> [DIRREL]/last_stdo_datres_riv.lst
+       rm ${RIVRESOUT}
      fi
    fi
   #
