@@ -1,0 +1,4 @@
+#!/bin/bash
+# This is a fake llsubmit, for use by mtool. There is yet no disposal of outputs
+chmod +x $1
+$1
