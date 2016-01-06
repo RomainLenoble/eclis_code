@@ -172,15 +172,17 @@ function create_his_file () {
     > $hisfile
     # Creating re-launch history file and populate with common params
     #
-    sed -e s!^MNMO.*!MNMO\ ${EXPID}!  \
-	-e s!^EXPE.*!EXPE\ "${TITRE}"! \
-	-e s!^PROO.*!PROO\ ${script}!g \
-	-e s!^DACT.*!DACT\ $((INIDATE-1))!g \
-	-e s!^DAFC.*!DAFC\ $((INIDATE-1))!g \
-	-e s!^DATF.*!DATF\ ${ENDDATE}! \
-	-e s!^VERS.*!VERS\ ${RELVERS:-$(readlink -f $ECLIS/Ext_tools/relan)}!g \
+    echo "EXPE \"$TITRE\"" > $hisfile
+    sed -e s%^MNMO.*%MNMO\ ${EXPID}%  \
+	-e /^EXPE.*/d \
+	-e s%^PROO.*%PROO\ ${script}%g \
+	-e s%^DACT.*%DACT\ $((INIDATE-1))%g \
+	-e s%^DAFC.*%DAFC\ $((INIDATE-1))%g \
+	-e s%^DATF.*%DATF\ ${ENDDATE}% \
+	-e s%^VERS.*%VERS\ ${RELVERS:-$(readlink -f $ECLIS/Ext_tools/relan)}%g \
 	${TOOL}/PATRON_AAAAMMJJ_his >> $hisfile
 #
+    add_param $hisfile LSKIP_STEP1  ${LSKIP_STEP1:-0}  "You can set LSKIP_STEP1 to 1 when debugging step2"
     add_param $hisfile NEXTEXP   ${NEXTEXP}
     add_param $hisfile RESTARTS_BUFFER_LENGTH ${RESTARTS_BUFFER_LENGTH} \
 	"The 'restarts buffer' allows to recover from any month within this limit (in months):" 

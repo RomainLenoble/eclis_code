@@ -57,6 +57,7 @@ cat >$JOB <<EOJ1
 #MTOOL set use_other_account=${USE_OTHER_ACCOUNT} 
 #MTOOL set other_account=${OTHER_ACCOUNT} 
 #MTOOL set fequeue=${FEQUEUE:-ft} 
+#MTOOL set skipstep1=${LSKIP_STEP1:-0}
 # On some systems, on may wish to activate the Simultaneous Multi Threading or Hyperthreading (with "yes") :
 #MTOOL set smt=${HYPERTHREADING:-no}
 #MTOOL include files=[MNEMO].conf
@@ -135,14 +136,16 @@ trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 set -e
 
 #MTOOL include files=cnrm-cm.ftget.[this:frontend]
+(cd  [DIRREL] ; rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps )
 mkdir -p $RESTART ; 
 (cd $RESTART ; 
  [ $LATM -eq 1 ] && mkdir -p atm ; [ $LOCE -eq 1 ] && mkdir -p oce ; [ $LICE -eq 1 ] && mkdir -p ice 
  [ $LLSM -eq 1 ] && mkdir -p sfx ; [ $LRIV -eq 1 ] && mkdir -p riv ; [ $LCPL -eq 1 ] && mkdir -p cpl 
  [ $LNIS -eq 1 ] && mkdir -p nis ; : )
-(cd  [DIRREL] ; rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps )
 mkdir -p ${FTEXP?} # Exits if FTEXP is not set
 cd $FTEXP 
+
+if [ [this:skipstep1] -eq 0 ] ; then 
 #
 #
 #  Collecting the restarts to run the model
@@ -164,7 +167,7 @@ fi
 if [ $LOCE -eq 1 ] && [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
   RECUPTAR $(SUBS ${OCERESGEN} _DDDD_ ${RESDATE}) $RESTART/oce ${OCERESARCH} ftres _NUMPROC _$NPROC_OCE
 fi 
-if [ LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
+if [ $LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
   RECUPTAR $(SUBS ${ICERESGEN} _DDDD_ ${RESDATE}) $RESTART/ice ${ICERESARCH} ftres _NUMPROC _$NPROC_OCE
 fi
 [ $LRIV -eq 1 ] && RECUP $( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE}) $RESTART/riv ${RIVRESARCH} ftres
@@ -235,7 +238,7 @@ fi
 #MTOOL include files=[this:oceforcing].oce_forcing.FETCH_LOOP2
 #MTOOL include files=FETCH_LOOP2
 #MTOOL include files=cnrm-cm.loop_end 
-
+fi
 #MTOOL step id=compute target=[this:cpunodes] proftag=cnrm-cm
 ###########################################################################################################
 # Computing step/job
@@ -265,7 +268,7 @@ function collect {
   done
   for listout in $(ls ${ATMLISTOUT} ${SFXLISTOUT} ${OCELISTOUT} ${CPLLISTOUT} ${ICELISTOUT} \
                       ${RIVLISTOUT} $NISLISTOUT $IOSLISTOUT); do
-     [ -f $listout ] && mv ${listout} [DIRREL]/last_${listout} >/dev/null 2>&1
+     [ -f $listout ] && cp ${listout} [DIRREL]/last_${listout} >/dev/null 2>&1
   done
   for namout in ${ATMNAM} ${ICENAM} ${CPLNAM} ${OCENAM} ${RIVNAM} ${SFXNAM} ${IOSNAM} ${IOXNAM} ${NISNAM} ; do
      [ -f $namout ] && cp ${namout} [DIRREL]/last_${namout} >/dev/null 2>&1
@@ -340,10 +343,11 @@ if [ ${KEEPTMP} -ne 0 ] ; then
 elif [ ${NN:-2} -le 1 ]; then
     cd ${TMP_LOC?} #Exits if TMP_LOC is not set 
 else
-    cd ${TMPDIR?} #Exits if TMPDIR is not set 
+    MYTMP=${TMPDIR?}/$EXPID if TMPDIR is not set 
+    mkdir -p $MYTMP ;     cd $MYTMP
 fi
 WDIR=$(pwd)
-mkdir plugins
+mkdir -p plugins
 #
 #
 TOTAL_PROC_ARP=$(( $(echo $NPROC_ARP|sed -e s/","/"+"/g) ))
@@ -377,8 +381,9 @@ if [ $RESDATE -eq $INIDATE ] ; then
       # Change the date of the atmospheric and surface restart according to RESDATE
       # Only for the first launch. Done on $RESTART
       $CPRST ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE}) Restart
-      echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres.lst 2>&1 
-      mv stdo_datres.lst [DIRREL]/last_stdo_datres.lst
+      echo "$YEAR $MONTH $DAY $HOUR"  > bidon_datres
+      $HOM_TOOL/datres > stdo_datres.lst 2>&1 || { cat stdo_datres.lst ; ls -l ; ERROR ; }
+      cp stdo_datres.lst [DIRREL]/last_stdo_datres.lst
       mv Restart ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE})
    fi
    if [ $LLSM -eq 1 ] ; then
@@ -393,11 +398,13 @@ if [ $RESDATE -eq $INIDATE ] ; then
        $HOM_TOOL/change_date_sfx_txt ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR 
      else 
        $CPRST ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) Restart
-       echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1 
+       ( echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1 ) || \
+          ( cp stdo_datres_sfx.lst [DIRREL]last_stdo_datres_sfx.lst ; $LS -l ;  ERROR )
+       #echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1 
        if [ $LSFXPGD -eq 0 ] ; then 
          change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR
        fi
-       mv stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst
+       cp stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst
        mv Restart ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE})
      fi
    fi
@@ -454,7 +461,12 @@ cd $WDIR #in case the plugin made a 'cd'
 # LOOP on NMONTH
 #
 #MTOOL include files=cnrm-cm.loop_begin 
-  rm -fr !(${ATMRESIN}|${SFXFRESIN}|${SFXTRESIN}|${SFXPGDIN}|${RIVRESIN}|${NISRESIN}|${CPLATMRESIO}|${CPLLSMRESIO}|${CPLOCERESIO}|${CPLICERESIO}|${CPLRIVRESIO}|${CPLNISRESIO}|plugins)
+
+  mkdir tmp
+  mv -f ${ATMRESIN} ${SFXFRESIN} ${SFXTRESIN} ${SFXPGDIN} ${RIVRESIN} \
+      ${NISRESIN} ${CPLATMRESIO} ${CPLLSMRESIO} ${CPLOCERESIO} \
+      ${CPLICERESIO} ${CPLRIVRESIO} ${CPLNISRESIO} plugins tmp
+  rm -fr !tmp ;   mv tmp/* . ;  rmdir tmp
 
 # Linking ocean restarts (from $RESTART) 
 if [ $LOCE -eq 1 ] && [ $LOCEREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then
@@ -604,15 +616,15 @@ fi
   #
   if [ $DO_UPDCLI -eq 1 ]  ; then 
      ./updcligen > stdo_updcli.lst 2>&1 || \
-      { mv stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; $LS -l ; ERROR ; }
-     mv stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst
+      { cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; $LS -l ; ERROR ; }
+     cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst
      rm -f SST SST_PREC SST_SUIV SST_SUIV2 SSS SSS_PREC SSS_SUIV SSS_SUIV2
      rm -f SIC SIC_PREC SIC_SUIV SIC_SUIV2 SIT SIT_PREC SIT_SUIV SIT_SUIV2
   fi
   if [ $LATM -eq 1 ] ; then 
      if [ -f ./updozo ] ; then   
-       ./updozo > stdo_updozo.lst 2>&1 || { mv stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst ; $LS -l ; ERROR ; }
-       mv stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst
+       ./updozo > stdo_updozo.lst 2>&1 || { cp stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst ; $LS -l ; ERROR ; }
+       cp stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst
      fi
      rm -f aero_bc aero_or aero_sd aero_ss aero_su aero_vo Const.Clim.O3 
   fi
@@ -1271,7 +1283,7 @@ if [ ! -z $ECLIS ] ; then
     fi
     . $ECLIS/cm_environment
 fi
-export MTOOL_INCPATH=[DIRREL]/plugins:$(dirname $0):$ECLIS/scripts:$MTOOL_INCPATH 
+export MTOOL_INCPATH=[DIRREL]/plugins:$(dirname $0):$MTOOL_INCPATH 
 
 # Creation et soumission des steps via mtool
 $MTOOL_ROOT/bin/mtool_filter.pl $JOB $CM_SUBMIT_METHOD 

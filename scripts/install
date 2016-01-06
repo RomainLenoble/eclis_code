@@ -317,7 +317,7 @@ if [ $LLSM -eq 1 ] ; then
     else
 	SFXLISTOUT=${SFXLISTOUT:-OUTPUT_LISTING}
 	SFXFRESIN=${SFXFRESIN:-SURFIN.fa}
-	SFXTRESIN=${SFXTRESIN:-SURFIN.txt}
+	SFXTRESIN=${SFXTRESIN:-SURFIN.txt} ; 	[ $LSFXPGD -eq 1 ] && SFXTRESIN=""
 	SFXFRESOUT=${SFXFRESOUT:-SFX_RESTART.fa}
 	SFXTRESOUT=${SFXTRESOUT:-SFX_RESTART.txt}
 	SFXPGDIN=PGD.fa
@@ -708,7 +708,7 @@ if [ -z $PARAMDIRARCH ] ; then
     [ -z $PARAMDIRGUESS ] && PARAMDIRGUESS=$OCERESARCH
     [ -z $PARAMDIRGUESS ] && PARAMDIRGUESS=$NISRESARCH
     [ -z $PARAMDIRGUESS ] && PARAMDIRGUESS=$RIVRESARCH
-    PARAMDIRARCH=${PARAMDIRGUESS}/../.. 
+    PARAMDIRARCH=$(dirname $(dirname ${PARAMDIRGUESS}))
 fi
 [ $err -eq 1 ] && exit 1
 
@@ -722,7 +722,7 @@ echo "There are install issues to be solved, some may show above, some below " >
 #   else NPROC_LSM=$((NPROC_LSM - 1)); fi
 #fi
 #
-create_his_file EEE_his
+create_his_file EEE_his 
 mv EEE_his ${RELDIR}/${EXPID}_his
 
 #
@@ -951,7 +951,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	$FTPUT < putrest > $$.ftputout
         # Displaying ftput results while discarding informationnal warnings
 	grep -v "successful" $$.ftputout | grep -v "Debut de la demande:" | grep -v "transfer Ok" | grep -v "MB/s"
-	grep -q FT_ABORT $$.ftputout && err=1
+	grep -q -E "(FT_ABORT|HPSS Error)" $$.ftputout && err=1
 	rm -f $$.ftputout putrest 
     fi
     
@@ -996,20 +996,18 @@ fi
 echo " ****** Copying namelists and param_$EXPID on archive "
 # IF ATMARCH, etc are not defined, use ATMRESARCH instead
 #
-[ $LATM -eq 1 ] && echo " $RELDIR/$ATMNAM $ATMARCH/namelist.atm" >> putnam
-[ $LLSM -eq 1 ] && echo " $RELDIR/$SFXNAM $SFXARCH/namelist.sfx" >> putnam
-[ $LOCE -eq 1 ] && echo " $RELDIR/$OCENAM $OCEARCH/namelist.oce" >> putnam
-[ $LICE -eq 1 ] && echo " $RELDIR/$ICENAM $ICEARCH/namelist.ice" >> putnam
-[ $LCPL -eq 1 ] && echo " $RELDIR/$CPLNAM $CPLARCH/namelist.cpl" >> putnam
-[ $LRIV -eq 1 ] && echo " $RELDIR/$RIVNAM $RIVARCH/namelist.riv" >> putnam
-[ $LNIS -eq 1 ] && echo " $RELDIR/$NISNAM $NISARCH/namelist.nis" >> putnam
-[ $IOXNAMREF ]  && echo " $RELDIR/$IOXNAM $IOXARCH/namelist.iox" >> putnam
-[ $IOSNAMREF ]  && echo " $RELDIR/$IOSNAM $IOXARCH/namelist.ios" >> putnam
+[ $LATM -eq 1 ] && echo "$RELDIR/$ATMNAM $ATMARCH/namelist.atm" >> putnam
+[ $LLSM -eq 1 ] && echo "$RELDIR/$SFXNAM $SFXARCH/namelist.sfx" >> putnam
+[ $LOCE -eq 1 ] && echo "$RELDIR/$OCENAM $OCEARCH/namelist.oce" >> putnam
+[ $LICE -eq 1 ] && echo "$RELDIR/$ICENAM $ICEARCH/namelist.ice" >> putnam
+[ $LCPL -eq 1 ] && echo "$RELDIR/$CPLNAM $CPLARCH/namelist.cpl" >> putnam
+[ $LRIV -eq 1 ] && echo "$RELDIR/$RIVNAM $RIVARCH/namelist.riv" >> putnam
+[ $LNIS -eq 1 ] && echo "$RELDIR/$NISNAM $NISARCH/namelist.nis" >> putnam
+[ $IOXNAMREF ]  && echo "$RELDIR/$IOXNAM $IOXARCH/namelist.iox" >> putnam
+[ $IOSNAMREF ]  && echo "$RELDIR/$IOSNAM $IOXARCH/namelist.ios" >> putnam
 #
-[ ! -z $param_file ] && echo " ${param_file}   $PARAMDIRARCH/param_$EXPID" >> putnam
-$FTPUT < putnam | grep -v "successful" | grep -v "Debut de la demande:"  | \
-    grep -v "transfer Ok." | grep -v "MB/s"
-rm putnam
+[ ! -z $param_file ] && echo "${param_file} $PARAMDIRARCH/param_$EXPID" >> putnam
+$FTPUT < putnam ; rm putnam
 #
 echo " ****** Writing experiment configuration file ${EXPID}.conf "
 #
