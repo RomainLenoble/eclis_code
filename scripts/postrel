@@ -1,0 +1,75 @@
+#!/bin/bash
+# A script for ECLIS postpro feature : it creates a relance 
+# which : 
+#  - depends on ECLIS experiment $EXPNS, 
+#  - is named $EXPNS_$1
+#  - uses script $2 as the relan PROO script
+#  - has a relance directory in the simulation experiment relance dir
+set -x
+
+pname=$1 # Name given to the post-processing
+if [[ $* == *--name ]] ; then echo $pname; exit 0 ; fi
+
+pscript=$2 # Name of the script involved by the post-processing relance
+EXPNS=$3   # These two args are set by ECLIS install and run scripts
+RELDIR=$4
+STARTDATE=$5 # This one is set only by Eclis run script
+
+# Name for the relance, combining unambiguously the ECLIS simu
+# relance name and this post-pro name
+rname=$EXPNS"_"$pname
+
+# Source environment variables from simulation configuration file
+. $RELDIR/$EXPNS".conf"  # RELDIR is exported by ECLIS
+
+set -e
+if [[ $* == *--install ]] ; then
+    # Should install a relance for post-processing Eclis simulation
+
+    # Create relance dir 
+    rdir=$RELDIR/$pname
+    . $ECLIS/scripts/instexp_funcs # provides func register_relance()
+    register_relance $rname $rdir
+    # pscript may be either a fullpath or relative to current dir
+    [[ $pscript != /* ]] && pscript=$(cd $(dirname $0); pwd)/$pscript 
+    [ ! -f $pscript ] && echo "unknown script $pscript " && exit 1
+
+    # Populate the relance dir with simu config and an _his file
+    ln -sf $RELDIR/$EXPNS".conf" $rdir/expe.conf
+    his=$rdir/$rname"_his"
+    touch $his
+    cat <<-EOF > $his
+	MSGE
+	EXPE $rname
+	MNMO $rname
+	PROO $pscript
+	INFA
+	INFD
+	EOF
+    grep -E "^(DATF|DACT|DAFC|MODA|VERS)" $RELDIR/*_his >> $his
+    grep -E "^VARI .*(ND_NPASS)=" $RELDIR/*_his >> $his
+    
+elif [[ $* == *--run ]] ; then
+    # Should launch the relance post-processing Eclis simulation
+    set -x
+    # variables EXPID, EXPNS and STARTDATE  are exported by Eclis run script 
+    relanf $rname -l $STARTDATE # -k -verb 
+else 
+    echo "Unkown main option - allowed values are --name, --install and --run"
+    exit 1
+    # Actually, for args --input and --output, one should here provide on stdout
+    # some info derived from post-processing script name
+fi
+
+
+# Spare code
+reldirof () {
+    # Returns the relance directory from EXPID (or relance name)
+    EXPID=$1
+    read LPREP RELDIR <<< $( awk -v nom=${EXPID} '
+       BEGIN {FS="=" ; ok=0} 
+       { if($1 == nom) {ok=1 ; dir=$2} } 
+       END{printf("%d %s",ok,dir)}' $HOME/.relances/relanrc )
+    [ $LPREP -eq 0 ] && echo "Unknown relance $EXPID" && exit 1
+    echo $RELDIR
+}
