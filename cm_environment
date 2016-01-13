@@ -37,7 +37,7 @@ elif [[ $(uname -n) = ada* ]] ; then
     export CM_KEEPTMP=0                          # because RUNDIR is on WORKDIR, and not cleaned by system
     export FTDIR=$WORKDIR/ftdir; mkdir -p $FTDIR  # CNRM-CM needs a semi-permanent location
     export CM_ARCHIVE=ergon
-elif [[ $(uname -n) = login ]] || [[ $(uname -n) = node??? ]] || [[ $(uname -n) = visu_erc?? ]]; then 
+elif [[ $(uname -n) = login ]]; then 
     # Assuming this is neptune@cerfacs
     # The current machine has a full ECLIS package, with mtool sources
     export MTOOL_ROOT=$ECLIS/Ext_tools/mtool    # Version of Mtool adequate for CNRM-CM
@@ -51,6 +51,20 @@ elif [[ $(uname -n) = login ]] || [[ $(uname -n) = node??? ]] || [[ $(uname -n) 
     export FTDIR=/scratch/globc/${USER}/ftdir; mkdir -p $FTDIR          # CNRM-CM needs a semi-permanent location
     export TMPDIR=/scratch/globc/${USER}/tmpdir; mkdir -p $TMPDIR       # CNRM-CM needs a semi-permanent location
     export user=$USER                                                   # used in mtoolrc/include/cnrm-cm.ftndrhmpi.neptunecn
+elif [[ $(uname -n) = nemo? ]]; then
+    # Assuming this is nemo@cerfacs
+    # The current machine has a full ECLIS package, with mtool sources
+    export MTOOL_ROOT=$ECLIS/Ext_tools/mtool    # Version of Mtool adequate for CNRM-CM
+    export MTOOL_HOST=nemolenovo                   # nom générique des noeuds, pour mtool
+    export CM_ARCHIVE=nemo                   # machine used for archiving model outputs
+    # Mtool must know how to submit jobs on $MTOOL_HOST
+    export CM_SUBMIT_METHOD="--submitcmd=sbatch --submitmethod=sbatch"
+    export CM_SUBMIT_METHOD=$CM_SUBMIT_METHOD" --host=$MTOOL_HOST" # 
+    export CM_KEEPTMP=1                         # If =1, RUNDIR content is kept after simulation ends ...
+    export WORKDIR=/scratch/globc/work/${USER}/CNRM-CM6_BR/workdir; mkdir -p $WORKDIR    # CNRM-CM needs a semi-permanent location
+    export FTDIR=/scratch/globc/work/${USER}/CNRM-CM6_BR/ftdir; mkdir -p $FTDIR          # CNRM-CM needs a semi-permanent location
+    export TMPDIR=/scratch/globc/work/${USER}/CNRM-CM6_BR/tmpdir; mkdir -p $TMPDIR       # CNRM-CM needs a semi-permanent location
+    export user=$USER 
 else # Assuming this is a machine for testing scripts
     #export CM_ARCHIVE=$(uname -n)                 # machine used for archiving model outputs
     #export MTOOL_HOST=unix

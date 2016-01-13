@@ -2,6 +2,7 @@
 # Installing a CNRM-CM experiment (be it coupled or atm only or oce only)
 # Author : Aurore Voldoire CNRM/GMGEC/ASTER
 # Re-design : S.Senesi 2009-2013
+#set -xv 
 
 # Main steps :
 #   - analyzing requested ESM components 
@@ -39,7 +40,7 @@ fi
 # Diagnose active components from binaries/namelists/restarts/nprocs which are set
 # (but allowing user's explicit setting through Lxxx flags)
 [ "$ATMEXE" -o "$ATMNAMREF" -o "$ATMREST" ]   && LATM=${LATM:-1}
-[ "$SFXEXE" -o "$SFXNAMREF" -o "$SFXREST" ]   && LLSM=${LLSM:-1}  # But Surfex may be embedded in Arpege
+[ "$SFXEXE" -o "$SFXNAMREF" -o "$SFXREST" ]   && LLSM=${LLSM:-1} 
 [ "$OCEEXE" -o "$OCENAMREF" -o "$OCEREST" -o ${LOCEREST:-0} -eq 1 ] && LOCE=${LOCE:-1}
 [ "$ICEEXE" -o "$ICENAMREF" -o "$ICEREST" -o ${LICEREST:-0} -eq 1 ] && LICE=${LICE:-1} 
 [ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ]   && LRIV=${LRIV:-1} 
@@ -72,11 +73,11 @@ fi
 
 # More induction about coupled simulations
 # [ $LCPL -eq 1 ] && LATM=1 && LOCE=1 && LRIV=1 # No more true with Sfx interfacing to Oasis
-[ $LCPL -eq 1 ] && LRIV=${LRIV:-1} # The default coupled config does include Trip
+[ $LCPL -eq 1 ] && LRIV=${LRIV:-1}
 [ $LATM -eq 1 -a $LOCE -eq 1 ] && LCPL=1 
 [ $LCPL -eq 0 ] && [ $LATM -eq 1 -o ${LLSM:-0} -eq 1 ] && LOCE=0 && LICE=0 
 [ $LCPL -eq 0 ] && [ $LOCE -eq 1 ] && LATM=0 && LRIV=0 && LLSM=0
-[ $LATM -eq 0 ] && [ -z "$SFXEXE" ] && LCPL=0  # There is yet no coupled config without Surfex 
+[ $LATM -eq 0 -o $LOCE -eq 0 ] && [ -z "$SFXEXE" ] && LCPL=0  
 if [ $LATM -eq 1 ] ; then # Should analyze its namelist now
     # Default atmospheric binary does include the Land Surface Model
     LLSM=${LLSM:-1};
@@ -177,7 +178,7 @@ case $MACH_NAMELIST in
    `uname -n`)  ACT="cp"  ;;
    $ARCHIVE|cougar|hendrix)    ACT=""  ;;
    *)           ACT=${RCP:-rcp}; machn="$MACH_NAMELIST:" ; \
-                   [ $(uname -n) = login0 -o $(uname -n) = login ] && ACT=scp;;
+                   [ $(uname -n) = login0 -o $(uname -n) = login -o $(uname -n) = nemo1 -o $(uname -n) = nemo2 ] && ACT=scp;;
 esac
 > getnam
 [ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  echo "$ACT $machn$ATMNAMREF $RELDIR/$ATMNAM" >> getnam
@@ -712,7 +713,7 @@ if [ -z $PARAMDIRARCH ] ; then
 fi
 [ $err -eq 1 ] && exit 1
 
-[ $(uname -n) = login0 -o $(uname -n) = login ] && instexp_create_archive_dirs
+[ $(uname -n) = login0 -o $(uname -n) = login -o $(uname -n) = nemo1 -o $(uname -n) = nemo2 ] && instexp_create_archive_dirs
 #
 echo -e "\n\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" >> $$.diag
 echo "There are install issues to be solved, some may show above, some below " >> $$.diag
@@ -812,7 +813,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	`uname -n`)  ACT="cp" ;;
           $ARCHIVE|cougar|hendrix)  ACT=""  ;;
           *)         ACT=${RCP:-rcp}; machr="$MACH_RESTART:" ; \
-	               [ $(uname -n) = login0 -o $(uname -n) = login ] && ACT=scp;;
+	               [ $(uname -n) = login0 -o $(uname -n) = login -o $(uname -n) = nemo1 -o $(uname -n) = nemo2 ] && ACT=scp;;
     esac
 
     [ $LATM -eq 1 ]     && echo "$ACT $machr$ATMREST   $RESTART/atm/$(SUBS $ATMRESGEN _DDDD_ ${INIDATE})" >> getrest
