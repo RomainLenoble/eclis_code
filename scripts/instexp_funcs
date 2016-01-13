@@ -21,6 +21,30 @@ echo "**************************************************************************
 echo 
 }
 
+#################################################################################################
+register_relance() {
+    local EXPID=$1
+    local RELDIR=$2
+    mkdir -p $HOME/.relances ; touch $HOME/.relances/relanrc 
+    read LPREP_RELANRC RELAN_DIR <<< $( awk -v nom=${EXPID} '
+      BEGIN {FS="=" ; ok=0} { if($1 == nom) {ok=1 ; dir=$2} } END{printf("%d %s",ok,dir)}' $HOME/.relances/relanrc )
+    if [ $LPREP_RELANRC -eq 1 ] ; then 
+	#   sed /^${EXPID}=/d $HOME/.relances/relanrc > tmp_relanrc
+	if [ "$(readlink -f $RELAN_DIR)" !=  $(readlink -f $RELDIR) ] ; then 
+	    echo """
+            According to what is recorded in ~/.relances/relanrc,
+            there is already such a relance at a different place
+            ($RELAN_DIR). 
+            Delete it first (with delexp $EXPID if it is an ECLIS experiment), 
+            or choose another EXPID or discard the relevant line in 
+            ~/.relances/relanrc""" && exit 1
+  	fi
+    else
+	echo ${EXPID}=${RELDIR} >> $HOME/.relances/relanrc
+    fi
+    mkdir -p $RELDIR
+    #
+}
 
 #################################################################################################
 instexp_prolog () {
@@ -45,24 +69,8 @@ loc=$(pwd)
 RELDIR=${RELDIR:-$HOME/relances}
 RELEXP=$RELDIR
 # -- relaunch directory 
-
+register_relance $EXPID $RELDIR
 #
-mkdir -p $HOME/.relances ; touch $HOME/.relances/relanrc 
-read LPREP_RELANRC RELAN_DIR <<< $( awk -v nom=${EXPID} '
-   BEGIN {FS="=" ; ok=0} { if($1 == nom) {ok=1 ; dir=$2} } END{printf("%d %s",ok,dir)}' $HOME/.relances/relanrc )
-if [ $LPREP_RELANRC -eq 1 ] ; then 
-    #   sed /^${EXPID}=/d $HOME/.relances/relanrc > tmp_relanrc
-    if [ "$(readlink -f $RELAN_DIR)" !=  $(readlink -f $RELDIR) ] ; then 
-	echo """
-        According to what is recorded in ~/.relances/relanrc,
-        there is already such an experiment at a different place
-        ($RELAN_DIR). 
-        Delete it first (with delexp $EXPID), or choose another EXPID
-        or discard the relevant line in ~/.relances/relanrc""" && exit 1
-    fi
-else
-    echo ${EXPID}=${RELDIR} >> $HOME/.relances/relanrc
-fi
 if [[ -d ${RELDIR} && "$*" != *" "-noask* ]] ; then
     echo " "
     echo "This experiment already exists, do you really want to reinstall "
@@ -76,9 +84,6 @@ echo -e """
  ****** Creating the experiment 'relance' directory as 
  ****** \t$RELDIR"""
 #
-#
-mkdir -p $HOME/.relances
-touch $HOME/.relances/relanrc
 mkdir -p $RELDIR
 > ${RELDIR}/${EXPID}.conf
 

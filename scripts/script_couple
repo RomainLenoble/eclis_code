@@ -901,9 +901,6 @@ fi
 #MTOOL include files=cnrm-cm.loop_end 
 
 #MTOOL include files=COMPUTE_END
-for pp in $POSTPROS; do 
-  $pp --run $EXPNS $RESDATE
-done
 cd [this:depot]
 RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
@@ -1023,8 +1020,9 @@ while read from to ; do
   if [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 1 ] && [[ $from = */sfx/* ]] ; then 
     from=${from/.gz} ; to=${to/.gz}
     if [ ! -f ${from}.gz ] ; then
-      # Must compress Surfex restarts
-      gzip -f --fast $from ;
+      # Must compress Surfex restarts, but keep also an uncompressed version, 
+      # because next run may be already expecting it
+      gzip -f --fast < $from > ${from}.gz ;
     fi
     echo ${from}.gz ${to}.gz
   #
@@ -1172,7 +1170,10 @@ EFPUT ftputres.${RESDATE}
 EFPUT ftputout.${RESDATE} 
 [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] &&   EFPUT ftputice.${RESDATE} 
 
-[ $KEEPFT -eq 1 ] && [ $RESDATE -gt $INIDATE ] && KEEPFT=0
+# We used to allow to keep outputs only for debug purposes, for first run but 
+# changed that to allow for post-processing while outputs are still on HPC disks
+#[ $KEEPFT -eq 1 ] && [ $RESDATE -gt $INIDATE ] && KEEPFT=0
+
 RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 
@@ -1215,6 +1216,7 @@ rm -f $FTEXP/a_postpro_is_pending [DIRREL]/steps_previous
 
 # an example of old stuff for cleaning restarts :
 #MTOO clean path=$RESTART/atm old=5 recurse=on
+#MTOOL clean path=$FTEXP old=5 recurse=on
 #
 # If archiving is done before next computations, it's time to launch the latter
 if [ $ARCHIVING = BEFORE ]  
