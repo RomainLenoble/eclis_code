@@ -1,0 +1,57 @@
+# Setting environment variables for Arpege (Fortran, DrHook), MPI , OpenMP
+# and defining MPI launch function for CNRM-CM PCs
+
+# Settings for Arpege
+export EC_PROFILE_HEAP=0
+export EC_MPI_ATEXIT=0  # pour faire fonctionner l' abort collectif de MPI dans IFS
+# Taille de la boite aux lettres MPI d'ODB (pour Arpege : idem en namelist)
+export MPL_MBX_SIZE=2048000000 
+
+# Settings for DRHOOK
+export DR_HOOK=0
+export DR_HOOK_OPT=prof
+export DR_HOOK_IGNORE_SIGNALS=-1
+export DR_HOOK_SILENT=1
+export DR_HOOK_NOT_MPI=1
+
+# OpenMP
+export OMP_NUM_THREADS=[this:nthreads_per_task]
+# Pour la pile spécifique à OpenMP, le cas échéant
+export KMP_STACKSIZE=128M
+export KMP_MONITOR_STACKSIZE=128M
+
+# Option d'environnement pour l execution de nemo
+#export NC_BLOCKSIZE=33554432
+
+#export I_MPI_DEBUG=10
+
+# No limit for the stack 
+ulimit -s unlimited
+
+mpi_list () {
+# Function building the args for mpirun with multiple binaries 
+    set -x
+    args=""
+    while read model number reste; do 
+	if [ $number -ne 0 ] ; then 
+      	    if [ "$args" ] ;then args=$args" : -np  $number $model"
+	    else args=$args" : -np  $number $model" ; fi
+	fi
+    done <<-EOMN
+           ./ionemo  ${8:-0}
+           ./oasis   ${7:-0}
+           ./arpege  ${1:-0}
+           ./surfex  ${2:-0}
+           ./ocean   ${3:-0}
+           ./gelato  ${4:-0}
+           ./trip    ${5:-0}
+           ./nis     ${6:-0}
+	EOMN
+    echo $args
+}
+
+mpi_launch () {
+/home/common/sync/gcc/openmpi/bin/mpiexec $CM_MPI_OPTIONS $(mpi_list $*) > run_stdout 2> run_stderr
+}
+
+

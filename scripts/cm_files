@@ -102,7 +102,7 @@ if listrealm is not None or LISTDIR is not None or outof !=0 or action != 'delet
 HOME = os.environ.get('HOME')
 
 archive=os.getenv("CM_ARCHIVE")
-if (archive is None) :    archive='cougar'
+if (archive is None) : archive='hendrix'
 
 if USER is not None :
   HOME = os.path.expanduser("~%s"%USER)
@@ -306,7 +306,8 @@ if rep_relance_in_relanrc == True :
     f.close()
 
 # Nettoyage du repertoire de relance et du FTDIR si effacement total 
-if ((rep_relance is not None) and (rep_relance != ".")) :  shutil.rmtree(rep_relance,ignore_errors=True)
+if ((rep_relance is not None) and (rep_relance != ".") and \
+    not (".exp_conf" in rep_relance) ) :  shutil.rmtree(rep_relance,ignore_errors=True)
 if (ftexp is not None) :
     try :
         shutil.rmtree(ftexp)

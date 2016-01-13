@@ -535,8 +535,8 @@ MONTH_LENGTH () {
   year=$1
   month=$2
   leap=${3:-1}
-  set -A month_ann 31 28 31 30 31 30 31 31 30 31 30 31
-  set -A month_bis 31 29 31 30 31 30 31 31 30 31 30 31
+  declare month_ann=(31 28 31 30 31 30 31 31 30 31 30 31)
+  declare month_bis=(31 29 31 30 31 30 31 31 30 31 30 31)
   reste=$(( $year % 4 ))
   reste100=$(( $year % 100 ))
   reste400=$(( $year % 400 ))

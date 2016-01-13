@@ -152,8 +152,8 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 (
     cd $FTEXP/atm_nudlbc${YEAR}${MONTH}
     # de-tar nudging dataset
-    typeset -Z3 stamp=0
-    typeset lbcdate=${YEAR}${MONTH}0100
+    local stamp=0
+    local lbcdate=${YEAR}${MONTH}0100
     for LBCTARFILE in GRE GRED ; do
 	if [ -f $LBCTARFILE ] ; then 
 	    if [ -z $ATM_NUDLBC_SIZE ] ; then tar xvf $LBCTARFILE 
@@ -165,8 +165,12 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 			mv $i ${ATM_NUDLBC_GEN/YYYYMMDDHH/$lbcdate}
 			lbcdate=$(${HOM_TOOL}/calend5s.pl $lbcdate 6)
 		    else
-			mv $i $ATM_NUDLBC_GEN${stamp} 
-			stamp=$((stamp+1))
+			# In that case, allow for selecting files from 
+			# the start day, and rename files accordingly
+			if [ ${i:${#i}-3} -gt $(( (DAY-1) * 4)) ] ; then 
+  			    mv $i $ATM_NUDLBC_GEN$(printf "%03d" $stamp) 
+			    stamp=$((stamp+1))
+			fi
 		    fi
 		done
 	    fi
