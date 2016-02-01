@@ -18,6 +18,7 @@ cat >$JOB <<EOJ1
 #MTOOL autoclean
 #MTOOL setconf files=targets.[this:host]
 #MTOOL set jobname=${JOBNAME:-[MNEMO]_[AN][MOIS]}
+#MTOOL set bangline=/bin/bash
 #MTOOL set jobtag=[this:jobname]
 
 #MTOOL set atmforcing=${atmforcing:-without}
@@ -398,13 +399,13 @@ if [ $RESDATE -eq $INIDATE ] ; then
        $HOM_TOOL/change_date_sfx_txt ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR 
      else 
        $CPRST ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) Restart
-       ( echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1 ) || \
-          ( cp stdo_datres_sfx.lst [DIRREL]last_stdo_datres_sfx.lst ; $LS -l ;  ERROR )
-       #echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1 
+       echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1  
+       ok=$?
+       cp stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst 
+       [ $ok -ne 0 ] && $LS -l && ERROR
        if [ $LSFXPGD -eq 0 ] ; then 
          change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR
        fi
-       cp stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst
        mv Restart ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE})
      fi
    fi
@@ -463,9 +464,11 @@ cd $WDIR #in case the plugin made a 'cd'
 #MTOOL include files=cnrm-cm.loop_begin 
 
   mkdir tmp
-  mv -f ${ATMRESIN} ${SFXFRESIN} ${SFXTRESIN} ${SFXPGDIN} ${RIVRESIN} \
+  for f in ${ATMRESIN} ${SFXFRESIN} ${SFXTRESIN} ${SFXPGDIN} ${RIVRESIN} \
       ${NISRESIN} ${CPLATMRESIO} ${CPLLSMRESIO} ${CPLOCERESIO} \
-      ${CPLICERESIO} ${CPLRIVRESIO} ${CPLNISRESIO} plugins tmp
+      ${CPLICERESIO} ${CPLRIVRESIO} ${CPLNISRESIO} plugins ; do 
+        mv -f $f tmp || :
+  done
   rm -fr !tmp ;   mv tmp/* . ;  rmdir tmp
 
 # Linking ocean restarts (from $RESTART) 
@@ -813,10 +816,10 @@ fi
   if [ $LATM -eq 1 ] && [ $LATMOUT -eq 1 ] ; then
     mkdir -p $FTATMOUT
     cp ${ATMNAM} $FTATMOUT/NAM${EXPID}${YYMMDATE}
-    REDATE PF0123000+IECH ${FTATMOUT}/"PL"${EXPID}_DDDD_ $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
-    rm -f PF0123000+0000
+    REDATE "PF0123*+IECH" ${FTATMOUT}/"PL"${EXPID}_DDDD_ $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
+    rm -f PF0123*+0000
   else
-    rm -f PF0123000+*
+    rm -f PF0123*+*
   fi
   #
   # If all Arpege restart need to be saved, rename and save. Must copy in it some fields from 

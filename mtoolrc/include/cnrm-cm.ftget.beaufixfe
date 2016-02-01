@@ -4,7 +4,10 @@ ARCHIVE=hendrix # Used by run_funcions
 # Functions for emulating MF ftput and ftget, if necessary
 # Here, on beaufix, it is not necessary. FTxxxOPT can take value such as "-h cougar:51000"
 FTGET="ftget $FTGETOPT"
-FTPUT="ftput $FTPUTOPT -o mkdir | grep -v "successful" | grep -v "Debut de la demande:"  | grep -v "transfer Ok." | grep -v "MB/s"" # Option for creating dirs
+FTPUT () {
+ftput $FTPUTOPT -o mkdir $1 | grep -v 'successful' | \
+      grep -v 'Debut de la demande:'  | grep -v 'transfer Ok.' | grep -v 'MB/s'
+}
 
 # Settings for EFPUT
 FTABORT=FT_ABORT #String in FTPUT stderr or stdout for each file with aborted transfer

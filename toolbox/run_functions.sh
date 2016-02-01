@@ -1,4 +1,4 @@
-#!/bin/ksh
+#!/bin/bash
 #
 # Library of small functions used in script to run the model
 #

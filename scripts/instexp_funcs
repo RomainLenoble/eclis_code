@@ -68,9 +68,6 @@ echo -e  "Installing experiment $EXPID in group $GROUP"
 loc=$(pwd)
 RELDIR=${RELDIR:-$HOME/relances}
 RELEXP=$RELDIR
-# -- relaunch directory 
-register_relance $EXPID $RELDIR
-#
 if [[ -d ${RELDIR} && "$*" != *" "-noask* ]] ; then
     echo " "
     echo "This experiment already exists, do you really want to reinstall "
@@ -78,7 +75,8 @@ if [[ -d ${RELDIR} && "$*" != *" "-noask* ]] ; then
     echo " "
     read rep &&  [ "$rep" != 'y' ] && exit 0  
 fi
-#
+# -- relaunch directory 
+register_relance $EXPID $RELDIR
 #
 echo -e """
  ****** Creating the experiment 'relance' directory as 
