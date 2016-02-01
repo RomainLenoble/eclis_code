@@ -18,6 +18,7 @@ cat >$JOB <<EOJ1
 #MTOOL autoclean
 #MTOOL setconf files=targets.[this:host]
 #MTOOL set jobname=${JOBNAME:-[MNEMO]_[AN][MOIS]}
+#MTOOL set bangline=/bin/bash
 #MTOOL set jobtag=[this:jobname]
 
 #MTOOL set atmforcing=${atmforcing:-without}
@@ -382,7 +383,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
       # Only for the first launch. Done on $RESTART
       $CPRST ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE}) Restart
       echo "$YEAR $MONTH $DAY $HOUR"  > bidon_datres
-      $HOM_TOOL/datres > stdo_datres.lst 2>&1 || { cat stdo_datres.lst ; ls -l ; ERROR ; }
+      $HOM_TOOL/datres > stdo_datres.lst 2>&1 || { cat stdo_datres.lst ; ls -l ; ERROR;  }
       cp stdo_datres.lst [DIRREL]/last_stdo_datres.lst
       mv Restart ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE})
    fi
@@ -399,7 +400,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
      else 
        $CPRST ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) Restart
        ( echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1 ) || \
-          ( cp stdo_datres_sfx.lst [DIRREL]last_stdo_datres_sfx.lst ; $LS -l ;  ERROR )
+          { cp stdo_datres_sfx.lst [DIRREL]last_stdo_datres_sfx.lst ; $LS -l ;  ERROR ; }
        #echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1 
        if [ $LSFXPGD -eq 0 ] ; then 
          change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR
@@ -616,14 +617,14 @@ fi
   #
   if [ $DO_UPDCLI -eq 1 ]  ; then 
      ./updcligen > stdo_updcli.lst 2>&1 || \
-      { cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; $LS -l ; ERROR ; }
+      { cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; $LS -l ; ERROR ;  }
      cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst
      rm -f SST SST_PREC SST_SUIV SST_SUIV2 SSS SSS_PREC SSS_SUIV SSS_SUIV2
      rm -f SIC SIC_PREC SIC_SUIV SIC_SUIV2 SIT SIT_PREC SIT_SUIV SIT_SUIV2
   fi
   if [ $LATM -eq 1 ] ; then 
      if [ -f ./updozo ] ; then   
-       ./updozo > stdo_updozo.lst 2>&1 || { cp stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst ; $LS -l ; ERROR ; }
+       ./updozo > stdo_updozo.lst 2>&1 || { cp stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst ; $LS -l ; ERROR;  }
        cp stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst
      fi
      rm -f aero_bc aero_or aero_sd aero_ss aero_su aero_vo Const.Clim.O3 
@@ -1287,6 +1288,7 @@ if [ ! -z $ECLIS ] ; then
 fi
 export MTOOL_INCPATH=[DIRREL]/plugins:$(dirname $0):$MTOOL_INCPATH 
 
-# Creation et soumission des steps via mtool
-$MTOOL_ROOT/bin/mtool_filter.pl $JOB $CM_SUBMIT_METHOD 
+# Creation et soumission des steps via mtool. On précise MTOOL_ROOT pour des 
+# pbs d'homogénéité de chemins entre aneto et PC (utilisation de lien symbolique)
+$MTOOL_ROOT/bin/mtool_filter.pl $JOB $CM_SUBMIT_METHOD --root=$MTOOL_ROOT
 

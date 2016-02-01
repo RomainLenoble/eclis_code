@@ -1,0 +1,104 @@
+#!/bin/bash
+# A one-day long Aladin simulation on CNRM's cluster 'aneto'
+
+[ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
+GROUP=ECLIS/
+
+#                 Aneto Specifics : 
+#################################################################
+# Must give a root for SCRATCH location 
+# This should rather be done once for all in ~/.bash_profile
+# Eclis ensures 'some' house-keeping there (no more than 5 days of data for each experiment)
+export ECLIS_SCRATCH=/cnrm/aster/data3/aster/senesi/NO_SAVE/scratch_utmp_eclis
+
+# Must have a relance directory on Lustre
+RELDIR=/cnrm/aster/data3/aster/senesi/relances/${GROUP%/}/$EXPID
+
+# No need to quote ELAPS, MEM, QUEUE ....
+
+#       Aneto and PC specifics : endian-ness issues
+########################################################
+# Un swap général, pour lire les fichiers générés sur beaufix
+COMPUTE_INIT_ADD="export GFORTRAN_CONVERT_UNIT='swap'"
+
+# L'unité 41 sert à lire le restart surfex dans change_date_sfx_fa
+# et à lire les covers dans la phase de run. Si on utilise un fichier  
+# ecoclimap généré sur PC, il faut cet ordre :
+#COMPUTE_INIT_ADD="export GFORTRAN_CONVERT_UNIT='native:41;swap'"
+
+
+#                 Standard param file below
+########################################################
+
+GEOMH=MAD150 ; GEOM=${GEOMH}l91
+TITRE="ALADIN V6.2 phsysique pronostique MAD150 91 niveaux"
+RUNMAIL=senesi@meteo.fr
+
+#              PERIOD TO PROCESS
+########################################################
+INIDATE=19790131 ; ENDDATE=19790201 ; INITIME=0
+
+#              MODEL BINARY and NAMELISTS USED. 
+########################################################
+#ATMEXE=/home/common/pack/arp602_optim.02.GFORTRAN482.cx/bin/MASTER
+ATMEXE=/cnrm/aster/data3/aster/senesi/arpege/bin/arp602_optim.02.GFORTRAN482.cx/MASTER
+ATMNAMREF=$(cd $(dirname $0); pwd)/nam.atm.${GEOM}.v62.pcmt.rrdxtau.sfx
+SFXNAMREF=$(cd $(dirname $0); pwd)/namelist_surfex_ecume6.${GEOMH}.V8.test_xios
+UPDCLI=/cnrm/aster/data3/aster/senesi/arpege/library/updclig6a.ald_sfx8
+
+#               RESTART FILES. 
+########################################################
+MACH_RESTART=beaufix
+ATMREST="~alias/restart/${GEOM}SERAI_197901010000"
+SFXREST="~alias/restart/surfex/PREP.${GEOMH}S_19790101_ecume6.V8.fa"
+SFXPGD="~alias/restart/surfex/PGD.${GEOMH}_ecume6.V8.fa"
+
+#              FORCINGS
+########################################################
+datas=/cnrm/aster/data3/aster/senesi/NO_SAVE
+BCOND=$datas/bcond/nclim4_${GEOMH}_mMM ; YEAR_BCD=no
+# Fichiers ecoclimap copiés depuis beaufix
+DATA_SFX="$datas/SURFEX_BCOND/V8/ecoclimap_cnrm_cm6.02/ecoclimap*_covers_param.bin"
+# Fichiers ecoclimap générés sur PC. Nécessitent un 'native' sur unit 41
+# après change_date_sfx_fa
+#DATA_SFX="$datas/SURFEX_BCOND/V8/ecoclimap*_covers_param.bin"
+
+aero=$datas/clim/aero_${GEOMH}CIE/aod_nabat_especeYYYYMM.ieee 
+YEAR_BCA=2000           ;   FORBCA=${aero/espece/bc_M} 
+YEAR_ORA=2000           ;   FORORA=${aero/espece/or_M}
+YEAR_SUL=SCEN_1979_2013 ;   FORSUL=${aero/espece/su_trend_}
+YEAR_SDA=2000           ;   FORSDA=${aero/espece/sd_M}  
+YEAR_SSA=2000           ;   FORSSA=${aero/espece/ss_M}
+
+FORCSST=erai
+YEAR_SST=SCEN_1979_2013 ; FORSST=$datas/clim/sst${GEOMH}CIE/sst_${FORCSST}_YYYYMM.ieee
+#YEAR_OZO=no             ; FOROZO=~stmartin/clim/ozone_sl_${GEOM}/ozone_sl_${GEOM}.7coeffs.MM.ieee
+YEAR_GHG=SCEN_1850_2012 ; FORGHG=$datas/clim/forcages/ghg_et_solaire_nonTIM/GHG_RCP45.dat
+
+#              JOBS CHARACTERISTICS 
+########################################################
+NMONTH=1 ; NPROC_ARP=32
+
+#              OUTPUT FILES: DIAGNOSTICS, RESTART, LISTINGS 
+########################################################
+SAVE_LISTING=A ; SAVE_RESTART_PER=12 ; NHH=3
+
+#              handling LBC
+##############################################################
+PLUGINS+=" atm_lbc_nudging "
+ATM_NUDLBC_EXPE=ERAI
+ATM_NUDLBC_DATA_DIR="~alias/bull/ifs/restart/${ATM_NUDLBC_EXPE}"
+ATM_NUDLBC_GRE=RE${GEOM}${ATM_NUDLBC_EXPE}_DDDD_.tar
+ATM_NUDLBC_GRED=
+ATM_NUDLBC_INDEX=""
+ATM_NUDLBC_GEN="ELSCF0123ALBC"
+ATM_NUDLBC_SIZE=
+ATM_NUDLBC_LS="${GEOM}${ATM_NUDLBC_EXPE}LBC*"
+
+
+
+
+
+INSTALLER=${ECLIS?}/scripts/install
+[[  "$*"  != *nogo* ]] && . $INSTALLER $*
+

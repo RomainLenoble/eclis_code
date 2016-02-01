@@ -15,6 +15,7 @@ FTPUT="ftput2 $FTPUTOPT -o mkdir" # Option for creating dirs
 ftget2 () {
 cat > tmp_ftget_command
 ftget $* -i tmp_ftget_command | grep -E -v "(^331|^200|^517|^227|^7011|^150|^Remote|^220|^Using|^550|^226|^2810||^221)"
+#ftget $* -i tmp_ftget_command 
 rm tmp_ftget_command
 }
 FTGET="ftget2 $FTGETOPT"
@@ -43,7 +44,6 @@ CM_TAR_OPTIONS=${CM_TAR_OPTIONS:-"--blocking-factor=2000"}
 # Options for tar-ing output files,  for un-taring on other systems
 CM_TAR_OPTIONS_OUTPUTS=${CM_TAR_OPTIONS_OUTPUT:-"--blocking-factor=2000"}
 
-#################################################################
 wait_job_end()
 {
     # Read some output of job submission. Find the job Id. 

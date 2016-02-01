@@ -1,4 +1,4 @@
-#!/bin/ksh
+#!/bin/bash
 #
 # Library of small functions used in script to run the model
 #
@@ -132,7 +132,7 @@
      sort -u $1 | $FTGET
      rr=$?
      [ $rr -ne 0 ] && ERROR
-     \rm -f $1
+     #\rm -f $1
    fi ; 
 }
 #
@@ -537,6 +537,9 @@ MONTH_LENGTH () {
   leap=${3:-1}
   declare month_ann=(31 28 31 30 31 30 31 31 30 31 30 31)
   declare month_bis=(31 29 31 30 31 30 31 31 30 31 30 31)
+# Version ksh. Ne marche pas sur PC au CNRM
+#  set -A month_ann 31 28 31 30 31 30 31 31 30 31 30 31
+#  set -A month_bis 31 29 31 30 31 30 31 31 30 31 30 31
   reste=$(( $year % 4 ))
   reste100=$(( $year % 100 ))
   reste400=$(( $year % 400 ))
