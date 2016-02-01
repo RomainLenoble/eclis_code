@@ -152,8 +152,8 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 (
     cd $FTEXP/atm_nudlbc${YEAR}${MONTH}
     # de-tar nudging dataset
-    local stamp=0
-    local lbcdate=${YEAR}${MONTH}0100
+    stamp=0
+    lbcdate=${YEAR}${MONTH}0100
     for LBCTARFILE in GRE GRED ; do
 	if [ -f $LBCTARFILE ] ; then 
 	    if [ -z $ATM_NUDLBC_SIZE ] ; then tar xvf $LBCTARFILE 

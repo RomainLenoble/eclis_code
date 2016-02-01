@@ -1,5 +1,5 @@
 # Setting environment variables for Arpege (Fortran, DrHook), MPI , OpenMP
-# and defining MPI launch function for CNRM-CM PCs
+# and defining MPI launch function for CNRM-CM PCs and Aneto
 
 # Settings for Arpege
 export EC_PROFILE_HEAP=0
@@ -13,6 +13,9 @@ export DR_HOOK_OPT=prof
 export DR_HOOK_IGNORE_SIGNALS=-1
 export DR_HOOK_SILENT=1
 export DR_HOOK_NOT_MPI=1
+
+export GRIB_SAMPLES_PATH=/home/common/sync/gfortran/grib_api_gcc-4.5/ifs_samples/grib1
+export GRIB_DEFINITION_PATH=/home/common/sync/gfortran/grib_api_gcc-4.5/share/definitions
 
 # OpenMP
 export OMP_NUM_THREADS=[this:nthreads_per_task]

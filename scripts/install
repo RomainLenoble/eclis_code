@@ -22,11 +22,18 @@
 [ -z $EXPID ] && echo "You must set EXPID ">&2 && exit 1
 [ "${EXPID:16}" ] && echo "Because of NEMO, EXPID must have at most 16 characters">&2 && exit
 [ -z $INSTALLER ] && echo "You must set INSTALLER to a CNRM-CM experiment installation script path">&2 && exit 1
-INSTALLER=$(readlink -f $INSTALLER) ; INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
-. $INSTALLER_DIR/instexp_funcs
-
+INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
 EXPARCHDIR=${EXPARCHDIR:-${GROUP%/}/$EXPID} ; EXPARCHDIR=${EXPARCHDIR/\/\//\/}
 RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
+if [ -z "$FTDIR" ] ; then 
+    if [ -z "$ECLIS_SCRATCH" ] ; then  
+	echo "Must set ECLIS_SCRATCH (or FTDIR)" ; exit 1
+    else export FTDIR=$ECLIS_SCRATCH/ftdir ; mkdir -p $FTDIR ; fi
+fi
+STORE_LOC=${STORE_LOC:-${FTDIR?}/eclis/transfers}
+FTEXP=${STORE_LOC}/${EXPID}  
+RUNDIR=${RUNDIR:-$FTDIR/eclis/rundirs}/$EXPID 
+. $INSTALLER_DIR/instexp_funcs
 
 # Backward compatibility:
 if [ "$NN" ] ; then
@@ -119,9 +126,6 @@ if [ ${LCOMPAT_64:-0} -eq 1 ] ; then # Ensure compatibility with Eclis versions 
 fi
 
 NO_MPI=0 # Default case is to use MPI
-STORE_LOC=${STORE_LOC:-$FTDIR/eclis/transfers}
-FTEXP=${STORE_LOC}/${EXPID}  
-RUNDIR=${RUNDIR:-$FTDIR/eclis/rundirs}/$EXPID 
 
 # If some forcing is required, add the corresponding plugin to plugins list
 for field in SIC SIT SSS ; do 

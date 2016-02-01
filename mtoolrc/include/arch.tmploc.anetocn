@@ -1,0 +1,6 @@
+# Setting Aneto-specific environment for parallel computations :
+
+# Aneto has a TMP_LOC, but it is not a Lustre File system, and this 
+# does not allow to set LS='lfs ls' evreywhere in Eclis
+# So , we use TMPDIR in all cases
+TMP_LOC=$TMPDIR

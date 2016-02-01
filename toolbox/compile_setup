@@ -41,7 +41,7 @@ lx*|sx*)
   LOADER=$FRT_NAME
   OPTSLDR="-Wl,-warn-once -fopenmp"
   XRD=/cnrm/aster/data1/LIB/lib64/libxrd32_gfor.a
-  EMOS="-L/cnrm/aster/data3/aster/senesi/surfex/CNRM_CM6_DEV/src/LIB/grib_api-1.9.9-mpi-LXgfortran/lib64 -l grib_api_f90 -lgrib_api"
+  EMOS="-L/cnrm/aster/data3/aster/senesi/surfex/CNRM_CM6_DEV/src/LIB/grib_api-1.9.9-mpi-LXgfortran/lib -l grib_api_f90 -lgrib_api"
   ;;
 nemo*)
   FRT_NAME="/data/softs/intel/impi/5.0.3.048/intel64/bin/mpiifort"
