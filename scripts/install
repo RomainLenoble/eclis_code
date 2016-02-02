@@ -952,10 +952,11 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	[ $LNIS -eq 1 ] && [ "$CPLNISRES" ] && \
 	    echo "$RESTART/cpl/$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" >> putrest
     fi
+cat putrest && exit 
     if [ -s putrest ] ; then 
 	$FTPUT < putrest > $$.ftputout
         # Displaying ftput results while discarding informationnal warnings
-	grep -v "successful" $$.ftputout | grep -v "Debut de la demande:" | grep -v "transfer Ok" | grep -v "MB/s"
+	cat $$.ftputout 
 	grep -q -E "(FT_ABORT|HPSS Error)" $$.ftputout && err=1
 	rm -f $$.ftputout putrest 
     fi
