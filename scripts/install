@@ -917,32 +917,32 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 #
     echo " ****** Copying restarts to $ARCHIVE (with option $FTPUTOPT,and renamed with $EXPID and $INIDATE) "
 #
-    [ $LATM -eq 1 ] && echo "$RESTART/atm/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})    $ATMRESARCH/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})"    >> putrest
+    [ $LATM -eq 1 ] && echo "$RESTART/atm/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE}) $ATMRESARCH/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})"    >> putrest
     if [ $LLSM == 1 ] ; then
 	if [ $LSFXPGD -eq 0 ] ; then 
-	    echo "$RESTART/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE})   $SFXRESARCH/$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE})"   >> putrest
-	    echo "$RESTART/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${INIDATE})   $SFXRESARCH/$( SUBS $SFXTRESGEN _DDDD_ ${INIDATE})"   >> putrest
+	    echo "$RESTART/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE}) $SFXRESARCH/$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE})"   >> putrest
+	    echo "$RESTART/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${INIDATE}) $SFXRESARCH/$( SUBS $SFXTRESGEN _DDDD_ ${INIDATE})"   >> putrest
 	else
-	    echo "$RESTART/sfx/$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})   $SFXRESARCH/$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})"   >> putrest
-	    echo "$RESTART/sfx/$SFXPGDIN.gz   $SFXRESARCH/$SFXPGDIN.gz"   >> putrest
+	    echo "$RESTART/sfx/$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE}) $SFXRESARCH/$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})"   >> putrest
+	    echo "$RESTART/sfx/$SFXPGDIN.gz $SFXRESARCH/$SFXPGDIN.gz"   >> putrest
 	fi
     fi
     if [ $LOCEREST -eq 1 ] ; then
 	manage_tar_restart $OCERESGEN $OCEREST $OCE_PROCN_REGEXP "$OCE_REBUILD_ON_INSTALL" $NPROC_OCE oce
 	ocerestart=$(SUBM $OCERESGEN _DDDD_ ${INIDATE} _NUMPROC '') 
-	echo "$RESTART/oce/$ocerestart   $OCERESARCH/$ocerestart"    >> putrest
+	echo "$RESTART/oce/$ocerestart $OCERESARCH/$ocerestart"    >> putrest
     fi
     if [ $LICEREST -eq 1 ] ; then
 	manage_tar_restart $ICERESGEN $ICEREST $ICE_PROCN_REGEXP "$ICE_REBUILD_ON_INSTALL" ${NPROC_ICE:-$NPROC_OCE} ice
 	icerestart=$(SUBM $ICERESGEN _DDDD_ ${INIDATE} _NUMPROC '') 
-	echo "$RESTART/ice/$icerestart   $ICERESARCH/$icerestart"    >> putrest
+	echo "$RESTART/ice/$icerestart $ICERESARCH/$icerestart"    >> putrest
     fi
-    [ $LRIV -eq 1 ]     && echo "$RESTART/riv/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE})    $RIVRESARCH/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE})"    >> putrest
+    [ $LRIV -eq 1 ]     && echo "$RESTART/riv/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE}) $RIVRESARCH/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE})"    >> putrest
     if [ $LNISREST -eq 1 ] ; then 
 	[ $NISTAR -eq 1 ] && \
 	    manage_tar_restart $NISRESGEN $NISREST $NIS_PROCN_REGEXP "$NIS_REBUILD_ON_INSTALL" ${NPROC_NIS:-$NPROC_OCE} nis
 	nisrestart=$(SUBM $NISRESGEN _DDDD_ ${INIDATE} _NUMPROC '') 
-	echo "$RESTART/nis/$nisrestart   $NISRESARCH/$nisrestart"    >> putrest
+	echo "$RESTART/nis/$nisrestart $NISRESARCH/$nisrestart"    >> putrest
     fi
     if [ $LCPL -eq 1 ] ; then 
 	[ $LATM -eq 1 ] && echo "$RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" >> putrest
