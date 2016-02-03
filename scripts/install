@@ -23,6 +23,10 @@
 [ "${EXPID:16}" ] && echo "Because of NEMO, EXPID must have at most 16 characters">&2 && exit
 [ -z $INSTALLER ] && echo "You must set INSTALLER to a CNRM-CM experiment installation script path">&2 && exit 1
 INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
+. $INSTALLER_DIR/instexp_funcs
+export ECLIS=${SETCM:-$(dirname $INSTALLER_DIR)}
+. $ECLIS/cm_environment
+
 EXPARCHDIR=${EXPARCHDIR:-${GROUP%/}/$EXPID} ; EXPARCHDIR=${EXPARCHDIR/\/\//\/}
 RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
 if [ -z "$FTDIR" ] ; then 
@@ -33,7 +37,6 @@ fi
 STORE_LOC=${STORE_LOC:-${FTDIR?}/eclis/transfers}
 FTEXP=${STORE_LOC}/${EXPID}  
 RUNDIR=${RUNDIR:-$FTDIR/eclis/rundirs}/$EXPID 
-. $INSTALLER_DIR/instexp_funcs
 
 # Backward compatibility:
 if [ "$NN" ] ; then
@@ -955,8 +958,10 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     if [ -s putrest ] ; then 
 	$FTPUT < putrest > $$.ftputout
         # Displaying ftput results while discarding informationnal warnings
-	grep -v "successful" $$.ftputout | grep -v "Debut de la demande:" | grep -v "transfer Ok" | grep -v "MB/s"
-	grep -q -E "(FT_ABORT|HPSS Error)" $$.ftputout && err=1
+	cat $$.ftputout 
+	grep -q -E "(FT_ABORT|HPSS Error)" $$.ftputout && \
+	    echo "Issue when providing ftput with input below - please try that manually" && \
+	    cat putrest && err=1
 	rm -f $$.ftputout putrest 
     fi
     
