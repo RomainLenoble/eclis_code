@@ -77,7 +77,7 @@
 	   while [ $i -lt $nmax -a $missing -eq 0 ] ; do 
 	       [ ! -s $targetdir/$(SUBM $pattern $substring "_"$(printf "%0${ndigit}d" $i) "\.tar\$" "" ) ] && \
 		   missing=1
-	       i=$(( i + 1 ))
+	       i=$(( 10#$i + 1 ))
 	   done
 	   # Check also for the case of a single file in the tar file
 	   [ -s $targetdir/$(SUBM $pattern $substring "" "\.tar\$" "" ) ] && missing_unique=0
@@ -108,7 +108,7 @@
     # check if all component files do exist
     while [ $i -lt $nmax -a $missing -eq 0 ] ; do 
 	[ ! -s $(SUBM $pattern $substring "_"$(printf "%0${ndigit}d" 10#$i) "\.tar\$" "" ) ] && missing=1
-	i=$(( i + 1 ))
+	i=$(( 10#$i + 1 ))
     done
     # Check also for the case of a single file in the tar file
     [ -s $(SUBM $pattern $substring "" "\.tar\$" "" ) ] && missing_unique=0
@@ -196,7 +196,7 @@
      cat $log | grep $FTABORT | grep -v "vide" | awk "{print \$$FTFIELDNUMBER}" | sort > $errs
      if [ -s $errs ] ; then
 	 # cat $log
-	 trials=$(( trials + 1 ))
+	 trials=$(( 10#$trials + 1 ))
 	 if [ $trials == $maxtrials ] ; then ERROR
 	 else
 	     echo "Trying again for these files (trial #$trials) :" && cat $errs
@@ -217,14 +217,14 @@
   RENUMBER () {
 # ========
     if [ $1 -ge 1 ] ; then
-       NBFILE=$(( $2 / $1 ))
-       NBFILEPERDAY=$(( ${NBFILE} / $3 ))
-       NBFILECUM=$(( $4 * ${NBFILEPERDAY} ))
+       NBFILE=$(( 10#$2 / $1 ))
+       NBFILEPERDAY=$(( 10#${NBFILE} / $3 ))
+       NBFILECUM=$(( 10#$4 * ${NBFILEPERDAY} ))
        IFL=0
        until [ $IFL -ge ${NBFILE} ] ; do
-         IFL=$(( $IFL + 1 ))
-         NBFILECUM=$(( ${NBFILECUM} + 1 ))
-         IECH=$( printf "%04d" $(( $1 * $IFL )) )
+         IFL=$(( 10#$IFL + 1 ))
+         NBFILECUM=$(( 10#${NBFILECUM} + 1 ))
+         IECH=$( printf "%04d" $(( 10#$1 * $IFL )) )
          mv $5+$IECH $6${NBFILECUM}
        done
     fi ; }
@@ -245,26 +245,26 @@
     JOUR=$8
     MOIS=$7
     ANNEE=$6
-    NBFILE=$(( DUR / STEP_DUR ))
-    STEP_DUR_MIN=$(( NBJOUR * 24 * 60 / NBFILE ))
+    NBFILE=$(( 10#$DUR / STEP_DUR ))
+    STEP_DUR_MIN=$(( 10#$NBJOUR * 24 * 60 / 10#$NBFILE ))
     IFL=0
     until [ $IFL -ge ${NBFILE} ] ; do
-      IFL=$(( IFL + 1 ))
-      IECH=$( printf "%04d" $(( STEP_DUR * IFL )) )
-      MINTOT=$(( MIN + STEP_DUR_MIN ))
-      STEP_DUR_HEURE=$(( MINTOT / 60 ))
-      MIN=$( printf "%02d" $(( MINTOT - STEP_DUR_HEURE * 60 )) )
-      HEURETOT=$(( HEURE + STEP_DUR_HEURE ))
-      STEP_DUR_JOUR=$(( HEURETOT / 24 ))
-      HEURE=$( printf "%02d" $(( HEURETOT - STEP_DUR_JOUR * 24 )) )
-      JOURTOT=$(( JOUR + STEP_DUR_JOUR ))
+      IFL=$(( 10#$IFL + 1 ))
+      IECH=$( printf "%04d" $(( 10#$STEP_DUR * 10#$IFL )) )
+      MINTOT=$(( 10#$MIN + 10#$STEP_DUR_MIN ))
+      STEP_DUR_HEURE=$(( 10#$MINTOT / 60 ))
+      MIN=$( printf "%02d" $(( 10#$MINTOT - 10#$STEP_DUR_HEURE * 60 )) )
+      HEURETOT=$(( 10#$HEURE + 10#$STEP_DUR_HEURE ))
+      STEP_DUR_JOUR=$(( 10#$HEURETOT / 24 ))
+      HEURE=$( printf "%02d" $(( 10#$HEURETOT - 10#$STEP_DUR_JOUR * 24 )) )
+      JOURTOT=$(( 10#$JOUR + 10#$STEP_DUR_JOUR ))
       NBJOURMOIS=$( MONTH_LENGTH ANNEE MOIS )
-      STEP_DUR_MOIS=$(( JOURTOT / ( NBJOURMOIS + 1 ) ))
-      JOUR=$( printf "%02d" $(( JOURTOT - STEP_DUR_MOIS * NBJOURMOIS )) )
-      MOISTOT=$(( MOIS + STEP_DUR_MOIS ))
-      STEP_DUR_ANNEE=$(( MOISTOT / 13 ))
-      MOIS=$( printf "%02d" $(( MOISTOT - STEP_DUR_ANNEE * 12 )) )
-      ANNEE=$( printf "%04d" $(( ANNEE + STEP_DUR_ANNEE)) )
+      STEP_DUR_MOIS=$(( 10#$JOURTOT / ( 10#$NBJOURMOIS + 1 ) ))
+      JOUR=$( printf "%02d" $(( 10#$JOURTOT - 10#$STEP_DUR_MOIS * 10#$NBJOURMOIS )) )
+      MOISTOT=$(( 10#$MOIS + 10#$STEP_DUR_MOIS ))
+      STEP_DUR_ANNEE=$(( 10#$MOISTOT / 13 ))
+      MOIS=$( printf "%02d" $(( 10#$MOISTOT - 10#$STEP_DUR_ANNEE * 12 )) )
+      ANNEE=$( printf "%04d" $(( 10#$ANNEE + 10#$STEP_DUR_ANNEE)) )
       mv $( SUBS $PATTERN +IECH +${IECH} ) $( SUBS ${PATTERNOUT} _DDDD_ $ANNEE$MOIS$JOUR$HEURE$MIN )
     done ; }
 #
@@ -283,20 +283,20 @@
     HEURE=$6
     MIN=$7
 
-    MINTOT=$(( MIN + STEP_DUR_MIN * STEPN ))
-    STEP_DUR_HEURE=$(( MINTOT / 60 ))
-    MIN=$( printf "%02d" $(( MINTOT - STEP_DUR_HEURE * 60 )) )
-    HEURETOT=$(( HEURE + STEP_DUR_HEURE ))
-    STEP_DUR_JOUR=$(( HEURETOT / 24 ))
-    HEURE=$( printf "%02d" $(( HEURETOT - STEP_DUR_JOUR * 24 )) )
-    JOURTOT=$(( JOUR + STEP_DUR_JOUR ))
+    MINTOT=$(( 10#$MIN + 10#$STEP_DUR_MIN * 10#$STEPN ))
+    STEP_DUR_HEURE=$(( 10#$MINTOT / 60 ))
+    MIN=$( printf "%02d" $(( 10#$MINTOT - 10#$STEP_DUR_HEURE * 60 )) )
+    HEURETOT=$(( 10#$HEURE + 10#$STEP_DUR_HEURE ))
+    STEP_DUR_JOUR=$(( 10#$HEURETOT / 24 ))
+    HEURE=$( printf "%02d" $(( 10#$HEURETOT - 10#$STEP_DUR_JOUR * 24 )) )
+    JOURTOT=$(( 10#$JOUR + 10#$STEP_DUR_JOUR ))
     NBJOURMOIS=$( MONTH_LENGTH ANNEE MOIS )
-    STEP_DUR_MOIS=$(( JOURTOT / ( NBJOURMOIS + 1 ) ))
-    JOUR=$( printf "%02d" $(( JOURTOT - STEP_DUR_MOIS * NBJOURMOIS )) )
-    MOISTOT=$(( MOIS + STEP_DUR_MOIS ))
-    STEP_DUR_ANNEE=$(( MOISTOT / 13 ))
-    MOIS=$( printf "%02d" $(( MOISTOT - STEP_DUR_ANNEE * 12 )) )
-    ANNEE=$( printf "%04d" $(( ANNEE + STEP_DUR_ANNEE)) )
+    STEP_DUR_MOIS=$(( 10#$JOURTOT / ( 10#$NBJOURMOIS + 1 ) ))
+    JOUR=$( printf "%02d" $(( 10#$JOURTOT - 10#$STEP_DUR_MOIS * 10#$NBJOURMOIS )) )
+    MOISTOT=$(( 10#$MOIS + 10#$STEP_DUR_MOIS ))
+    STEP_DUR_ANNEE=$(( 10#$MOISTOT / 13 ))
+    MOIS=$( printf "%02d" $(( 10#$MOISTOT - 10#$STEP_DUR_ANNEE * 12 )) )
+    ANNEE=$( printf "%04d" $(( 10#$ANNEE + 10#$STEP_DUR_ANNEE)) )
     echo $ANNEE$MOIS$JOUR$HEURE$MIN 
 }
 #
@@ -320,12 +320,12 @@
     HEURE=$9
     MIN=${10}
     NUMBERPATTERN=${11:-"+IECH"}
-    NBFILE=$(( DUR / STEP_DUR ))
-    STEP_DUR_MIN=$(( NBJOUR * 24 * 60 / NBFILE ))
+    NBFILE=$(( 10#$DUR / 10#$STEP_DUR ))
+    STEP_DUR_MIN=$(( 10#$NBJOUR * 24 * 60 / 10#$NBFILE ))
     IFL=0
     until [ $IFL -ge ${NBFILE} ] ; do
-      IFL=$(( IFL + 1 ))
-      IECH=$( printf "%04d" $(( STEP_DUR * IFL )) )
+      IFL=$(( 10#$IFL + 1 ))
+      IECH=$( printf "%04d" $(( 10#$STEP_DUR * 10#$IFL )) )
       DATE=$(ON2DATE $IFL $STEP_DUR_MIN $ANNEE $MOIS $JOUR $HEURE $MIN )
       mv $( SUBS $PATTERN $NUMBERPATTERN +${IECH} ) $( SUBS ${PATTERNOUT} _DDDD_ $DATE)
     done ; }
@@ -357,20 +357,20 @@
     HEURE=${11}
     MIN=${12}
 
-    NBSTEPS=$(( DUR / STEP_DUR ))
-    NBFILE=$(( NBSTEPS + 1 ))
-    STEP_DUR_MIN=$(( NBJOUR * 24 * 60 / NBSTEPS ))
+    NBSTEPS=$(( 10#$DUR / 10#$STEP_DUR ))
+    NBFILE=$(( 10#$NBSTEPS + 1 ))
+    STEP_DUR_MIN=$(( 10#$NBJOUR * 24 * 60 / 10#$NBSTEPS ))
     echo $NBJOUR days are divided in $(( NBFILE - 1)) steps of length $STEP_DUR_MIN minutes
     IFL=0
     until [ $IFL -ge ${NBFILE} ] ; do
-      IECH=$( printf "%04d" $(( STEP_DUR * IFL )) )
+      IECH=$( printf "%04d" $(( 10#$STEP_DUR * 10#$IFL )) )
       DATE=$(ON2DATE $IFL $STEP_DUR_MIN $ANNEE $MOIS $JOUR $HEURE $MIN )
       ARP_RES_FILE=$( SUBS $PATTERN_ARP +IECH +${IECH} ) 
       SFX_DIAG_FILE=$( SUBS ${PATTERN_SFX} +IECH +${IECH} ) 
       # First arpege restart do not need to be updated
       [ $IFL -ne 0 ] && $OPERATOR $SFX_DIAG_FILE $ARP_RES_FILE 
       mv $ARP_RES_FILE $( SUBS ${PATTERN_ARP_OUT} _DDDD_ $DATE)
-      IFL=$(( IFL + 1 ))
+      IFL=$(( 10#$IFL + 1 ))
     done ; }
 #
 #
@@ -426,7 +426,7 @@ fi ; }
 		  YYYY=$YEAR
               else YYYY=$yyfin ; fi
           else YYYY=$yydeb ; fi  
-	  [ ${TYPE_CHP1} = "SCED" ] && YYYY=$(((YYYY+5)/10*10))
+	  [ ${TYPE_CHP1} = "SCED" ] && YYYY=$(((10#$YYYY+5)/10*10))
 	  ;;
       "SCEC")
           if [ $YEAR -ge ${yydeb} -a $YEAR -le ${yyfin} ] ; then 
@@ -436,10 +436,10 @@ fi ; }
 	  INIYEAR=$(echo $INIDATE | cut -b 1-4)
 	  # [ $YEAR -lt $INIYEAR ] && \
 	  #     echo "YEAR_EFF with SCYC doesn't handle YEAR < INIDATE" >&2 && exit 1
-	  CYCLE=$(( yyfin - yydeb + 1 ))
+	  CYCLE=$(( 10#$yyfin - 10#$yydeb + 1 ))
 	  yyy3=$( echo $TYPE  | cut -b 16-19 )
 	  if [ -z $yyy3 -o $YEAR -lt $yydeb ] ; then 
-	      YYYY=$(( yydeb + ( YEAR - INIYEAR ) % CYCLE )) 
+	      YYYY=$(( 10#$yydeb + ( 10#$YEAR - 10#$INIYEAR ) % 10#$CYCLE )) 
 	  else YYYY=$YEAR ; fi 
 	  ;;
   esac
@@ -540,9 +540,9 @@ MONTH_LENGTH () {
 # Version ksh. Ne marche pas sur PC au CNRM
 #  set -A month_ann 31 28 31 30 31 30 31 31 30 31 30 31
 #  set -A month_bis 31 29 31 30 31 30 31 31 30 31 30 31
-  reste=$(( $year % 4 ))
-  reste100=$(( $year % 100 ))
-  reste400=$(( $year % 400 ))
+  reste=$(( 10#$year % 4 ))
+  reste100=$(( 10#$year % 100 ))
+  reste400=$(( 10#$year % 400 ))
   if [ $reste -eq 0 ] ; then
      if [ $reste100 -ne 0 ] ; then
         biss=1
@@ -557,9 +557,9 @@ MONTH_LENGTH () {
      biss=0
   fi
   if [ $biss -eq 0 -o $leap -eq 0 ] ; then
-     nday=${month_ann[$((month-1))]}
+     nday=${month_ann[$((10#$month-1))]}
   else 
-     nday=${month_bis[$((month-1))]}
+     nday=${month_bis[$((10#$month-1))]}
   fi 
   echo $nday ; } 
 # ===============================================================
@@ -573,7 +573,7 @@ NBDAY_MONTH () {
   day=$3
   leap=${4:-1}
   nday=$( MONTH_LENGTH $year $month $leap )
-  echo $((nday  - $day + 1)); }
+  echo $((10#$nday  - 10#$day + 1)); }
 #
 # ===============================================================
 # -- Change a variable value in the nemo namelist
@@ -610,7 +610,7 @@ awk -v type="$1" -v pattern="$2" -v value="$3" -v record=$4 \
    mv entry.tmp ${FILE} ; }
 
 change_entry "&FULL" "DTCUR%TDATE" "$YEAR $MONTH $DAY" 2
-change_entry "&FULL" "DTCUR%TIME" "$((HOUR*3600))" 2
+change_entry "&FULL" "DTCUR%TIME" "$((10#$HOUR*3600))" 2
 }
 
 
@@ -760,9 +760,9 @@ typeset DD
 ADD=$2
 #YYYY=${YYYYMMDD:0:4} ; MM=${YYYYMMDD:4:2} ; DD=${YYYYMMDD:6:2} 
 YYYY=$(echo $YYYYMMDD| cut -c 1-4)  MM=$(echo $YYYYMMDD|cut -c 5-6) ; DD=$(echo $YYYYMMDD| cut -c 7-8) 
-MM=$(( MM + ADD ))
-[ $MM -gt 12 ] && MM=$(( MM - 12 )) && YYYY=$(( YYYY + 1 ))
-[ $MM -lt 0  ] && MM=$(( MM + 12 )) && YYYY=$(( YYYY - 1 ))
+MM=$(( 10#$MM + 10#$ADD ))
+[ $MM -gt 12 ] && MM=$(( 10#$MM - 12 )) && YYYY=$(( 10#$YYYY + 1 ))
+[ $MM -lt 0  ] && MM=$(( 10#$MM + 12 )) && YYYY=$(( 10#$YYYY - 1 ))
 if [ "$DD" ] ; then printf "%04d%02d%02d\n" $YYYY $MM $DD
 else printf "%04d%02d\n" $YYYY $MM ; fi
 set -x
@@ -835,7 +835,7 @@ else
 	    *l91*  ) levels=91  ;;
             * ) echo "Cannot check size for file OZO $file and geometry $GEOM : cannot guess level numbers" ; return 0 ;;
 	esac
-	refsize=$(( refsize * levels ))
+	refsize=$(( 10#$refsize * levels ))
     fi
     if [ $siz -ne $refsize ] ; then
 	echo "$NAM file $file has wrong size ($siz) for geometry $GEOM (should be $refsize)" 
