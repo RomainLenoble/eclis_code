@@ -1,0 +1,17 @@
+#!/bin/bash
+
+# This is a fake sbatch, for use by mtool, in the context of running
+# CNRM-CM on a PC or server at CNRM.
+# It redirects to 'sqsub', for the case of a PC
+
+# We assume that mtool call of current script is 
+#   $0 -o <output_file> -e <output_file> <job>
+
+if [[ $(uname -n) == lx* ]] ; then 
+    echo Using sqsub : 
+    #sqsub -o rcp://$(uname -n)$2 $5
+    $(grep RDPSERVER= ~/.bash_profile)
+    sqsub -h $RDPSERVER -o $2 $5
+else
+    /bin/sbatch $*
+fi

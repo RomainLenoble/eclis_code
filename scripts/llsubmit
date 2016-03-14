@@ -1,0 +1,12 @@
+#!/bin/bash
+
+# This is a fake llsubmit, for use by mtool, in the context of running
+# CNRM-CM on a PC at CNRM.
+
+# Also, the shell is forced to bash in the job file, because mtool has
+# set it to ksh (because it doesn't handle bash, yet)
+
+chmod +x $1
+sed -i -e s%!/bin/ksh%!/bin/bash% $1
+#nohup $1 > $1.out 2>&1 &
+echo "$1 > $1.out 2>&1" |  SHELL=/bin/bash batch 

@@ -1,0 +1,3 @@
+# Setting platform-specific environment for parallel computations
+# For the time being, no use of a TMP_LOC on beaufix
+TMP_LOC=$TMPDIR

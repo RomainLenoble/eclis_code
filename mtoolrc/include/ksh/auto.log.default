@@ -1,8 +1,3 @@
 cd [this:depot]
-if [ which mtool_grip.pl >/dev/null 2>&1 ] ; then 
-   liste=$(mtool_grip.pl *.done *.out)
-else
-   liste=$(ls *.out)
-fi
-cat $liste > $MTOOL_STEP_LOGFILE
+cat $([this:root]/bin/mtool_grip.pl *.done *.out) > $MTOOL_STEP_LOGFILE
 

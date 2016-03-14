@@ -3,30 +3,6 @@
 
 mach=$(uname -n)
 case $mach in
-tori|yuki)   F_RECLUNIT=BYTE
-  FRT_NAME="sxmpif90"
-  OPTF="-Ep -float0 -Wf\"-O nooverlap -pvctl loopcnt=1000000 -P l -L map\""
-  OPTF="$OPTF -Chopt"
-  INC="-I. -I/SX/usr/include"
-  LOADER=sxmpif90
-  OPTSLDR="-float0 -Wl \"-h muldefs\" "
-  XRD=/cnrm/gc/mrga/mrga589/public/lib/libxrd.a
-  EMOS=/usr/local/lib/PORT/libemos.a ;;  
-vargas*)  FRT_NAME="xlf90_r "
-  BASEFLAGS="-qrealsize=8 -qarch=auto -qtune=auto -qmaxmem=-1 -q64 \
-    -O3 -qstrict -qnohot -qsource  -qsuffix=f=f90 -qsuffix=cpp=F -qextname"
-  F90FLAGS=$BASEFLAGS
-  FFLAGS="$F90FLAGS -qfixed"
-  INC="-I."
-  LOADER=xlf90_r
-  OPTSLDR="-lpmapi -qsmp=omp"
-  #u="no_"
-  #XRD=/homegpfs/rech/jvg/rjvg003/CNRM-CM5/MODELS/arpege/packs/arp502${u}_export.03.5724-X15.x/lib/libxrd.local.a
-  XRD=/homegpfs/rech/jvg/rjvg003/CNRM-CM5/MODELS/arpege/library/XRD32/libfa-xlf90.a
-  XRD=/homegpfs/rech/jvg/rjvg003/CNRM-CM5/MODELS/arpege/library/XRD32/libfa.a
-  #XRD=/workgpfs/rech/jvg/rjvg003/arpege/library/libfa.a
-  #EMOS=/homegpfs/rech/jvg/rjvg003/CNRM-CM5/MODELS/arpege/auxlibs/lib/libgribex.a 
-  ;;
 ada*|login0) 
   FRT_NAME=ifort
   #BASEFLAGS="-r8 -convert big_endian -assume byterecl -traceback -fpic -fp-model precise -g -O2 -finline-limit=500  -vec-report3 -ftrapuv -C " 
@@ -55,6 +31,28 @@ ada*|login0)
   OPTSLDR="-v -fp-stack-check -openmp -openmp-threadprivate compat -shared-intel "
   XRD=~alias/public/packs/arp601_export.00.IMPI411IFC1301.2cx/lib/libxrd.local.a
   EMOS=/opt/softs/libraries/ICC13.1.4.183/gribex/lib/libgribex.a
+  ;;
+lx*|sx*)
+  FRT_NAME="mpif90"
+  BASEFLAGS="-c -fopenmp -fdefault-real-8 -fdefault-double-8 -g -fno-second-underscore -fpic  -ffpe-trap=overflow,zero,invalid  -fbacktrace -fconvert=swap -O2"
+  F90FLAGS=$BASEFLAGS
+  FFLAGS="$F90FLAGS "
+  INC="-I. -I/usr/include"
+  LOADER=$FRT_NAME
+  OPTSLDR="-Wl,-warn-once -fopenmp"
+  XRD=/cnrm/aster/data1/LIB/lib64/libxrd32_gfor.a
+  EMOS="-L/cnrm/aster/data3/aster/senesi/surfex/CNRM_CM6_DEV/src/LIB/grib_api-1.9.9-mpi-LXgfortran/lib -l grib_api_f90 -lgrib_api"
+  ;;
+nemo*)
+  FRT_NAME="/data/softs/intel/impi/5.0.3.048/intel64/bin/mpiifort"
+  BASEFLAGS="-c -convert big_endian -assume byterecl -traceback -fpic -openmp -openmp-threadprivate compat -fp-model precise"
+  F90FLAGS=$BASEFLAGS
+  FFLAGS="$F90FLAGS "
+  INC="-I. -I/usr/include"
+  LOADER=$FRT_NAME
+  OPTSLDR="-v -fp-stack-check -openmp -openmp-threadprivate compat -shared-intel"
+  XRD=${SRC_MODEL}/ARPEGE/pack/arp6021_cpl_mct3_nomt_export.00.IMPI411IFC1301.ftz/lib/libxrd.local.a
+  EMOS="/data/softs/local_intel/lib/libgribexR64.a"
   ;;
 *) echo "compile_setup in not tuned to $mach" ; exit ;;
 esac

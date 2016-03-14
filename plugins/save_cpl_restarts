@@ -1,0 +1,38 @@
+# For saving Oasis restarts, for at most Surfex, Trip and Nemo.
+# Should add component NIS. Quite simple, once usual compinent name in Oasis namelist
+# is well known
+# Possible  improvements :
+#   - read component names in Oasis namelist
+#   - check consistency with LCPL
+#
+# Author : A. Voldoire 02/2016
+# Changes : S.Sénési 02/2016
+
+[ PLUGIN_INSTALL ]
+# pour adapter la namcouple a la volee
+      sed -i s/EXPORTED/EXPOUT/g ${RELDIR}/namcouple
+      
+[ PLUGIN_COMPUTE_AFTER ]
+      FTCPLOUT=${FTEXP}/cpldir.$YEAR$MONTH 
+      mkdir -p ${FTCPLOUT}
+      for file in $($LS *_surfex_*.nc *_oceanx_*.nc *_trip_*.nc 2>/dev/null) ; do
+         mv $file ${FTCPLOUT}/$( SUBS $file .nc _$YEAR$MONTH.nc );
+      done
+
+[ PLUGIN_PUT_LOOP ]
+      FTCPLOUT=${FTEXP}/cpldir.$YEAR$MONTH 
+      cd ${FTCPLOUT}
+      if [ $LLSM -eq 1 ] ; then 
+        tar -cf surfex_$YEAR$MONTH.tar *_surfex_*.nc
+        TOPUT noop surfex_$YEAR$MONTH.tar "" ${CPLRESARCH} $FTEXP/ftputout.${RESDATE}
+      fi
+      if [ $LOCE -eq 1 ] ; then 
+        tar -cf oceanx_$YEAR$MONTH.tar *_oceanx_*.nc
+        TOPUT noop oceanx_$YEAR$MONTH.tar "" ${CPLRESARCH} $FTEXP/ftputout.${RESDATE}
+      fi
+      if [ $LRIV -eq 1 ] ; then 
+         tar -cf trip_$YEAR$MONTH.tar   *_trip_*.nc
+         TOPUT noop trip_$YEAR$MONTH.tar "" ${CPLRESARCH} $FTEXP/ftputout.${RESDATE}
+      fi
+      TO_ERASE=$TO_ERASE" "$(pwd)
+

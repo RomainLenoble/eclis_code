@@ -21,6 +21,30 @@ echo "**************************************************************************
 echo 
 }
 
+#################################################################################################
+register_relance() {
+    local EXPID=$1
+    local RELDIR=$2
+    mkdir -p $HOME/.relances ; touch $HOME/.relances/relanrc 
+    read LPREP_RELANRC RELAN_DIR <<< $( awk -v nom=${EXPID} '
+      BEGIN {FS="=" ; ok=0} { if($1 == nom) {ok=1 ; dir=$2} } END{printf("%d %s",ok,dir)}' $HOME/.relances/relanrc )
+    if [ $LPREP_RELANRC -eq 1 ] ; then 
+	#   sed /^${EXPID}=/d $HOME/.relances/relanrc > tmp_relanrc
+	if [ "$(readlink -f $RELAN_DIR)" !=  $(readlink -f $RELDIR) ] ; then 
+	    echo """
+            According to what is recorded in ~/.relances/relanrc,
+            there is already such a relance at a different place
+            ($RELAN_DIR). 
+            Delete it first (with delexp $EXPID if it is an ECLIS experiment), 
+            or choose another EXPID or discard the relevant line in 
+            ~/.relances/relanrc""" && exit 1
+  	fi
+    else
+	echo ${EXPID}=${RELDIR} >> $HOME/.relances/relanrc
+    fi
+    mkdir -p $RELDIR
+    #
+}
 
 #################################################################################################
 instexp_prolog () {
@@ -30,12 +54,12 @@ param_file=$0
 [[ $0 != /* ]] && param_file=$(pwd)/$param_file
 [[ "$*" == *no_restarts* || "$*" == *nrst* ]] && do_install_restarts=0 
 # Setting up CM general environment
-export ECLIS=${SETCM:-$(readlink -f $(dirname $INSTALLER)/..)}
+export ECLIS=${SETCM:-$(dirname $(dirname $INSTALLER))}
 . $ECLIS/cm_environment
 . $ECLIS_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}fe
 ARCHIVE=${ARCHIVE_FOR_TESTING:-$ARCHIVE}
-TOOL=$(readlink -f ${TOOL:-$ECLIS/toolbox})
-script=$(readlink -f ${script:-$ECLIS/scripts/$defscript})
+TOOL=${TOOL:-$ECLIS/toolbox}
+script=${script:-$ECLIS/scripts/$defscript}
 
 echo -e  "Installing experiment $EXPID in group $GROUP"
 #echo -e  "\tECLIS version : $ECLIS \n\tinstaller     : $INSTALLER "
@@ -44,25 +68,6 @@ echo -e  "Installing experiment $EXPID in group $GROUP"
 loc=$(pwd)
 RELDIR=${RELDIR:-$HOME/relances}
 RELEXP=$RELDIR
-# -- relaunch directory 
-
-#
-mkdir -p $HOME/.relances ; touch $HOME/.relances/relanrc 
-read LPREP_RELANRC RELAN_DIR <<< $( awk -v nom=${EXPID} '
-   BEGIN {FS="=" ; ok=0} { if($1 == nom) {ok=1 ; dir=$2} } END{printf("%d %s",ok,dir)}' $HOME/.relances/relanrc )
-if [ $LPREP_RELANRC -eq 1 ] ; then 
-    #   sed /^${EXPID}=/d $HOME/.relances/relanrc > tmp_relanrc
-    if [ "$(readlink -f $RELAN_DIR)" !=  $(readlink -f $RELDIR) ] ; then 
-	echo """
-        According to what is recorded in ~/.relances/relanrc,
-        there is already such an experiment at a different place
-        ($RELAN_DIR). 
-        Delete it first (with delexp $EXPID), or choose another EXPID
-        or discard the relevant line in ~/.relances/relanrc""" && exit 1
-    fi
-else
-    echo ${EXPID}=${RELDIR} >> $HOME/.relances/relanrc
-fi
 if [[ -d ${RELDIR} && "$*" != *" "-noask* ]] ; then
     echo " "
     echo "This experiment already exists, do you really want to reinstall "
@@ -70,15 +75,13 @@ if [[ -d ${RELDIR} && "$*" != *" "-noask* ]] ; then
     echo " "
     read rep &&  [ "$rep" != 'y' ] && exit 0  
 fi
-#
+# -- relaunch directory 
+register_relance $EXPID $RELDIR
 #
 echo -e """
  ****** Creating the experiment 'relance' directory as 
  ****** \t$RELDIR"""
 #
-#
-mkdir -p $HOME/.relances
-touch $HOME/.relances/relanrc
 mkdir -p $RELDIR
 > ${RELDIR}/${EXPID}.conf
 
@@ -172,15 +175,17 @@ function create_his_file () {
     > $hisfile
     # Creating re-launch history file and populate with common params
     #
-    sed -e s!^MNMO.*!MNMO\ ${EXPID}!  \
-	-e s!^EXPE.*!EXPE\ "${TITRE}"! \
-	-e s!^PROO.*!PROO\ ${script}!g \
-	-e s!^DACT.*!DACT\ $((INIDATE-1))!g \
-	-e s!^DAFC.*!DAFC\ $((INIDATE-1))!g \
-	-e s!^DATF.*!DATF\ ${ENDDATE}! \
-	-e s!^VERS.*!VERS\ ${RELVERS:-$(readlink -f $ECLIS/Ext_tools/relan)}!g \
+    echo "EXPE \"$TITRE\"" > $hisfile
+    sed -e s%^MNMO.*%MNMO\ ${EXPID}%  \
+	-e /^EXPE.*/d \
+	-e s%^PROO.*%PROO\ ${script}%g \
+	-e s%^DACT.*%DACT\ $((INIDATE-1))%g \
+	-e s%^DAFC.*%DAFC\ $((INIDATE-1))%g \
+	-e s%^DATF.*%DATF\ ${ENDDATE}% \
+	-e s%^VERS.*%VERS\ ${RELVERS:-$ECLIS/Ext_tools/relan}%g \
 	${TOOL}/PATRON_AAAAMMJJ_his >> $hisfile
 #
+    add_param $hisfile LSKIP_STEP1  ${LSKIP_STEP1:-0}  "You can set LSKIP_STEP1 to 1 when debugging step2"
     add_param $hisfile NEXTEXP   ${NEXTEXP}
     add_param $hisfile RESTARTS_BUFFER_LENGTH ${RESTARTS_BUFFER_LENGTH} \
 	"The 'restarts buffer' allows to recover from any month within this limit (in months):" 
@@ -286,6 +291,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	#   NPRGPEW=$NPRGPEW
 	#   NPRTRV=$NPRTRV
 	ECLIS=$ECLIS
+	ECLIS_SCRATCH=${ECLIS_SCRATCH} # Used on some hosts without a system-wide WORKDIR
 	CM=$ECLIS
 	HOM_TOOL=$TOOL
 	MTOOL_ROOT=$MTOOL_ROOT

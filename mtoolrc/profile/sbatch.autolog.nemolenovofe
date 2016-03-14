@@ -1,0 +1,8 @@
+##!/bin/bash -l
+#SBATCH --job-name [this:jobname]
+#SBATCH --time=00:15:00
+#SBATCH --nodes=[this:nn] --ntasks-per-node=24
+#SBATCH --distribution cyclic
+#SBATCH --output=/scratch/globc/work/giec5/CNRM-CM5.1/workdir/CM5log_%A.o
+#SBATCH --error=/scratch/globc/work/giec5/CNRM-CM5.1/workdir/CM5log_%A.e
+#
