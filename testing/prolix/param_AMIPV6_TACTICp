@@ -26,10 +26,10 @@ INIDATE=19790101 ; ENDDATE=19790101 ; INITIME=0
 
 #              MODEL BINARY USED. 
 #ATMEXE=/home/gmgec/mrgs/saint-martind/packs/arp621_yves/bin/MASTER
-ATMEXE=~senesi/bin/MASTER_arp621_yves
-UPDCLI=~senesi/bin/updcli
+ATMEXE=~senesi/eclis/bin/MASTER_arp621_yves
+UPDCLI=~senesi/eclis/bin/updcli
 #UPDOZO=~stmartin/eclis/upd_scripts/updozo_gen_1.sh
-UPDOZO=~senesi/bin/updozo_gen_1.sh
+UPDOZO=~senesi/eclis/bin/updozo_gen_1.sh
 
 #              NAMELISTS USED. 
 test=~senesi/dev/eclis/testing/prolix/
@@ -83,7 +83,7 @@ SAVE_LISTING=A
 ARCHIVING=DURING
 #ACCOUNT=mgie
 
-ECLIS=~senesi/SAVE/eclis/dev
+ECLIS=~senesi/SAVE/eclis/V6.6
 
 # Let us launch the preparation ('install') of the experiment
 INSTALLER=${ECLIS?}/scripts/install
