@@ -2,7 +2,7 @@
 #SBATCH --verbose
 #SBATCH --job-name=[this:jobname]
 #SBATCH --ntasks=[this:nprocs] 
-#SBATCH --ntasks-per-node=8 
+#SBATCH --ntasks-per-node=16
 #SBATCH --time=[this:elaps]
 #SBATCH --mem=[this:mem]
 #SBATCH --partition=M

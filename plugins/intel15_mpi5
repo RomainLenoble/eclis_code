@@ -7,11 +7,22 @@
 
 mpi_launch () {
 /opt/softs/bin/flush-lustre-locks
+
+module unload cdo
+module unload hdf
+module unload netcdf
+module unload hdf5
 module unload intelmpi
 module unload intel
 module load intel/15.0.0.090
 module load intelmpi/5.1.1.109
-module load grib_api/1.10.4
+module load netcdf/4.3.3_par_giec
+module load hdf5/1.8.13_par
+module load cdo
+#module load grib_api/1.10.4
+export GRIB_SAMPLES_PATH=~alias/public/GNU/grib_api/ifs_samples/grib1
+export GRIB_DEFINITION_PATH=~alias/public/GNU/grib_api/share/definitions
+
 mpirun -ordered-output -prepend-rank $CM_MPI_OPTIONS $(mpi_list $*) > run_stdout 2> run_stderr
 }
 
