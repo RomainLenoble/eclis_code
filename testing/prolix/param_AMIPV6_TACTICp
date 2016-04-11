@@ -68,7 +68,7 @@ YEAR_SST=SCEN_1957_2013 ; FORSST=$clim/sst${GEOMH}l31r/sst_amipsfx_YYYYMM.ieee
 ################################################################################
 
 #              JOBS CHARACTERISTICS
-NMONTH=12 ; QUEUE=normal32 ; 
+NMONTH=12 ; QUEUE=normal64 ; 
 # On BullX you request a number of nodes
 NN=1
 # On BullX, for now, you indicate how many procs to use per nodes

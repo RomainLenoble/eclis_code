@@ -34,6 +34,7 @@ STORE_LOC=${STORE_LOC:-${FTDIR?}/eclis/transfers}
 FTEXP=${STORE_LOC}/${EXPID}  
 RUNDIR=${RUNDIR:-$FTDIR/eclis/rundirs}/$EXPID 
 . $INSTALLER_DIR/instexp_funcs
+[[  "$*"  == *-lnk* ]] && ln -sf $RELDIR relance_${EXPID}
 
 # Backward compatibility:
 if [ "$NN" ] ; then
