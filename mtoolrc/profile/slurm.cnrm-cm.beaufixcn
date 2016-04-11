@@ -7,7 +7,7 @@
 #SBATCH --time=[this:elaps]
 #SBATCH --mem=[this:mem]
 #SBATCH --exclusive
-#NO SBATCH --export=NONE
+#SBATCH --export=ALL
 #SBATCH --partition=[this:queue]
 module() { eval `/opt/modules/default/Modules/bin/modulecmd bash $*`; }
 
