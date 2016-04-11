@@ -308,6 +308,7 @@ function ERROR {
    and relan ${EXPID}
    """>filemssg.txt
    [ $RUNMAIL ] && mail -s "$EXPID compute error $YEAR$MONTH on [this:host]" $RUNMAIL < filemssg.txt
+   $ECLIS/scripts/desosse run_stderr >> [DIRREL]/last_run_stderr
  else 
    echo """ 
    Error in preparing execution $YEAR$MONTH
@@ -549,6 +550,7 @@ fi
   #
   YYEFF=$( YEAR_EFF $YEAR $YEAR_GHG )
   if [ $LATM -eq 1 ] ; then  
+     export SFXSTEPOUT
      $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY \
               $TOTAL_PROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL "$NHH" ${SFXNAM}
      . ./defvars

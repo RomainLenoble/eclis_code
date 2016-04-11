@@ -349,7 +349,7 @@ fi
 if [ $LIOS -eq 1 ] ; then 
     [ "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  
     [ -z $NPROC_IOS ] && echo "You must set NPROC_IOS" && err=1
-    IOSLISTOUT=${IOSLISTOUT:-"xios_client_02.out xios_client_02.err xios_server_*.* "}
+    IOSLISTOUT=${IOSLISTOUT:-"xios_client_01.out xios_client_01.err xios_client_02.err xios_server_*.* "}
     # NPROC_IOS=${NPROC_IOS:-1} 
     # [ ! -x "$IOSEXE" ] && echo "IOSEXE ($IOSEXE) must be set and executable" && err=1
     # [ -z $IOXNAMREF ] && echo "IOXNAMREF must be set " && err=1
@@ -578,6 +578,7 @@ if [ $LICE -eq 1 ] ; then
     # Names of output listings produced by models
     ICELISTOUT=${ICELISTOUT:-gltout_000}
     ICEARCH=${ICEARCH:-$ICERESARCH}
+    UPDNAMICE=${UPDNAMICE:-$TOOL/update_namice.gelato.sh}
     [ $UPDNAMICE ] && [ ! -x $UPDNAMICE ] && echo "UPDNAMICE script $UPDNAMICE must be executable" && err=1
     if [ $LLIM -eq 1 ] ; then 
 	LICEOUT=0      # LIM outputs are managed with oce outputs; 

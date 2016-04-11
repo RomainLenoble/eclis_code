@@ -224,7 +224,7 @@
        until [ $IFL -ge ${NBFILE} ] ; do
          IFL=$(( 10#$IFL + 1 ))
          NBFILECUM=$(( 10#${NBFILECUM} + 1 ))
-         IECH=$( printf "%04d" $(( 10#$1 * $IFL )) )
+         IECH=$( printf "%04d" $(( 10#$1 * 10#$IFL )) )
          mv $5+$IECH $6${NBFILECUM}
        done
     fi ; }
@@ -258,7 +258,7 @@
       STEP_DUR_JOUR=$(( 10#$HEURETOT / 24 ))
       HEURE=$( printf "%02d" $(( 10#$HEURETOT - 10#$STEP_DUR_JOUR * 24 )) )
       JOURTOT=$(( 10#$JOUR + 10#$STEP_DUR_JOUR ))
-      NBJOURMOIS=$( MONTH_LENGTH ANNEE MOIS )
+      NBJOURMOIS=$(MONTH_LENGTH $ANNEE $MOIS )
       STEP_DUR_MOIS=$(( 10#$JOURTOT / ( 10#$NBJOURMOIS + 1 ) ))
       JOUR=$( printf "%02d" $(( 10#$JOURTOT - 10#$STEP_DUR_MOIS * 10#$NBJOURMOIS )) )
       MOISTOT=$(( 10#$MOIS + 10#$STEP_DUR_MOIS ))
@@ -285,12 +285,12 @@
 
     MINTOT=$(( 10#$MIN + 10#$STEP_DUR_MIN * 10#$STEPN ))
     STEP_DUR_HEURE=$(( 10#$MINTOT / 60 ))
-    MIN=$( printf "%02d" $(( 10#$MINTOT - 10#$STEP_DUR_HEURE * 60 )) )
+    MIN=$(printf "%02d" $(( 10#$MINTOT - 10#$STEP_DUR_HEURE * 60 )) )
     HEURETOT=$(( 10#$HEURE + 10#$STEP_DUR_HEURE ))
     STEP_DUR_JOUR=$(( 10#$HEURETOT / 24 ))
     HEURE=$( printf "%02d" $(( 10#$HEURETOT - 10#$STEP_DUR_JOUR * 24 )) )
     JOURTOT=$(( 10#$JOUR + 10#$STEP_DUR_JOUR ))
-    NBJOURMOIS=$( MONTH_LENGTH ANNEE MOIS )
+    NBJOURMOIS=$(MONTH_LENGTH $ANNEE $MOIS )
     STEP_DUR_MOIS=$(( 10#$JOURTOT / ( 10#$NBJOURMOIS + 1 ) ))
     JOUR=$( printf "%02d" $(( 10#$JOURTOT - 10#$STEP_DUR_MOIS * 10#$NBJOURMOIS )) )
     MOISTOT=$(( 10#$MOIS + 10#$STEP_DUR_MOIS ))
