@@ -8,7 +8,7 @@ echo -e "ECLIS-interpreted stack trace follows"
 echo -e "\n\n---------------------------------------------------------"
 #
 grep "\[.*\] *\(arpege\|surfex\|ionemo\|ocean\|trip\) *\([0-9ABCDEF]*\) *Unknown" $stderr > tmpadr
-while read num arp addr rest ; do
+while read  num arp addr rest ; do
     line=$(addr2line -e $arp $addr)
     if [[ $line != *"??"* ]] ; then 
 	echo -n $num" "$arp" "; echo $line | awk -F / '{print $NF}'

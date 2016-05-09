@@ -1011,7 +1011,7 @@ if [ $ARCHIVING != BEFORE ] ; then
         lrelan $relan_opt [MNEMO] ${DATFC}
         if [ "$relan_opt" != '-nogo' ] ; then 
           [ $NEXTEXP != no ] && relan ${NEXTEXP}
-          [ "$EXP_END_CMD" ] && $EXP_END_CMD
+          [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
         fi
       fi
     fi   
