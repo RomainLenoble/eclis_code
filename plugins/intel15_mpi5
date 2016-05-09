@@ -8,12 +8,9 @@
 mpi_launch () {
 /opt/softs/bin/flush-lustre-locks
 
-module unload cdo
-module unload hdf
-module unload netcdf
-module unload hdf5
-module unload intelmpi
-module unload intel
+module unload hdf5 netcdf intelmpi intel cdo
+#module purge
+#module load oscar-modules
 module load intel/15.0.0.090
 module load intelmpi/5.1.1.109
 module load netcdf/4.3.3_par_giec
