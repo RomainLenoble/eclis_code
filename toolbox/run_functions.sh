@@ -877,3 +877,34 @@ else
     echo $(SUBS $pattern $substring $rep )
 fi
 }
+
+# ===============================================================
+# -- Either check that Surfex forcing files do exist or erase them
+do_forcing_fields () {
+# =============
+action=$1 ; shift
+fields=$* # e.g. SST, SSS ...
+for field in $fields
+do
+    var=\$FOR$field
+    eval val=$var
+    if [ $val ] ; then 
+	files=""
+	# Build input files 4-plet and test existence
+	files="${field}_PREC ${field} ${field}_SUIV  ${field}_SUIV2"
+	for f in $files ; do 
+	    if [ $action = check ] ; then 
+		if [ ! -f $f ] ; then 
+		    echo "For forcing $field : file $f is missing - abort" 
+		    exit 1
+		fi
+	    elif [ $action = erase ] ; then 
+		rm -f $f
+	    else 
+		echo "Unknown action $check" ; exit 1
+	    fi
+	done
+    fi
+done
+}
+

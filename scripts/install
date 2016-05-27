@@ -220,11 +220,16 @@ if [ $LATM -eq 1 ] ; then
 	echo "When atmospheric raw outputs are requested (LATMOUT=1) ATMOUTARCH variable must " && \
 	echo "be set to a relative directory which will host the atmospheric model diagnostics" 
     [ -z $ATMEXE ] || [ ! -x $ATMEXE ]&& echo "ATMEXE variable ($ATMEXE) must be set to an executable atmospheric model program"  && err=1
-    [ -z $UPDCLI  ] || [ ! -x $UPDCLI ] && echo "UPDCLI variable ($UPDCLI) must be set to a valid executable for updating forcings" && err=1
-    if [ -z $UPDOZO ] ; then  echo "Warning : UPDOZO not set " 
-    elif [ ! -x $UPDOZO ] ; then 
-	echo "UPDOZO ($UPDOZO) variable must be set to a valid executable for updating ozone files" 
-	err=1 ; 
+    if [ "$UPDCLIARP" ] ; then 
+	[ ! -x $UPDCLIARP ] && \
+	    echo "UPDCLIARP variable ($UPDCLIARP) must be set to a valid executable for updating forcings" && err=1
+    else
+	[ -z $UPDCLI  ] || [ ! -x $UPDCLI ] && echo "UPDCLI variable ($UPDCLI) must be set to a valid executable for updating forcings" && err=1
+	if [ -z $UPDOZO ] ; then  echo "Warning : UPDOZO not set " 
+	elif [ ! -x $UPDOZO ] ; then 
+	    echo "UPDOZO ($UPDOZO) variable must be set to a valid executable for updating ozone files" 
+	    err=1 ; 
+	fi
     fi
     [ ${ASCEXE:-no}hay != nohay ] && [ ! -x $ASCEXE ] && \
 	echo "When set, ASCEXE variable must be set to a valid executable (used for populating Arpege restarts with some Surfex diags )" && err=1
@@ -288,6 +293,10 @@ if [ $LLSM -eq 1 ] ; then
     # Pattern for Surfex diagnostics output files
     SFXOUTTAR=${SFXOUTTAR:-1} # Should we tar together the set of Surfex outputs for one month ? (in a file named SFXPOST...)
     [ $UPDNAMLSM ] && [ ! -x $UPDNAMLSM ] && echo "UPDNAMLSM script $UPDNAMLSM must be executable" && err=1
+    if [ "$UPDCLISFX" ] ; then 
+	[ ! -x $UPDCLISFX ] && \
+	    echo "UPDCLISFX variable ($UPDCLISXF) must be set to a valid executable for updating forcings" && err=1
+    fi
     if [ $LATM -eq 0 ] ; then 
 	[ -z $SFXEXE ] || [ ! -x $SFXEXE ]&& echo "SFXEXE variable ($SFXEXE) must be set to an executable Surfex offline binary"  && err=1
 	if [ -z "$SFXSTEPOUT" ] ;then 
