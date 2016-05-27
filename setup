@@ -14,7 +14,7 @@ fi
 [ ! -d $ECLIS ] && echo "\$ECLIS ($ECLIS) is not a directory" && return
 [ ! -f $ECLIS/cm_setup ] && echo "\$ECLIS ($ECLIS) is not an ECLIS directory" && return
 
-PATH=$PATH:$ECLIS/scripts:$ECLIS/Ext_tools/relan:$ECLIS/Ext_tools/mtool/bin
+export PATH=$PATH:$ECLIS/scripts:$ECLIS/Ext_tools/relan:$ECLIS/Ext_tools/mtool/bin
 CM=$ECLIS
 if [[ $(uname -n) = ada* ]] ; then 
     export CM_ARCHIVE=ergon

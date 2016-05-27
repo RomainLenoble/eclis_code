@@ -384,7 +384,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
       # Only for the first launch. Done on $RESTART
       $CPRST ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE}) Restart
       echo "$YEAR $MONTH $DAY $HOUR"  > bidon_datres
-      $HOM_TOOL/datres > stdo_datres.lst 2>&1 || { cat stdo_datres.lst ; ls -l ; ERROR;  }
+      $HOM_TOOL/datres > stdo_datres.lst 2>&1 || { echo ERROR ; cat stdo_datres.lst ; $LS -l ; ERROR;  }
       cp stdo_datres.lst [DIRREL]/last_stdo_datres.lst
       mv Restart ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE})
    fi
@@ -623,7 +623,7 @@ fi
     # Old updcli scheme
     if [ $DO_UPDCLI -eq 1 ]  ; then 
        ./updcligen > stdo_updcli.lst 2>&1 || \
-        { cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; $LS -l ; ERROR ;  }
+        { echo ERROR ; cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; $LS -l ; ERROR ;  }
        cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst
        rm -f SST SST_PREC SST_SUIV SST_SUIV2 SSS SSS_PREC SSS_SUIV SSS_SUIV2
        rm -f SIC SIC_PREC SIC_SUIV SIC_SUIV2 SIT SIT_PREC SIT_SUIV SIT_SUIV2
@@ -641,7 +641,7 @@ fi
        do_forcing_fields check SST SIC SIT SSS WG || ERROR
        echo $YEAR $MONTH $DAY $HOUR > datres_sfx.txt
        $UPDCLISFX > stdo_updclisfx.lst 2>&1 || \
-        { cp stdo_updclisfx.lst [DIRREL]/last_stdo_updclisfx.lst  ; $LS -l ; ERROR ;  }
+        { echo ERROR ; cp stdo_updclisfx.lst [DIRREL]/last_stdo_updclisfx.lst  ; $LS -l ; ERROR ;  }
        cp stdo_updclisfx.lst [DIRREL]/last_stdo_updclisfx.lst
        do_forcing_fields erase SST SIC SIT SSS WG 
     fi
@@ -1114,7 +1114,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
        if [ "$POSTSFX" ] ; then 
           time outfiles=$($POSTSFX $EXPID $YEAR $MONTH "$SFXOUTPATT")
           [ -f $(basename $POSTSFX).out ] && cat $(basename $POSTSFX).out || :
-          [ -z $outfiles ] && ERROR
+          [ -z $outfiles ] && echo ERROR && ERROR
           for f in $outfiles  ; do 
              TOPUT noop $f "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} ; 
           done

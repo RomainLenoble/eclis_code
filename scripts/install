@@ -23,6 +23,10 @@
 [ "${EXPID:16}" ] && echo "Because of NEMO, EXPID must have at most 16 characters">&2 && exit
 [ -z $INSTALLER ] && echo "You must set INSTALLER to a CNRM-CM experiment installation script path">&2 && exit 1
 INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
+. $INSTALLER_DIR/instexp_funcs
+export ECLIS=${SETCM:-$(dirname $INSTALLER_DIR)}
+. $ECLIS/cm_environment
+
 EXPARCHDIR=${EXPARCHDIR:-${GROUP%/}/$EXPID} ; EXPARCHDIR=${EXPARCHDIR/\/\//\/}
 RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
 if [ -z "$FTDIR" ] ; then 
@@ -33,7 +37,6 @@ fi
 STORE_LOC=${STORE_LOC:-${FTDIR?}/eclis/transfers}
 FTEXP=${STORE_LOC}/${EXPID}  
 RUNDIR=${RUNDIR:-$FTDIR/eclis/rundirs}/$EXPID 
-. $INSTALLER_DIR/instexp_funcs
 [[  "$*"  == *-lnk* ]] && ln -sf $RELDIR relance_${EXPID}
 
 # Backward compatibility:
@@ -359,7 +362,7 @@ fi
 if [ $LIOS -eq 1 ] ; then 
     [ "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  
     [ -z $NPROC_IOS ] && echo "You must set NPROC_IOS" && err=1
-    IOSLISTOUT=${IOSLISTOUT:-"xios_client_01.out xios_client_01.err xios_client_02.err xios_server_*.* "}
+    IOSLISTOUT=${IOSLISTOUT:-"xios_client_1.out xios_client_1.err xios_client_01.out xios_client_01.err xios_server_*.* "}
     # NPROC_IOS=${NPROC_IOS:-1} 
     # [ ! -x "$IOSEXE" ] && echo "IOSEXE ($IOSEXE) must be set and executable" && err=1
     # [ -z $IOXNAMREF ] && echo "IOXNAMREF must be set " && err=1
@@ -967,7 +970,9 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	$FTPUT < putrest > $$.ftputout
         # Displaying ftput results while discarding informationnal warnings
 	cat $$.ftputout 
-	grep -q -E "(FT_ABORT|HPSS Error)" $$.ftputout && err=1
+	grep -q -E "(FT_ABORT|HPSS Error)" $$.ftputout && \
+	    echo "Issue when providing ftput with input below - please try that manually" && \
+	    cat putrest && err=1
 	rm -f $$.ftputout putrest 
     fi
     
@@ -1004,7 +1009,7 @@ if [ "$OTHER_FILES" ] ; then
     for f in $OTHER_FILES_BASENAMES ; do 
 	eval g=$(echo $OTHER_FILES | awk "{print \$$i}")
 	cp -f $g $RELDIR/$f || err=1
-	echo " $RELDIR/$f $IOXARCH/$f" >> putnam
+	echo "$RELDIR/$f $IOXARCH/$f" >> putnam
 	i=$((i + 1))
     done
 fi
