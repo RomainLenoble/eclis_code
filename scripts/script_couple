@@ -398,19 +398,16 @@ if [ $RESDATE -eq $INIDATE ] ; then
      fi 
      if [ $SFXFRESIN = PREP.txt ] ; then 
        $HOM_TOOL/change_date_sfx_txt ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR 
-     else 
-       if [ -z "$UPDCLISFX" ] ; then 
-         # Old updcli scheme
-         $CPRST ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) Restart
-         echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1   
-         ok=$?
-         cp stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst 
-         [ $ok -ne 0 ] && $LS -l && ERROR
-         if [ $LSFXPGD -eq 0 ] ; then 
-           change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR
-         fi
-         mv Restart ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE})
+     else
+       $CPRST ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) Restart
+       echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1  
+       ok=$?
+       cp stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst 
+       [ $ok -ne 0 ] && $LS -l && ERROR
+       if [ $LSFXPGD -eq 0 ] ; then 
+         change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR
        fi
+       mv Restart ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE})
      fi
    fi
    if [ $LRIV -eq 1 ] ; then
