@@ -324,7 +324,7 @@ set -x
   mkdir -p $(dirname $ALTRUNDIR)
   ln -sf $MTOOL_STEP_DEPOT steps 
   cd [DIRREL] ; mv $RUNDIR $ALTRUNDIR ; ln -sf $ALTRUNDIR . ; ln -sf $ALTRUNDIR rundir ; 
-#MTOOL include files=epilog.clean.step
+#MTOO include files=epilog.clean.step
 NEXTDATE=$YEAR$MONTH 
 #MTOOL broadcast id=[next:id] vars=exec_error,NEXTDATE
 #MTOOL submit step=[next:number] out=[this:depot]/step.[next:number].out
@@ -383,7 +383,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
       # Only for the first launch. Done on $RESTART
       $CPRST ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE}) Restart
       echo "$YEAR $MONTH $DAY $HOUR"  > bidon_datres
-      $HOM_TOOL/datres > stdo_datres.lst 2>&1 || { cat stdo_datres.lst ; ls -l ; ERROR;  }
+      $HOM_TOOL/datres > stdo_datres.lst 2>&1 || { echo ERROR ; cat stdo_datres.lst ; $LS -l ; ERROR;  }
       cp stdo_datres.lst [DIRREL]/last_stdo_datres.lst
       mv Restart ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE})
    fi
@@ -400,7 +400,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
      else 
        $CPRST ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) Restart
        ( echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1 ) || \
-          { cp stdo_datres_sfx.lst [DIRREL]last_stdo_datres_sfx.lst ; $LS -l ;  ERROR ; }
+          { echo ERROR ; cp stdo_datres_sfx.lst [DIRREL]last_stdo_datres_sfx.lst ; $LS -l ;  ERROR ; }
        #echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1 
        if [ $LSFXPGD -eq 0 ] ; then 
          change_date_sfx ${RESTART}/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR
@@ -617,14 +617,15 @@ fi
   #
   if [ $DO_UPDCLI -eq 1 ]  ; then 
      ./updcligen > stdo_updcli.lst 2>&1 || \
-      { cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; $LS -l ; ERROR ;  }
+      { echo ERROR ; cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; $LS -l ; ERROR ;  }
      cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst
      rm -f SST SST_PREC SST_SUIV SST_SUIV2 SSS SSS_PREC SSS_SUIV SSS_SUIV2
      rm -f SIC SIC_PREC SIC_SUIV SIC_SUIV2 SIT SIT_PREC SIT_SUIV SIT_SUIV2
   fi
   if [ $LATM -eq 1 ] ; then 
      if [ -f ./updozo ] ; then   
-       ./updozo > stdo_updozo.lst 2>&1 || { cp stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst ; $LS -l ; ERROR;  }
+       ./updozo > stdo_updozo.lst 2>&1 || \
+        { echo ERROR ; cp stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst ; $LS -l ; ERROR;  }
        cp stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst
      fi
      rm -f aero_bc aero_or aero_sd aero_ss aero_su aero_vo Const.Clim.O3 
@@ -650,7 +651,7 @@ fi
       grep -q "abort by abor1_sfx" $(echo $ATMLISTOUT | cut -d " " -f 1) && \
          FAULT+="Sfx pb - see bottom of last_$ATMLISTOUT" && ERROR
     [ $LIOS -eq 1 ] && [ -f $(echo $IOSLISTOUT | cut -d " " -f 1) ] && \
-      grep -q ">Error" $(ls $(echo $ATMLISTOUT | cut -d " " -f 1)) && \
+      grep -q ">Error" $(ls $(echo $IOSLISTOUT | cut -d " " -f 1)) && \
          FAULT+="Xios pb - see $ATMLISTOUT" && ERROR
     # Surfex may end up with 0 status while it hasn't produced an ouput
     [ "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && \
@@ -1090,7 +1091,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
        if [ "$POSTSFX" ] ; then 
           time outfiles=$($POSTSFX $EXPID $YEAR $MONTH "$SFXOUTPATT")
           [ -f $(basename $POSTSFX).out ] && cat $(basename $POSTSFX).out || :
-          [ -z $outfiles ] && ERROR
+          [ -z $outfiles ] && echo ERROR && ERROR
           for f in $outfiles  ; do 
              TOPUT noop $f "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} ; 
           done

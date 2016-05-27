@@ -65,11 +65,12 @@ elif [[ $(uname -n) == lx* ]] || [[ $(uname -n) == sx* ]] ; then
 	# We use a fake llsubmit as submit method, because Mtool does not provide much choices
 	export PATH=$ECLIS/scripts:$PATH            # 
 	export CM_SUBMIT_METHOD="--submitcmd=llsubmit --submitmethod=llsubmit --host=$MTOOL_HOST " 
-	scratch=$TMPDIR/ECLIS          ; mkdir -p $scratch
+	scratch=$TMPDIR/scratch            ; mkdir -p $scratch
+	#scratch=$TMPDIR/ECLIS          ; mkdir -p $scratch
 	#export TMPDIR=$scratch/tmpdir  ; mkdir -p $TMPDIR     # a temporary location
     fi
-    export WORKDIR=$scratch/workdir; mkdir -p $WORKDIR    # CNRM-CM needs a semi-permanent location
-    export FTDIR=$scratch/ftdir    ; mkdir -p $FTDIR      # a semi-permanent location for file transfer
+    export WORKDIR=$scratch/work/$(whoami); mkdir -p $WORKDIR    # CNRM-CM needs a semi-permanent location
+    export FTDIR=$scratch/utmp/ftdir/$(whoami)    ; mkdir -p $FTDIR      # a semi-permanent location for file transfer
 	
 elif [[ $(uname -n) = login ]] ; then 
     # Assuming this is neptune@cerfacs

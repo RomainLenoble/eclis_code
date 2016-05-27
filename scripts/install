@@ -352,7 +352,7 @@ fi
 if [ $LIOS -eq 1 ] ; then 
     [ "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  
     [ -z $NPROC_IOS ] && echo "You must set NPROC_IOS" && err=1
-    IOSLISTOUT=${IOSLISTOUT:-"xios_client_02.out xios_client_02.err xios_server_*.* "}
+    IOSLISTOUT=${IOSLISTOUT:-"xios_client_1.out xios_client_1.err xios_client_01.out xios_client_01.err xios_server_*.* "}
     # NPROC_IOS=${NPROC_IOS:-1} 
     # [ ! -x "$IOSEXE" ] && echo "IOSEXE ($IOSEXE) must be set and executable" && err=1
     # [ -z $IOXNAMREF ] && echo "IOXNAMREF must be set " && err=1
@@ -998,7 +998,7 @@ if [ "$OTHER_FILES" ] ; then
     for f in $OTHER_FILES_BASENAMES ; do 
 	eval g=$(echo $OTHER_FILES | awk "{print \$$i}")
 	cp -f $g $RELDIR/$f || err=1
-	echo " $RELDIR/$f $IOXARCH/$f" >> putnam
+	echo "$RELDIR/$f $IOXARCH/$f" >> putnam
 	i=$((i + 1))
     done
 fi
