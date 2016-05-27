@@ -1,1 +1,76 @@
-cnrm-cm.ftget.beaufixfe
+ARCHIVE=hendrix # Used by run_funcions
+
+#################################################################
+# Functions for emulating MF ftput and ftget, if necessary
+# On prolix, a hop to prolixtransfert7 is =necessary
+# FTxxxOPT can take value such as "-h cougar:51000"
+
+FTGET="ssh prolixtransfert7 ftget $FTGETOPT"
+FTPUT="ftput2 $FTPUTOPT -o mkdir" # Option for creating dirs
+ftput2 () {
+ssh prolixtransfert7 ftput $* | grep -v 'successful' | \
+      grep -v 'Debut de la demande:'  | grep -v 'transfer Ok.' | grep -v 'MB/s'
+}
+
+# Settings for EFPUT
+FTABORT=FT_ABORT #String in FTPUT stderr or stdout for each file with aborted transfer
+FTFIELDNUMBER=10 # Field number for the aborted filename (in FTPUT stdout or stderr)
+
+FTP=ftp
+RCP=scp
+
+# Other settings related to ftget/ftput:
+
+# At Meteo-France, disk space is not that short on $FTEXP. Hence,
+# restarts must not be erased immediately after being saved on
+# ARCHIVE; so they will not have to be fetched again for next job
+
+EFPUT_ERASE_RESTARTS=no
+
+# Utility for testing a binary vs MPI calls. 
+NM=nm
+
+# Options for tar-ing files, for re-use on beaufix (e.g. for restarts)
+CM_TAR_OPTIONS=${CM_TAR_OPTIONS:-"--blocking-factor=2000"}
+
+# Options for tar-ing output files,  for un-taring on other systems
+CM_TAR_OPTIONS_OUTPUTS=${CM_TAR_OPTIONS_OUTPUT:-"--blocking-factor=2000"}
+
+#################################################################
+wait_job_end()
+{
+    # Read some output of job submission. Find the job Id. 
+    # Loop on inquiring the status of the job, until its termination
+    # Returns success if termination seems OK
+
+    # Here, with slurm : 
+    #  - assume job is finished when squeue returns failure code
+    #   -returns success if at least one inquiry did return a "R" status (running)
+
+    # Optional argument : loop duration : 60 (s)
+
+    local loop=${1:-60}
+    
+    local failure=0
+    local n=0
+    local ret=1
+    local status
+    local last_status
+    local num
+    
+    grep  "Submitted batch job" | read dummy dummy dummy num 
+    [ ! $num ] && echo "Cannot find job Id" && return 1
+    printf "Monitoring job %s :" $num
+    while [ $failure -eq 0 ] ; do 
+	last_status=$status
+	status=$(squeue -j $num -o "%t" -h 2>/dev/null)
+	failure=$?
+	[ $status = R ] && ret=0
+	n=$((n + 1))
+	if [ $((n % 10)) -eq 0 ] ; then printf "|"
+	else printf "." ; fi
+	sleep ${loop}s
+    done
+    printf " - Finished as %s\n" $last_status
+    return $ret
+}
