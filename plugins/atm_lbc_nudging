@@ -135,7 +135,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
     else
 	GRE=$( $ATM_NUDLBC_INDEX $YEAR $MONTH $ATM_NUDLBC_GRE )
     fi
-    RECUP $GRE atm_nudlbc${YEAR}${MONTH} "${ATM_NUDLBC_DATA_DIR}" ftres GRE
+    RECUP $GRE $FTEXP/atm_nudlbc${YEAR}${MONTH} "${ATM_NUDLBC_DATA_DIR}" ftres GRE
     if [ ! -z "$ATM_NUDLBC_GRED" ] ; then 
        if [ -z $ATM_NUDLBC_INDEX ] ; then 
 	   GRED=${ATM_NUDLBC_GRED/_DDDN_/${YEAR}${MONTH}}
@@ -143,7 +143,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
        else
 	   GRED=$( $ATM_NUDLBC_INDEX $YEAR $MONTH $ATM_NUDLBC_GRED )
        fi
-       RECUP $GRED atm_nudlbc${YEAR}${MONTH} "${ATM_NUDLBC_DATA_DIR}" ftres GRED
+       RECUP $GRED $FTEXP/atm_nudlbc${YEAR}${MONTH} "${ATM_NUDLBC_DATA_DIR}" ftres GRED
     fi
 
 )
