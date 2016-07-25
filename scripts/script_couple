@@ -876,9 +876,9 @@ fi
               REDATE SFX+IECH.fa  ${FTSFXOUT}/"SFX"${EXPID}_DDDD_.fa $NFRSFXHIS $NSTOP \
                $NDAY $YEAR $MONTH $DAY $HOUR 00 
            else
-              # Make sur there is a date in file names (except if $WRITE_RESTART -eq 1 )
+              # Make sur there is a date in file names (except if $WRITE_RESTART -eq 1 or POSTSFX != '')
               for f in $($LS $SFXOUTPATT 2>/dev/null) ; do 
-                if [[ $f == *${YYMMDATE}* ]] || [ $WRITE_RESTART -eq 1 ] ; 
+                if [[ $f == *${YYMMDATE}* ]] || [ $WRITE_RESTART -eq 1 ] || [ $POSTSFX ]; 
                 then mv $f $FTSFXOUT/ 
                 else mv $f $FTSFXOUT/${f/.nc/.${YYMMDATE}.nc} ; fi
               done
@@ -1118,7 +1118,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
        if [ "$POSTSFX" ] ; then 
           time outfiles=$($POSTSFX $EXPID $YEAR $MONTH "$SFXOUTPATT")
           [ -f $(basename $POSTSFX).out ] && cat $(basename $POSTSFX).out || :
-          [ -z $outfiles ] && echo ERROR && ERROR
+          #[ -z $outfiles ] && echo ERROR && ERROR
           for f in $outfiles  ; do 
              TOPUT noop $f "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} ; 
           done
