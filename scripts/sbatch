@@ -8,7 +8,7 @@
 #   $0 -o <output_file> -e <output_file> <job>
 
 if [[ $(uname -n) == lx* ]] ; then 
-    echo Using sqsub : 
+    #echo Using sqsub : 
     #sqsub -o rcp://$(uname -n)$2 $5
     $(grep RDPSERVER= ~/.bash_profile)
     sqsub -h $RDPSERVER -o $2 $5

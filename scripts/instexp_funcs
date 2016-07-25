@@ -54,8 +54,6 @@ param_file=$0
 [[ $0 != /* ]] && param_file=$(pwd)/$param_file
 [[ "$*" == *no_restarts* || "$*" == *nrst* ]] && do_install_restarts=0 
 # Setting up CM general environment
-export ECLIS=${SETCM:-$(dirname $(dirname $INSTALLER))}
-. $ECLIS/cm_environment
 . $ECLIS_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}fe
 ARCHIVE=${ARCHIVE_FOR_TESTING:-$ARCHIVE}
 TOOL=${TOOL:-$ECLIS/toolbox}
@@ -233,6 +231,7 @@ function create_his_file () {
     add_param EEE_his NN "$NN" "For batch systems which request to set number of requested nodes"
     add_param EEE_his NNP "$NNP" "For batch systems which request to set number of procs per node" 
     add_param EEE_his JOBNAME "$JOBNAME" "For batch systems which request control on its length" 
+    add_param EEE_his LON_ANETO "$LON_ANETO" 
     
 #    add_param $hisfile STACK     ${STACK:-0.5gb} "Stack memory requested per process (at IDRIS)"
     #add_param $hisfile FEQUEUE   ${FEQUEUE:-ft}
@@ -292,6 +291,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	#   NPRTRV=$NPRTRV
 	ECLIS=$ECLIS
 	ECLIS_SCRATCH=${ECLIS_SCRATCH} # Used on some hosts without a system-wide WORKDIR
+	LON_ANETO=$LON_ANETO # If != yes, and running on lx/sx, must use special sublit method 
+	FRONTEND=$(uname -n) # Used when relance (or mail) is done through ssh - e.g. aneto
 	CM=$ECLIS
 	HOM_TOOL=$TOOL
 	MTOOL_ROOT=$MTOOL_ROOT
@@ -341,6 +342,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	GEOM=$GEOM
 	ATMEXE=$ATMEXE
 	UPDCLI=$UPDCLI
+	UPDCLIARP=$UPDCLIARP
 	UPDOZO=$UPDOZO
 	ASCEXE=${ASCEXE:-no}
 	ATMNAM=$ATMNAM
@@ -404,6 +406,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	#  SFXPGD=$MACH_RESTART:$SFXPGD
 	SFXNAM=$SFXNAM
 	UPDNAMLSM=$UPDNAMLSM
+	UPDCLISFX=$UPDCLISFX
 	SFXFRESGEN=$SFXFRESGEN
 	SFXTRESGEN=$SFXTRESGEN
 	SFXOUTARCH=${SFXOUTARCH}

@@ -384,7 +384,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
       # Only for the first launch. Done on $RESTART
       $CPRST ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE}) Restart
       echo "$YEAR $MONTH $DAY $HOUR"  > bidon_datres
-      $HOM_TOOL/datres > stdo_datres.lst 2>&1 || { cat stdo_datres.lst ; ls -l ; ERROR;  }
+      $HOM_TOOL/datres > stdo_datres.lst 2>&1 || { echo ERROR ; cat stdo_datres.lst ; $LS -l ; ERROR;  }
       cp stdo_datres.lst [DIRREL]/last_stdo_datres.lst
       mv Restart ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE})
    fi
@@ -398,7 +398,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
      fi 
      if [ $SFXFRESIN = PREP.txt ] ; then 
        $HOM_TOOL/change_date_sfx_txt ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR 
-     else 
+     else
        $CPRST ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) Restart
        echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1  
        ok=$?
@@ -516,17 +516,17 @@ fi
   #
   # Data and exe files -linking datafiles each month is due to house-keeping above
   #
-  DO_UPDCLI=0
-  export LATM
-  if [ $LATM -eq 1 ] || \
-     [[ $LLSM -eq 1 && ( "$FORSST" || "$FORSIC" || "$FORSIT" || "$FORSSS" ) ]] ; then 
-       DO_UPDCLI=1
-       ln -sf $HOM_TOOL/updclims updcligen ; export UPDCLI FORSST FORSIC FORSIT FORSSS SFXFRESIN LDAYNUDG
+  if [ -z "$UPDCLISFX" -a -z "$UPDCLIARP" ] ; then 
+    DO_UPDCLI=0
+    export LATM
+    if [ $LATM -eq 1 ] || \
+       [[ $LLSM -eq 1 && ( "$FORSST" || "$FORSIC" || "$FORSIT" || "$FORSSS" ) ]] ; then 
+         DO_UPDCLI=1
+         ln -sf $HOM_TOOL/updclims updcligen ; export UPDCLI FORSST FORSIC FORSIT FORSSS SFXFRESIN LDAYNUDG
+    fi
+    [ $LATM -eq 1 ] && [ ! -z "$UPDOZO" ] && ln -sf ${UPDOZO} updozo
   fi
-  if [ $LATM -eq 1 ] ; then 
-     [ ! -z "$UPDOZO" ] && ln -sf ${UPDOZO} updozo
-     ln -sf ${ATMEXE} arpege
-  fi
+  [ $LATM -eq 1 ] && ln -sf ${ATMEXE} arpege
   [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
   [ $LLSM -eq 1 ] && [ "$SFXEXE" ] && ln -sf ${SFXEXE} surfex
   [ $LOCE -eq 1 ] && ln -sf $DATA_OCE/* . && ln -sf ${OCEEXE} ocean
@@ -619,20 +619,40 @@ fi
      fi
    fi
   #
-  if [ $DO_UPDCLI -eq 1 ]  ; then 
-     ./updcligen > stdo_updcli.lst 2>&1 || \
-      { cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; $LS -l ; ERROR ;  }
-     cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst
-     rm -f SST SST_PREC SST_SUIV SST_SUIV2 SSS SSS_PREC SSS_SUIV SSS_SUIV2
-     rm -f SIC SIC_PREC SIC_SUIV SIC_SUIV2 SIT SIT_PREC SIT_SUIV SIT_SUIV2
+  if [ -z "$UPDCLISFX" -a -z "$UPDCLIARP" ] ; then 
+    # Old updcli scheme
+    if [ $DO_UPDCLI -eq 1 ]  ; then 
+       ./updcligen > stdo_updcli.lst 2>&1 || \
+        { echo ERROR ; cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; $LS -l ; ERROR ;  }
+       cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst
+       rm -f SST SST_PREC SST_SUIV SST_SUIV2 SSS SSS_PREC SSS_SUIV SSS_SUIV2
+       rm -f SIC SIC_PREC SIC_SUIV SIC_SUIV2 SIT SIT_PREC SIT_SUIV SIT_SUIV2
+    fi
+    if [ $LATM -eq 1 ] ; then 
+       if [ -f ./updozo ] ; then   
+         ./updozo > stdo_updozo.lst 2>&1 || { cp stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst ; $LS -l ; ERROR;  }
+         cp stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst
+       fi
+       rm -f aero_bc aero_or aero_sd aero_ss aero_su aero_vo Const.Clim.O3 
+    fi
+  else 
+    # New updcli scheme
+    if [ $LLSM -eq 1 ] ; then 
+       do_forcing_fields check SST SIC SIT SSS WG || ERROR
+       echo $YEAR $MONTH $DAY $HOUR > datres_sfx.txt
+       $UPDCLISFX > stdo_updclisfx.lst 2>&1 || \
+        { echo ERROR ; cp stdo_updclisfx.lst [DIRREL]/last_stdo_updclisfx.lst  ; $LS -l ; ERROR ;  }
+       cp stdo_updclisfx.lst [DIRREL]/last_stdo_updclisfx.lst
+       do_forcing_fields erase SST SIC SIT SSS WG 
+    fi
+    if [ $LATM -eq 1 ]  ; then 
+       $UPDCLIARP > stdo_updcliarp.lst 2>&1 || \
+        { cp stdo_updcliarp.lst [DIRREL]/last_stdo_updcliarp.lst  ; $LS -l ; ERROR ;  }
+       cp stdo_updcliarp.lst [DIRREL]/last_stdo_updcliarp.lst
+  
+    fi
   fi
-  if [ $LATM -eq 1 ] ; then 
-     if [ -f ./updozo ] ; then   
-       ./updozo > stdo_updozo.lst 2>&1 || { cp stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst ; $LS -l ; ERROR;  }
-       cp stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst
-     fi
-     rm -f aero_bc aero_or aero_sd aero_ss aero_su aero_vo Const.Clim.O3 
-  fi
+
   #
   #--------------------------------------------------------------------
   #  Actually running the models using a (machine specific) MPI wrapper 
@@ -654,7 +674,7 @@ fi
       grep -q "abort by abor1_sfx" $(echo $ATMLISTOUT | cut -d " " -f 1) && \
          FAULT+="Sfx pb - see bottom of last_$ATMLISTOUT" && ERROR
     [ $LIOS -eq 1 ] && [ -f $(echo $IOSLISTOUT | cut -d " " -f 1) ] && \
-      grep -q ">Error" $(ls $(echo $ATMLISTOUT | cut -d " " -f 1)) && \
+      grep -q ">Error" $(ls $(echo $IOSLISTOUT | cut -d " " -f 1)) && \
          FAULT+="Xios pb - see $ATMLISTOUT" && ERROR
     # Surfex may end up with 0 status while it hasn't produced an ouput
     [ "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && \
@@ -856,9 +876,9 @@ fi
               REDATE SFX+IECH.fa  ${FTSFXOUT}/"SFX"${EXPID}_DDDD_.fa $NFRSFXHIS $NSTOP \
                $NDAY $YEAR $MONTH $DAY $HOUR 00 
            else
-              # Make sur there is a date in file names (except if $WRITE_RESTART -eq 1 )
+              # Make sur there is a date in file names (except if $WRITE_RESTART -eq 1 or POSTSFX != '')
               for f in $($LS $SFXOUTPATT 2>/dev/null) ; do 
-                if [[ $f == *${YYMMDATE}* ]] || [ $WRITE_RESTART -eq 1 ] ; 
+                if [[ $f == *${YYMMDATE}* ]] || [ $WRITE_RESTART -eq 1 ] || [ $POSTSFX ]; 
                 then mv $f $FTSFXOUT/ 
                 else mv $f $FTSFXOUT/${f/.nc/.${YYMMDATE}.nc} ; fi
               done
@@ -1098,7 +1118,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
        if [ "$POSTSFX" ] ; then 
           time outfiles=$($POSTSFX $EXPID $YEAR $MONTH "$SFXOUTPATT")
           [ -f $(basename $POSTSFX).out ] && cat $(basename $POSTSFX).out || :
-          [ -z $outfiles ] && ERROR
+          #[ -z $outfiles ] && echo ERROR && ERROR
           for f in $outfiles  ; do 
              TOPUT noop $f "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} ; 
           done
@@ -1248,7 +1268,7 @@ then
   if [ $RESDATE -gt $ENDDATE ] ; then
       DATFC=$ENDDATE
       [ $NEXTEXP != no ] && relan ${NEXTEXP}
-      [ "$EXP_END_CMD" ] && $EXP_END_CMD
+      [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
   else 
       [ ${exec_error:-0} -eq 1 ] && relan_opt='-nogo' ; 
   fi

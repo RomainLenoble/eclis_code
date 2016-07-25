@@ -10,7 +10,7 @@ RUNMAIL=senesi@meteo.fr
 
 #              PERIOD TO PROCESS
 ########################################################
-INIDATE=19790131 ; ENDDATE=19790131 ; INITIME=0
+INIDATE=19790131 ; ENDDATE=19790201 ; INITIME=0
 
 #              MODEL BINARY and NAMELISTS USED. 
 ########################################################
@@ -21,10 +21,11 @@ ATMNAMREF=$(cd $(dirname $0); pwd)/nam.atm.${GEOM}.v62.pcmt.rrdxtau.sfx
 SFXNAMREF=$(cd $(dirname $0); pwd)/namelist_surfex_ecume6.${GEOMH}.V8.test_xios
 UPDCLI=/cnrm/aster/data3/aster/senesi/arpege/library/updclig6a.ald_sfx8
 
+LON_ANETO=0
 #           ENDIAN-NESS ISSUES
 ########################################################
 # Un swap général, pour lire les fichiers générés sur beaufix
-COMPUTE_INIT_ADD="export GFORTRAN_CONVERT_UNIT='swap'"
+COMPUTE_EARLY_INIT_ADD="export GFORTRAN_CONVERT_UNIT='swap'"
 
 # L'unité 41 sert à lire le restart surfex dans change_date_sfx_fa
 # et à lire les covers dans la phase de run. Si on utilise un fichier  
