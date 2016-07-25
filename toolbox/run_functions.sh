@@ -75,7 +75,7 @@
 	   set +x
 	   # check if all component files do exist
 	   while [ $i -lt $nmax -a $missing -eq 0 ] ; do 
-	       [ ! -s $targetdir/$(SUBM $pattern $substring "_"$(printf "%0${ndigit}d" $i) "\.tar\$" "" ) ] && \
+	       [ ! -s $targetdir/$(SUBM $pattern $substring "_"$(printf "%0${ndigit}d" $((10#$i))) "\.tar\$" "" ) ] && \
 		   missing=1
 	       i=$(( 10#$i + 1 ))
 	   done
@@ -107,7 +107,7 @@
 #    set +x
     # check if all component files do exist
     while [ $i -lt $nmax -a $missing -eq 0 ] ; do 
-	[ ! -s $(SUBM $pattern $substring "_"$(printf "%0${ndigit}d" 10#$i) "\.tar\$" "" ) ] && missing=1
+	[ ! -s $(SUBM $pattern $substring "_"$(printf "%0${ndigit}d" $((10#$i))) "\.tar\$" "" ) ] && missing=1
 	i=$(( 10#$i + 1 ))
     done
     # Check also for the case of a single file in the tar file
@@ -411,7 +411,7 @@ fi ; }
 #
   YEAR_EFF () {
 # ========
-  YEAR=$(printf %02d $1)
+  YEAR=$(printf %02d $((10#$1)))
   TYPE=$2
   # Defaut
   YYYY=$TYPE
@@ -514,7 +514,7 @@ forcing_names ()
     typeset yearpatt=$3     # e.g. SCEN_1979_1983 - see function YEFF
     typeset IYEAR=$4 
     typeset IMONTH=$5
-    IMONTH=$(printf "%02d" $IMONTH)
+    IMONTH=$(printf "%02d" $((10#$IMONTH)))
     filename=$(FORCING "$filepattern" $IYEAR $IMONTH $yearpatt) 
     if [ "$linkpattern" ] ; then 
 	linkname=$(NAME "$linkpattern" ${IYEAR} $IMONTH)
@@ -763,8 +763,8 @@ YYYY=$(echo $YYYYMMDD| cut -c 1-4)  MM=$(echo $YYYYMMDD|cut -c 5-6) ; DD=$(echo 
 MM=$(( 10#$MM + 10#$ADD ))
 [ $MM -gt 12 ] && MM=$(( 10#$MM - 12 )) && YYYY=$(( 10#$YYYY + 1 ))
 [ $MM -lt 0  ] && MM=$(( 10#$MM + 12 )) && YYYY=$(( 10#$YYYY - 1 ))
-if [ "$DD" ] ; then printf "%04d%02d%02d\n" $YYYY $MM $DD
-else printf "%04d%02d\n" $YYYY $MM ; fi
+if [ "$DD" ] ; then printf "%04d%02d%02d\n" $YYYY $((10#$MM)) $((10#$DD))
+else printf "%04d%02d\n" $YYYY $((10#$MM)) ; fi
 set -x
 }
 
@@ -876,4 +876,35 @@ if [ "$rep" = $filename ] ; then
 else
     echo $(SUBS $pattern $substring $rep )
 fi
+}
+
+
+# ===============================================================
+# -- Either check that Surfex forcing files do exist or erase them
+do_forcing_fields () {
+# =============
+action=$1 ; shift
+fields=$* # e.g. SST, SSS ...
+for field in $fields
+do
+    var=\$FOR$field
+    eval val=$var
+    if [ $val ] ; then 
+	files=""
+	# Build input files 4-plet and test existence
+	files="${field}_PREC ${field} ${field}_SUIV  ${field}_SUIV2"
+	for f in $files ; do 
+	    if [ $action = check ] ; then 
+		if [ ! -f $f ] ; then 
+		    echo "For forcing $field : file $f is missing - abort" 
+		    exit 1
+		fi
+	    elif [ $action = erase ] ; then 
+		rm -f $f
+	    else 
+		echo "Unknown action $check" ; exit 1
+	    fi
+	done
+    fi
+done
 }

@@ -1014,7 +1014,10 @@ echo " ****** Copying namelists and param_$EXPID on archive "
 [ $IOSNAMREF ]  && echo "$RELDIR/$IOSNAM $IOXARCH/namelist.ios" >> putnam
 #
 [ ! -z $param_file ] && echo "${param_file} $PARAMDIRARCH/param_$EXPID" >> putnam
-$FTPUT < putnam ; rm putnam
+#
+if [ ${do_install_restarts:-1} -eq 1 ] ; then $FTPUT < putnam 
+else echo "Warn : actually skipped" ; fi
+rm putnam
 #
 echo " ****** Writing experiment configuration file ${EXPID}.conf "
 #

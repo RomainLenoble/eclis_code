@@ -1,0 +1,27 @@
+# This plugin redefines the Eclis MPMD launch function , for loading 
+# alternate environments 
+###################################################
+
+
+[ PLUGIN_COMPUTE_EARLY_INIT ]
+
+module cdo hdf netcdf hdf5 intelmpi intel
+module load intel/15.0.0.090
+module load zlib/1.2.5
+module load szip/2.1
+module load intelmpi/5.1.2.150
+module load netcdf-c/4.4.0_par_giec
+module load hdf5/1.8.16_par_thrsaf
+module load cdo
+
+mpi_launch () {
+	/opt/softs/bin/flush-lustre-locks	
+
+	#module load grib_api/1.10.4
+	export GRIB_SAMPLES_PATH=~alias/public/GNU/grib_api/ifs_samples/grib1
+	export GRIB_DEFINITION_PATH=~alias/public/GNU/grib_api/share/definitions
+
+	mpirun -ordered-output -prepend-rank $CM_MPI_OPTIONS $(mpi_list $*) > run_stdout 2> run_stderr
+}
+
+

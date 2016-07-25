@@ -720,6 +720,8 @@ fi
   fi
   #
   if [ $LOCE -eq 1 ] ; then 
+    # Remove one-piece initial restart if applicable
+    [ $LOCEREST -eq 1 ] && [ $RESDATE -eq $INIDATE ] && rm -f ${OCERESIN/_NUMPROC/}
     # move output restart to $RESTART/oce (cycling it is done at loop begin)
     OCERESG=$(SUBM ${OCERESGEN} _DDDD_ ${NEXTDATE} "\.tar\$" '')
     OCERES=$(SUBS ${OCERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_OCE})) 
@@ -730,6 +732,8 @@ fi
   fi
   #
   if [ $LICE -eq 1 ] ; then 
+    # Remove one-piece initial restart if applicable
+    [ $LICEREST -eq 1 ] && [ $RESDATE -eq $INIDATE ] && rm -f ${ICERESIN/_NUMPROC/}
     # move output restart to $RESTART/ice (cycling it is done at loop begin)
     ICERESG=$(SUBM ${ICERESGEN} _DDDD_ ${NEXTDATE} "\.tar\$" '')
     ICERES=$(SUBS ${ICERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_ICE})) 
@@ -940,7 +944,7 @@ function ERROR {
  trap
  set +e
  set -x
-if [ -z "$ERROR_SUBJECT"] ; then 
+if [ -z "$ERROR_SUBJECT" ] ; then 
  ERROR_TEXT="
  Store of output and restart files on [this:host] has not finished properly
  Check the error in the ${EXPID}_$YEAR.o* file (or, if missing, in 
