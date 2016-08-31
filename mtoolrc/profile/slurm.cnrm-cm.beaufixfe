@@ -14,5 +14,5 @@
 set -x
 uname -n
 module() { eval `/opt/modules/default/Modules/bin/modulecmd bash $*`; }
-module unload nco netcdf intelmpi intel
+module purge
 module add intel intelmpi netcdf nco

@@ -371,7 +371,7 @@ MACHINE=${MACHINE:-beaufix}
 # 1.4. Argument error detection
 # ---------------------------
 [ -z "$ENAM" ] && usage && exit 1 
-if [ $MACHINE != "tori"  -a $MACHINE != "yuki"  -a $MACHINE != "beaufix" -a $MACHINE != "ulam.idris.fr" ] ; then
+if [ $MACHINE != "prolix"  -a $MACHINE != "beaufix" -a $MACHINE != "ulam.idris.fr" ] ; then
   echo "Le qstat doit etre adapte pour la machine $MACHINE -- script pas general" ; exit 1
 fi
 #

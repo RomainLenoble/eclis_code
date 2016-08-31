@@ -232,7 +232,9 @@ function create_his_file () {
     add_param EEE_his NNP "$NNP" "For batch systems which request to set number of procs per node" 
     add_param EEE_his JOBNAME "$JOBNAME" "For batch systems which request control on its length" 
     add_param EEE_his LON_ANETO "$LON_ANETO" 
+    add_param EEE_his LCHKARCH "${LCHKARCH:-1}" "When ARCHIVING=DURING, do/don't check former archiving is OK before going on"
     
+    [ "$VARIS" ] && echo -e $VARIS >> $hisfile
 #    add_param $hisfile STACK     ${STACK:-0.5gb} "Stack memory requested per process (at IDRIS)"
     #add_param $hisfile FEQUEUE   ${FEQUEUE:-ft}
 #
@@ -374,6 +376,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	ATMLISTOUT="${ATMLISTOUT}"
 	LATMOUT=$LATMOUT
 	NHH=${NHH:-6}
+	IECH_FORMAT="$IECH_FORMAT"  # If using a number of digits <> 4 for Arpege output filenames
 	EOF
 
 if [ $LCPL -eq 1 ] ;  then 
@@ -419,6 +422,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	SFXFRESOUT=${SFXFRESOUT}
 	SFXTRESOUT=${SFXTRESOUT}
 	SFXLISTOUT="${SFXLISTOUT}"
+	LSFXIOS=$LSFXIOS
 	LSFXOUT=$LSFXOUT
 	LSFXSPINOUT=$LSFXSPINOUT
 	INIDATESFX=$INIDATESFX
@@ -547,6 +551,11 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	IOSNAM=$IOSNAM
 	IOXNAM=$IOXNAM
 	IOSLISTOUT="$IOSLISTOUT"
+	IOSOUTARCH="$IOSOUTARCH"
+	LIOSOUT=$LIOSOUT
+	IOSOUTPATT="$IOSOUTPATT"
+	IOSERRPATT="$IOSERRPATT"
+	POSTIOS=$POSTIOS
 	EOF
 }
 

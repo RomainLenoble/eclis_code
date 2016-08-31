@@ -13,9 +13,10 @@
 export MTOOL_NODE=$(uname -n)  
 [ -z $WORKDIR ] && export WORKDIR=~/tmp
 
-if [[ $(uname -n) = beaufixlogin* || $(uname -n) = beaufixtransfer* || $(uname -n) = prolixlogin* ]] ; then  
+if [[ $(uname -n) = beaufixlogin* || $(uname -n) = beaufixtransfer* || $(uname -n) = prolixlogin* || $(uname -n) = prolixtransfert* ]] 
+then  
     if [[ $(uname -n) = beaufixlogin* || $(uname -n) = beaufixtransfer* ]] ; then  
-	export MTOOL_ROOT=~esevault/public/mtool-2.1.4
+	export MTOOL_ROOT=~verolive/public/mtool-2.2.5
 	export MTOOL_HOST=beaufix                     # Utilisé par l'install 
     else
 	export MTOOL_ROOT=~verolive/public/mtool-2.2.5

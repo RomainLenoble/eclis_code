@@ -28,10 +28,9 @@ cat >$JOB <<EOJ1
 #MTOOL set rivforcing=${rivforcing:-without}
 #MTOOL set nisforcing=${nisforcing:-without}
 
-# Number of procs per node; NEC only; default fits tori # At IDRIS, proc number is computed automatically
-#MTOOL set nprocs_per_node=${NNP:-24} 
+# Number of procs per node and number of nodes, if needed by job manager (slurm don't)
+#MTOOL set nprocs_per_node=${NNP:-40} 
 #MTOOL set nn=${NN:-2} 
-# Number of requested nodes; at IDRIS, node number is computed automatically
 #MTOOL set nproc_arp=${NPROC_ARP:-0}
 #MTOOL set nproc_lsm=${NPROC_LSM:-0}
 #MTOOL set nproc_oce=${NPROC_OCE:-0}
@@ -73,6 +72,8 @@ NEXTEXP=${NEXTEXP:-no}
 ARCHIVING=${ARCHIVING:-BEFORE} 
 RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12} 
 EOJ1
+
+
 cat >>$JOB <<'EOJ'
 ###############################################################################
 # Job profiles for scalar and vector jobs are now set in mtool files, which depends on computing centre
@@ -129,7 +130,7 @@ function ERROR {
    "
  ERROR_SUBJECT="$EXPID ftget error $RESDATE on [this:host]" 
  echo ERROR
- [ $RUNMAIL ] && ( echo -e "$ERROR_TEXT" | mail -s "$ERROR_SUBJECT" $RUNMAIL)
+ [ $RUNMAIL ] && ( echo -e "$ERROR_TEXT" > filemssg.txt && mail -s "$ERROR_SUBJECT" $RUNMAIL < filemssg.txt)
 #MTOOL include files=epilog.clean.step,epilog.emergency.[this:autolog]
  exit 0
 }
@@ -254,6 +255,7 @@ CPRST=cp
 exec_error=0
 launch=0
 function collect {
+  shopt -s extglob
   set +vx
   LISTINGS=""
   [ $LATM -eq 1 ] && [ $SAVE_LISTING = "all" -o $SAVE_LISTING = "A" ] && LISTINGS="$LISTINGS $ATMLISTOUT" 
@@ -294,21 +296,23 @@ function ERROR {
  $LS -l  
  if [ $launch -eq 2 ]  ; then
    echo """ 
-   Execution error after running model(s) for $YEAR$MONTH
-   Look at $MTOOL_STEP_DEPOT/step.[this:number].out, fix the issue and relan ${EXPID}
+   Execution error after running model(s) for $YEAR$MONTH : $FAULT
+
+   then, look at $MTOOL_STEP_DEPOT/step.[this:number].out, fix the issue and relan ${EXPID}
    """>filemssg.txt
    [ $RUNMAIL ] && mail -s "$EXPID post-compute error $YEAR$MONTH"  $RUNMAIL < filemssg.txt
  elif [ $launch -eq 1 ]  ; then
    collect $YYMMDATE
    echo """ 
    Execution error in running models for $YEAR$MONTH : $FAULT
-   Look in [DIRREL] at last_run_stderr in priority 
-   then all other last_*, and job output ${EXPID}_${YEAR}.o....
-   Look at link 'steps' if job output is missing
+
+   then, look in [DIRREL] at last_run_stderr in priority 
+   and then at all other last_*, and job output ${EXPID}_${YEAR}.o....
+   Follow link 'steps' if job output is missing
    and relan ${EXPID}
    """>filemssg.txt
    [ $RUNMAIL ] && mail -s "$EXPID compute error $YEAR$MONTH on [this:host]" $RUNMAIL < filemssg.txt
-   $ECLIS/scripts/desosse run_stderr >> [DIRREL]/last_run_stderr
+   (set -e ; $ECLIS/scripts/desosse run_stderr >> [DIRREL]/last_run_stderr )
  else 
    echo """ 
    Error in preparing execution $YEAR$MONTH
@@ -510,8 +514,8 @@ fi
   FTATMOUT=${FTEXP}/tardir.${YYMMDATE} ; FTSFXOUT=${FTEXP}/sfxdir.${YYMMDATE} 
   FTRES=${FTEXP}/resdir.${YYMMDATE}    ; FTRIVOUT=${FTEXP}/rivdir.${YYMMDATE}
   FTICEOUT=${FTEXP}/icedir.${YYMMDATE} ;  FTOCEOUT=${FTEXP}/ocedir.${YYMMDATE} 
-  FTNISOUT=${FTEXP}/nisdir.${YYMMDATE} 
-  rm -fR $FTSFXOUT $FTRES $FTATMOUT $FTICEOUT $FTOCEOUT $FTRIVOUT $FTNISOUT
+  FTNISOUT=${FTEXP}/nisdir.${YYMMDATE} ;  FTIOSOUT=${FTEXP}/iosdir.${YYMMDATE} 
+  rm -fR $FTSFXOUT $FTRES $FTATMOUT $FTICEOUT $FTOCEOUT $FTRIVOUT $FTNISOUT $FTIOSOUT
 
   #
   # Data and exe files -linking datafiles each month is due to house-keeping above
@@ -537,7 +541,7 @@ fi
   [ "$DATA_CPL" ] && ln -sf $DATA_CPL/* . 
   [ "$CPLEXE"   ] && ln -sf ${CPLEXE} oasis
   [ $LIOS -eq 1 ] && ln -sf ${IOSEXE} ionemo
-  for f in $OTHER_FILES ; do ln -s [DIRREL]/$f . ; done   #eval g=$f ; cp -f $g . || exit
+  for f in $OTHER_FILES ; do ln -sf [DIRREL]/$f . ; done   #eval g=$f ; cp -f $g . || exit
 
   OPA_RESTART=".true."
   [ $RESDATE -eq $INIDATE -a $IMONTH -eq 1 -a ${LOCEREST:-1} -eq 0 ] && OPA_RESTART=".false."
@@ -552,7 +556,7 @@ fi
   if [ $LATM -eq 1 ] ; then  
      export SFXSTEPOUT
      $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY \
-              $TOTAL_PROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL "$NHH" ${SFXNAM}
+              $TOTAL_PROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL "$NHH" $LSFXIOS
      . ./defvars
   fi
   [ $LLSM -eq 1 ] && [ "$UPDNAMLSM" ] && $UPDNAMLSM ${SFXNAM} $YEAR $MONTH $DAY $NDAY
@@ -564,7 +568,7 @@ fi
   [ $LNIS -eq 1 ] && $UPDNAMNIS ${NISNAM} $EXPID $YEAR $MONTH $DAY $NDAY $TOTAL_PROC_NIS
      [ -f ./defvars ] && . ./defvars
   [ $LCPL -eq 1 ] && $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "$TOTAL_PROC_ARP" "$TOTAL_PROC_LSM" "$TOTAL_PROC_OCE" "$TOTAL_PROC_ICE" "$TOTAL_PROC_RIV" "$TOTAL_PROC_NIS" "$TOTAL_PROC_IOS" "$LSFXCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
-  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL
+  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVXIOS:-0} 
 
 #MTOOL include files=[this:atmforcing].atm_forcing.COMPUTE_BEFORE
 #MTOOL include files=[this:lsmforcing].lsm_forcing.COMPUTE_BEFORE
@@ -668,22 +672,32 @@ fi
   rep=$?
   if   [ $rep -ne 0 ] ; then 
     [ $LICE -eq 1 ] && [ -f $ICELISTOUT ] && \
-       grep -q STOP $ICELISTOUT && FAULT+="see Icemodel output last_$ICELISTOUT" && ERROR
+       grep -q STOP $ICELISTOUT && FAULT+="see first Icemodel output last_$ICELISTOUT" && ERROR
     # Surfex in Arpege may have called sfx_abort
     [ "$ATMEXE" ] && [ $LLSM -eq 1 ] && [ -f $(echo $ATMLISTOUT | cut -d " " -f 1) ] && \
       grep -q "abort by abor1_sfx" $(echo $ATMLISTOUT | cut -d " " -f 1) && \
          FAULT+="Sfx pb - see bottom of last_$ATMLISTOUT" && ERROR
-    [ $LIOS -eq 1 ] && [ -f $(echo $IOSLISTOUT | cut -d " " -f 1) ] && \
-      grep -q ">Error" $(ls $(echo $IOSLISTOUT | cut -d " " -f 1)) && \
-         FAULT+="Xios pb - see $ATMLISTOUT" && ERROR
+    if [ $LIOS -eq 1 ] ;then 
+      set +x 
+      ioserrfiles=$(ls $IOSERRPATT 2>/dev/null) ; ioserr=0 ; tocopy=""
+      for errfile in $ioserrfiles; do
+         [ $ioserr -le 3 ] && grep -q -i "error" $errfile && \
+            tocopy=$tocopy" "$errfile && ioserr=$((ioserr + 1))
+      done
+      set -x 
+      if [ $ioserr -gt 0 ] ; then 
+         cp $tocopy [DIRREL]
+         FAULT+="Xios pb - see $first $IOSERRPATT and $IOSLISTOUT " && ERROR
+      fi
+    fi
     # Surfex may end up with 0 status while it hasn't produced an ouput
     [ "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && \
-       FAULT+="No SFX state file - see SURFEX output last_$SFXLISTOUT" 
+       FAULT+="No SFX state file - see first SURFEX output last_$SFXLISTOUT" 
     ERROR
   fi
   # Nemo may end up with 0 status while its output reports an error
   [ $LOCE -eq 1 ] && grep -q "E R R O R" ocean.output && \
-     FAULT+="see NEMO output last_$OCELISTOUT" && ERROR
+     FAULT+="see first NEMO output last_$OCELISTOUT" && ERROR
   echo """
   =====================================================================
           Model(s) execution successful
@@ -839,13 +853,15 @@ fi
   #--------------------------------------------------------------------------
   # Rename and mv arpege output files and arpege namelist
   #
-  if [ $LATM -eq 1 ] && [ $LATMOUT -eq 1 ] ; then
+  if [ $LATM -eq 1 ] ; then 
     mkdir -p $FTATMOUT
     cp ${ATMNAM} $FTATMOUT/NAM${EXPID}${YYMMDATE}
-    REDATE "PF0123*+IECH" ${FTATMOUT}/"PL"${EXPID}_DDDD_ $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
-    rm -f PF0123*+0000
-  else
-    rm -f PF0123*+*
+    if [ $LATMOUT -eq 1 ] ; then
+       REDATE "PF0123*+IECH" ${FTATMOUT}/"PL"${EXPID}_DDDD_ $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
+       rm -f PF0123*+$(printf "${IECH_FORMAT:-'%04d'}" 0)
+    else
+       rm -f PF0123*+*
+    fi
   fi
   #
   # If all Arpege restart need to be saved, rename and save. Must copy in it some fields from 
@@ -853,10 +869,10 @@ fi
   if [ $LATM -eq 1 -a $WRITE_RESTART -eq 1 ] ; then
     mkdir -p $FTRES
     if [ $LLSM -eq 0 -o "$ASCEXE" = no ] ; then
-        REDATE ICMSH0123+IECH $FTRES/$ATMRESGEN $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00
+        REDATE ICMSH0123+IECH $FTRES/$ATMRESGEN $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
     else
         COMBINE $ASCEXE ICMSH0123+IECH $FTRES/$ATMRESGEN SFX+IECH.fa \
-                $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 
+                $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 $IECH_FORMAT
     fi
   fi
 
@@ -865,7 +881,8 @@ fi
   #
   if [ $LLSM -eq 1 ] ; then
      LSFXSPINSAVE=1
-     [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && LSFXSPINSAVE=0
+     [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && \
+         LSFXSPINSAVE=0 && touch ${FTEXP}/nosfxdiagspin.${YYMMDATE}
      if [ $LSFXOUT -eq 1 -a $LSFXSPINSAVE -eq 1 ] ; then
          mkdir -p $FTSFXOUT
          cp ${SFXNAM} $FTSFXOUT/NAMSFX${EXPID}${YYMMDATE}
@@ -874,21 +891,29 @@ fi
            [ $LSFXPGD -eq 0 ]  && cp ${SFXTRES} $FTSFXOUT/$( SUBS ${SFXTRESGEN} _DDDD_ ${NEXTDATE}) 
            if [ $LATM -eq 1 -a -z "$SFXOUTPATT" ] ; then 
               REDATE SFX+IECH.fa  ${FTSFXOUT}/"SFX"${EXPID}_DDDD_.fa $NFRSFXHIS $NSTOP \
-               $NDAY $YEAR $MONTH $DAY $HOUR 00 
+               $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
            else
-              # Make sur there is a date in file names (except if $WRITE_RESTART -eq 1 or POSTSFX != '')
               for f in $($LS $SFXOUTPATT 2>/dev/null) ; do 
+                # Make sure there is a date in file names (except if $WRITE_RESTART -eq 1 or POSTSFX != '')
                 if [[ $f == *${YYMMDATE}* ]] || [ $WRITE_RESTART -eq 1 ] || [ $POSTSFX ]; 
                 then mv $f $FTSFXOUT/ 
                 else mv $f $FTSFXOUT/${f/.nc/.${YYMMDATE}.nc} ; fi
               done
           fi
      else
+      if [ $LSFXIOS -eq 0 ] ; then 
         # Discard Sfx outputs if not wished (either generally or only in spinup phase)
-        [ ${LSFXSPINSAVE:-0} -eq 0 ] && touch ${FTEXP}/nosfxdiagspin.${YYMMDATE}
         if [ $LATM -eq 1 ] ; then rm SFX+*
         else for f in $($LS $SFXOUTPATT 2>/dev/null) ; do rm $f; done; fi
+      fi
      fi
+  fi
+  # Rename and mv XIOS output files and namelist
+  #
+  if [ $LIOS -eq 1 ] && [ $LIOSOUT -eq 1 ] ; then
+    mkdir -p $FTIOSOUT
+    cp ${IOSNAM} $FTIOSOUT/NAM${EXPID}${YYMMDATE}
+    mv $(ls $IOSOUTPATT) $FTIOSOUT || ( FAULT="No XIOS output file matching $IOSOUTPATT" && ERROR)
   fi
   #
   #
@@ -1000,7 +1025,7 @@ if [ $ARCHIVING != BEFORE ] ; then
   fi
   if [ $ARCHIVING = DURING ] ;then 
      # Launch next job except if a previous post-processing was NOK
-     if [ -f $FTEXP/a_postpro_is_pending  ] ; then 
+     if [ -f $FTEXP/a_postpro_is_pending -a $LCHKARCH -eq 1 ] ; then 
        daterr=$(cat $FTEXP/a_postpro_is_pending | cut -f 1 -d \  )
        if [ $daterr -ne $RESDATE ] ; then 
          # We are not in a re-launch of a failed postpro -> raise error
@@ -1029,13 +1054,13 @@ if [ $ARCHIVING != BEFORE ] ; then
          echo """ Trying again to archive [MNEMO] for date $daterr  """
          ARCHIVE_RETRY=true 
       fi
-    else # no pending postpro
+    else # no pending postpro or no control for correct archiving
       if [ ${NEXTDATE} -gt [DATE] ] ; then 
         ln -sf $MTOOL_STEP_DEPOT [DIRREL]/steps_previous
         lrelan $relan_opt [MNEMO] ${DATFC}
-        if [ "$relan_opt" != '-nogo' ] ; then 
-          [ $NEXTEXP != no ] && relan ${NEXTEXP}
-          [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
+        if [ $NEXTDATE -gt $ENDDATE -a "$relan_opt" != '-nogo' ] ; then 
+            [ $NEXTEXP != no ] && relan ${NEXTEXP}
+            [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
         fi
       fi
     fi   
@@ -1139,6 +1164,23 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
     fi
   fi
   #
+  if [ $LIOS -eq 1 ] ; then 
+    if [ -d ${FTEXP}/iosdir.$YEAR$MONTH ] ; then
+       cd ${FTEXP}/iosdir.$YEAR$MONTH
+       if [ "$POSTIOS" ] ; then 
+          time outfiles=$(source $POSTIOS $EXPID $YEAR $MONTH "$IOSOUTPATT")
+          [ -f $(basename $POSTIOS).out ] && cat $(basename $POSTIOS).out || :
+          [ -z $outfiles ] && echo ERROR && \
+             ERROR_SUBJECT="$EXPID postpro error on XIOS outputs for $daterr on [this:host]" && \
+             ERROR
+          for f in $outfiles  ; do 
+             newname="" ; [[ $f != *${YYMMDATE}* ]] && newname=${f/.nc/${YYMMDATE}.nc}
+             TOPUT noop $f "" ${IOSOUTARCH} $FTEXP/ftputout.${RESDATE} $newname; 
+          done
+       fi
+    fi
+  fi
+  #
   # Save ocean/gelato diagnostics files
   #
   #EFPUT ftputoce
@@ -1223,8 +1265,8 @@ if [ -z "$OUT_PBS" ] ; then
    if [ $KEEPFT -eq 0 ] ; then rm -fR $TO_ERASE ; fi
 elif [ "$RUNMAIL" ] && [ $exec_error -eq 0 ] ; then 
   echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. \n
-     Archiving is OK before that date " | \
-  mail -s "$EXPID archiving error for $OUT_PBS_DATE" $RUNMAIL
+     Archiving is OK before that date " > filemssg.txt
+  mail -s "$EXPID archiving error for $OUT_PBS_DATE" $RUNMAIL < filemssg.txt
 fi
 
 if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
@@ -1265,12 +1307,14 @@ then
   # Relance
   DATFC=$((RESDATE-1))
   relan_opt=""
-  if [ $RESDATE -gt $ENDDATE ] ; then
-      DATFC=$ENDDATE
-      [ $NEXTEXP != no ] && relan ${NEXTEXP}
-      [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
+  if [ ${exec_error:-0} -eq 1 ] ; then 
+     relan_opt='-nogo' ; 
   else 
-      [ ${exec_error:-0} -eq 1 ] && relan_opt='-nogo' ; 
+     if [ $RESDATE -gt $ENDDATE ] ; then
+         DATFC=$ENDDATE
+         [ $NEXTEXP != no ] && relan ${NEXTEXP}
+         [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
+     fi
   fi
   # Launch next job
   [ ${RESDATE} -gt [DATE] ] && lrelan $relan_opt [MNEMO] ${DATFC}
@@ -1278,8 +1322,8 @@ elif [ $ARCHIVING = DURING ]; then
   if [ ${ARCHIVE_RETRY:-false} = true -a ! -z "$RUNMAIL" ] ; then
      # warn user to maybe relaunch next period once archiving is fixed
      echo -e "Consider relaunching next period , e.g. by \n
-       'sbatch [DIRREL]/step.[this:number]' or 'relan [EXPID]'" | \ 
-     mail -s "Archiving of [EXPID] finally succeeded for $daterr" $RUNMAIL
+       sbatch [DIRREL]/step.[this:number] or \nrelan $EXPID" >filemssg.txt  
+     mail -s "Archiving of $EXPID finally succeeded for $daterr" $RUNMAIL < filemssg.txt
   fi
 fi 
 
@@ -1299,6 +1343,7 @@ if [ $RESTE -eq 0 -o ${RESDATE} -eq [DATF] ]; then
   fi
 fi
 EOJ
+
 # Placement dans le repertoire ok pour le retour des listings
 cd [DIRREL]
 # Mise en place de l'environnement ECLIS pour choisir la version de mtool

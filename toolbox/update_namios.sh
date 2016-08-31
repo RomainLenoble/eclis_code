@@ -7,12 +7,32 @@
 namios=$1
 nproc=$2
 lcpl=$3
+loce=$4
+lsfxios=$5
+lrivxios=$6
 #
 value=false ; 
 [ $nproc -gt 0 ] && value=true
-##### Nasty dirty change for testing with ionemo + xios.x
-#value=false
 sed -i -r -e "s/(.*)using_server(.*)([\.>]).*([\.<])(.*)/\1using_server\2\3${value}\4\5/" $namios 
 #
 value=false; [ $lcpl -eq 1 ] && value=true
 sed -i -r -e "s/(.*)using_oasis(.*)([\.>]).*([\.<])(.*)/\1using_oasis\2\3${value}\4\5/" $namios 
+#
+if [ $lrivxios -eq 0 ] ; then 
+    if [ $loce -eq 1 ] ; then
+	if [ $lsfxios -eq 1 ] ; then value="surfex,oceanx"
+	else value="oceanx" ; fi
+    else
+	if [ $lsfxios -eq 1 ] ; then value="surfex"
+	else value="" ; fi
+    fi
+else
+    if [ $loce -eq 1 ] ; then
+	if [ $lsfxios -eq 1 ] ; then value="trip,surfex,oceanx"
+	else value="trip,oceanx" ; fi
+    else
+	if [ $lsfxios -eq 1 ] ; then value="trip,surfex"
+	else value="trip" ; fi
+    fi
+fi
+sed -i -r -e "s/(.*)oasis_codes_id(.*)([\.>]).*([\.<])(.*)/\1oasis_codes_id\2\3${value}\4\5/" $namios 
