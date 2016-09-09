@@ -320,12 +320,13 @@
     HEURE=$9
     MIN=${10}
     NUMBERPATTERN=${11:-"+IECH"}
+    IECH_FORMAT=${12:-"%04d"}
     NBFILE=$(( 10#$DUR / 10#$STEP_DUR ))
     STEP_DUR_MIN=$(( 10#$NBJOUR * 24 * 60 / 10#$NBFILE ))
     IFL=0
     until [ $IFL -ge ${NBFILE} ] ; do
       IFL=$(( 10#$IFL + 1 ))
-      IECH=$( printf "%04d" $(( 10#$STEP_DUR * 10#$IFL )) )
+      IECH=$( printf "$IECH_FORMAT" $(( 10#$STEP_DUR * 10#$IFL )) )
       DATE=$(ON2DATE $IFL $STEP_DUR_MIN $ANNEE $MOIS $JOUR $HEURE $MIN )
       mv $( SUBS $PATTERN $NUMBERPATTERN +${IECH} ) $( SUBS ${PATTERNOUT} _DDDD_ $DATE)
     done ; }
@@ -356,6 +357,7 @@
     JOUR=${10}
     HEURE=${11}
     MIN=${12}
+    IECH_FORMAT=${13:-"%04d"}
 
     NBSTEPS=$(( 10#$DUR / 10#$STEP_DUR ))
     NBFILE=$(( 10#$NBSTEPS + 1 ))
@@ -363,7 +365,7 @@
     echo $NBJOUR days are divided in $(( NBFILE - 1)) steps of length $STEP_DUR_MIN minutes
     IFL=0
     until [ $IFL -ge ${NBFILE} ] ; do
-      IECH=$( printf "%04d" $(( 10#$STEP_DUR * 10#$IFL )) )
+      IECH=$( printf "$IECH_FORMAT" $(( 10#$STEP_DUR * 10#$IFL )) )
       DATE=$(ON2DATE $IFL $STEP_DUR_MIN $ANNEE $MOIS $JOUR $HEURE $MIN )
       ARP_RES_FILE=$( SUBS $PATTERN_ARP +IECH +${IECH} ) 
       SFX_DIAG_FILE=$( SUBS ${PATTERN_SFX} +IECH +${IECH} ) 

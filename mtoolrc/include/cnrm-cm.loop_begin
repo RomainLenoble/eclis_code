@@ -31,13 +31,13 @@ while [ $IMONTH -le $NMONTH -a  ${AT_END} -eq 0 ] ;  do
   if [ $AT_END -eq 0 ] ; then
      NDAY=$( NBDAY_MONTH $YEAR $MONTH $DAY $LEAP)
   else
-     NDAY=$((ENDDAY - DAY + 1))
+     NDAY=$((10#$ENDDAY - 10#$DAY + 1))
      if [ $( MONTH_LENGTH $YEAR $MONTH $LEAP ) -gt $ENDDAY ] ; then
-       NEXTDAY=$( printf "%02d" $((ENDDAY + 1)) )
+       NEXTDAY=$( printf "%02d" $((10#$ENDDAY + 1)) )
        NEXTMONTH=$MONTH ; NEXTYEAR=$YEAR
      fi
   fi
-  DAYF=$( printf "%02d" $((NDAY + DAY - 1)) )
+  DAYF=$( printf "%02d" $((10#$NDAY + 10#$DAY - 1)) )
   DATEF=$YEAR$MONTH${DAYF}
   NEXTDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
   YYMMDATE=${YEAR}${MONTH}

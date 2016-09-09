@@ -11,9 +11,7 @@ mpi_launch () {
 module unload cdo hdf netcdf hdf5 intelmpi intel
 module load intel/16.1.150 
 module load intelmpi/5.1.2.150
-module load netcdf/4.4.0 # a revoir
-#module load hdf5/1.8.13_par_thrsaf
-module load hdf5/1.8.16
+module load netcdf-c/4.4.0_par_giec hdf5/1.8.16_par_thrsaf szip/2.1  zlib/1.2.8
 module load cdo/1.7.0
 #module load grib_api/1.10.4
 export GRIB_SAMPLES_PATH=~alias/public/GNU/grib_api/ifs_samples/grib1

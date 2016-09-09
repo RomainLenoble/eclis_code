@@ -17,7 +17,7 @@ namscen=${10}
 year_ghg=${11}
 LCPL=${12:-0}
 NHH=${13}
-sfxnamelist=${14}
+LSFXIOS=${14}
 
 # Some namelist variables are transformed into UNIX variables
 grep "TSTEP=" $Namelist >cc1
@@ -33,20 +33,23 @@ if [[ $NFRPOS = *AUTO* ]] ; then
     NFRPOS=$(( NFRPOS / ISTEP ))
 fi
 
-if  [ "$sfxnamelist" ] ; then 
-    export $(grep -E "^ *CTIMESERIES_FILETYPE *=" $sfxnamelist | \
-	sed -e s/,// -e s/\ *//g -e s/\'//g)
-fi
-
-if [ "$CTIMESERIES_FILETYPE" == XIOS ] ; then 
+if [ $LSFXIOS -eq 1 ] ; then 
     # When Sfx outputs are handled by XIOS, it make sense that Arpege 
-    # calls Sfx IO scheme at each time-step (no addtional cost )
-    NFRSFXHIS=1 ; 
+    # calls Sfx IO scheme at each time-step 
+    NFRSFXHIS=1 ;
 else
     if [ "$SFXSTEPOUT" ] ; then NFRSFXHIS=$(( SFXSTEPOUT / ISTEP ))
     else NFRSFXHIS=$NFRPOS ; fi
 fi
 NSTOP=$(( NDAY * 86400 / ISTEP ))
+NSTOP=2
+if [ $LSFXIOS -eq 1 ] ; then
+    # Need on more timetsep because XIos is fed at
+    # beginning of aplpar, with fields from previous timestep 
+    NSTOP2=$((NSTOP + 1))
+else
+    NSTOP2=$NSTOP
+fi
 if [ $save_all_restart -ne 0 ] ; then NFRHIS=$NFRPOS ; else NFRHIS=$NSTOP; fi
 NSTEP_ATM=$( printf "%04d" $NSTOP )
 NSSSSS=$((HOUR*3600))
@@ -64,7 +67,7 @@ NPRTRV=$(( NPROC / NPRTRW ))
 sed -e "s/;.*//"  -e "/^ *$/d" \
     -e "s/NINDAT=.*/NINDAT=${YEAR}${MONTH}${DAY},/" \
     -e "s/NSSSSS=.*/NSSSSS=$NSSSSS,/" \
-    -e "s/NSTOP=.*/NSTOP=$NSTOP,/" \
+    -e "s/NSTOP=.*/NSTOP=$NSTOP2,/" \
     -e "s/NFRHIS=.*/NFRHIS=$NFRHIS,/" \
     -e "s/NFRSFXHIS=.*/NFRSFXHIS=$NFRSFXHIS,/" \
     -e "s/NFRCORM=.*AUTO.*/NFRCORM=$NFRPOS,/" \
