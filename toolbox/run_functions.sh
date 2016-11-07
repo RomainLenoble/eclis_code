@@ -440,7 +440,7 @@ fi ; }
 	  #     echo "YEAR_EFF with SCYC doesn't handle YEAR < INIDATE" >&2 && exit 1
 	  CYCLE=$(( 10#$yyfin - 10#$yydeb + 1 ))
 	  yyy3=$( echo $TYPE  | cut -b 16-19 )
-	  if [ -z $yyy3 -o $YEAR -lt $yydeb ] ; then 
+	  if [ -z "$yyy3" -o $YEAR -lt $yydeb ] ; then 
 	      YYYY=$(( 10#$yydeb + ( 10#$YEAR - 10#$INIYEAR ) % 10#$CYCLE )) 
 	  else YYYY=$YEAR ; fi 
 	  ;;

@@ -20,11 +20,11 @@ sed -i -r -e "s/(.*)using_oasis(.*)([\.>]).*([\.<])(.*)/\1using_oasis\2\3${value
 #
 if [ $lrivxios -eq 0 ] ; then 
     if [ $loce -eq 1 ] ; then
-	if [ $lsfxios -eq 1 ] ; then value="surfex,oceanx"
-	else value="oceanx" ; fi
+	if [ $lsfxios -eq 0 ] ; then value="oceanx"
+	else value="surfex,oceanx" ; fi
     else
-	if [ $lsfxios -eq 1 ] ; then value="surfex"
-	else value="" ; fi
+	if [ $lsfxios -e 0 ] ; then value=""
+	else value="surfex" ; fi
     fi
 else
     if [ $loce -eq 1 ] ; then

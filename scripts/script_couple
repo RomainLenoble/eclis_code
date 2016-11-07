@@ -273,7 +273,7 @@ function collect {
                       ${RIVLISTOUT} $NISLISTOUT $IOSLISTOUT); do
      [ -f $listout ] && cp ${listout} [DIRREL]/last_${listout} >/dev/null 2>&1
   done
-  for namout in ${ATMNAM} ${ICENAM} ${CPLNAM} ${OCENAM} ${RIVNAM} ${SFXNAM} ${IOSNAM} ${IOXNAM} ${NISNAM} ; do
+  for namout in ${ATMNAM} ${ICENAM} ${CPLNAM} ${OCENAM} ${RIVNAM} ${SFXNAM} ${IOSNAM} ${IOXNAM} ${NISNAM} fort.10 ; do
      [ -f $namout ] && cp ${namout} [DIRREL]/last_${namout} >/dev/null 2>&1
   done
   if [  ! -f run_stderr ] ; then
@@ -1170,7 +1170,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
        if [ "$POSTIOS" ] ; then 
           time outfiles=$(source $POSTIOS $EXPID $YEAR $MONTH "$IOSOUTPATT")
           [ -f $(basename $POSTIOS).out ] && cat $(basename $POSTIOS).out || :
-          [ -z $outfiles ] && echo ERROR && \
+          [ -z "$outfiles" ] && echo ERROR && \
              ERROR_SUBJECT="$EXPID postpro error on XIOS outputs for $daterr on [this:host]" && \
              ERROR
           for f in $outfiles  ; do 

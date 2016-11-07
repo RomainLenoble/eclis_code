@@ -300,7 +300,7 @@ if [ $LLSM -eq 1 ] ; then
     [ $UPDNAMLSM ] && [ ! -x $UPDNAMLSM ] && echo "UPDNAMLSM script $UPDNAMLSM must be executable" && err=1
     if [ "$UPDCLISFX" ] ; then 
 	[ ! -x $UPDCLISFX ] && \
-	    echo "UPDCLISFX variable ($UPDCLISXF) must be set to a valid executable for updating forcings" && err=1
+	    echo "UPDCLISFX variable ($UPDCLISFX) must be set to a valid executable for updating forcings" && err=1
     fi
     if [ $LATM -eq 0 ] ; then 
 	[ -z $SFXEXE ] || [ ! -x $SFXEXE ]&& echo "SFXEXE variable ($SFXEXE) must be set to an executable Surfex offline binary"  && err=1
@@ -360,6 +360,7 @@ else
     LSFXOUT=0
     LSFXPGD=0
     LSFXSPINOUT=0
+    LSFXIOS=0
 fi
 
 if [ $LATM -eq 1 ]; then 

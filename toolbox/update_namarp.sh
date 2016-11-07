@@ -2,6 +2,7 @@
 #
 # Update Arpege namelist according to YEAR and MONTH to run NDAY
 # Also account fo NPROC, ARPOUTSTEP
+# CMIP-6 version
 #
 set -x
 Namelist=$1
@@ -23,6 +24,7 @@ LSFXIOS=${14}
 grep "TSTEP=" $Namelist >cc1
 grep "NDGLG="  $Namelist >>cc1
 grep "NFRPOS="  $Namelist >>cc1
+grep "N1POS="  $Namelist >>cc1
 sed -e "s/,/ #/" -e "s/= */=/" cc1 >cc2
 . ./cc2
 
@@ -43,11 +45,12 @@ else
 fi
 NSTOP=$(( NDAY * 86400 / ISTEP ))
 if [ $LSFXIOS -eq 1 ] ; then
-    # Need on more timetsep because XIos is fed at
-    # beginning of aplpar, with fields from previous timestep 
-    NSTOP2=$((NSTOP + 1))
+    [ -z $N1POS ] && N1POS=0
+    [ $N1POS == AUTO ] && N1POS=0
+    N1POS=0
 else
-    NSTOP2=$NSTOP
+    [ -z $N1POS ] && N1POS=1
+    [ $N1POS == AUTO ] && N1POS=1
 fi
 if [ $save_all_restart -ne 0 ] ; then NFRHIS=$NFRPOS ; else NFRHIS=$NSTOP; fi
 NSTEP_ATM=$( printf "%04d" $NSTOP )
@@ -66,11 +69,12 @@ NPRTRV=$(( NPROC / NPRTRW ))
 sed -e "s/;.*//"  -e "/^ *$/d" \
     -e "s/NINDAT=.*/NINDAT=${YEAR}${MONTH}${DAY},/" \
     -e "s/NSSSSS=.*/NSSSSS=$NSSSSS,/" \
-    -e "s/NSTOP=.*/NSTOP=$NSTOP2,/" \
+    -e "s/NSTOP=.*/NSTOP=$NSTOP,/" \
     -e "s/NFRHIS=.*/NFRHIS=$NFRHIS,/" \
     -e "s/NFRSFXHIS=.*/NFRSFXHIS=$NFRSFXHIS,/" \
     -e "s/NFRCORM=.*AUTO.*/NFRCORM=$NFRPOS,/" \
     -e "s/NFRPOS=.*AUTO.*/NFRPOS=$NFRPOS,/" \
+    -e "s/N1POS=.*AUTO.*/N1POS=$N1POS,/" \
     -e "s/NFRRAZ=.*AUTO.*/NFRRAZ=$NFRPOS,/" \
     -e "s/NPROC=.*/NPROC=$NPROC,/" \
     -e "s/NPRTRW=.*AUTO.*/NPRTRW=$NPRTRW,/" \
@@ -94,7 +98,7 @@ fi
 # Updating GHG and solar irradiance if forcing file provided
 if [ ! -z "$namscen" -a ! -z "$year_ghg" ] ; then
   grep ^$year_ghg $namscen > concent
-  read yy CO2 CH4 N2O CFC11 CFC12 SOL CLX < concent
+  read yy CO2 CH4 N2O CFC11 CFC12 SOL CLX CFC11chm CO CFC113 CCl4 CH3CCl3 CH3Cl HCFC22 CH3Br H1211 H1301 Cly Bry < concent
   # Write adequate namscen
   echo  " RCCO2="${CO2}"E-06," > nam_tmp
   echo  " RCCH4="${CH4}"E-09," >> nam_tmp
@@ -103,12 +107,49 @@ if [ ! -z "$namscen" -a ! -z "$year_ghg" ] ; then
   echo  " RCCFC12="${CFC12}"E-12," >> nam_tmp
   echo  " RCLX="${CLX}"E-12," > nam_tmp2
   echo  " RI0="${SOL}"," > nam_tmp3
+  if egrep -q "CHEM_LACTIVE=.T." Namelist.tmp ; then
+    echo  " CHEM_RELA_TRO_CO2="${CO2}"E-06,"          > nam_tmp4
+    echo  " CHEM_RELA_TRO_CH4="${CH4}"E-09,"         >> nam_tmp4
+    echo  " CHEM_RELA_TRO_N2O="${N2O}"E-09,"         >> nam_tmp4
+    echo  " CHEM_RELA_TRO_CFC11="${CFC11chm}"E-12,"  >> nam_tmp4
+    echo  " CHEM_RELA_TRO_CFC12="${CFC12}"E-12,"     >> nam_tmp4
+    echo  " CHEM_RELA_TRO_CO="${CO}"E-09,"           >> nam_tmp4
+    echo  " CHEM_RELA_TRO_CFC113="${CFC113}"E-12,"   >> nam_tmp4
+    echo  " CHEM_RELA_TRO_CCl4="${CCl4}"E-12,"       >> nam_tmp4
+    echo  " CHEM_RELA_TRO_CH3CCl3="${CH3CCl3}"E-12," >> nam_tmp4
+    echo  " CHEM_RELA_TRO_CH3Cl="${CH3Cl}"E-12,"     >> nam_tmp4
+    echo  " CHEM_RELA_TRO_HCFC22="${HCFC22}"E-12,"   >> nam_tmp4
+    echo  " CHEM_RELA_TRO_CH3Br="${CH3Br}"E-12,"     >> nam_tmp4
+    echo  " CHEM_RELA_TRO_H1211="${H1211}"E-12,"     >> nam_tmp4
+    echo  " CHEM_RELA_TRO_H1301="${H1301}"E-12,"     >> nam_tmp4
+    echo  " CHEM_RELA_TRO_Cly="${Cly}"E-12,"         >> nam_tmp4
+    echo  " CHEM_RELA_TRO_Bry="${Bry}"E-12,"         >> nam_tmp4
+  fi
   # First delete NAMSCEN from nameliste  
   sed  -e "/RCCO2/d" -e "/RCCH4/d" -e "/RCN2O/d" -e "/RCCFC1./d" \
        -e "/&NAERAD/r nam_tmp" Namelist.tmp > Namelist.tmp2
   sed  -e "/RCLX/d" -e "/&NAMTOPH/r nam_tmp2" Namelist.tmp2 > Namelist.tmp3
-  sed  -e "/RI0/d" -e "/&NAMSCEN/r nam_tmp3" Namelist.tmp3 > $Namelist
-  rm concent nam_tmp nam_tmp2 nam_tmp3 Namelist.tmp Namelist.tmp2  Namelist.tmp3
+  sed  -e "/RI0/d" -e "/&NAMSCEN/r nam_tmp3" Namelist.tmp3 > Namelist.tmp4
+  sed  -e "/CHEM_RELA_TRO_N2O/d" \
+       -e "/CHEM_RELA_TRO_CH4/d" \
+       -e "/CHEM_RELA_TRO_CO/d" \
+       -e "/CHEM_RELA_TRO_CO2/d" \
+       -e "/CHEM_RELA_TRO_CFC11/d" \
+       -e "/CHEM_RELA_TRO_CFC12/d" \
+       -e "/CHEM_RELA_TRO_CFC113/d" \
+       -e "/CHEM_RELA_TRO_CCl4/d" \
+       -e "/CHEM_RELA_TRO_CH3CCl3/d" \
+       -e "/CHEM_RELA_TRO_CH3Cl/d" \
+       -e "/CHEM_RELA_TRO_HCFC22/d" \
+       -e "/CHEM_RELA_TRO_CH3Br/d" \
+       -e "/CHEM_RELA_TRO_H1211/d" \
+       -e "/CHEM_RELA_TRO_H1301/d" \
+       -e "/CHEM_RELA_TRO_Cly/d" \
+       -e "/CHEM_RELA_TRO_Bry/d" \
+       -e "s/NAMCHEMEMIS/CHEMEMIS/g" \
+       -e "/&NAMCHEM/r nam_tmp4" Namelist.tmp4 > Namelist.tmp40
+  sed  -e "s/CHEMEMIS/NAMCHEMEMIS/g" Namelist.tmp40 >  $Namelist
+  rm concent nam_tmp nam_tmp2 nam_tmp3 Namelist.tmp Namelist.tmp2 Namelist.tmp3 Namelist.tmp4 Namelist.tmp40
 else 
   mv Namelist.tmp $Namelist
 fi
