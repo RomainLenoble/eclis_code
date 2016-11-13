@@ -384,7 +384,7 @@ if [ $LIOS -eq 1 ] ; then
     [ -z $IOSOUTARCH ] && [ "$EXPARCHDIR" ] && IOSOUTARCH=$EXPARCHDIR/ios/output
     [ $LSFXIOS -eq 1 ] && LIOSOUT=1
     if [ $LIOSOUT -eq 1 ] ; then 
-	[ -z $IOSOUTPATT ] && echo "Must provide IOSOUTPATT for identifying XIOS outputs" && err=1
+	[ -z "$IOSOUTPATT" ] && echo "Must provide IOSOUTPATT for identifying XIOS outputs" && err=1
 	[ -z $POSTIOS ] && echo "Must indicate a script for post-processing XIOS outputs, as POSTIOS" && err=1
 	[ ! -x $POSTIOS ] && echo "POSTIOS script $POSTIOS is not executable" && err=1
     fi
@@ -515,6 +515,7 @@ if [ $LRIV -eq 1 ]; then
     RIVLISTOUT=${RIVLISTOUT:-TRIP_RUN_LISTING.txt}
     POSTRIV=${POSTRIV:-$TOOL/post_trip2.sh} 
     RIVARCH=${RIVARCH:-$RIVRESARCH}
+    LRIVIOS=0 ; grep -q -i "lxios *= *\.*t" $RELDIR/$RIVNAM  && LRIVIOS=1
 fi
 
 if [ $LNIS -eq 1 ]; then 

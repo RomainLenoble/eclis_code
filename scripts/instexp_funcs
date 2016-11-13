@@ -12,7 +12,7 @@ instexp_banner () {
 echo 
 echo "********************************************************************************"
 echo " Thanks for using again ECLIS, the Environment for CLImate Simulations, "
-echo " used for CNRM-CM, and designed and maintained by CNRM-GAME "
+echo " used for CNRM-CM and CNRM-ESM, and designed and maintained by CNRM"
 echo 
 echo " Credits to GMGEC/ASTER (overall design and development), A.Braun (relan), "
 echo " E.Sevault (Mtool), and numerous contributors at GMGEC. "
@@ -601,6 +601,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	RIVRESIN=${RIVRESIN}
 	RIVRESOUT=${RIVRESOUT}
 	RIVLISTOUT="${RIVLISTOUT}"
+	LRIVIOS=$LRIVIOS
 	LRIVOUT=$LRIVOUT
 	POSTRIV=$POSTRIV
 	EOF

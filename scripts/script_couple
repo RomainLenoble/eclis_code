@@ -568,7 +568,7 @@ fi
   [ $LNIS -eq 1 ] && $UPDNAMNIS ${NISNAM} $EXPID $YEAR $MONTH $DAY $NDAY $TOTAL_PROC_NIS
      [ -f ./defvars ] && . ./defvars
   [ $LCPL -eq 1 ] && $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "$TOTAL_PROC_ARP" "$TOTAL_PROC_LSM" "$TOTAL_PROC_OCE" "$TOTAL_PROC_ICE" "$TOTAL_PROC_RIV" "$TOTAL_PROC_NIS" "$TOTAL_PROC_IOS" "$LSFXCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
-  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVXIOS:-0} 
+  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVIOS:-0} 
 
 #MTOOL include files=[this:atmforcing].atm_forcing.COMPUTE_BEFORE
 #MTOOL include files=[this:lsmforcing].lsm_forcing.COMPUTE_BEFORE
@@ -940,7 +940,7 @@ fi
   if [ $LRIV -eq 1 ] ; then
      LRIVSPINSAVE=1
      [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && LRIVSPINSAVE=0
-     if [ $LRIVOUT -eq 1 ] ; then
+     if [ $LRIVOUT -eq 1 -a $LRIVIOS -eq 0 ] ; then
         if [ $LRIVSPINSAVE -eq 1 ] ; then
            mkdir -p $FTRIVOUT
            rivoutfiles=$( $POSTRIV $EXPID $YYMMDATE $DATEF ) 
@@ -1164,21 +1164,19 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
     fi
   fi
   #
-  if [ $LIOS -eq 1 ] ; then 
-    if [ -d ${FTEXP}/iosdir.$YEAR$MONTH ] ; then
-       cd ${FTEXP}/iosdir.$YEAR$MONTH
-       if [ "$POSTIOS" ] ; then 
-          time outfiles=$(source $POSTIOS $EXPID $YEAR $MONTH "$IOSOUTPATT")
-          [ -f $(basename $POSTIOS).out ] && cat $(basename $POSTIOS).out || :
-          [ -z "$outfiles" ] && echo ERROR && \
-             ERROR_SUBJECT="$EXPID postpro error on XIOS outputs for $daterr on [this:host]" && \
-             ERROR
-          for f in $outfiles  ; do 
-             newname="" ; [[ $f != *${YYMMDATE}* ]] && newname=${f/.nc/${YYMMDATE}.nc}
-             TOPUT noop $f "" ${IOSOUTARCH} $FTEXP/ftputout.${RESDATE} $newname; 
-          done
-       fi
-    fi
+  if [ $LIOS -eq 1 ] && [ "$POSTIOS" ] ; then 
+      time $POSTIOS $EXPID $YEAR $MONTH "$IOSOUTPATT" ${FTEXP} \
+           iosdir $AT_END $FTEXP/postout $FTEXP/postsave $FTEXP/posterase
+      if [ $? -ne 0 ] ; then 
+         [ -f postout ] && cat postout 
+         echo ERROR 
+         ERROR_SUBJECT="$EXPID POSTIOS error for $daterr on [this:host]" 
+         ERROR
+      fi
+      [ -f posterase ] && TO_ERASE="$TO_ERASE $(cat posterase)"
+      for f in $(cat postsave)  ; do 
+         TOPUT noop $f "" ${IOSOUTARCH} $FTEXP/ftputout.${RESDATE} $f; 
+      done
   fi
   #
   # Save ocean/gelato diagnostics files
@@ -1253,9 +1251,9 @@ EFPUT ftputres.${RESDATE}
 EFPUT ftputout.${RESDATE} 
 [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] &&   EFPUT ftputice.${RESDATE} 
 
-# We used to allow to keep outputs only for debug purposes, for first run but 
-# changed that to allow for post-processing while outputs are still on HPC disks
-#[ $KEEPFT -eq 1 ] && [ $RESDATE -gt $INIDATE ] && KEEPFT=0
+# We may allow to keep outputs only for debug purposes, for first run 
+# by commenting out next line
+[ $KEEPFT -eq 1 ] && [ $RESDATE -gt $INIDATE ] && KEEPFT=0
 
 RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}

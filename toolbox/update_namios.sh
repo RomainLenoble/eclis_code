@@ -4,6 +4,7 @@
 # to the number of launched IO server processes 
 # Handle both (old) xmlio_server.def and (new) XML syntax
 #
+#set -x
 namios=$1
 nproc=$2
 lcpl=$3

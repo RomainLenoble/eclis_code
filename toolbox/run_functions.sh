@@ -811,9 +811,6 @@ else
 	fi
     fi
     [[ $NAM = ATM ]] && return 0 # No check for size on atmospheric forcing files
-    echo $NAM | grep -q "AER" && \
-	echo "Cannot yet check CAIAC aerosols files size against geometry ($(basename $file)) " >&2 ; \
-	return 0 
     # For other cases, check file size vs geometry (assuming ieee format and TL truncation)
     wc -c $file > $$.tmp.size
     read siz bid < $$.tmp.size ; rm $$.tmp.size
@@ -825,7 +822,7 @@ else
     esac
     if [ $NAM == VOL ] ; then 
 	case $GEOM in
-	    *127* ) refsize=520  ;;
+	    *127* ) refsize=520  ; altsize=98296 ;;
 	    *63*  ) refsize=264  ;;
             * ) echo "Cannot check size for file $file and geometry $GEOM " ; return 1 ;;
 	esac
@@ -839,13 +836,26 @@ else
 	esac
 	refsize=$(( 10#$refsize * levels ))
     fi
+    if [ $NAM == AER ] ; then 
+	case $GEOM in
+	    *127* ) refsize=98296  ;;
+            * ) echo "Cannot check size for $NAM file $file and geometry $GEOM " ; return 1 ;;
+	esac
+    fi
     if [ $siz -ne $refsize ] ; then
-	echo "$NAM file $file has wrong size ($siz) for geometry $GEOM (should be $refsize)" 
-	return 1
+	if [ ! -z "$altsize" ] ; then 
+	    if [ $siz -ne $altsize ] ; then 
+		echo "$NAM file $file has wrong size ($siz) for geometry $GEOM (should be $refsize or $altsize)" 
+		return 1
+	    else return 0 ; 
+	    fi
+	else
+	    echo "$NAM file $file has wrong size ($siz) for geometry $GEOM (should be $refsize)" 
+	fi
     else
 	return 0
     fi
-fi
+    fi
 }
 
 get_sets () { 

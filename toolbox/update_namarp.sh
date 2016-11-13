@@ -44,14 +44,9 @@ else
     else NFRSFXHIS=$NFRPOS ; fi
 fi
 NSTOP=$(( NDAY * 86400 / ISTEP ))
-if [ $LSFXIOS -eq 1 ] ; then
-    [ -z $N1POS ] && N1POS=0
-    [ $N1POS == AUTO ] && N1POS=0
-    N1POS=0
-else
-    [ -z $N1POS ] && N1POS=1
-    [ $N1POS == AUTO ] && N1POS=1
-fi
+#
+[ -z "$N1POS" -o "$N1POS" == AUTO ] && N1POS=$((1 - $LSFXIOS))
+#
 if [ $save_all_restart -ne 0 ] ; then NFRHIS=$NFRPOS ; else NFRHIS=$NSTOP; fi
 NSTEP_ATM=$( printf "%04d" $NSTOP )
 NSSSSS=$((HOUR*3600))

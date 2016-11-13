@@ -61,7 +61,7 @@ mv tmp.nam $namelist
 
 # Inspecting the namelist for name of Nemo (because of Nemo Med habits, and change with MCT)
 nemo=$(grep -E "(opa|nemo|ocean).* 99" $namelist | sed -r -e 's/.* ((opa|nemo|ocean)[^ ]*) .*/\1/')
-nemo=${nemo:-ocean}
+nemo=${nemo:-oceanx}
 if [ $NPROC_OCE -ne 0 ] ; then 
     sed -e "s/_nproc_opa_.*/$NPROC_OCE $NPROC_OCE/" $namelist > tmp.nam
     labeloce=$nemo && oce99=99
@@ -100,7 +100,7 @@ mv tmp.nam $namelist
 if [ $NPROC_IOS -ne 0 ] ; then 
     sed -e "s/_nproc_ios_.*/$NPROC_IOS 0/" $namelist > tmp.nam
     labelios=ionemo && ios99=99
-    [[ "$OFILES" == *xiosdef.xml* ]] && labelios=xios.x
+    [[ "$OFILES" == *iodef.xml* ]] && labelios=xios.x
     numprocs=$(( numprocs + 1 ))
 else sed "/_nproc_ios_/d" $namelist > tmp.nam ; fi
 mv tmp.nam $namelist

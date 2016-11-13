@@ -45,9 +45,9 @@ mpi_list () {
 	    else args=$args" : -np  $number $model" ; fi
 	fi
     done <<-EOMN
+           ./arpege  ${1:-0}
            ./ionemo  ${8:-0}
            ./oasis   ${7:-0}
-           ./arpege  ${1:-0}
            ./surfex  ${2:-0}
            ./ocean   ${3:-0}
            ./gelato  ${4:-0}
