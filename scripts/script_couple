@@ -1214,7 +1214,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
         OUT_PBS=$OUT_PBS" SeaIce"
      fi
   fi  
-  if [ $LRIV -eq 1 ] && [ $LRIVOUT -eq 1 ] ; then 
+  if [ $LRIV -eq 1 ] && [ $LRIVOUT -eq 1 ] && [ $LRIVIOS -eq 0 ] ; then 
       if [ -d ${FTEXP}/rivdir.$YEAR$MONTH ] ; then
         TO_ERASE=$TO_ERASE" "$(cd ${FTEXP}/rivdir.$YEAR$MONTH ; pwd)
       elif [ -f ${FTEXP}/norivdiagspin.${YYMMDATE} ] ; then
