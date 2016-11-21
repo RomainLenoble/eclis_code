@@ -796,7 +796,8 @@ else
 		 if [ $siz == 22831104 ] ; then return 0 ; else pb=1 ; fi  ; fi ;;
 	    *tl127* ) if [[ $file = *tl127* ]] ; then return 0 ; else 
 	         wc -c $file > $$.tmp.size ; read siz bid < $$.tmp.size ; rm $$.tmp.size
-		 if [ $siz == 3170304 ] ; then return 0 ; else pb=1 ; fi  ; fi ;;
+		 if [ $siz == 3170304 -o $size -eq $((3170304 * 30)) -o $size -eq $((3170304 * 31)) ] ; 
+		 then return 0 ; else pb=1 ; fi  ; fi ;;
 	    *tl63*  ) if [[ $file = *tl63* ]] ; then return 0 ; else pb=1 ; fi ;;
 	    MAD*|EUC50  ) if [[ $file = *$GEOM* ]] ; then 
 		   # echo "BCOND filename does make sense; size not checked">&2; 
