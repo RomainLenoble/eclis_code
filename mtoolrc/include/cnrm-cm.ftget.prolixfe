@@ -1,16 +1,19 @@
 ARCHIVE=hendrix # Used by run_funcions
 
 #################################################################
-# Functions for emulating MF ftput and ftget, if necessary
-# On prolix, a hop to prolixtransfert7 is =necessary
-# FTxxxOPT can take value such as "-h cougar:51000"
-
-FTGET="ssh prolixtransfert7 ftget $FTGETOPT"
-FTPUT="ftput2 $FTPUTOPT -o mkdir" # Option for creating dirs
+# Functions for emulating MF ftput and ftget on beaufix login nodes
+FTGET_ON_LOGIN="ssh prolixtransfert7 ftget $FTGETOPT | grep -v 'Fin du transfert FT_OK' "
+FTPUT_ON_LOGIN="ftput2 $FTPUTOPT -o mkdir" 
 ftput2 () {
-ssh prolixtransfert7 ftput $* | grep -v 'successful' | \
-      grep -v 'Debut de la demande:'  | grep -v 'transfer Ok.' | grep -v 'MB/s'
+cwd=$(pwd)
+ssh prolixtransfert7 "cd $cwd ; ftput $* | grep -v 'Debut de la demande' | grep -v 'Fin du transfert FT_OK' "
 }
+#################################################################
+# Functions for emulating MF ftput and ftget, if necessary
+# Here, on beaufix, it is not necessary. FTxxxOPT can take value such as "-h cougar:51000"
+FTGET="ftget $FTGETOPT"
+FTPUT="ftput $FTPUTOPT -o mkdir $*" # Option for creating dirs
+
 
 # Settings for EFPUT
 FTABORT=FT_ABORT #String in FTPUT stderr or stdout for each file with aborted transfer
