@@ -423,7 +423,7 @@ else
 #  ENAM2=`echo $ENAM|cut -c -8`
 #  qstat="/usr/bin/nqsII/qstat -u $EUSER -l "
 #  qstat="/usr/local/bin/qstat_all | grep $EUSER "
-  qstat="/cnrm/gp/mrpm/mrpm631/public/bin/qrun | grep $EUSER "
+  qstat="squeue -u $EUSER --format=%.30j"
   [[ $MACHINE =  vargas.idris.fr || "$*" = *ulam.idris.fr* ]]  && qstat="llq -u $EUSER -f %jn"
   [[ $MACHINE =  beaufix -o $MACHINE = prolix ]]  && qstat="squeue -u $EUSER --format=%.30j"
   local_rsh $MACHINE -l $QUSER "$qstat" | grep $ENAM"_" > QRUN
@@ -499,7 +499,7 @@ else
 		      cause="pour la cause $fautif"
 		      echo """ - relance #$nbrel/$TRIAL en $restart_date sur plantage apres $DAFC $cause (relance d'avant en $dateprec  - see relance out in $log) " >> OUTPUT
 		      rep=2
-		      local_rsh $MACHINE -n -l $EUSER  ". ./.${WBASH}profile >/dev/null 2>&1 ; export FTDIR=/scratch/utmp/ftdir/$EUSER/mtool ; relan -r -nc $ENAM  "  >> $log
+		      local_rsh $MACHINE -n -l $EUSER  ". ./.${WBASH}profile && export FTDIR=/scratch/utmp/ftdir/$EUSER/mtool && relan -r -nc $ENAM  "  >> $log
 		      echo "$restart_date relance $nbrel $fautif" >  $RELFILE
                       # Send an email
 		      cat > ~/tmp/mail.$$ <<-EOG
