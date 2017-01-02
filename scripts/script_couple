@@ -1171,7 +1171,8 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
   #
   if [ $LIOS -eq 1 ] && [ "$POSTIOS" ] ; then 
       time $POSTIOS $EXPID $YEAR $MONTH "$IOSOUTPATT" ${FTEXP} \
-           iosdir $AT_END $FTEXP/postsave.$RESDATE $FTEXP/posterase.$RESDATE > postout.$RESDATE 2>&1 
+           iosdir $AT_END $FTEXP/postsave.$RESDATE $FTEXP/posterase.$RESDATE \
+           "$MACH_ANALYSIS" $DIR_ANALYSIS > postout.$RESDATE 2>&1 
       OKX=$?
       if [ $OKX -ne 0 ] ; then 
            cat postout.$RESDATE ; OUT_PBS=$OUT_PBS" Xios"

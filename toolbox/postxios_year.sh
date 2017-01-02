@@ -14,17 +14,22 @@ iosdir=$6
 at_end=$7
 postsave=$8
 posterase=$9
+shift ; target_host=$9
+shift ; target_dir=$9
 
 # For use in Eclis, such a script must :
-#   - identifiy the directories to process, on the basis of directory $ftexp
+#   - identify the directories to process, on the basis of directory $ftexp
 #     and subdir prefix $iosdir, complementing it with any $year$month value
-#     it wishes (as e.g. only the current $YEAR$MONTH) 
-#   - identify the relevant files there (those matching argument PATTERNS)
+#     it wishes (as e.g. only the current $year$month, or more ) 
+#   - identify the relevant files there (those matching argument $patterns)
 #   - process it as he wants
 #   - echo on file '$postsave' a list of files to save on archive machine 
 #     (as paths relatives to $ftexp)
 #   - echo on file '$posterase' a list of directories (full paths) that can 
 #     be erased after archiving (for house keeping)
+
+#   - optionnally, if $target_host is non-empty, also ftput each saved file to that machine on $
+#     target_dir
 
 # Notes 
 #  - arg 'AT_END' tells if this is the last run for the experiment
@@ -60,6 +65,7 @@ if [ $month -eq 12 -o $at_end -eq 1 ]; then
 	ncrcat $tocat $out
 	#
 	echo $(pwd)/$out >> $postsave
+	[ $target_host ] && ftput -o mkdir -q -h $target_host $out $target_dir/$out
     done
     cd .. ; echo "$(ls -d $(pwd)/$iosdir.$year*)" > $posterase
 fi

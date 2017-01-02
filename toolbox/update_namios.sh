@@ -24,7 +24,7 @@ if [ $lrivxios -eq 0 ] ; then
 	if [ $lsfxios -eq 0 ] ; then value="oceanx"
 	else value="surfex,oceanx" ; fi
     else
-	if [ $lsfxios -e 0 ] ; then value=""
+	if [ $lsfxios -eq 0 ] ; then value=""
 	else value="surfex" ; fi
     fi
 else
@@ -37,3 +37,8 @@ else
     fi
 fi
 sed -i -r -e "s/(.*)oasis_codes_id(.*)([\.>]).*([\.<])(.*)/\1oasis_codes_id\2\3${value}\4\5/" $namios 
+#
+[ $lrivxios -ne 1 ] && sed -i -e '/trip.xml/d' $namios
+[ $lsfxios -ne 1 ] && sed -i -e '/arpsfx.xml/d' $namios
+[ $loce     -ne 1 ] && sed -i -e '/nemo.xml/d' $namios
+
