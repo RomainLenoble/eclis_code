@@ -1,4 +1,4 @@
-#!/bin/bash
+ #!/bin/bash
 # Script for generating and launching a job running the CNRM-CM Climate Coupled Model
 # or any coupled configuration (sfx+trip, sfx+trip+oce, sfx+trip+oce+ice)
 # Must be executed by 'relan', which instantiates some values between square brackets
@@ -1172,10 +1172,11 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
   if [ $LIOS -eq 1 ] && [ "$POSTIOS" ] ; then 
       time $POSTIOS $EXPID $YEAR $MONTH "$IOSOUTPATT" ${FTEXP} \
            iosdir $AT_END $FTEXP/postsave.$RESDATE $FTEXP/posterase.$RESDATE \
-           "$MACH_ANALYSIS" $DIR_ANALYSIS > postout.$RESDATE 2>&1 
+           "$MACH_ANALYSIS" $DIR_ANALYSIS | tee > postout.$RESDATE 2>&1 
       OKX=$?
       if [ $OKX -ne 0 ] ; then 
-           cat postout.$RESDATE ; OUT_PBS=$OUT_PBS" Xios"
+           #cat postout.$RESDATE ; 
+           OUT_PBS=$OUT_PBS" Xios"
       else
          [ -f posterase.$RESDATE ] && TO_ERASE="$TO_ERASE $(cat posterase.$RESDATE)"
          for f in $(cat postsave.$RESDATE)  ; do 

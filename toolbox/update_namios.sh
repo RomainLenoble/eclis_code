@@ -4,7 +4,7 @@
 # to the number of launched IO server processes 
 # Handle both (old) xmlio_server.def and (new) XML syntax
 #
-#set -x
+set -x
 namios=$1
 nproc=$2
 lcpl=$3
@@ -41,4 +41,5 @@ sed -i -r -e "s/(.*)oasis_codes_id(.*)([\.>]).*([\.<])(.*)/\1oasis_codes_id\2\3$
 [ $lrivxios -ne 1 ] && sed -i -e '/trip.xml/d' $namios
 [ $lsfxios -ne 1 ] && sed -i -e '/arpsfx.xml/d' $namios
 [ $loce     -ne 1 ] && sed -i -e '/nemo.xml/d' $namios
+echo
 

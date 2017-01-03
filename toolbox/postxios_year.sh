@@ -63,7 +63,7 @@ if [ $month -eq 12 -o $at_end -eq 1 ]; then
 	out=${out/.nc/_$year.nc} 
 	for file in $(ls ../$iosdir.$year*/$patt); do tocat=$tocat" "$file; done
 	if [ $(echo $tocat | wc -w) -gt 1 ] ; then ncrcat $tocat $out
-	else mv $tocat $out fi					   
+	else mv $tocat $out ; fi					   
 	#
 	echo $(pwd)/$out >> $postsave
 	[ $target_host ] && ftput -o mkdir -q -h $target_host $out $target_dir/$out
