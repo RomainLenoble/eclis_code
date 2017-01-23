@@ -8,12 +8,13 @@
 #   experiment parameter files (they actually are bash scripts)
 # - the run scripts, which create the step jobs
 # ECLIS has been set by cm_setup
- 
+
 # Default value for a variable driving MTOOL include filenames choice
 export MTOOL_NODE=$(uname -n)  
 [ -z $WORKDIR ] && export WORKDIR=~/tmp
 
-if [[ $(uname -n) = beaufixlogin* || $(uname -n) = beaufixtransfer* || $(uname -n) = prolixlogin* || $(uname -n) = prolixtransfert* ]] 
+if [[ $(uname -n) = beaufixlogin* || $(uname -n) = beaufixtransfer* || \
+      $(uname -n) = prolixlogin*  || $(uname -n) = prolixtransfert* ]] 
 then  
     if [[ $(uname -n) = beaufixlogin* || $(uname -n) = beaufixtransfer* ]] ; then  
 	export MTOOL_ROOT=~verolive/public/mtool-2.2.5
@@ -40,39 +41,6 @@ elif [[ $(uname -n) = ada* ]] ; then
     export FTDIR=$WORKDIR/ftdir; mkdir -p $FTDIR  # CNRM-CM needs a semi-permanent location
     export CM_ARCHIVE=ergon
 
-elif [[ $(uname -n) == lx* ]] || [[ $(uname -n) == sx* ]] ; then 
-    # Assuming this is a PC or server at CNRM
-    # The current machine has a full ECLIS package, with mtool sources
-    export MTOOL_ROOT=$ECLIS/Ext_tools/mtool    # Version of Mtool adequate for CNRM-CM
-    export CM_ARCHIVE=hendrix                   # machine used for archiving model outputs
-    export CM_KEEPTMP=1                         # If =1, RUNDIR content is kept after simulation ends ...
-    # Check if the user wants to use cluster Aneto or its PC (or server)
-    if [ ${LON_ANETO:-yes} == yes  ] ; then 
-	export MTOOL_HOST=aneto                     # nom générique des noeuds, pour mtool
-	export PATH=$ECLIS/scripts:$PATH            # for a modified sbatch
-	export CM_SUBMIT_METHOD="--submitcmd=sbatch --submitmethod=slurm" 
-	export CM_SUBMIT_METHOD="$CM_SUBMIT_METHOD --host=$MTOOL_HOST " 
-        # Aneto Specifics : must give a root location like /scratch/utmp/ftdir/$USER/eclis on beaufix
-        # This can be done once for all in ~/.bash_profile
-        # Eclis ensures some house-keeping there (no more than 5 days of data for each experiment)
-	[ -z $ECLIS_SCRATCH ] && \
-	    echo "Must set ECLIS_SCRATCH to a location for semi-permanent files on Lustre /cnrm" && \
-            exit 1
-	scratch=$ECLIS_SCRATCH ; mkdir -p $scratch
-	[ "$RELDIR" ] && ! [[ $RELDIR == /cnrm/* ]] && echo "RELDIR must be set on /cnrm" && exit
-    else
-	# The current machine has a full ECLIS package, with mtool sources
-	export MTOOL_HOST=local                     # nom générique des noeuds, pour mtool
-	# We use a fake llsubmit as submit method, because Mtool does not provide much choices
-	export PATH=$ECLIS/scripts:$PATH            # 
-	export CM_SUBMIT_METHOD="--submitcmd=llsubmit --submitmethod=llsubmit --host=$MTOOL_HOST " 
-	scratch=$TMPDIR/scratch            ; mkdir -p $scratch
-	#scratch=$TMPDIR/ECLIS          ; mkdir -p $scratch
-	#export TMPDIR=$scratch/tmpdir  ; mkdir -p $TMPDIR     # a temporary location
-    fi
-    export WORKDIR=$scratch/work/$(whoami); mkdir -p $WORKDIR    # CNRM-CM needs a semi-permanent location
-    export FTDIR=$scratch/utmp/ftdir/$(whoami)    ; mkdir -p $FTDIR      # a semi-permanent location for file transfer
-	
 elif [[ $(uname -n) = login ]] ; then 
     # Assuming this is neptune@cerfacs
     # The current machine has a full ECLIS package, with mtool sources
@@ -103,9 +71,55 @@ elif [[ $(uname -n) = nemo? ]]; then
     export TMPDIR=/scratch/globc/work/${USER}/CNRM-CM6_BR/tmpdir; mkdir -p $TMPDIR       # CNRM-CM needs a semi-permanent location
     export user=$USER 
 
-else # Assuming this is a machine for testing scripts
-    echo "cm_environment is not fully tuned for $(uname -n)"
-    return
+else
+    # Assuming this is a PC or server at CNRM, or a standalone PC (without an archive machine)
+    if [ "$ARCHIVE_ROOT" ] ;then 
+	export CM_ARCHIVE=none      # 
+	export ARCHIVE_METHOD=cp    # drives mtool include for defing ftget/ftput
+    else
+	export CM_ARCHIVE=hendrix     # machine used for archiving model outputs
+	export ARCHIVE_METHOD=ftput   # drives mtool include for defing ftget/ftput
+	[[ $(uname -n) != lx* -a $(uname -n) != sx* ]] && \
+	    echo "Must set ARCHIVE_ROOT" && exit 1
+    fi
+    if [[ $(uname -n) == *VGN* ]] ; then # This is my own VAIO PC
+	export MPI_METHOD=intel   
+	export TMPDIR=~/tmp/eclis
+	export LON_ANETO=no
+	export CM_KEEPTMP=0 # because no built-in house-keeping
+    else
+	export MPI_METHOD=openmpi            
+	export CM_KEEPTMP=1                   # If =1, RUNDIR content is kept after simulation ends ...
+    fi
+    # Check if the user wants to use cluster Aneto or its PC (or server)
+    if [ ${LON_ANETO:-yes} == yes  ] ; then 
+	export MTOOL_HOST=aneto                     # nom générique des noeuds, pour mtool
+	export PATH=$ECLIS/scripts/local:$PATH      # for a modified sbatch
+	export CM_SUBMIT_METHOD="--submitcmd=sbatch --submitmethod=slurm" 
+	export CM_SUBMIT_METHOD="$CM_SUBMIT_METHOD --host=$MTOOL_HOST " 
+        # Aneto Specifics : must give a root location like /scratch/utmp/ftdir/$USER/eclis on beaufix
+        # This can be done once for all in ~/.bash_profile
+        # Eclis ensures some house-keeping there (no more than 5 days of data for each experiment)
+	[ -z $ECLIS_SCRATCH ] && \
+	    echo "Must set ECLIS_SCRATCH to a location for semi-permanent files on Lustre /cnrm" && \
+            exit 1
+	scratch=$ECLIS_SCRATCH ; mkdir -p $scratch
+	[ "$RELDIR" ] && ! [[ $RELDIR == /cnrm/* ]] && echo "RELDIR must be set on /cnrm" && exit
+    else
+	# The current machine has a full ECLIS package, with mtool sources
+	export MTOOL_HOST=local                     # nom générique des noeuds, pour mtool
+	# We use a fake llsubmit as submit method, because Mtool does not provide much choices
+	export PATH=$ECLIS/scripts:$PATH      # 
+	export CM_SUBMIT_METHOD="--submitcmd=llsubmit --submitmethod=llsubmit --host=$MTOOL_HOST " 
+	scratch=$TMPDIR/scratch            ; mkdir -p $scratch
+    fi
+    # The current machine must have a full ECLIS package, with mtool sources
+    export MTOOL_ROOT=$ECLIS/Ext_tools/mtool    # Version of Mtool adequate for CNRM-CM
+    # CNRM-CM needs a semi-permanent location
+    export WORKDIR=$scratch/work/$(whoami); mkdir -p $WORKDIR
+    # a semi-permanent location for file transfer :
+    export FTDIR=$scratch/utmp/ftdir/$(whoami) ; mkdir -p $FTDIR      
+	
 fi
 
 export MTOOLDIR=${MTOOLDIR:-$FTDIR/mtool}           # Mtool stores jobs steps there 
@@ -122,7 +136,10 @@ export MTOOL_INCPATH=$ECLIS/scripts:$ECLIS_MTOOL:$ECLIS_MTOOL/include:$ECLIS_MTO
 # Mtool do use ~/tmp (really true ?). If must create it, actually link to TMPDIR
 [ ! -d $HOME/tmp ] && ln -sf $TMPDIR $HOME/tmp
 
+# Archive_dir : fixé par param
+
 # Next lines allow emacs to fontify this file according to shell syntax
 # Local Variables:
 # mode:shell-script
 # End:
+

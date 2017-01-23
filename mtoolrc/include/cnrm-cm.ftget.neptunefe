@@ -56,6 +56,9 @@ mfftput () {
 
 FTPUT=mfftput
 
+FTPUT_ON_LOGIN=$FTPUT
+FTGET_ON_LOGIN=$FTGET
+
 # Settings for EFPUT
 FTABORT=UNDEF #String in FTPUT stderr or stdout for each file with aborted transfer
 FTFIELDNUMBER=UNDEF # Field number for the aborted filename (in FTPUT stdout or stderr)

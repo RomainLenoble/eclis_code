@@ -154,7 +154,7 @@
        # Do not move nor copy (applies to files already on ftdir)
        # This assumes that file is not deleted before calling EFPUT !
        filenew=$(basename $filenew)
-       echo $(readlink -f $2) $4/$filenew >> $5
+       echo "$(readlink -f $2) $4/$filenew" >> $5
    fi
 }
 #
@@ -455,7 +455,8 @@ fi ; }
   name=$1
   pattern=$2
   newstring=$3
-  echo "$( echo $name | sed -e s/$pattern/$newstring/g )" ; }
+  echo "$( echo $name | sed -e s/$pattern/$newstring/g )" ;
+  }
   
 # ===============================================================
 # -- Substitute patterns with new strings in the first argument string

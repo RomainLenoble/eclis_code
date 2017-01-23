@@ -372,7 +372,8 @@ if [ $LATM -eq 1 ]; then
 fi
 
 
-LIOSOUT=0
+LIOSOUT=${LIOSOUT:-0}
+[ $LSFXIOS -eq 1 ] && LIOSOUT=1
 if [ $LIOS -eq 1 ] ; then 
     [ "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  
     [ -z $NPROC_IOS ] && echo "You must set NPROC_IOS" && err=1
@@ -381,16 +382,17 @@ if [ $LIOS -eq 1 ] ; then
     # NPROC_IOS=${NPROC_IOS:-1} 
     # [ ! -x "$IOSEXE" ] && echo "IOSEXE ($IOSEXE) must be set and executable" && err=1
     # [ -z $IOXNAMREF ] && echo "IOXNAMREF must be set " && err=1
-    [ -z $IOSOUTARCH ] && [ "$EXPARCHDIR" ] && IOSOUTARCH=$EXPARCHDIR/ios/output
-    [ $LSFXIOS -eq 1 ] && LIOSOUT=1
-    if [ $LIOSOUT -eq 1 ] ; then 
-	[ -z "$IOSOUTPATT" ] && echo "Must provide IOSOUTPATT for identifying XIOS outputs" && err=1
-	[ -z $POSTIOS ] && POSTIOS=$TOOL/postxios_year.sh
-	     #echo "Must indicate a script for post-processing XIOS outputs, as POSTIOS" && err=1
-	[ ! -x $POSTIOS ] && echo "POSTIOS script $POSTIOS is not executable" && err=1
-    fi
 else
     NPROC_IOS=0 
+fi
+
+if [ $LIOSOUT -eq 1 ] ; then 
+    [ -z $IOSOUTARCH ] && [ "$EXPARCHDIR" ] && IOSOUTARCH=$EXPARCHDIR/ios/output
+    [ -z "$IOSOUTPATT" ] && echo "Must provide IOSOUTPATT for identifying XIOS outputs" && err=1
+    [ -z $POSTIOS ] && POSTIOS=$TOOL/postxios_year.sh
+    #echo "Must indicate a script for post-processing XIOS outputs, as POSTIOS" && err=1
+    [ ! -x $POSTIOS ] && echo "POSTIOS script $POSTIOS is not executable" && err=1
+    LIOSINC=${LIOSINC:-0}
 fi
 
 if [ $LOCE -eq 1 ] ; then 
@@ -536,8 +538,11 @@ if [ $LNIS -eq 1 ]; then
     [ -z $NISREST ] && [ $LNISREST -eq 1 ] && echo "NISREST variable must be set to a restart filename for added model" && err=1 
     UPDNAMNIS=${UPDNAMNIS:-$TOOL/update_namnis.sh}
     [ ! -x "$UPDNAMNIS" ] && [ $UPDNAMNIS != echo ] && echo "UPDNAMNIS script $UPDNAMNIS must be executable" && err=1
-    [ -z "$POSTNIS" ] && [ -x $TOOL/post_nis.sh ] && POSTNIS=$TOOL/post_nis.sh
-    [ ! -x "$POSTNIS" ] && echo "POSTNIS must be set to an executable post-processing script "&& err=1
+    if [ $LNISOUT -eq 1 ] ; then 
+	[ -z "$POSTNIS" ] && [ -x $TOOL/post_nis.sh ] && \
+	    POSTNIS=$TOOL/post_nis.sh
+	[ ! -x "$POSTNIS" ] && echo "POSTNIS must be set to an executable post-processing script "&& err=1
+    fi
     if [ $NISGTS ] ; then 
 	[ ! -x "$NISGTS" ] && echo "NISGTS must be set to an executable script inspecting NIS namelist for timestep"&& err=1
     else

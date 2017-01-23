@@ -60,10 +60,14 @@ cat >$JOB <<EOJ1
 #MTOOL set skipstep1=${LSKIP_STEP1:-0}
 # On some systems, on may wish to activate the Simultaneous Multi Threading or Hyperthreading (with "yes") :
 #MTOOL set smt=${HYPERTHREADING:-no}
+#MTOOL set archive_method=${ARCHIVE_METHOD} 
+#MTOOL set mpi_method=${MPI_METHOD} 
+#
 #MTOOL include files=[MNEMO].conf
 #MTOOL set scalar=[this:frontend]
 #MTOOL set vector=[this:cpunodes]
 #MTOOL set logtarget=[this:frontend]
+#
 #MTOOL include files=cnrm-cm.env.[this:host]
 #
 NMONTH=$NMONTH
@@ -210,7 +214,7 @@ fi
 #MTOOL include files=[this:oceforcing].oce_forcing.FETCH
 cd $FTEXP
 EFGET ftres
-if [ "$LLSM" -eq 1 -a  "$LSFXPGD" -eq 1 ] ; then 
+if [ "$LLSM" -eq 1 ] && [ "$LSFXPGD" -eq 1 ] ; then 
   cd $RESTART/sfx
   [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES 
   [ ! -f  ${SFXPGDIN}     ] && gunzip ${SFXPGDIN}.gz
@@ -324,11 +328,11 @@ function ERROR {
  fi
   # Save rundir by changing its name (but on the same file system)
   # and save a link to steps dir
-set -x
-  eval ALTRUNDIR=$RUNDIR"_errors/error_"$RESDATE"_"$(date +"%Y-%m-%dT%H:%M")
+  set -x
+  eval ALTRUNDIR=$WDIR"_errors/error_"$RESDATE"_"$(date +"%Y-%m-%dT%H:%M")
   mkdir -p $(dirname $ALTRUNDIR)
   ln -sf $MTOOL_STEP_DEPOT steps 
-  cd [DIRREL] ; mv $RUNDIR $ALTRUNDIR ; ln -sf $ALTRUNDIR . ; ln -sf $ALTRUNDIR rundir ; 
+  cd [DIRREL] ; mv $WDIR $ALTRUNDIR ; ln -sf $ALTRUNDIR . ; ln -sf $ALTRUNDIR rundir ; 
 #MTOOL include files=epilog.clean.step
 NEXTDATE=$YEAR$MONTH 
 #MTOOL broadcast id=[next:id] vars=exec_error,NEXTDATE
@@ -345,14 +349,14 @@ rm -f [DIRREL]/rundir
 
 if [ ${KEEPTMP} -ne 0 ] ; then
     mkdir -p $RUNDIR ; cd / ; rm -fR $RUNDIR/* ; cd $RUNDIR
-    (cd [DIRREL] ; ln -sf $RUNDIR rundir)
 elif [ ${NN:-2} -le 1 ]; then
     cd ${TMP_LOC?} #Exits if TMP_LOC is not set 
 else
-    MYTMP=${TMPDIR?}/$EXPID if TMPDIR is not set 
+    MYTMP=${TMPDIR?}/$EXPID #Exits if TMPDIR is not set 
     mkdir -p $MYTMP ;     cd $MYTMP
 fi
 WDIR=$(pwd)
+(cd [DIRREL] ; ln -sf $WDIR rundir)
 mkdir -p plugins
 #
 #
@@ -514,7 +518,7 @@ fi
   FTATMOUT=${FTEXP}/tardir.${YYMMDATE} ; FTSFXOUT=${FTEXP}/sfxdir.${YYMMDATE} 
   FTRES=${FTEXP}/resdir.${YYMMDATE}    ; FTRIVOUT=${FTEXP}/rivdir.${YYMMDATE}
   FTICEOUT=${FTEXP}/icedir.${YYMMDATE} ;  FTOCEOUT=${FTEXP}/ocedir.${YYMMDATE} 
-  FTNISOUT=${FTEXP}/nisdir.${YYMMDATE} ;  FTIOSOUT=${FTEXP}/iosdir.${YYMMDATE} 
+  FTNISOUT=${FTEXP}/nisdir.${YYMMDATE} ;  FTIOSOUT=${FTEXP}/$IOSDIR.${YYMMDATE} 
   rm -fR $FTSFXOUT $FTRES $FTATMOUT $FTICEOUT $FTOCEOUT $FTRIVOUT $FTNISOUT $FTIOSOUT
 
   #
@@ -541,7 +545,7 @@ fi
   [ "$DATA_CPL" ] && ln -sf $DATA_CPL/* . 
   [ "$DATA_IOS" ] && ln -sf $DATA_IOS/* . 
   [ "$CPLEXE"   ] && ln -sf ${CPLEXE} oasis
-  [ $LIOS -eq 1 ] && ln -sf ${IOSEXE} ionemo
+  [ $LIOS -eq 1 ] && [ $NPROC_IOS -ne 0 ] && ln -sf ${IOSEXE} ionemo
   for f in $OTHER_FILES ; do ln -sf [DIRREL]/$f . ; done   #eval g=$f ; cp -f $g . || exit
 
   OPA_RESTART=".true."
@@ -915,9 +919,9 @@ fi
   fi
   # Rename and mv XIOS output files and namelist
   #
-  if [ $LIOS -eq 1 ] && [ $LIOSOUT -eq 1 ] ; then
+  if [ $LIOSOUT -eq 1 ] ; then
     mkdir -p $FTIOSOUT
-    cp ${IOSNAM} $FTIOSOUT/NAM${EXPID}${YYMMDATE}
+    [ $LIOS -eq 1 ] && cp ${IOSNAM} $FTIOSOUT/NAM${EXPID}${YYMMDATE}
     mv $(ls $IOSOUTPATT) $FTIOSOUT || { FAULT="No XIOS output file matching $IOSOUTPATT" ; ERROR ; }
   fi
   #
@@ -1169,9 +1173,9 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
     fi
   fi
   #
-  if [ $LIOS -eq 1 ] && [ "$POSTIOS" ] ; then 
+  if [ $LIOSOUT -eq 1 ] && [ "$POSTIOS" ] ; then 
       time $POSTIOS $EXPID $YEAR $MONTH "$IOSOUTPATT" ${FTEXP} \
-           iosdir $AT_END $FTEXP/postsave.$RESDATE $FTEXP/posterase.$RESDATE \
+           $IOSDIR $AT_END $FTEXP/postsave.$RESDATE $FTEXP/posterase.$RESDATE \
            "$MACH_ANALYSIS" $DIR_ANALYSIS | tee > postout.$RESDATE 2>&1 
       OKX=$?
       if [ $OKX -ne 0 ] ; then 

@@ -1,0 +1,20 @@
+#################################################################
+# Functions for emulating MF ftput and ftget, if necessary
+# FTxxxOPT can take value such as "-h cougar:51000"
+
+
+# Here, on local, must redirect stdin to a command file
+ftput2 () {
+cat > tmp_ftput_command
+ftput $* -i tmp_ftput_command | grep -E -v "(^230|^Connected to|^331|^200|^517|^227|^7011|^150|^Remote|^220|^Using|^550|^226|^2810|^221|^517|bytes sent|^local:)"
+rm tmp_ftput_command
+}
+FTPUT="ftput2 $FTPUTOPT -o mkdir" # Option for creating dirs
+
+ftget2 () {
+cat > tmp_ftget_command
+ftget $* -i tmp_ftget_command | grep -E -v "(^331|^200|^517|^227|^7011|^150|^Remote|^220|^Using|^550|^226|^2810||^221)"
+#ftget $* -i tmp_ftget_command 
+rm tmp_ftget_command
+}
+FTGET="ftget2 $FTGETOPT"
