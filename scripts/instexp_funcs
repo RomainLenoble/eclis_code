@@ -101,7 +101,7 @@ instexp_process_plugins () {
     # Writes in : $$.diag, $RELDIR/$EXPID.conf, $RELDIR/plugins/PLUGIN_xxx
     # 
     #
-# echo " ****** Processing plugins file  "
+    # echo " ****** Processing plugins file  "
     #
     #
     plugins_dir=$RELDIR/plugins ; rm -fR $plugins_dir ; mkdir -p $plugins_dir 
@@ -183,6 +183,9 @@ function create_his_file () {
 	-e s%^VERS.*%VERS\ ${RELVERS:-$ECLIS/Ext_tools/relan}%g \
 	${TOOL}/PATRON_AAAAMMJJ_his >> $hisfile
 #
+    add_param EEE_his LON_ANETO "$LON_ANETO" "If at CNRM, should we use the cluster"
+    add_param EEE_his LCHKARCH "${LCHKARCH:-1}" "When ARCHIVING=DURING, do/don't check former archiving is OK before going on"
+    add_param EEE_his ARCHIVE_ROOT "${ARCHIVE_ROOT}" "If set, use cp instead of ftget, and this location as root"
     add_param $hisfile LSKIP_STEP1  ${LSKIP_STEP1:-0}  "You can set LSKIP_STEP1 to 1 when debugging step2"
     add_param $hisfile NEXTEXP   ${NEXTEXP}
     add_param $hisfile RESTARTS_BUFFER_LENGTH ${RESTARTS_BUFFER_LENGTH} \
@@ -231,8 +234,6 @@ function create_his_file () {
     add_param EEE_his NN "$NN" "For batch systems which request to set number of requested nodes"
     add_param EEE_his NNP "$NNP" "For batch systems which request to set number of procs per node" 
     add_param EEE_his JOBNAME "$JOBNAME" "For batch systems which request control on its length" 
-    add_param EEE_his LON_ANETO "$LON_ANETO" 
-    add_param EEE_his LCHKARCH "${LCHKARCH:-1}" "When ARCHIVING=DURING, do/don't check former archiving is OK before going on"
     
     [ "$VARIS" ] && echo -e $VARIS >> $hisfile
 #    add_param $hisfile STACK     ${STACK:-0.5gb} "Stack memory requested per process (at IDRIS)"
@@ -327,6 +328,12 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	EXP_END_CMD="$EXP_END_CMD"
 	OTHER_FILES="$OTHER_FILES_BASENAMES"
 	FTPUTOPT="$FTPUTOPT"
+	LIOSOUT=$LIOSOUT
+	LIOSINC=$LIOSINC
+	IOSDIR=${IOSDIR:-iosdir}
+	IOSOUTPATT="$IOSOUTPATT"
+	POSTIOS=$POSTIOS
+	IOSOUTARCH=$IOSOUTARCH
 	EOF
 }
 
@@ -553,11 +560,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	DATA_IOS=$DATA_IOS
 	SAVE_IOS_FILES=${SAVE_IOS_FILES:-1}
 	IOSLISTOUT="$IOSLISTOUT"
-	IOSOUTARCH=$IOSOUTARCH
-	LIOSOUT=$LIOSOUT
-	IOSOUTPATT="$IOSOUTPATT"
 	IOSERRPATT="$IOSERRPATT"
-	POSTIOS=$POSTIOS
 	EOF
 }
 

@@ -1,2 +1,3 @@
 #MTOOL set frontend=[this:host]fe
-#MTOOL set sxtarget=[this:host]cn
+#MTOOL set cpunodes=[this:host]cn
+
