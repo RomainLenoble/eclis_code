@@ -79,7 +79,7 @@ else
     else
 	export CM_ARCHIVE=hendrix     # machine used for archiving model outputs
 	export ARCHIVE_METHOD=ftput   # drives mtool include for defing ftget/ftput
-	[[ $(uname -n) != lx* -a $(uname -n) != sx* ]] && \
+	[[ "$(uname -n)" != lx* && "$(uname -n)" != sx* ]] && \
 	    echo "Must set ARCHIVE_ROOT" && exit 1
     fi
     if [[ $(uname -n) == *VGN* ]] ; then # This is my own VAIO PC
