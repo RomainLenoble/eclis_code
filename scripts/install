@@ -278,9 +278,14 @@ if [ $LLSM -eq 1 ] ; then
     [ -z $SFXNAMREF ] &&  \
 	echo "SFXNAMREF variable must be set to the Surfex namelist filename" && err=1
     LSFXPGD=${LSFXPGD:-0} ; [ "$DATA_SFX" ] && LSFXPGD=1 ;  [ "$SFXPGD" ] && LSFXPGD=1
-    LSFXIOS=0
-    FT=$(grep "^ *CTIMESERIES_FILETYPE" $RELDIR/$SFXNAM |  tail -n 1 | sed -r -e "s/.*= *'([^']*)'.*/\1/" | sed -r -e "s/ *//g")
-    [ "$FT" == "XIOS" ] && LSFXIOS=1
+    if [ ${LSFXIOS:=0} -eq 1 ] ;
+    then
+	sed -r -i -e "s/CTIMESERIES_FILETYPE = '......'/CTIMESERIES_FILETYPE = 'XIOS  '/g" $RELDIR/$SFXNAM 
+    else
+	FT=$(grep "^ *CTIMESERIES_FILETYPE" $RELDIR/$SFXNAM |  tail -n 1 | \
+		    sed -r -e "s/.*= *'([^']*)'.*/\1/" | sed -r -e "s/ *//g")
+	    [ "$FT" == "XIOS" ] && LSFXIOS=1
+    fi
     LSFXOUT=${LSFXOUT:-1}
     [ $LSFXIOS -eq 1 ] && LSFXOUT=0
     LSFXSPINOUT=${LSFXSPINOUT:-1}
@@ -371,9 +376,6 @@ if [ $LATM -eq 1 ]; then
    fi
 fi
 
-
-LIOSOUT=${LIOSOUT:-0}
-[ $LSFXIOS -eq 1 ] && LIOSOUT=1
 if [ $LIOS -eq 1 ] ; then 
     [ "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  
     [ -z $NPROC_IOS ] && echo "You must set NPROC_IOS" && err=1
@@ -385,14 +387,30 @@ if [ $LIOS -eq 1 ] ; then
 else
     NPROC_IOS=0 
 fi
+
+LIOSOUT=${LIOSOUT:-0}
+[ $LSFXIOS -eq 1 ] && LIOSOUT=1
 if [ $LIOSOUT -eq 1 ] ; then 
     [ -z $IOSOUTARCH ] && [ "$EXPARCHDIR" ] && IOSOUTARCH=$EXPARCHDIR/ios/output
-    [ -z "$IOSOUTPATT" ] && echo "Must provide IOSOUTPATT for identifying XIOS outputs" && err=1
-    [ -z $POSTIOS ] && POSTIOS=$TOOL/postxios_year.sh
     #echo "Must indicate a script for post-processing XIOS outputs, as POSTIOS" && err=1
-    [ ! -x $POSTIOS ] && echo "POSTIOS script $POSTIOS is not executable" && err=1
+    # LIOSINC tells if there is some incremental Xios outputs (xml files must then use @IOSINCDIR@)
     LIOSINC=${LIOSINC:-0}
+    if [ $LIOSINC -eq 0 ] ; then
+	# Check that everything is OK for monthly Xios output processing
+	[ -z "$IOSOUTPATT" ] && echo "Must provide IOSOUTPATT for identifying XIOS outputs" && err=1
+	[ -z $POSTIOS ] && POSTIOS=$TOOL/postxios_year.sh
+	[ ! -x $POSTIOS ] && echo "POSTIOS script $POSTIOS is not executable" && err=1
+    else
+	#  use an  output dir for incremental Xios outputs (FTIOSINC), unique among simulation months
+	IOSINCDIR=${IOSINCDIR:-${FTEXP}/iosinc}
+	rm -fR $IOSINCDIR # clean it (for re-install cases)
+	#  IOSINCPATT is then used to get start and end dates in filenames
+	IOSINCPATT=${IOSINCPATT:-".*_([0-9]{4,12})-([0-9]{4,12}).*"}
+	#  Use a dedicated post processing script, which analyzes completed files
+	IOSINCPOST=${POSTIOSINC:-$ECLIS/toolbox/postxios_inc.sh}
+    fi
 fi
+
 if [ $LOCE -eq 1 ] ; then 
     [ -z $NPROC_OCE ] && echo "Must set NPROC_OCE" && err=1 
     [ "$CREDAS" ] && OCEEXE=${OCEEXE:-$CREDAS/bin/$MACHTYPE/oce/model}  && \
@@ -516,7 +534,12 @@ if [ $LRIV -eq 1 ]; then
     RIVLISTOUT=${RIVLISTOUT:-TRIP_RUN_LISTING.txt}
     POSTRIV=${POSTRIV:-$TOOL/post_trip2.sh} 
     RIVARCH=${RIVARCH:-$RIVRESARCH}
-    LRIVIOS=0 ; grep -q -i "lxios *= *\.*t" $RELDIR/$RIVNAM  && LRIVIOS=1
+    if [ ${LRIVIOS:=0} -eq 1 ] 
+    then
+	sed -r -i -e 's/LXIOS= *[^ ]* *//g' -e '/CMODEL_NAME/ i     LXIOS=T,' $RELDIR/$RIVNAM
+    else
+	grep -q -i "lxios *= *\.*t" $RELDIR/$RIVNAM  && LRIVIOS=1
+    fi
 fi
 
 if [ $LNIS -eq 1 ]; then 
@@ -634,7 +657,7 @@ if [ $LCPL -eq 1 ] ; then
     fi
     [ "$CREDAS" ] && \
 	CPLNAMREF=${CPLNAMREF:-$CREDAS/cpl/namelist} && \
-	DATA_CPL=${DATA_CPL:-$CREDAS/cpl/data} 	
+	DATA_CPL=${DATA_CPL:-$CREDAS/cpl/data} 	&&\
 	DATA_IOS=${DATA_IOS:-$CREDAS/ios/data} 	
     FRCPL=${FRCPL:-86400} #coupling period
     [ -z $CPLNAMREF ] && echo "CPLNAMREF variable must be set to the coupler namelist filename" && err=1 
@@ -1039,7 +1062,13 @@ if [ "$OTHER_FILES" ] ; then
     i=1
     for f in $OTHER_FILES_BASENAMES ; do 
 	eval g=$(echo $OTHER_FILES | awk "{print \$$i}")
-	cp -f $g $RELDIR/$f || err=1
+	if [ $LIOSINC -eq 0 ] ; then 
+	    sed -e "s/@EXPID@/$EXPID/g" $g > $RELDIR/$f || err=1
+	    #cp -f $g $RELDIR/$f || err=1
+	else
+	    sed -e "s%@IOSINCDIR@%$IOSINCDIR%g" \
+		-e "s/@EXPID@/$EXPID/g" $g > $RELDIR/$f || err=1
+	fi
 	echo "$RELDIR/$f $IOXARCH/$f" >> putnam
 	i=$((i + 1))
     done

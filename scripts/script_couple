@@ -1,4 +1,4 @@
- #!/bin/bash
+#!/bin/bash
 # Script for generating and launching a job running the CNRM-CM Climate Coupled Model
 # or any coupled configuration (sfx+trip, sfx+trip+oce, sfx+trip+oce+ice)
 # Must be executed by 'relan', which instantiates some values between square brackets
@@ -297,7 +297,8 @@ function ERROR {
  set -x
  echo ERROR
  exec_error=1
- $LS -l  
+ [ $launch -eq 2 ] && exec_error=2
+ $LS -l  ;  [ $LIOSINC -eq 1 ] && $LS -l $IOSINCDIR
  if [ $launch -eq 2 ]  ; then
    echo """ 
    Execution error after running model(s) for $YEAR$MONTH : $FAULT
@@ -316,7 +317,7 @@ function ERROR {
    and relan ${EXPID}
    """>filemssg.txt
    [ $RUNMAIL ] && mail -s "$EXPID compute error $YEAR$MONTH on [this:host]" $RUNMAIL < filemssg.txt
-   (set -e ; $ECLIS/scripts/desosse run_stderr >> [DIRREL]/last_run_stderr )
+   #(set -e ; $ECLIS/scripts/desosse run_stderr >> [DIRREL]/last_run_stderr )
  else 
    echo """ 
    Error in preparing execution $YEAR$MONTH
@@ -518,8 +519,10 @@ fi
   FTATMOUT=${FTEXP}/tardir.${YYMMDATE} ; FTSFXOUT=${FTEXP}/sfxdir.${YYMMDATE} 
   FTRES=${FTEXP}/resdir.${YYMMDATE}    ; FTRIVOUT=${FTEXP}/rivdir.${YYMMDATE}
   FTICEOUT=${FTEXP}/icedir.${YYMMDATE} ;  FTOCEOUT=${FTEXP}/ocedir.${YYMMDATE} 
-  FTNISOUT=${FTEXP}/nisdir.${YYMMDATE} ;  FTIOSOUT=${FTEXP}/$IOSDIR.${YYMMDATE} 
+  FTNISOUT=${FTEXP}/nisdir.${YYMMDATE} ;  FTIOSOUT=${FTEXP}/$IOSDIR.${YYMMDATE}
   rm -fR $FTSFXOUT $FTRES $FTATMOUT $FTICEOUT $FTOCEOUT $FTRIVOUT $FTNISOUT $FTIOSOUT
+  [ $LIOSOUT -eq 1 ] && mkdir -p $FTIOSOUT
+  [ $LIOSINC -eq 1 ] && mkdir -p $IOSINCDIR
 
   #
   # Data and exe files -linking datafiles each month is due to house-keeping above
@@ -676,12 +679,15 @@ fi
              [this:nproc_riv] [this:nproc_nis] [this:nproc_cpl] [this:nproc_ios]  
   rep=$?
   if   [ $rep -ne 0 ] ; then 
-    [ $LICE -eq 1 ] && [ -f $ICELISTOUT ] && \
+    if [ $LICE -eq 1 ] && [ -f "$ICELISTOUT" ] ; then 
        grep -q STOP $ICELISTOUT && FAULT+="see first Icemodel output last_$ICELISTOUT" && ERROR
     # Surfex in Arpege may have called sfx_abort
-    [ "$ATMEXE" ] && [ $LLSM -eq 1 ] && [ -f $(echo $ATMLISTOUT | cut -d " " -f 1) ] && \
-      grep -q "abort by abor1_sfx" $(echo $ATMLISTOUT | cut -d " " -f 1) && \
+    fi
+    if [ "$ATMEXE" ] && [ $LLSM -eq 1 ] ; then 
+       atmlistout1=$(echo $ATMLISTOUT | cut -d " " -f 1)
+      [ -f  $atmlistout1 ] && grep -q "abort by abor1_sfx" $atmlistout1 && \
          FAULT+="Sfx pb - see bottom of last_$ATMLISTOUT" && ERROR
+    fi
     if [ $LIOS -eq 1 ] ;then 
       set +x 
       ioserrfiles=$(ls $IOSERRPATT 2>/dev/null) ; ioserr=0 ; tocopy=""
@@ -697,7 +703,7 @@ fi
     fi
     # Surfex may end up with 0 status while it hasn't produced an ouput
     [ "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && \
-       FAULT+="No SFX state file - see first SURFEX output last_$SFXLISTOUT" 
+       FAULT+="No SFX output restart (e.g. SURFOUT) - see first SURFEX output last_$SFXLISTOUT" 
     ERROR
   fi
   # Nemo may end up with 0 status while its output reports an error
@@ -710,6 +716,7 @@ fi
   \n\n"""   
   launch=2
   $LS -l
+  [ $LIOSINC -eq 1 ] && $LS -l $IOSINCDIR
   collect $YYMMDATE
 #MTOOL include files=COMPUTE_AFTER
   cd $WDIR #in case the plugin made a 'cd'
@@ -917,12 +924,14 @@ fi
       fi
      fi
   fi
+  #
   # Rename and mv XIOS output files and namelist
   #
   if [ $LIOSOUT -eq 1 ] ; then
-    mkdir -p $FTIOSOUT
     [ $LIOS -eq 1 ] && cp ${IOSNAM} $FTIOSOUT/NAM${EXPID}${YYMMDATE}
-    mv $(ls $IOSOUTPATT) $FTIOSOUT || { FAULT="No XIOS output file matching $IOSOUTPATT" ; ERROR ; }
+    if [ ! -z "$IOSOUTPATT" ] ; then 
+      mv $(ls $IOSOUTPATT) $FTIOSOUT || { FAULT="No XIOS output file matching $IOSOUTPATT" ; ERROR ; }
+    fi
   fi
   #
   #
@@ -961,7 +970,7 @@ fi
           rm TRIP_DIAG_*.nc
         fi
      else
-        rm TRIP_DIAG_*.nc
+        if [ $LRIVIOS -eq 0 ] ; then rm TRIP_DIAG_*.nc ; fi
      fi
   fi
   #
@@ -1025,12 +1034,13 @@ cd ${FTEXP?}
 if [ $ARCHIVING != BEFORE ] ; then 
   # Relance, at beginning of step.03 (archiving will occur in parallel)
   #
-  DATFC=$((NEXTDATE-1))
+  NEXTD=$NEXTDATE"01"
+  DATFC=$((NEXTD-1))
   relan_opt=""
   if [ $NEXTDATE -gt [DATF] ] ; then 
     DATFC=[DATF]
   else 
-    [ ${exec_error:-0} -eq 1 ] && relan_opt='-nogo' ; 
+    [ ${exec_error:-0} -ne 0 ] && relan_opt='-nogo' ; 
   fi
   if [ $ARCHIVING = DURING ] ;then 
      # Launch next job except if a previous post-processing was NOK
@@ -1064,10 +1074,10 @@ if [ $ARCHIVING != BEFORE ] ; then
          ARCHIVE_RETRY=true 
       fi
     else # no pending postpro or no control for correct archiving
-      if [ ${NEXTDATE} -gt [DATE] ] ; then 
+      if [ ${NEXTD} -gt [DATE] ] ; then 
         ln -sf $MTOOL_STEP_DEPOT [DIRREL]/steps_previous
         lrelan $relan_opt [MNEMO] ${DATFC}
-        if [ $NEXTDATE -gt $ENDDATE -a "$relan_opt" != '-nogo' ] ; then 
+        if [ $NEXTD -gt $ENDDATE -a "$relan_opt" != '-nogo' ] ; then 
             [ $NEXTEXP != no ] && relan ${NEXTEXP}
             [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
         fi
@@ -1080,6 +1090,10 @@ if [ $ARCHIVING != BEFORE ] ; then
   fi 
 fi     #for [ $ARCHIVING != BEFORE ] 
 #
+
+if [ $exec_error -gt 0 ] ; then 
+  $ECLIS/scripts/desosse run_stderr >> [DIRREL]/last_run_stderr 
+fi
 
 # Save output dir for River
 [ $LRIV -eq 1 ] && [ $LRIVOUT -eq 1 ] && [ -f ${FTEXP}/ftputriv.${RESDATE} ] && EFPUT ftputriv.${RESDATE} 
@@ -1173,10 +1187,11 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
     fi
   fi
   #
+  FTIOSOUT=${FTEXP}/$IOSDIR.${YYMMDATE}
   if [ $LIOSOUT -eq 1 ] && [ "$POSTIOS" ] ; then 
-      time $POSTIOS $EXPID $YEAR $MONTH "$IOSOUTPATT" ${FTEXP} \
-           $IOSDIR $AT_END $FTEXP/postsave.$RESDATE $FTEXP/posterase.$RESDATE \
-           "$MACH_ANALYSIS" $DIR_ANALYSIS | tee > postout.$RESDATE 2>&1 
+      time $POSTIOS $EXPID $YEAR $MONTH "$IOSOUTPATT" ${FTIOSOUT} \
+           $AT_END $FTEXP/postsave.$RESDATE $FTEXP/posterase.$RESDATE \
+           "$MACH_ANALYSIS" "$DIR_ANALYSIS" | tee > postout.$RESDATE 2>&1 
       OKX=$?
       if [ $OKX -ne 0 ] ; then 
            #cat postout.$RESDATE ; 
@@ -1255,6 +1270,23 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
 cd $FTEXP
 #MTOOL include files=cnrm-cm.loop_end 
 
+# Process XIos incremental outputs
+if [ $LIOSINC -eq 1 -a $exec_error -eq 0 ] ; then 
+  $IOSINCPOST $EXPID $NEXTYEAR $NEXTMONTH "$IOSINCPATT" $IOSINCDIR \
+     $AT_END $FTEXP/incpostsave.$RESDATE $FTEXP/incposterase.$RESDATE \
+     "$MACH_ANALYSIS" "$DIR_ANALYSIS" | tee > incpostout.$RESDATE 2>&1 
+  OKX=$?
+  if [ $OKX -ne 0 ] ; then 
+     OUT_PBS=$OUT_PBS" Xios incremental"
+  else
+    [ -f incposterase.$RESDATE ] && TO_ERASE="$TO_ERASE $(cat incposterase.$RESDATE)"
+    for f in $(cat incpostsave.$RESDATE)  ; do 
+       TOPUT noop $f "" ${IOSOUTARCH} $FTEXP/ftputout.${RESDATE}  
+    done
+   rm incpost*.$RESDATE
+  fi
+fi
+
 #MTOOL include files=PUT
 cd $FTEXP
 EFPUT ftputres.${RESDATE} 
@@ -1269,7 +1301,7 @@ RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 
 # Cleaning all output dirs if archiving OK and if not requested to keep it
 if [ -z "$OUT_PBS" ] ; then 
-   if [ $KEEPFT -eq 0 ] ; then rm -fR $TO_ERASE ; fi
+   if [ $KEEPFT -eq 0 -a ! -z "$TO_ERASE" ] ; then rm -fR $TO_ERASE ; fi
 elif [ "$RUNMAIL" ] && [ $exec_error -eq 0 ] ; then 
   echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. \n
      Archiving is OK before that date " > filemssg.txt
@@ -1314,7 +1346,7 @@ then
   # Relance
   DATFC=$((RESDATE-1))
   relan_opt=""
-  if [ ${exec_error:-0} -eq 1 ] ; then 
+  if [ ${exec_error:-0} -ne 0 ] ; then 
      relan_opt='-nogo' ; 
   else 
      if [ $RESDATE -gt $ENDDATE ] ; then
