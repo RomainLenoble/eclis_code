@@ -385,7 +385,6 @@ if [ $LIOS -eq 1 ] ; then
 else
     NPROC_IOS=0 
 fi
-
 if [ $LIOSOUT -eq 1 ] ; then 
     [ -z $IOSOUTARCH ] && [ "$EXPARCHDIR" ] && IOSOUTARCH=$EXPARCHDIR/ios/output
     [ -z "$IOSOUTPATT" ] && echo "Must provide IOSOUTPATT for identifying XIOS outputs" && err=1
@@ -394,7 +393,6 @@ if [ $LIOSOUT -eq 1 ] ; then
     [ ! -x $POSTIOS ] && echo "POSTIOS script $POSTIOS is not executable" && err=1
     LIOSINC=${LIOSINC:-0}
 fi
-
 if [ $LOCE -eq 1 ] ; then 
     [ -z $NPROC_OCE ] && echo "Must set NPROC_OCE" && err=1 
     [ "$CREDAS" ] && OCEEXE=${OCEEXE:-$CREDAS/bin/$MACHTYPE/oce/model}  && \

@@ -58,11 +58,31 @@ mpi_list () {
 }
 
 mpi_launch () {
+    export OMP_NUM_THREADS=1
     /opt/softs/bin/flush-lustre-locks
+    
+    export I_MPI_FABRICS=shm:dapl
+    export I_MPI_FALLBACK=disable
+    export I_MPI_SLURM_EXT=1
+    export I_MPI_LARGE_SCALE_THRESHOLD=8192
+    export I_MPI_DYNAMIC_CONNECTION=1
+    export I_MPI_CHECK_DAPL_PROVIDER_COMPATIBILITY=0
+    export DAPL_UCM_REP_TIME=8000
+    export DAPL_UCM_RTU_TIME=8000
+    export DAPL_UCM_CQ_SIZE=2000
+    export DAPL_UCM_QP_SIZE=2000
+    export DAPL_UCM_DREQ_RETRY=4
+    export DAPL_UCM_WAIT_TIME=10000
+
+    # Tuning IntelMPI - from Mercator hints
+    #export I_MPI_FABRICS=shm:ofa
+    export I_MPI_EXTRA_FILESYSTEM=on
+    export I_MPI_EXTRA_FILESYSTEM_LIST=lustre
+    export I_MPI_FAST_COLLECTIVES=1
+
     #
     module unload intelmpi intel grib_api
     module load intel/16.1.150  intelmpi/5.1.2.150 
-    #module load zlib/1.2.8  szip/2.1 netcdf-c/4.4.0_par_giec hdf5/1.8.16_par_thrsaf
     export GRIB_SAMPLES_PATH=~alias/public/GNU/grib_api/ifs_samples/grib1
     export GRIB_DEFINITION_PATH=~alias/public/GNU/grib_api/share/definitions
     mpirun -ordered-output -prepend-rank $CM_MPI_OPTIONS $(mpi_list $*) > run_stdout 2> run_stderr

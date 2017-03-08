@@ -2,7 +2,6 @@
 #
 # Update OPA namelist according to YEAR and MONTH to run NDAY
 #
-set -x
 namelist=$1
 YEAR=$2
 MONTH=$3
@@ -55,6 +54,13 @@ change_string $namelist nn_itend $NTSO
 change_string $namelist nf_ptr_wri $NTSO
 change_string $namelist nn_stock $NTSO
 change_string $namelist ln_rstart $OPA_RESTART
+# for NEMO 3.6
+#change_string $namelist cn_exp    \"NN1\"
+change_string $namelist nn_msh    0
+change_string $namelist nn_rstctl 0
+#change_string $namelist nn_leapy  0 
+change_string $namelist jpnij     $NPROC
+
 if [ $FREQOUT = "M" ] ; then 
   change_string $namelist nn_write $NTSO
 else 
@@ -62,4 +68,5 @@ else
 fi
 
 echo NSTEP_OCE=$NTSO > $namvars
+echo NSTEP_ICE=$NTSO >> $namvars
 chmod +x $namvars

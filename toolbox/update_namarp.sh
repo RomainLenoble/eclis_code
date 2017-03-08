@@ -24,6 +24,7 @@ LSFXIOS=${14}
 grep "TSTEP=" $Namelist >cc1
 grep "NDGLG="  $Namelist >>cc1
 grep "NFRPOS="  $Namelist >>cc1
+grep "NFRHIS="  $Namelist >>cc1
 grep "N1POS="  $Namelist >>cc1
 sed -e "s/,/ #/" -e "s/= */=/" cc1 >cc2
 . ./cc2
@@ -47,7 +48,11 @@ NSTOP=$(( NDAY * 86400 / ISTEP ))
 #
 [ -z "$N1POS" -o "$N1POS" == AUTO ] && N1POS=$((1 - $LSFXIOS))
 #
-if [ $save_all_restart -ne 0 ] ; then NFRHIS=$NFRPOS ; else NFRHIS=$NSTOP; fi
+if [ $save_all_restart -ne 0 ] ; then
+    if [[ $NFRHIS = *AUTO* ]] ; then 	NFRHIS=$NFRPOS ; fi
+else
+    NFRHIS=$NSTOP;
+fi
 NSTEP_ATM=$( printf "%04d" $NSTOP )
 NSSSSS=$((HOUR*3600))
 set +x
@@ -65,7 +70,7 @@ sed -e "s/;.*//"  -e "/^ *$/d" \
     -e "s/NINDAT=.*/NINDAT=${YEAR}${MONTH}${DAY},/" \
     -e "s/NSSSSS=.*/NSSSSS=$NSSSSS,/" \
     -e "s/NSTOP=.*/NSTOP=$NSTOP,/" \
-    -e "s/NFRHIS=.*/NFRHIS=$NFRHIS,/" \
+    -e "s/NFRHIS=.*AUTO.*/NFRHIS=$NFRHIS,/" \
     -e "s/NFRSFXHIS=.*/NFRSFXHIS=$NFRSFXHIS,/" \
     -e "s/NFRCORM=.*AUTO.*/NFRCORM=$NFRPOS,/" \
     -e "s/NFRPOS=.*AUTO.*/NFRPOS=$NFRPOS,/" \

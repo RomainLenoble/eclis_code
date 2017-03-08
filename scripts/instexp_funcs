@@ -52,7 +52,7 @@ instexp_prolog () {
 defscript=$1 # value used for run script if none provided by the user
 param_file=$0
 [[ $0 != /* ]] && param_file=$(pwd)/$param_file
-[[ "$*" == *no_restarts* || "$*" == *nrst* ]] && do_install_restarts=0 
+[[ "$*" == *no_restarts* || "$*" == *-nrst* ]] && do_install_restarts=0 
 # Setting up CM general environment
 . $ECLIS_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}fe
 ARCHIVE=${ARCHIVE_FOR_TESTING:-$ARCHIVE}
@@ -500,6 +500,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	POSTOCE=${POSTOCE}
 	OCELISTOUT="${OCELISTOUT}"
 	LOCEOUT=$LOCEOUT
+	LOCEIOS=${LOCEIOS:-1}
 	LICE=$LICE
 	LICEOUT=$LICEOUT
 	LICEREST=$LICEREST

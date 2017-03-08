@@ -425,7 +425,7 @@ else
 #  qstat="/usr/local/bin/qstat_all | grep $EUSER "
   qstat="squeue -u $EUSER --format=%.30j"
   [[ $MACHINE =  vargas.idris.fr || "$*" = *ulam.idris.fr* ]]  && qstat="llq -u $EUSER -f %jn"
-  [[ $MACHINE =  beaufix -o $MACHINE = prolix ]]  && qstat="squeue -u $EUSER --format=%.30j"
+  [[ $MACHINE =  beaufix || $MACHINE = prolix ]]  && qstat="squeue -u $EUSER --format=%.30j"
   local_rsh $MACHINE -l $QUSER "$qstat" | grep $ENAM"_" > QRUN
 # 
 # .. If the model is not running: we are possibly just between two relances.
