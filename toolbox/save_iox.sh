@@ -23,12 +23,11 @@ IOXDIR=$(grep ^IOXDIR= $RELDIR/$EXPID.conf | awk ' BEGIN {FS="="} {print $2} ' )
 IOXOUTARCH=$(grep ^IOXOUTARCH= $RELDIR/$EXPID.conf | awk ' BEGIN {FS="="} {print $2} ' )
 
 # Let the standard script rename and move files
-$script $EXPID $YEARF $MONTHF "" $IOXDIR 1 $DATEF $IOXDIR/postsave$DATEF $IOXDIR/posterase.$DATEF
+$script $EXPID $YEARF $MONTHF "" $IOXDIR 1 $DATEF $IOXDIR/save.$DATEF 
 # Save files
-for f in $(cat $IOXDIR/postsave.$DATEF 2>/dev/null )  ; do 
+dir=$(cat $IOXDIR/save.$DATEF); rm $IOXDIR/save.$DATEF
+for f in $(ls $dir 2>/dev/null)  ; do 
     TOPUT noop $f "" ${IOXOUTARCH} $IOXDIR/ftputout.$DATEF  
 done
 EFPUT $IOXDIR/ftputout.$DATEF
 
-# Erase it
-rm -fR $(cat $IOXDIR/posterase.$DATEF)
