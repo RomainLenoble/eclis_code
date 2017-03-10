@@ -1,0 +1,84 @@
+"""
+
+giftc  : Get Incremental Files To Complement
+
+For use in Eclis : for an experiment EXPID, check on machine ARCHIVE
+(hendrix), using ftp, if there are files which period (according to
+their name) includes the start date RESDATE (year+month) for the
+current experiment run, and copy them to directory IOXDIR if
+they are not already there (no date comparison : assume
+that files on IOXDIR cannot be out-dated vs those on ARCHIVE)
+
+"""
+
+import os, os.path, sys, subprocess, re
+from ftplib import FTP as ftp
+import getpass
+import netrc
+
+def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,ARCHIVE='hendrix',debug=False):
+    #
+    date=int(RESDATE)
+    # Connect to ARCHIVE
+    secrets = netrc.netrc()
+    login, account, password = secrets.authenticators(ARCHIVE)
+    c=ftp(ARCHIVE,login,password)
+    #
+    try:
+        c.cwd(ARCHDIR)
+    except:
+        print "Directory %s does not exist -> nothing to sync"%ARCHDIR
+        return False
+    # List directory
+    files=c.nlst()
+    # Select files which include date RESDATE
+    for f in files :
+        if (debug) : print "checking "+f,
+        regexp0=r".*_([0-9]{4,12})-([0-9]{4,12}).*"
+        start=re.sub(regexp0,r'\1',f)
+        end=re.sub(regexp0,r'\2',f)
+        #if (debug) : print "start=%s, end=%s "%(start,end),
+        if start != f and end != f :
+            # There are dates in filename. Convert it to integers and check vs RESDATE
+            if len(start)<5 : start=start+"01"
+            start6=int(start[0:6])
+            if len(end)<5 : end=end+"12"
+            end6=int(end[0:6])
+            #if (debug) : print "start6=%d, end6=%d "%(start6,end6),
+            if start6<= date and date<=end6 :
+                # Copy the file if it does not exist locally
+                target=IOXDIR+"/"+f
+                if not os.path.exists(target) :
+                    c.retrbinary('RETR '+f,open(target,'wb').write)
+                    if (debug) : print "--> retrieving ",
+        if (debug) : print
+    return True
+    
+
+test=False
+if test :
+    ARCHIVE='hendrix'
+    EXPID='REF626GCMY'
+    GROUP='TEST'
+    RESDATE='197901'
+    
+    # local dir
+    scratch='/scratch/utmp/ftdir/senesi/eclis/transfers'
+    IOXDIR=scratch+'/'+EXPID
+    
+    # archive dir
+    ArchIncSubDir='iox'
+    ARCHDIR='~/'+GROUP+'/'+EXPID+'/'+ArchIncSubDir+'/output'
+else:
+
+    RESDATE=sys.argv[1]
+    IOXDIR=sys.argv[2]
+    ARCHDIR=sys.argv[3]
+    ARCHIVE=sys.argv[4]
+    printout=False
+    if len(sys.argv)>5 : printout=True
+
+if getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,ARCHIVE,printout) :
+    sys.exit(0)
+else:
+    sys.exit(1)
