@@ -9,6 +9,11 @@ current experiment run, and copy them to directory IOXDIR if
 they are not already there (no date comparison : assume
 that files on IOXDIR cannot be out-dated vs those on ARCHIVE)
 
+It also deletes on ARCHIVE the files which have been synced (i.e. 
+that were retrieved or already existed locally), because they can be 
+inconsistent (filename period vs actual file content) and will be 
+turned consistent by further simulation runs 
+
 """
 
 import os, os.path, sys, subprocess, re
@@ -47,10 +52,13 @@ def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,ARCHIVE='hendrix',deb
             #if (debug) : print "start6=%d, end6=%d "%(start6,end6),
             if start6<= date and date<=end6 :
                 # Copy the file if it does not exist locally
+                # and erase it on remote machine
                 target=IOXDIR+"/"+f
                 if not os.path.exists(target) :
                     c.retrbinary('RETR '+f,open(target,'wb').write)
                     if (debug) : print "--> retrieving ",
+                # The file should have been well transfered, yet ->
+                if os.path.exists(target) : c.delete(f)
         if (debug) : print
     return True
     

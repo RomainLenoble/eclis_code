@@ -248,6 +248,9 @@ fi
 # Synchronize incremental output dir
 if [ $LIOXOUT -eq 1 ] ; then 
   mkdir -p $IOXDIR
+  # Restore files that have possibly not been properly saved due to a step3 crash
+  for f in $(ls $IOXDIR/save.* 2>/dev/null) ; do mv $f $IOXDIR ; done
+  # Get relevant files that have possibly been saved on ARCHIVE after a step2 crash
   python $HOM_TOOL/giftc.py $YEAR$MONTH $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 || ERROR
 fi
 
@@ -1097,7 +1100,7 @@ if [ $ARCHIVING != BEFORE ] ; then
 fi     #for [ $ARCHIVING != BEFORE ] 
 #
 
-if [ $exec_error -gt 0 ] ; then 
+if [ $exec_error -eq 1 ] ; then # error occurred during model(s) run 
   $ECLIS/scripts/desosse run_stderr >> [DIRREL]/last_run_stderr 
 fi
 
@@ -1136,6 +1139,25 @@ OUT_PBS=""
 cat /dev/null > ftputout.${RESDATE}
 #
 TO_ERASE="" # List of directories which were correctly archived and can be erased
+
+# Process Xios incremental outputs
+#if [ $LIOXOUT -eq 1 -a $exec_error -eq 0 ] ; then 
+if [ $LIOXOUT -eq 1 ] ; then 
+  $POSTIOX $EXPID $NEXTYEAR $NEXTMONTH "$IOXOUTPATT" $IOXDIR \
+      $AT_END $DATEF ioxsave.$RESDATE $exec_error \
+      "$MACH_ANALYSIS" "$DIR_ANALYSIS" | tee > incpostout.$RESDATE 2>&1 
+  OKX=$?
+  if [ $OKX -ne 0 ] ; then 
+     OUT_PBS=$OUT_PBS" Xios incremental"
+  else
+    savedir=$(cat ioxsave.$RESDATE) ; rm ioxsave.$RESDATE  
+    TO_ERASE="$TO_ERASE "$savedir
+    for f in $(ls $savedir 2>/dev/null)  ; do 
+       TOPUT noop $f "" ${IOXOUTARCH} $FTEXP/ftputout.${RESDATE}  
+    done
+  fi
+fi
+
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=PUT_LOOP_EARLY
   #
@@ -1275,24 +1297,6 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
   fi
 cd $FTEXP
 #MTOOL include files=cnrm-cm.loop_end 
-
-# Process XIos incremental outputs
-if [ $LIOXOUT -eq 1 -a $exec_error -eq 0 ] ; then 
-  $POSTIOX $EXPID $NEXTYEAR $NEXTMONTH "$IOXOUTPATT" $IOXDIR \
-     $AT_END $DATEF $FTEXP/incpostsave.$RESDATE $FTEXP/incposterase.$RESDATE \
-     "$MACH_ANALYSIS" "$DIR_ANALYSIS" | tee > incpostout.$RESDATE 2>&1 
-  OKX=$?
-  if [ $OKX -ne 0 ] ; then 
-     OUT_PBS=$OUT_PBS" Xios incremental"
-  else
-    [ -f incposterase.$RESDATE ] && TO_ERASE="$TO_ERASE $(cat incposterase.$RESDATE)"
-    for f in $(cat incpostsave.$RESDATE)  ; do 
-       TOPUT noop $f "" ${IOXOUTARCH} $FTEXP/ftputout.${RESDATE}  
-    done
-   rm incpost*.$RESDATE
-  fi
-fi
-
 #MTOOL include files=PUT
 cd $FTEXP
 EFPUT ftputres.${RESDATE} 

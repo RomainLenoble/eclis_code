@@ -24,7 +24,6 @@ IOXOUTARCH=$(grep ^IOXOUTARCH= $RELDIR/$EXPID.conf | awk ' BEGIN {FS="="} {print
 
 # Let the standard script rename and move files
 $script $EXPID $YEARF $MONTHF "" $IOXDIR 1 $DATEF $IOXDIR/postsave$DATEF $IOXDIR/posterase.$DATEF
-set -x
 # Save files
 for f in $(cat $IOXDIR/postsave.$DATEF 2>/dev/null )  ; do 
     TOPUT noop $f "" ${IOXOUTARCH} $IOXDIR/ftputout.$DATEF  
