@@ -244,6 +244,13 @@ fi
 #MTOOL include files=[this:oceforcing].oce_forcing.FETCH_LOOP2
 #MTOOL include files=FETCH_LOOP2
 #MTOOL include files=cnrm-cm.loop_end 
+
+# Synchronize incremental output dir
+if [ $LIOXOUT -eq 1 ] ; then 
+  mkdir -p $IOXDIR
+  python $HOM_TOOL/giftc.py $YEAR$MONTH $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 || ERROR
+fi
+
 fi
 #MTOOL step id=compute target=[this:cpunodes] proftag=cnrm-cm
 ###########################################################################################################
@@ -298,7 +305,7 @@ function ERROR {
  echo ERROR
  exec_error=1
  [ $launch -eq 2 ] && exec_error=2
- $LS -l  ;  [ $LIOSINC -eq 1 ] && $LS -l $IOSINCDIR
+ $LS -l  ;  [ $LIOXOUT -eq 1 ] && $LS -l $IOXDIR
  if [ $launch -eq 2 ]  ; then
    echo """ 
    Execution error after running model(s) for $YEAR$MONTH : $FAULT
@@ -335,7 +342,7 @@ function ERROR {
   ln -sf $MTOOL_STEP_DEPOT steps 
   cd [DIRREL] ; mv $WDIR $ALTRUNDIR ; ln -sf $ALTRUNDIR . ; ln -sf $ALTRUNDIR rundir ; 
 #MTOOL include files=epilog.clean.step
-NEXTDATE=$YEAR$MONTH 
+NEXTDATE=$YEAR$MONTH"01" 
 #MTOOL broadcast id=[next:id] vars=exec_error,NEXTDATE
 #MTOOL submit step=[next:number] out=[this:depot]/step.[next:number].out
  exit 0
@@ -522,7 +529,7 @@ fi
   FTNISOUT=${FTEXP}/nisdir.${YYMMDATE} ;  FTIOSOUT=${FTEXP}/$IOSDIR.${YYMMDATE}
   rm -fR $FTSFXOUT $FTRES $FTATMOUT $FTICEOUT $FTOCEOUT $FTRIVOUT $FTNISOUT $FTIOSOUT
   [ $LIOSOUT -eq 1 ] && mkdir -p $FTIOSOUT
-  [ $LIOSINC -eq 1 ] && mkdir -p $IOSINCDIR
+  [ $LIOXOUT -eq 1 ] && mkdir -p $IOXDIR
 
   #
   # Data and exe files -linking datafiles each month is due to house-keeping above
@@ -716,7 +723,7 @@ fi
   \n\n"""   
   launch=2
   $LS -l
-  [ $LIOSINC -eq 1 ] && $LS -l $IOSINCDIR
+  [ $LIOXOUT -eq 1 ] && $LS -l $IOXDIR
   collect $YYMMDATE
 #MTOOL include files=COMPUTE_AFTER
   cd $WDIR #in case the plugin made a 'cd'
@@ -1034,8 +1041,7 @@ cd ${FTEXP?}
 if [ $ARCHIVING != BEFORE ] ; then 
   # Relance, at beginning of step.03 (archiving will occur in parallel)
   #
-  NEXTD=$NEXTDATE"01"
-  DATFC=$((NEXTD-1))
+  DATFC=$((NEXTDATE-1))
   relan_opt=""
   if [ $NEXTDATE -gt [DATF] ] ; then 
     DATFC=[DATF]
@@ -1074,10 +1080,10 @@ if [ $ARCHIVING != BEFORE ] ; then
          ARCHIVE_RETRY=true 
       fi
     else # no pending postpro or no control for correct archiving
-      if [ ${NEXTD} -gt [DATE] ] ; then 
+      if [ ${NEXTDATE} -gt [DATE] ] ; then 
         ln -sf $MTOOL_STEP_DEPOT [DIRREL]/steps_previous
         lrelan $relan_opt [MNEMO] ${DATFC}
-        if [ $NEXTD -gt $ENDDATE -a "$relan_opt" != '-nogo' ] ; then 
+        if [ $NEXTDATE -gt $ENDDATE -a "$relan_opt" != '-nogo' ] ; then 
             [ $NEXTEXP != no ] && relan ${NEXTEXP}
             [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
         fi
@@ -1271,9 +1277,9 @@ cd $FTEXP
 #MTOOL include files=cnrm-cm.loop_end 
 
 # Process XIos incremental outputs
-if [ $LIOSINC -eq 1 -a $exec_error -eq 0 ] ; then 
-  $IOSINCPOST $EXPID $NEXTYEAR $NEXTMONTH "$IOSINCPATT" $IOSINCDIR \
-     $AT_END $FTEXP/incpostsave.$RESDATE $FTEXP/incposterase.$RESDATE \
+if [ $LIOXOUT -eq 1 -a $exec_error -eq 0 ] ; then 
+  $POSTIOX $EXPID $NEXTYEAR $NEXTMONTH "$IOXOUTPATT" $IOXDIR \
+     $AT_END $DATEF $FTEXP/incpostsave.$RESDATE $FTEXP/incposterase.$RESDATE \
      "$MACH_ANALYSIS" "$DIR_ANALYSIS" | tee > incpostout.$RESDATE 2>&1 
   OKX=$?
   if [ $OKX -ne 0 ] ; then 
@@ -1281,7 +1287,7 @@ if [ $LIOSINC -eq 1 -a $exec_error -eq 0 ] ; then
   else
     [ -f incposterase.$RESDATE ] && TO_ERASE="$TO_ERASE $(cat incposterase.$RESDATE)"
     for f in $(cat incpostsave.$RESDATE)  ; do 
-       TOPUT noop $f "" ${IOSOUTARCH} $FTEXP/ftputout.${RESDATE}  
+       TOPUT noop $f "" ${IOXOUTARCH} $FTEXP/ftputout.${RESDATE}  
     done
    rm incpost*.$RESDATE
   fi

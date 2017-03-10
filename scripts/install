@@ -280,7 +280,11 @@ if [ $LLSM -eq 1 ] ; then
     LSFXPGD=${LSFXPGD:-0} ; [ "$DATA_SFX" ] && LSFXPGD=1 ;  [ "$SFXPGD" ] && LSFXPGD=1
     if [ ${LSFXIOS:=0} -eq 1 ] ;
     then
-	sed -r -i -e "s/CTIMESERIES_FILETYPE = '......'/CTIMESERIES_FILETYPE = 'XIOS  '/g" $RELDIR/$SFXNAM 
+	sed -r -i -e "s/CTIMESERIES_FILETYPE = '......'/CTIMESERIES_FILETYPE = 'XIOS  '/g" \
+  	          -e "/LALLOW_ADD_DIM/d" \
+  	          -e "/&NAM_IO_SURF_ARO/a        LALLOW_ADD_DIM=T," \
+  	          -e "/&NAM_IO_OFFLINE/a        LALLOW_ADD_DIM=T," \
+	    $RELDIR/$SFXNAM 
     else
 	FT=$(grep "^ *CTIMESERIES_FILETYPE" $RELDIR/$SFXNAM |  tail -n 1 | \
 		    sed -r -e "s/.*= *'([^']*)'.*/\1/" | sed -r -e "s/ *//g")
@@ -388,27 +392,36 @@ else
     NPROC_IOS=0 
 fi
 
+# LIOSOUT telles if at least one the model does output (wished) Xios non-incremental results
 LIOSOUT=${LIOSOUT:-0}
-[ $LSFXIOS -eq 1 ] && LIOSOUT=1
+[ "$IOSOUTPATT" ] && LIOSOUT=1
+#[ $LSFXIOS -eq 1 ] && LIOSOUT=1
 if [ $LIOSOUT -eq 1 ] ; then 
     [ -z $IOSOUTARCH ] && [ "$EXPARCHDIR" ] && IOSOUTARCH=$EXPARCHDIR/ios/output
-    #echo "Must indicate a script for post-processing XIOS outputs, as POSTIOS" && err=1
-    # LIOSINC tells if there is some incremental Xios outputs (xml files must then use @IOSINCDIR@)
-    LIOSINC=${LIOSINC:-0}
-    if [ $LIOSINC -eq 0 ] ; then
-	# Check that everything is OK for monthly Xios output processing
-	[ -z "$IOSOUTPATT" ] && echo "Must provide IOSOUTPATT for identifying XIOS outputs" && err=1
-	[ -z $POSTIOS ] && POSTIOS=$TOOL/postxios_year.sh
-	[ ! -x $POSTIOS ] && echo "POSTIOS script $POSTIOS is not executable" && err=1
-    else
-	#  use an  output dir for incremental Xios outputs (FTIOSINC), unique among simulation months
-	IOSINCDIR=${IOSINCDIR:-${FTEXP}/iosinc}
-	rm -fR $IOSINCDIR # clean it (for re-install cases)
-	#  IOSINCPATT is then used to get start and end dates in filenames
-	IOSINCPATT=${IOSINCPATT:-".*_([0-9]{4,12})-([0-9]{4,12}).*"}
-	#  Use a dedicated post processing script, which analyzes completed files
-	IOSINCPOST=${POSTIOSINC:-$ECLIS/toolbox/postxios_inc.sh}
-    fi
+    # Check that everything is OK for monthly Xios output processing
+    [ -z "$IOSOUTPATT" ] && echo "Must provide IOSOUTPATT for identifying XIOS outputs" && err=1
+    [ -z $POSTIOS ] && POSTIOS=$TOOL/postxios_year.sh
+    [ ! -x $POSTIOS ] && echo "POSTIOS script $POSTIOS is not executable" && err=1
+fi
+
+# LIOXOUT tells if there is some incremental Xios outputs (xml files must then use @IOXDIR@)
+# If it is not set to 0, set it from OTHER_FILES -->> NO ! such file_defs could be disabled
+# [ -z "$LIOXOUT" -o "$LIOXOUT" != 0  ] && [ "$OTHER_FILES" ] && grep -q @IOXDIR@ $OTHER_FILES && LIOXOUT=1
+# If still not set, default value is 0
+LIOXOUT=${LIOXOUT:-0}
+if [ $LIOXOUT -eq 1 ] ; then
+    IOXOUTARCH=${IOXOUTARCH:-$EXPARCHDIR/iox/output}
+    echo " ****** Cleaning incremental files on ARCHIVE"
+    echo -e "prompt\ncd ${IOXOUTARCH}\nmdel *\ncd ..\nrmdir $IOXOUTARCH" | \
+	ftp ${ARCHIVE:-hendrix} |\
+	grep -E -v -i "(trying|Interactive|No such file)"
+    #  use a single output dir among runs for incremental Xios outputs 
+    IOXDIR=${IOXDIR:-${FTEXP}/iox}
+    rm -fR $IOXDIR # clean it (for re-install cases)
+    #  IOXOUTCPATT is then used to get start and end dates in filenames
+    IOXOUTPATT=${IOXOUTPATT:-".*_([0-9]{4,12})-([0-9]{4,12}).*"}
+    #  Use a dedicated post processing script, which analyzes completed files
+    POSTIOX=${POSTIOX:-$ECLIS/toolbox/postxios_inc.sh}
 fi
 
 if [ $LOCE -eq 1 ] ; then 
@@ -1066,7 +1079,7 @@ if [ "$OTHER_FILES" ] ; then
 	    sed -e "s/@EXPID@/$EXPID/g" $g > $RELDIR/$f || err=1
 	    #cp -f $g $RELDIR/$f || err=1
 	else
-	    sed -e "s%@IOSINCDIR@%$IOSINCDIR%g" \
+	    sed -e "s%@IOXDIR@%$IOXDIR%g" \
 		-e "s/@EXPID@/$EXPID/g" $g > $RELDIR/$f || err=1
 	fi
 	echo "$RELDIR/$f $IOXARCH/$f" >> putnam
