@@ -151,6 +151,7 @@ mkdir -p $RESTART ;
 mkdir -p ${FTEXP?} # Exits if FTEXP is not set
 cd $FTEXP 
 
+[ $EXPID = recul  -a  $MONTH -eq 02 ] && exit
 if [ [this:skipstep1] -eq 0 ] ; then 
 #
 #
@@ -240,19 +241,19 @@ if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RESDATE -gt $INIDATE ] && [ $NISTAR 
 fi
 
 
+# Synchronize incremental output dir
+if [ $LIOXOUT -eq 1 ] ; then 
+  mkdir -p $IOXDIR
+  # Possibly, get relevant files that have been saved on ARCHIVE after a step2 crash and 
+  # have been erased locally (case of late re-rerun)
+  python $HOM_TOOL/giftc.py $YEAR$MONTH $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 || ERROR
+fi
+
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=[this:oceforcing].oce_forcing.FETCH_LOOP2
 #MTOOL include files=FETCH_LOOP2
 #MTOOL include files=cnrm-cm.loop_end 
 
-# Synchronize incremental output dir
-if [ $LIOXOUT -eq 1 ] ; then 
-  mkdir -p $IOXDIR
-  # Restore files that have possibly not been properly saved due to a step3 crash
-  for f in $(ls $IOXDIR/save.* 2>/dev/null) ; do mv $f $IOXDIR ; done
-  # Get relevant files that have possibly been saved on ARCHIVE after a step2 crash
-  python $HOM_TOOL/giftc.py $YEAR$MONTH $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 || ERROR
-fi
 
 fi
 #MTOOL step id=compute target=[this:cpunodes] proftag=cnrm-cm
@@ -327,7 +328,6 @@ function ERROR {
    and relan ${EXPID}
    """>filemssg.txt
    [ $RUNMAIL ] && mail -s "$EXPID compute error $YEAR$MONTH on [this:host]" $RUNMAIL < filemssg.txt
-   #(set -e ; $ECLIS/scripts/desosse run_stderr >> [DIRREL]/last_run_stderr )
  else 
    echo """ 
    Error in preparing execution $YEAR$MONTH
@@ -1023,7 +1023,7 @@ if [ -z "$ERROR_SUBJECT" ] ; then
  Check the error in the ${EXPID}_$YEAR.o* file (or, if missing, in 
  $MTOOL_STEP_DEPOT/step.[this:number].out 
  Otherwise, it could be a problem of ELAPSFRONT too small 
- You can thereafter resume this task by relaunching (by qsub or ll submit)
+ You can thereafter resume this task by relaunching (by sbatch)
  $MTOOL_STEP_DEPOT/step.[this:number] (if duly changed)
  "
  ERROR_SUBJECT="$EXPID ftput error $YEAR$MONTH on [this:host]"
@@ -1044,6 +1044,15 @@ cd ${FTEXP?}
 if [ $ARCHIVING != BEFORE ] ; then 
   # Relance, at beginning of step.03 (archiving will occur in parallel)
   #
+  if [ -z $NEXTDATE ] ; then # this step3 has been launched by sbatch (and not by step2)
+     # assume it is a re-launch 
+     NEXTDATE=$(cat $FTEXP/a_postpro_is_pending | cut -f 3 -d \  )
+     if [ $-z $NEXTDATE ] ; then 
+       ERROR_SUBJECT="$EXPID : cannot re-run step 3" &&\
+       ERROR_TEXT="$EXPID : crashed step 3 cannot be relaunched : wrong info in lock file, see Eclis wizard"\
+       && cat $FTEXP/a_postpro_is_pending && rm -f $FTEXP/a_postpro_is_pending && ERROR
+     fi
+  fi
   DATFC=$((NEXTDATE-1))
   relan_opt=""
   if [ $NEXTDATE -gt [DATF] ] ; then 
@@ -1093,7 +1102,7 @@ if [ $ARCHIVING != BEFORE ] ; then
       fi
     fi   
     # Write down a lock file with date and name of depot directory for this postpro
-    echo $RESDATE $MTOOL_STEP_DEPOT > $FTEXP/a_postpro_is_pending
+    echo $RESDATE $MTOOL_STEP_DEPOT $NEXTDATE > $FTEXP/a_postpro_is_pending
   else # ARCHIVING should be = FREE : no control on former postpro termination
     [ ${NEXTDATE} -gt [DATE] ] && lrelan $relan_opt [MNEMO] ${DATFC}
   fi 
@@ -1101,7 +1110,7 @@ fi     #for [ $ARCHIVING != BEFORE ]
 #
 
 if [ $exec_error -eq 1 ] ; then # error occurred during model(s) run 
-  $ECLIS/scripts/desosse run_stderr >> [DIRREL]/last_run_stderr 
+   (set -e ; $ECLIS/scripts/desosse [DIRREL]/rundir/run_stderr >> [DIRREL]/last_run_stderr )
 fi
 
 # Save output dir for River
@@ -1141,22 +1150,31 @@ cat /dev/null > ftputout.${RESDATE}
 TO_ERASE="" # List of directories which were correctly archived and can be erased
 
 # Process Xios incremental outputs
-#if [ $LIOXOUT -eq 1 -a $exec_error -eq 0 ] ; then 
 if [ $LIOXOUT -eq 1 ] ; then 
-  $POSTIOX $EXPID $NEXTYEAR $NEXTMONTH "$IOXOUTPATT" $IOXDIR \
-      $AT_END $DATEF ioxsave.$RESDATE $exec_error \
-      "$MACH_ANALYSIS" "$DIR_ANALYSIS" | tee > incpostout.$RESDATE 2>&1 
-  OKX=$?
-  if [ $OKX -ne 0 ] ; then 
-     OUT_PBS=$OUT_PBS" Xios incremental"
+  if [ $NEXTDATE ] ; then
+    $POSTIOX $EXPID $NEXTDATE "$IOXOUTPATT" $IOXDIR \
+        [DATF] $FTEXP/ioxsave.$RESDATE $exec_error \
+        "$MACH_ANALYSIS" "$DIR_ANALYSIS" > incpostout.$RESDATE 2>&1 
+    OKX=$?
+    cat incpostout.$RESDATE 
+    if [ $OKX -ne 0 ] ; then 
+       OUT_PBS=$OUT_PBS" Xios incremental"
+    else
+      #savedir=$(cat $FTEXP/ioxsave.$RESDATE) ; rm $FTEXP/ioxsave.$RESDATE  
+      #[ $exec_error -eq 0 ] && TO_ERASE="$TO_ERASE "$savedir
+      #for f in $(ls ${savedir:-null}/* 2>/dev/null)  ; do 
+      files=$(cat $FTEXP/ioxsave.$RESDATE) ; rm $FTEXP/ioxsave.$RESDATE  
+      [ $exec_error -eq 0 ] && TO_ERASE="$TO_ERASE "$files
+      for f in $files  ; do 
+         TOPUT noop $f "" ${IOXOUTARCH} $FTEXP/ftputout.${RESDATE}  
+      done
+    fi
   else
-    savedir=$(cat ioxsave.$RESDATE) ; rm ioxsave.$RESDATE  
-    TO_ERASE="$TO_ERASE "$savedir
-    for f in $(ls $savedir 2>/dev/null)  ; do 
-       TOPUT noop $f "" ${IOXOUTARCH} $FTEXP/ftputout.${RESDATE}  
-    done
+    echo "Cannot save Xios incremental outputs if NEXTDATE is not known (usually : in a step 3 relaunch)"
+    echo "But this will be done in a later run (or by manual launch of a dedicated script)"
   fi
 fi
+
 
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=PUT_LOOP_EARLY
@@ -1365,7 +1383,7 @@ then
          [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
      fi
   fi
-  # Launch next job
+  # Launch next job if job as made some progress (or, on error, just report what is finished)
   [ ${RESDATE} -gt [DATE] ] && lrelan $relan_opt [MNEMO] ${DATFC}
 elif [ $ARCHIVING = DURING ]; then
   if [ ${ARCHIVE_RETRY:-false} = true -a ! -z "$RUNMAIL" ] ; then

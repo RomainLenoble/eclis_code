@@ -6,6 +6,7 @@
 
 EXPID=$1
 
+# Use companion scripts in same dir 
 dir=$(cd $(dirname $0);pwd)
 script=$dir/postxios_inc.sh
 . $dir/run_functions.sh
@@ -14,19 +15,16 @@ script=$dir/postxios_inc.sh
 RELDIR=$(grep -m 1 ^$EXPID= ~/.relances/relanrc | awk ' BEGIN {FS="="} {print $2} ' )
 HIS=$RELDIR/$EXPID"_his"
 DAFC=$(grep -E "^DAFC" $RELDIR/$EXPID"_his" | cut -d " " -f 2)
-DATEF=${DAFC:0:6}
-YEARF=${DATEF:0:4}
-MONTHF=${DATEF:5:2}
 
 # Compute dir to save and target dir
 IOXDIR=$(grep ^IOXDIR= $RELDIR/$EXPID.conf | awk ' BEGIN {FS="="} {print $2} ' )
 IOXOUTARCH=$(grep ^IOXOUTARCH= $RELDIR/$EXPID.conf | awk ' BEGIN {FS="="} {print $2} ' )
 
 # Let the standard script rename and move files
-$script $EXPID $YEARF $MONTHF "" $IOXDIR 1 $DATEF $IOXDIR/save.$DATEF 
+$script $EXPID $((DAFC + 1)) "" $IOXDIR $DAFC $IOXDIR/save.$DATEF 0
 # Save files
-dir=$(cat $IOXDIR/save.$DATEF); rm $IOXDIR/save.$DATEF
-for f in $(ls $dir 2>/dev/null)  ; do 
+files=$(cat $IOXDIR/save.$DATEF); rm $IOXDIR/save.$DATEF
+for f in $files  ; do 
     TOPUT noop $f "" ${IOXOUTARCH} $IOXDIR/ftputout.$DATEF  
 done
 EFPUT $IOXDIR/ftputout.$DATEF

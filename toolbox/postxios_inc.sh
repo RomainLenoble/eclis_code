@@ -6,17 +6,14 @@ set -ex
 #---------------------------------
 # Text below uses these argument names :
 expid=$1
-year=$2
-month=$3
-patterns=$4
-ftios=$5
-at_end=$6
-datef=$7
-postsave=$8
-posterase=$9
-shift ; on_error=$9
-shift ; target_host=$9
-shift ; target_dir=$9
+nextdate=$2  # ako next_date . e.g. 19790202 at run end if run finishes at 19790201
+patterns=$3
+ftios=$4
+datef=$5
+postsave=$6
+on_error=$7
+target_host=$8
+target_dir=$9
 
 # For use in Eclis, such a script must :
 #   - work on files in dir $ftios
@@ -55,13 +52,14 @@ shift ; target_dir=$9
 # Also, filenames may include a non-instantiated string 'EXPID'(that will be instantiated)
 
 #
-dirsave=$ftios/save.$year$month # Eclis does use this dirname pattern in step1
+#dirsave=$ftios/save.$nextdate # Eclis does use this dirname pattern in step1
 #rm -fR $dirsave   # Do not erase, in case step3 is re-run
-mkdir -p $dirsave
+#mkdir -p $dirsave
 #
 regexp=${patterns:-".*_([0-9]{4,12})-([0-9]{4,12}).*"}
 cd $ftios
-for patt in $(ls); do
+files=$(ls)
+for patt in $files; do
     # extract begin and end date from filename
     begin=$(echo $patt |  sed -r -e "s/$regexp/\1/")
     [ $begin = $patt ] && continue
@@ -70,24 +68,41 @@ for patt in $(ls); do
     [ ${#begin} -ne ${#end} ] && \
 	echo "Issue intepreting dates for $patt by $0" && continue
     #
-    end_yyyymm=$end
-    if [ ${#end} -eq 4 ] ; then end_yyyymm=$end"12" ; fi
-    if [ ${#end} -gt 6 ] ; then end_yyyymm=${end:0:6} ; fi
+    # For all files, check if there is another file with same name
+    # but end date, which content should be splitted/merged
+    # (this can append if a file brought to Xios for being further fed
+    # does not match Xios naming scheme, due to an earlier renaming)
+    other=""
+    repreg="(.*)_([0-9]{4,12})-([0-9]{4,12})(.*)"
+    for f in $files ; do
+	changed=$(echo $f |  sed -r -e "s/$repreg/\1_\2-$end\4/")
+	[ $f != $out -a $changed = $out ] && other=$f && break
+    done
+    [ $other ] && echo "Incremental files conflict: $f and $other - did you try to carry on beyond initial DATF ??" && exit 1
     #
-    if [ $end_yyyymm -lt $year$month -o $at_end -eq 1 -o $on_error -ne 0 ] ; then 
+    file_end=$end
+    if [ ${#end} -eq 4 ] ; then file_end=$end"1231" ; fi
+    if [ ${#end} -eq 6 ] ; then file_end=$end"31" ; fi
+    if [ ${#end} -gt 8 ] ; then file_end=${end:0:8} ; fi
+    #
+    if [ $file_end -lt $nextdate -o $nextdate -gt $datef -o $on_error -ne 0 ] ; then 
 	#
-	out=$dirsave/${patt/EXPID/$expid}
-	if [ $at_end -eq 1 -a $end_yyyymm -gt $year$month ] ; then
+	#out=$dirsave/${patt/EXPID/$expid}
+	out=${patt/EXPID/$expid}
+	#
+	#	   
+	if [ $nextdate -gt $datef -a $file_end -ge $nextdate ] ; then
 	    # Change filename period end to match simu end date
 	    n=${#end}
 	    end_simu=${datef:0:$n}
 	    out=${out/$end/$end_simu}
 	fi
-	mv -f $patt $out
+	[ $out !=  $patt ] && mv -f $patt $out
+	echo $(pwd)/$out >> $postsave
 	#
 	[ $target_host ] && ftput -o mkdir -q -h $target_host $out $target_dir/$(basename $out)
     fi
 done
 #
-echo $dirsave > $posterase
+#echo $dirsave > $postsave
 

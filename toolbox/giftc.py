@@ -58,7 +58,9 @@ def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,ARCHIVE='hendrix',deb
                     c.retrbinary('RETR '+f,open(target,'wb').write)
                     if (debug) : print "--> retrieving ",
                 # The file should have been well transfered, yet ->
-                if os.path.exists(target) : c.delete(f)
+                if os.path.exists(target) :
+                    c.delete(f)
+                    if (debug) : print "--> deleting on ARCHIVE ",
         if (debug) : print
     return True
     
@@ -86,7 +88,7 @@ else:
     printout=False
     if len(sys.argv)>5 : printout=True
 
-if getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,ARCHIVE,printout) :
+if getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,ARCHIVE,printout) is not None :
     sys.exit(0)
 else:
     sys.exit(1)
