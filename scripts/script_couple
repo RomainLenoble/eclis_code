@@ -151,7 +151,6 @@ mkdir -p $RESTART ;
 mkdir -p ${FTEXP?} # Exits if FTEXP is not set
 cd $FTEXP 
 
-[ $EXPID = recul  -a  $MONTH -eq 02 ] && exit
 if [ [this:skipstep1] -eq 0 ] ; then 
 #
 #
@@ -201,6 +200,14 @@ if [ $LCPL -eq 1 ] ; then
       RECUP $( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
 fi
 
+# Synchronize incremental output dir
+if [ $LIOXOUT -eq 1 ] ; then 
+  mkdir -p $IOXDIR
+  # Possibly, get relevant files that have been saved on ARCHIVE after a step2 crash and 
+  # have been erased locally (case of late re-rerun)
+  python $HOM_TOOL/giftc.py $YEAR$MONTH $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 || ERROR
+fi
+
 #
 # Two loops on months for plugins 
 #
@@ -240,14 +247,6 @@ if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RESDATE -gt $INIDATE ] && [ $NISTAR 
   RECUPTAR_END $RESTART/nis/$(SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )  _NUMPROC $nproc
 fi
 
-
-# Synchronize incremental output dir
-if [ $LIOXOUT -eq 1 ] ; then 
-  mkdir -p $IOXDIR
-  # Possibly, get relevant files that have been saved on ARCHIVE after a step2 crash and 
-  # have been erased locally (case of late re-rerun)
-  python $HOM_TOOL/giftc.py $YEAR$MONTH $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 || ERROR
-fi
 
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=[this:oceforcing].oce_forcing.FETCH_LOOP2
