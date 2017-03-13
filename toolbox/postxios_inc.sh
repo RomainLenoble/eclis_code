@@ -103,6 +103,7 @@ for patt in $files; do
 	[ $target_host ] && ftput -o mkdir -q -h $target_host $out $target_dir/$(basename $out)
     fi
 done
+exit 0
 #
 #echo $dirsave > $postsave
 
