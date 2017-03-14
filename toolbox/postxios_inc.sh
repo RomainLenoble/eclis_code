@@ -12,8 +12,9 @@ ftios=$4
 datef=$5
 postsave=$6
 on_error=$7
-target_host=$8
-target_dir=$9
+IOXINX=$8
+target_host=$9
+shift; target_dir=$9
 
 # For use in Eclis, such a script must :
 #   - work on files in dir $ftios
@@ -59,27 +60,14 @@ target_dir=$9
 regexp=${patterns:-".*_([0-9]{4,12})-([0-9]{4,12}).*"}
 cd $ftios
 files=$(ls)
-for patt in $files; do
+for file in $files; do
     # extract begin and end date from filename
-    begin=$(echo $patt |  sed -r -e "s/$regexp/\1/")
-    [ $begin = $patt ] && continue
-    end=$(echo $patt |  sed -r -e "s/$regexp/\2/")
-    [ $end = $patt ] && continue
+    begin=$(echo $file |  sed -r -e "s/$regexp/\1/") ; [ $begin = $file ] && continue
+    end=$(echo $file |  sed -r -e "s/$regexp/\2/")   ; [ $end   = $file ] && continue
     [ ${#begin} -ne ${#end} ] && \
-	echo "Issue intepreting dates for $patt by $0" && continue
+	echo "Issue intepreting dates for $file by $0" && continue
     #
-    # For all files, check if there is another file with same name
-    # but end date, which content should be splitted/merged
-    # (this can append if a file brought to Xios for being further fed
-    # does not match Xios naming scheme, due to an earlier renaming)
-    other=""
-    repreg="(.*)_([0-9]{4,12})-([0-9]{4,12})(.*)"
-    for f in $files ; do
-	changed=$(echo $f |  sed -r -e "s/$repreg/\1_\2-$end\4/")
-	[ $f != $out -a $changed = $out ] && other=$f && break
-    done
-    [ $other ] && echo "Incremental files conflict: $f and $other - did you try to carry on beyond initial DATF ??" && exit 1
-    #
+    # Compute a normalized end date (YYYYMMDD, regardless of month's actual days number)
     file_end=$end
     if [ ${#end} -eq 4 ] ; then file_end=$end"1231" ; fi
     if [ ${#end} -eq 6 ] ; then file_end=$end"31" ; fi
@@ -87,17 +75,25 @@ for patt in $files; do
     #
     if [ $file_end -lt $nextdate -o $nextdate -gt $datef -o $on_error -ne 0 ] ; then 
 	#
-	#out=$dirsave/${patt/EXPID/$expid}
-	out=${patt/EXPID/$expid}
+	# File should be saved on Archive machine :
+	# either file is complete, or simulation at end, or run error
 	#
-	#	   
+	out=$file
 	if [ $nextdate -gt $datef -a $file_end -ge $nextdate ] ; then
-	    # Change filename period end to match simu end date
+	    #
+	    # At simulation end, change filename to match simu end date
+	    #
 	    n=${#end}
 	    end_simu=${datef:0:$n}
 	    out=${out/$end/$end_simu}
+	    #
+	    # Store alias scheme in index
+	    #
+	    sed -i -e "/$out /d" -e "\$a $out $file " $IOXINX
+	    echo -e "IOXINX=$IOXINX\n---------------"
+	    cat $IOXINX
 	fi
-	[ $out !=  $patt ] && mv -f $patt $out
+	[ $out !=  $file ] && mv -f $file $out
 	echo $(pwd)/$out >> $postsave
 	#
 	[ $target_host ] && ftput -o mkdir -q -h $target_host $out $target_dir/$(basename $out)

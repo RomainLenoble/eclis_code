@@ -205,7 +205,7 @@ if [ $LIOXOUT -eq 1 ] ; then
   mkdir -p $IOXDIR
   # Possibly, get relevant files that have been saved on ARCHIVE after a step2 crash and 
   # have been erased locally (case of late re-rerun)
-  python $HOM_TOOL/giftc.py $YEAR$MONTH $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 || ERROR
+  python $HOM_TOOL/giftc.py $YEAR$MONTH $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 [DIRREL]/iox_index || ERROR
 fi
 
 #
@@ -891,10 +891,11 @@ fi
   #
   # If all Arpege restart need to be saved, rename and save. Must copy in it some fields from 
   # Surfex diagnostic files, if Surfex is ran and an executable (ASCEXE) is provided for that
+  # Must include also the intput restart (-> arg13 to REDATE set to -1)
   if [ $LATM -eq 1 -a $WRITE_RESTART -eq 1 ] ; then
     mkdir -p $FTRES
     if [ $LLSM -eq 0 -o "$ASCEXE" = no ] ; then
-        REDATE ICMSH0123+IECH $FTRES/$ATMRESGEN $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
+        REDATE ICMSH0123+IECH $FTRES/$ATMRESGEN $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT -1
     else
         COMBINE $ASCEXE ICMSH0123+IECH $FTRES/$ATMRESGEN SFX+IECH.fa \
                 $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 $IECH_FORMAT
@@ -1152,7 +1153,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
 if [ $LIOXOUT -eq 1 ] ; then 
   if [ $NEXTDATE ] ; then
     $POSTIOX $EXPID $NEXTDATE "$IOXOUTPATT" $IOXDIR \
-        [DATF] $FTEXP/ioxsave.$RESDATE $exec_error \
+        [DATF] $FTEXP/ioxsave.$RESDATE $exec_error [DIRREL]/iox_index \
         "$MACH_ANALYSIS" "$DIR_ANALYSIS" > incpostout.$RESDATE 2>&1 
     OKX=$?
     cat incpostout.$RESDATE 

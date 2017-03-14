@@ -21,7 +21,14 @@ from ftplib import FTP as ftp
 import getpass
 import netrc
 
-def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,ARCHIVE='hendrix',debug=False):
+def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE='hendrix',debug=False):
+    #
+    # Read alias table
+    alias=dict()
+    with open(IOXINX,'r') as f:
+        for l in f.readlines() :
+            ln=l.split(' ')
+            alias[ln[0]]=ln[1]
     #
     date=int(RESDATE)
     # Connect to ARCHIVE
@@ -53,10 +60,10 @@ def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,ARCHIVE='hendrix',deb
             if start6<= date and date<=end6 :
                 # Copy the file if it does not exist locally
                 # and erase it on remote machine
-                target=IOXDIR+"/"+f
+                target=IOXDIR+"/"+alias.get(f,f)
                 if not os.path.exists(target) :
                     c.retrbinary('RETR '+f,open(target,'wb').write)
-                    if (debug) : print "--> retrieving ",
+                    if (debug) : print "--> retrieving as %s"%target,
                 # The file should have been well transfered, yet ->
                 if os.path.exists(target) :
                     c.delete(f)
@@ -86,9 +93,10 @@ else:
     ARCHDIR=sys.argv[3]
     ARCHIVE=sys.argv[4]
     printout=False
-    if len(sys.argv)>5 : printout=True
+    if sys.argv[5]==1 : printout=True
+    IOXINX=sys.argv[6]
 
-if getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,ARCHIVE,printout) is not None :
+if getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE,printout) is not None :
     sys.exit(0)
 else:
     sys.exit(1)

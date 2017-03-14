@@ -303,7 +303,7 @@
 #
 # ===============================================================
 # -- REDATE : To rename arpege or surfex output files according to the date
-#    Will not process output number 0 (which actually is an input)
+#    Will not process output number 0 (which actually is an input), except if arg[13] == -1
 #    01/2009 : modified to use SUBS
 #    02/2011 : modified to use ON2DATE
   REDATE() {
@@ -321,9 +321,10 @@
     MIN=${10}
     NUMBERPATTERN=${11:-"+IECH"}
     IECH_FORMAT=${12:-"%04d"}
+    IFL=${13:-0}
     NBFILE=$(( 10#$DUR / 10#$STEP_DUR ))
     STEP_DUR_MIN=$(( 10#$NBJOUR * 24 * 60 / 10#$NBFILE ))
-    IFL=0
+    #IFL=0
     until [ $IFL -ge ${NBFILE} ] ; do
       IFL=$(( 10#$IFL + 1 ))
       IECH=$( printf "$IECH_FORMAT" $(( 10#$STEP_DUR * 10#$IFL )) )

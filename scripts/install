@@ -422,6 +422,7 @@ if [ $LIOXOUT -eq 1 ] ; then
     IOXOUTPATT=${IOXOUTPATT:-".*_([0-9]{4,12})-([0-9]{4,12}).*"}
     #  Use a dedicated post processing script, which analyzes completed files
     POSTIOX=${POSTIOX:-$ECLIS/toolbox/postxios_inc.sh}
+    echo -e "saved_name xios_name\n---------- ---------"> $RELDIR/iox_index  # for filename alias scheme
 fi
 
 if [ $LOCE -eq 1 ] ; then 
