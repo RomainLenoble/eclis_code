@@ -1076,7 +1076,7 @@ if [ "$OTHER_FILES" ] ; then
     i=1
     for f in $OTHER_FILES_BASENAMES ; do 
 	eval g=$(echo $OTHER_FILES | awk "{print \$$i}")
-	if [ $LIOSINC -eq 0 ] ; then 
+	if [ $LIOXOUT -eq 0 ] ; then 
 	    sed -e "s/@EXPID@/$EXPID/g" $g > $RELDIR/$f || err=1
 	    #cp -f $g $RELDIR/$f || err=1
 	else
