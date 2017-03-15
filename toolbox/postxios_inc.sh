@@ -64,8 +64,7 @@ for file in $files; do
     # extract begin and end date from filename
     begin=$(echo $file |  sed -r -e "s/$regexp/\1/") ; [ $begin = $file ] && continue
     end=$(echo $file |  sed -r -e "s/$regexp/\2/")   ; [ $end   = $file ] && continue
-    [ ${#begin} -ne ${#end} ] && \
-	echo "Issue intepreting dates for $file by $0" && continue
+    [ ${#begin} -ne ${#end} ] && echo "Issue intepreting dates for $file by $0" && continue
     #
     # Compute a normalized end date (YYYYMMDD, regardless of month's actual days number)
     file_end=$end
@@ -73,25 +72,34 @@ for file in $files; do
     if [ ${#end} -eq 6 ] ; then file_end=$end"31" ; fi
     if [ ${#end} -gt 8 ] ; then file_end=${end:0:8} ; fi
     #
-    if [ $file_end -lt $nextdate -o $nextdate -gt $datef -o $on_error -ne 0 ] ; then 
+    at_end=0;         [ $nextdate -gt $datef ]    && at_end=1
+    file_complete=0 ; [ $file_end -lt $nextdate ] && file_complete=1
+    if [ $file_complete -eq 1   -o   $at_end -eq 1   -o   $on_error -ne 0 ] ; then 
 	#
 	# File should be saved on Archive machine :
 	# either file is complete, or simulation at end, or run error
 	#
 	out=$file
-	if [ $nextdate -gt $datef -a $file_end -ge $nextdate ] ; then
+	#if [ $at_end -eq 1 -a $file_complete -eq 0 ] ; then
+	if [ $file_complete -eq 0 ] ; then
 	    #
-	    # At simulation end, change filename to match simu end date
+	    # Change filename to match actual simu end date
+	    # (be it due to exec error, or at normal simu end)
 	    #
 	    n=${#end}
-	    end_simu=${datef:0:$n}
+	    if [ $on_error -eq 0 ] ; then
+		end_simu=${datef:0:$n}
+	    else
+		datefc=$((nextdate - 1))
+		end_simu=${datefc:0:$n}
+	    fi
 	    out=${out/$end/$end_simu}
 	    #
 	    # Store alias scheme in index
 	    #
 	    sed -i -e "/$out /d" -e "\$a $out $file " $IOXINX
-	    echo -e "IOXINX=$IOXINX\n---------------"
-	    cat $IOXINX
+	    #echo -e "IOXINX=$IOXINX\n---------------"
+	    #cat $IOXINX
 	fi
 	[ $out !=  $file ] && mv -f $file $out
 	echo $(pwd)/$out >> $postsave

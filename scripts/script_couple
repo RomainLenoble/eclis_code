@@ -357,14 +357,14 @@ touch [this:depot]/step.[this:number].begin
 #MTOOL include files=arch.tmploc.[this:cpunodes] 
 rm -f [DIRREL]/rundir
 
-if [ ${KEEPTMP} -ne 0 ] ; then
+#if [ ${KEEPTMP} -ne 0 ] ; then
     mkdir -p $RUNDIR ; cd / ; rm -fR $RUNDIR/* ; cd $RUNDIR
-elif [ ${NN:-2} -le 1 ]; then
-    cd ${TMP_LOC?} #Exits if TMP_LOC is not set 
-else
-    MYTMP=${TMPDIR?}/$EXPID #Exits if TMPDIR is not set 
-    mkdir -p $MYTMP ;     cd $MYTMP
-fi
+#elif [ ${NN:-2} -le 1 ]; then
+#    cd ${TMP_LOC?} #Exits if TMP_LOC is not set 
+#else
+#    MYTMP=${TMPDIR?}/$EXPID #Exits if TMPDIR is not set 
+#    mkdir -p $MYTMP ;     cd $MYTMP
+#fi
 WDIR=$(pwd)
 (cd [DIRREL] ; ln -sf $WDIR rundir)
 mkdir -p plugins
@@ -1014,7 +1014,6 @@ cd [this:depot]
 ###########################################################################################################
 #
 function ERROR {
- trap
  set +e
  set -x
 if [ -z "$ERROR_SUBJECT" ] ; then 
@@ -1062,7 +1061,7 @@ if [ $ARCHIVING != BEFORE ] ; then
   fi
   if [ $ARCHIVING = DURING ] ;then 
      # Launch next job except if a previous post-processing was NOK
-     if [ -f $FTEXP/a_postpro_is_pending -a $LCHKARCH -eq 1 ] ; then 
+     if [ -f $FTEXP/a_postpro_is_pending -a ${LCHKARCH:-1} -eq 1 ] ; then 
        daterr=$(cat $FTEXP/a_postpro_is_pending | cut -f 1 -d \  )
        if [ $daterr -ne $RESDATE ] ; then 
          # We are not in a re-launch of a failed postpro -> raise error
@@ -1109,8 +1108,9 @@ if [ $ARCHIVING != BEFORE ] ; then
 fi     #for [ $ARCHIVING != BEFORE ] 
 #
 
-if [ $exec_error -eq 1 ] ; then # error occurred during model(s) run 
-   (set -e ; $ECLIS/scripts/desosse [DIRREL]/rundir/run_stderr >> [DIRREL]/last_run_stderr )
+if [ ${exec_error:-0} -eq 1 ] ; then # error occurred during model(s) run 
+   (set -e ; cd $RUNDIR"_errors" ; cd $(ls -rt | tail -n 1) ; \
+    $ECLIS/scripts/desosse [DIRREL]/rundir/run_stderr >> [DIRREL]/last_run_stderr )&
 fi
 
 # Save output dir for River
@@ -1153,21 +1153,16 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
 if [ $LIOXOUT -eq 1 ] ; then 
   if [ $NEXTDATE ] ; then
     $POSTIOX $EXPID $NEXTDATE "$IOXOUTPATT" $IOXDIR \
-        [DATF] $FTEXP/ioxsave.$RESDATE $exec_error [DIRREL]/iox_index \
+        [DATF] $FTEXP/ioxsave.$RESDATE ${exec_error:-0} [DIRREL]/iox_index \
         "$MACH_ANALYSIS" "$DIR_ANALYSIS" > incpostout.$RESDATE 2>&1 
     OKX=$?
     cat incpostout.$RESDATE 
     if [ $OKX -ne 0 ] ; then 
        OUT_PBS=$OUT_PBS" Xios incremental"
     else
-      #savedir=$(cat $FTEXP/ioxsave.$RESDATE) ; rm $FTEXP/ioxsave.$RESDATE  
-      #[ $exec_error -eq 0 ] && TO_ERASE="$TO_ERASE "$savedir
-      #for f in $(ls ${savedir:-null}/* 2>/dev/null)  ; do 
-      files=$(cat $FTEXP/ioxsave.$RESDATE) ; rm $FTEXP/ioxsave.$RESDATE  
-      [ $exec_error -eq 0 ] && TO_ERASE="$TO_ERASE "$files
-      for f in $files  ; do 
-         TOPUT noop $f "" ${IOXOUTARCH} $FTEXP/ftputout.${RESDATE}  
-      done
+      python $HOM_TOOL/pcif.py $FTEXP/ioxsave.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 || ERROR
+      [ ${exec_error:-1} -eq 0 ] && rm -f $(cat $FTEXP/ioxsave.$RESDATE  dummy)
+      rm $FTEXP/ioxsave.$RESDATE  
     fi
   else
     echo "Cannot save Xios incremental outputs if NEXTDATE is not known (usually : in a step 3 relaunch)"

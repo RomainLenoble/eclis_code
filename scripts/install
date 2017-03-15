@@ -1080,7 +1080,7 @@ if [ "$OTHER_FILES" ] ; then
 	    sed -e "s/@EXPID@/$EXPID/g" $g > $RELDIR/$f || err=1
 	    #cp -f $g $RELDIR/$f || err=1
 	else
-	    sed -e "s%@IOXDIR@%$IOXDIR%g" \
+	    sed -e "s%@IOXDIR@%$IOXDIR\/%g" \
 		-e "s/@EXPID@/$EXPID/g" $g > $RELDIR/$f || err=1
 	fi
 	echo "$RELDIR/$f $IOXARCH/$f" >> putnam

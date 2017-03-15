@@ -60,14 +60,25 @@ def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE='hendr
             if start6<= date and date<=end6 :
                 # Copy the file if it does not exist locally
                 # and erase it on remote machine
-                target=IOXDIR+"/"+alias.get(f,f)
-                if not os.path.exists(target) :
-                    c.retrbinary('RETR '+f,open(target,'wb').write)
-                    if (debug) : print "--> retrieving as %s"%target,
-                # The file should have been well transfered, yet ->
-                if os.path.exists(target) :
-                    c.delete(f)
-                    if (debug) : print "--> deleting on ARCHIVE ",
+                targetr=IOXDIR+"/"+f # Local filename for actual remote filename
+                targetx=IOXDIR+"/"+alias.get(f,f) # Xios-wished local filename 
+                if not os.path.exists(targetx) :
+                    # Check if the file exists with XIos-scheme name
+                    if not os.path.exists(targetr) :
+                        c.retrbinary('RETR '+f,open(targetx,'wb').write)
+                        if (debug) : print "--> retrieved as %s"%os.path.basename(targetx),
+                    else:
+                        os.rename(targetr,targetx)
+                        if (debug) :
+                            print "--> local copy renamed as %s"%(os.path.basename(targetx)),
+                else :
+                    if (debug) : print "--> already available as %s"%os.path.basename(targetx),
+                # The file should have been well transfered, yet 
+                # One could opt for erasing it on ARCHIVE. We prefer to let it,
+                # and use a smart script when uploading updated files (see pcif.py)
+                #if os.path.exists(targetx) :
+                #    c.delete(f)
+                #    if (debug) : print "--> deleting on ARCHIVE ",
         if (debug) : print
     return True
     
@@ -93,7 +104,8 @@ else:
     ARCHDIR=sys.argv[3]
     ARCHIVE=sys.argv[4]
     printout=False
-    if sys.argv[5]==1 : printout=True
+    if int(sys.argv[5])==1 : printout=True
+    printout=True
     IOXINX=sys.argv[6]
 
 if getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE,printout) is not None :
