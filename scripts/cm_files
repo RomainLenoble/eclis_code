@@ -29,8 +29,8 @@ Migrate or delete files related to a CNRM-CM experiment
       EXPE.conf file includes a 'RUNMAIL' line (it should)
 
    In the following,
-      - single letters A, L, O, I, R, C, X stand for Atmosphere, Land, Ocean, seaIce, Rivers,
-      Coupler and Xios
+      - single letters A, L, O, I, R, C, X, S stand for Atmosphere, Land, Ocean, seaIce, Rivers,
+      Coupler, Xios (incremental), Xios (non-incremental)
 
       - ATMRESARCH means 'atmospheric restarts archive directory',
       and the same apply to OCERESARCH, ICERESARCH ... See your experiment param_ file
@@ -49,7 +49,7 @@ parser.add_option("-a", "--action", type='choice', choices=['VersMediaArchive','
                   help=": either 'VersMediaArchive' (default) or 'VersMediaRapide' or 'ChargeEnEspaceRapide' or 'LibereEspaceRapide' or 'delete', if a USER is specify, allows to migrate files from another user but not to delete",
                   action="store", default='VersMediaArchive')
 parser.add_option("-r", "--realm",
-                  help="A, I, O, L, R or C : process only files from one realm (if realms are not mixed in directories)", action="store")
+                  help="A, I, O, L, X, S, R or C : process only files from one realm (if realms are not mixed in directories)", action="store")
 parser.add_option("-l", "--dirs",
                   help=": comma separated list of directory types to process, for instance : OCERESARCH, ATMRESARCH (mind the case where realms are mixed in directories).",
                   action="store" )
@@ -83,7 +83,7 @@ action=options.action
 #if ( action == 'VersMediaArchive') : action='VersMediaLent'
 copy_request=options.copy_request
 mail=options.mail
-realm_names = dict( A='ATM', I='ICE', O='OCE', L='SFX', C='CPL', T='RIV', X='IOX' )   #, M='POSTM', G='POSTG', E='POSTE', R='POSTR' )
+realm_names = dict( A='ATM', I='ICE', O='OCE', L='SFX', C='CPL', T='RIV', X='IOX', S='IOS' )   #, M='POSTM', G='POSTG', E='POSTE', R='POSTR' )
 
 def realm_long(char) :
    return realm_names[char]
@@ -138,7 +138,8 @@ if not os.path.exists(rep_relance) :
 # Acces au fichier EXPE.conf
 file_conf = '%s/%s.conf'%(rep_relance,EXPE)
 if not os.path.exists(file_conf) :
-   sys.exit("Le fichier de conf (%s) n'existe pas, pas de nettoyage automatique possible"%file_conf)
+   print "Le fichier de conf (%s) n'existe pas, pas de nettoyage automatique possible"%file_conf
+   sys.exit(1)
 
 # Copie en bonne place
 if not os.path.lexists(HOME+'/.exp_conf') : os.mkdir(HOME+'/.exp_conf')
@@ -260,7 +261,7 @@ else :
     o.write('#RECURSIF=1\n')
 
 for rep in rep_to_erase :
-    if action == 'delete' :
+    if action == 'delete' and rep.strip() != '':
         o.write('mdel %s/\n'%(rep))
         o.write('del %s\n'%(rep))
         o.write('rmdir %s\n'%(rep))
