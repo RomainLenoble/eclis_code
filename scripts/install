@@ -175,7 +175,7 @@ if [ $LLIM -eq 1 ] ; then ICENAM=${ICENAM:-namelist_ice}
                      else ICENAM=${ICENAM:-gltpar} ; fi
 CPLNAM=${CPLNAM:-namcouple}
 [ "$IOXNAMREF" ] && IOXNAM=${IOXNAM:-iodef.xml}
-[ -z $IOXARCH ] && [ "$EXPARCHDIR" ] && IOXARCH=$EXPARCHDIR/iox/restart
+[ -z $IOXARCH ] && [ "$EXPARCHDIR" ] && IOXARCH=$EXPARCHDIR/iox
 
 [ "$IOSNAMREF" -a -z "$IOSNAM" ] &&  IOSNAM=iodef.xml
 
@@ -388,6 +388,7 @@ if [ $LIOS -eq 1 ] ; then
     # NPROC_IOS=${NPROC_IOS:-1} 
     # [ ! -x "$IOSEXE" ] && echo "IOSEXE ($IOSEXE) must be set and executable" && err=1
     # [ -z $IOXNAMREF ] && echo "IOXNAMREF must be set " && err=1
+    LIOSRES=0
 else
     NPROC_IOS=0 
 fi
@@ -411,6 +412,11 @@ fi
 LIOXOUT=${LIOXOUT:-0}
 if [ $LIOXOUT -eq 1 ] ; then
     IOXOUTARCH=${IOXOUTARCH:-$EXPARCHDIR/iox/output}
+    IOXRESARCH=${IOXRESARCH:-$EXPARCHDIR/iox/restart}
+    IOXRESGEN=$EXPID.rst.ios.P_DDDD_
+    IOXRESIN=xios_registry.bin
+    IOXRESOUT=xios_registry.bin.out
+    LIOXREST=0
     echo " ****** Cleaning incremental files on ARCHIVE"
     echo -e "prompt\ncd ${IOXOUTARCH}\nmdel *\ncd ..\nrmdir $IOXOUTARCH" | \
 	ftp ${ARCHIVE:-hendrix} |\

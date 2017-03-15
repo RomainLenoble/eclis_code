@@ -61,7 +61,7 @@ def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE='hendr
                 # Copy the file if it does not exist locally
                 # and erase it on remote machine
                 targetr=IOXDIR+"/"+f # Local filename for actual remote filename
-                targetx=IOXDIR+"/"+alias.get(f,f) # Xios-wished local filename 
+                targetx=IOXDIR+"/"+alias[f] # Xios-wished local filename 
                 if not os.path.exists(targetx) :
                     # Check if the file exists with XIos-scheme name
                     if not os.path.exists(targetr) :

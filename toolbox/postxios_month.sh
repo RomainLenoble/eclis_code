@@ -41,13 +41,13 @@ posterase=$9
 # Additionnaly, they do not include any date/year/month sequence, but
 # may include a non-instantiated sequence 'expid',
 
-cd $ftexp/iosdir.$year$month
+cd $iosdir
 > $postsave
 for file in $(ls $patterns); do
     out=${file/EXPID/$expid}
     out=${out/.nc/_$year$month.nc}
     mv $file $out
-    echo iosdir.$year$month/$out >> $postsave
+    echo $(pwd)/$out >> $postsave
 done
-echo "$ftexp/iosdir.$year$month" > $posterase
+echo $(pwd) > $posterase
 

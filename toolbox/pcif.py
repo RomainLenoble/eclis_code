@@ -50,20 +50,21 @@ def putFiles(FILESLIST,ARCHDIR,ARCHIVE='hendrix',debug=False):
     with open(FILESLIST,'r') as fl:
         for line in fl.readlines() :
             fullpath=line.strip()
-            f=os.path.basename(fullpath)
-            start=re.sub(regexp0,r'\2',f)
-            end=re.sub(regexp0,r'\3',f)
-            if start != f and end != f :
-                nwod=re.sub(regexp0,pattern_without_date,f)
-                if nwod in names_with_date :
-                    for fic in names_with_date[nwod] :
-                        if fic != f :
-                            if (debug) : print "deleting %s"%fic
-                            c.delete(fic)
+            if fullpath != '' :
+                f=os.path.basename(fullpath)
+                start=re.sub(regexp0,r'\2',f)
+                end=re.sub(regexp0,r'\3',f)
+                if start != f and end != f :
+                    nwod=re.sub(regexp0,pattern_without_date,f)
+                    if nwod in names_with_date :
+                        for fic in names_with_date[nwod] :
+                            if fic != f :
+                                if (debug) : print "deleting %s"%fic
+                                c.delete(fic)
                     names_with_date.pop(nwod)
-            if (debug) : print "sending %s"%f
-            with open(fullpath, "rb") as locfile :
-                c.storbinary("STOR " + f, locfile)
+                if (debug) : print "sending %s"%f
+                with open(fullpath, "rb") as locfile :
+                    c.storbinary("STOR " + f, locfile)
     return True
     
 FILESLIST=sys.argv[1]

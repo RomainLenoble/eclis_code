@@ -1,14 +1,19 @@
 #!/bin/bash
-# Use postxios_inc.sh to save Xios incremental outputs before scratch cleaning
+# Use postxios_inc.sh to save Xios incremental outputs 
 
 # The outputs are renamed as if the simulation was finished at date
 # reached (according to DAFC in current his file)
+
+# This means that this script cannot be used when the simulation is
+# running (otherwise, the run will re-create output files rather than
+# complementing the right ones)
 
 EXPID=$1
 
 # Use companion scripts in same dir 
 dir=$(cd $(dirname $0);pwd)
 script=$dir/postxios_inc.sh
+pcif=$dir/pcif.py
 . $dir/run_functions.sh
 
 # Analyze which is the finished date
@@ -22,10 +27,6 @@ IOXOUTARCH=$(grep ^IOXOUTARCH= $RELDIR/$EXPID.conf | awk ' BEGIN {FS="="} {print
 
 # Let the standard script rename and move files
 $script $EXPID $((DAFC + 1)) "" $IOXDIR $DAFC $IOXDIR/save.$DATEF 0
-# Save files
-files=$(cat $IOXDIR/save.$DATEF); rm $IOXDIR/save.$DATEF
-for f in $files  ; do 
-    TOPUT noop $f "" ${IOXOUTARCH} $IOXDIR/ftputout.$DATEF  
-done
-EFPUT $IOXDIR/ftputout.$DATEF
+python $pcif $IOXDIR/save.$DATEF ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1
+rm $IOXDIR/save.$DATEF
 
