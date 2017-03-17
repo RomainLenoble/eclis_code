@@ -38,8 +38,8 @@ else
 fi
 sed -i -r -e "s/(.*)oasis_codes_id(.*)([\.>]).*([\.<])(.*)/\1oasis_codes_id\2\3${value}\4\5/" $namios 
 #
-[ $lrivxios -ne 1 ] && sed -i -e '/trip.xml/d' $namios
-[ $lsfxios -ne 1 ] && sed -i -e '/arpsfx.xml/d' $namios
-[ $loce     -ne 1 ] && sed -i -e '/nemo.xml/d' $namios
+[ $lrivxios -ne 1 ] && sed -r -i -e '/trip.*\.xml/d' $namios
+[ $lsfxios -ne 1 ] && sed -r -i -e '/arpsfx.*\.xml/d' $namios
+[ $loce     -ne 1 ] && sed -r -i -e '/nemo.*\.xml/d' $namios
 echo
 

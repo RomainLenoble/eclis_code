@@ -127,7 +127,7 @@ function ERROR {
  set +e
  set -x
  ERROR_TEXT="
-   Retrieve of input files on [this:host] has not finished properly
+   Retrieve of input files on [this:host] has not yet finished properly
    Check if there is an error in the $EXPID*.o* file 
    (or, if missing, in $MTOOL_STEP_DEPOT/step.[this:number].out)
    Otherwise, it could be a problem of ELAPSFRONT too small 
@@ -321,12 +321,14 @@ function ERROR {
  elif [ $launch -eq 1 ]  ; then
    collect $YYMMDATE
    echo """ 
-   Execution error in running models for $YEAR$MONTH : $FAULT
+   Execution error in running model(s) for $YEAR$MONTH : $FAULT
 
-   then, look in [DIRREL] at last_run_stderr in priority 
-   and then at all other last_*, and job output ${EXPID}_${YEAR}.o....
-   Follow link 'steps' if job output is missing
-   and relan ${EXPID}
+   You may look at 
+   - [DIRREL]/last_run_stderr (not only at botoom; search for 'SIGSEV' and 'error' too)
+   - [DIRREL]/last_*  (model(s) listings - see bottom)
+   - [DIRREL]/steps/step.02.out (useful : the list of files after run crash)
+   - [DIRREL]/${EXPID}_${YEAR}.o.... (job output for all steps)
+   Fix and then : \' relan -nc ${EXPID} \'
    """>filemssg.txt
    [ $RUNMAIL ] && mail -s "$EXPID compute error $YEAR$MONTH on [this:host]" $RUNMAIL < filemssg.txt
  else 
@@ -1055,7 +1057,16 @@ if [ $ARCHIVING != BEFORE ] ; then
   #
   if [ -z $NEXTDATE ] ; then # this step3 has been launched by sbatch (and not by step2)
      # assume it is a re-launch 
-     [ ${LCHKARCH:-1} -eq 0 ] && ERROR_SUBJECT="$EXPID : can do nothing for this step3 - relaunch !" && ERROR
+     if [ ${LCHKARCH:-1} -eq 0 ] ; then 
+          ERROR_SUBJECT="$EXPID : can do nothing for this step3 - relaunch !" 
+          ERROR_TEXT="$ERROR_SUBJECT" && ERROR
+     fi
+     if [ ! -f $FTEXP/a_postpro_is_pending ] ; then
+       ERROR_SUBJECT="$EXPID : cannot re-run step 3" 
+       ERROR_TEXT="No lock file not NEXTDATE, better relaunch"
+       ERROR
+     fi
+       # It is a re-run after a blocking by a step3 issue for a former date. Find NEXT
      read RSDATE DEPOT NEXTDATE < $FTEXP/a_postpro_is_pending 
      if [ -z $NEXTDATE -o $RSDATE -ne $RESDATE ] ; then 
        ERROR_SUBJECT="$EXPID : cannot re-run step 3" 
@@ -1080,39 +1091,51 @@ if [ $ARCHIVING != BEFORE ] ; then
          # We are not in a re-launch of a failed postpro -> raise error
          stepdir=$(cat $FTEXP/a_postpro_is_pending | cut -f 2 -d \  )
          ERROR_TEXT="
-            Archiving of output and restart files on [this:host] has not finished  
-            properly for [MNEMO] and date = $daterr. 
-            Fix any error seen in $stepdir/step.03.out (it can be a problem of 
-            ELAPSFRONT too small, or a temporary outage of archive machine) and then 
-                  ' sbatch $stepdir/step.03 ' 
-               or ' sbatch steps_previous/step.03 ' 
-            for completing this archiving.
+     Archiving of output and restart files on [this:host] has not yet   
+     finished or not finished properly for experiment [MNEMO] and date = $daterr. 
 
-            After job completion, and because the issue occurred during  
-            computation for the next period, you will have also to do 
-                  ' sbatch $MTOOL_STEP_DEPOT/step.[this:number]' or
-              or  ' sbatch steps/step.[this:number] 
-              or  'relan $EXPID' 
-            The latter would re-run the last period,  already
-            processed once -in parallel with this failed archiving)
-            "
-         ERROR_SUBJECT="$EXPID ftput error for $daterr on [this:host]"
+  1- Fix any error seen in $stepdir/step.03.out 
+     (it can be a problem of ELAPSFRONT too small, or a temporary outage 
+     of archive machine), then 
+
+  2- Rerun this failed post-pro by 
+         (cd $stepdir ; sbatch step.03)
+
+  3- Check completion of that job (see slurm output in $stepdir), 
+
+  4- Rerun the blocked ftput and carry on with simulation by either 
+         (cd [DIRRREL]/steps ; export NEXTDATE=$NEXTDATE; sbatch step.[this:number]) 
+      or relan $EXPID ' 
+     The latter is more expensive (re-run of the last period)
+
+
+    An alternate way is to :
+  a- Remove file $FTEXP/a_postpro_is_pending 
+  b- Modifiy dates in  history file according to available outputs dates
+  c- relan $EXPID
+     "
+         ERROR_SUBJECT="$EXPID ftput error for $daterr is blocking ftput for $RESDATE"
 #MTOOL broadcast id=[this:id] vars=exec_error,NEXTDATE,WRITE_RESTART
          ERROR
       else
          echo """ Trying again to archive [MNEMO] for date $daterr  """
          ARCHIVE_RETRY=true 
       fi
+
     else # no pending postpro or no control for correct archiving
+
       if [ ${NEXTDATE} -gt [DATE] ] ; then 
         ln -sf $MTOOL_STEP_DEPOT [DIRREL]/steps_previous
         lrelan $relan_opt [MNEMO] ${DATFC}
         if [ $NEXTDATE -gt $ENDDATE -a "$relan_opt" != '-nogo' ] ; then 
+            #mail -s "Launching last postpro for experiment $EXPID (at $DATFC)" $RUNMAIL
             [ $NEXTEXP != no ] && relan ${NEXTEXP}
             [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
         fi
       fi
+
     fi   
+
     # Write down a lock file with date and name of depot directory for this postpro
     echo $RESDATE $MTOOL_STEP_DEPOT $NEXTDATE > $FTEXP/a_postpro_is_pending
   else # ARCHIVING should be = FREE : no control on former postpro termination
@@ -1174,7 +1197,7 @@ if [ $LIOXOUT -eq 1 ] ; then
        OUT_PBS=$OUT_PBS" Xios incremental"
     else
       python $HOM_TOOL/pcif.py $FTEXP/ioxsave.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 || ERROR
-      [ ${exec_error:-1} -eq 0 ] && rm -f $(cat $FTEXP/ioxsave.$RESDATE  dummy)
+      [ ${exec_error:-1} -eq 0 ] && rm -f $(cat $FTEXP/ioxsave.$RESDATE) 
       rm $FTEXP/ioxsave.$RESDATE  
     fi
   else
@@ -1335,6 +1358,9 @@ EFPUT ftputout.${RESDATE}
 RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 
+# When using only XIOS incremental outputs, run errors may go undetected by output processing ->
+[ ${exec_error:-0} -ne 0 ] && [ -z "$OUT_PBS" ] && [ $LIOXOUT -eq 1 ] && OUT_PBS="?? "
+
 # Cleaning all output dirs if archiving OK and if not requested to keep it
 if [ -z "$OUT_PBS" ] ; then 
    if [ $KEEPFT -eq 0 -a ! -z "$TO_ERASE" ] ; then rm -fR $TO_ERASE ; fi
@@ -1375,12 +1401,16 @@ rm -f $FTEXP/a_postpro_is_pending [DIRREL]/steps_previous
 # an example of old stuff for cleaning restarts :
 #MTOO clean path=$RESTART/atm old=5 recurse=on
 #MTOOL clean path=$FTEXP old=5 recurse=on
+
+DATFC=$((RESDATE-1))
+[ $RESDATE -gt $ENDDATE ] && [ ${exec_error:-0} -eq 0 ] && \
+  mail -s "Experiment $EXPID is finished (at $DATFC)" $RUNMAIL
+
 #
 # If archiving is done before next computations, it's time to launch the latter
 if [ $ARCHIVING = BEFORE ]  
 then 
   # Relance
-  DATFC=$((RESDATE-1))
   relan_opt=""
   if [ ${exec_error:-0} -ne 0 ] ; then 
      relan_opt='-nogo' ; 
@@ -1396,10 +1426,7 @@ then
 elif [ $ARCHIVING = DURING ]; then
   if [ ${ARCHIVE_RETRY:-false} = true -a ! -z "$RUNMAIL" ] ; then
      # warn user to maybe relaunch next period once archiving is fixed
-     echo -e "Usually, archiving step for next period (beginning at $NEXTDATE) had been stopped by \n
-       the issue on first trial at archiving for $daterr. If this is the case, you can resume by: \n
-         \tsbatch [DIRREL]/steps/step.03\nor (more expensively) by : \n
-         \trelan $EXPID" >filemssg.txt  
+     echo -e "Most probably, the job for the next period (beginning at $NEXTDATE, and which had been launched in parallel had been stopped at archiving step  by the issue on first trial at archiving for the current period (the one beginning at $daterr). If this is the case, you can resume by: \n\t(cd [DIRREL]/steps; export NEXTDATE=$NEXTDATE ; sbatch step.03)\nor (more expensively) by : \n\trelan $EXPID\n\nYou should already have received a message with simlar guidance" >filemssg.txt  
      mail -s "Archiving of $EXPID finally succeeded for $daterr" $RUNMAIL < filemssg.txt
   fi
 fi 

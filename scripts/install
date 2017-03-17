@@ -27,7 +27,7 @@ INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
 export ECLIS=${SETCM:-$(dirname $INSTALLER_DIR)}
 . $ECLIS/cm_environment
 
-EXPARCHDIR=${EXPARCHDIR:-${GROUP%/}/$EXPID} ; EXPARCHDIR=${EXPARCHDIR/\/\//\/}
+EXPARCHDIR="${EXPARCHDIR:-~/${GROUP%/}/$EXPID}" ; EXPARCHDIR="${EXPARCHDIR/\/\//\/}"
 RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
 if [ -z "$FTDIR" ] ; then 
     if [ -z "$ECLIS_SCRATCH" ] ; then  
@@ -175,7 +175,7 @@ if [ $LLIM -eq 1 ] ; then ICENAM=${ICENAM:-namelist_ice}
                      else ICENAM=${ICENAM:-gltpar} ; fi
 CPLNAM=${CPLNAM:-namcouple}
 [ "$IOXNAMREF" ] && IOXNAM=${IOXNAM:-iodef.xml}
-[ -z $IOXARCH ] && [ "$EXPARCHDIR" ] && IOXARCH=$EXPARCHDIR/iox
+[ -z $IOXARCH ] && [ "$EXPARCHDIR" ] && IOXARCH="$EXPARCHDIR/iox"
 
 [ "$IOSNAMREF" -a -z "$IOSNAM" ] &&  IOSNAM=iodef.xml
 
@@ -213,9 +213,9 @@ if [ $LATM -eq 1 ] ; then
 	UPDCLI=${UPDCLI:-$CREDAS/bin/$MACHTYPE/atm/updcli}
     [ "$CREDAS" -a $LOZO -eq 1 ] && UPDOZO=${UPDOZO:-$CREDAS/bin/$MACHTYPE/atm/updozo} 
     [ -z $ATMNAMREF ] && echo "ATMNAMREF variable must be set to the atmospheric model namelist filename" && err=1 
-    [ -z $ATMRESARCH ] && [ "$EXPARCHDIR" ] && ATMRESARCH=$EXPARCHDIR/atm/restart
+    [ -z $ATMRESARCH ] && [ "$EXPARCHDIR" ] && ATMRESARCH="$EXPARCHDIR"/atm/restart
     [ -z $ATMRESARCH ] && echo "ATMRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && err=1
-    [ -z $ATMOUTARCH ] && [ "$EXPARCHDIR" ] && ATMOUTARCH=$EXPARCHDIR/atm/output
+    [ -z $ATMOUTARCH ] && [ "$EXPARCHDIR" ] && ATMOUTARCH="$EXPARCHDIR"/atm/output
     [ -z $ATMOUTARCH ] && [ $LATMOUT -eq 1 ] && err=1 && \
 	echo "When atmospheric raw outputs are requested (LATMOUT=1) ATMOUTARCH variable must " && \
 	echo "be set to a relative directory which will host the atmospheric model diagnostics" 
@@ -296,10 +296,10 @@ if [ $LLSM -eq 1 ] ; then
     [ -z $SFXREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && SFXREST=$CREDAS/lsm/restarts/$CREDAS_RESTARTS
     [ -z $SFXREST ] && \
 	echo "SFXREST variable must be set to the radix of a Surfex restart files" && err=1
-    [ -z $SFXRESARCH ] && [ "$EXPARCHDIR" ] && SFXRESARCH=$EXPARCHDIR/sfx/restart
+    [ -z $SFXRESARCH ] && [ "$EXPARCHDIR" ] && SFXRESARCH="$EXPARCHDIR"/sfx/restart
     [ -z $SFXRESARCH ] && \
 	echo "SFXRESARCH variable must be set to a relative directory which will host the surface model restart files" && err=1    
-    [ -z $SFXOUTARCH ] && [ "$EXPARCHDIR" ] && SFXOUTARCH=$EXPARCHDIR/sfx/output
+    [ -z $SFXOUTARCH ] && [ "$EXPARCHDIR" ] && SFXOUTARCH="$EXPARCHDIR"/sfx/output
     [ -z $SFXEXE ] && [ ! -x $SFXEXE ] && echo "SFXEXE variable ($SFXEXE) must be set to an executable LSM model program when NPROC_LSM > 0"  && err=1
     [ $LSFXOUT -eq 1 -a -z "$SFXOUTARCH" ] && \
 	echo "SFXOUTARCH variable must be set to a relative directory which will host the surface model diagnostics" && err=1
@@ -398,7 +398,7 @@ LIOSOUT=${LIOSOUT:-0}
 [ "$IOSOUTPATT" ] && LIOSOUT=1
 #[ $LSFXIOS -eq 1 ] && LIOSOUT=1
 if [ $LIOSOUT -eq 1 ] ; then 
-    [ -z $IOSOUTARCH ] && [ "$EXPARCHDIR" ] && IOSOUTARCH=$EXPARCHDIR/ios/output
+    [ -z $IOSOUTARCH ] && [ "$EXPARCHDIR" ] && IOSOUTARCH="$EXPARCHDIR"/ios/output
     # Check that everything is OK for monthly Xios output processing
     [ -z "$IOSOUTPATT" ] && echo "Must provide IOSOUTPATT for identifying XIOS outputs" && err=1
     [ -z $POSTIOS ] && POSTIOS=$TOOL/postxios_year.sh
@@ -411,8 +411,8 @@ fi
 # If still not set, default value is 0
 LIOXOUT=${LIOXOUT:-0}
 if [ $LIOXOUT -eq 1 ] ; then
-    IOXOUTARCH=${IOXOUTARCH:-$EXPARCHDIR/iox/output}
-    IOXRESARCH=${IOXRESARCH:-$EXPARCHDIR/iox/restart}
+    IOXOUTARCH="${IOXOUTARCH:-$EXPARCHDIR/iox/output}"
+    IOXRESARCH="${IOXRESARCH:-$EXPARCHDIR/iox/restart}"
     IOXRESGEN=$EXPID.rst.ios.P_DDDD_
     IOXRESIN=xios_registry.bin
     IOXRESOUT=xios_registry.bin.out
@@ -442,9 +442,9 @@ if [ $LOCE -eq 1 ] ; then
     LOCEOUT=${LOCEOUT:-1}
     [ -z $OCENAMREF ] && echo "OCENAMREF variable must be set to the ocean model namelist filename" && err=1 
     # [ -z $IOXNAMREF ] && echo "Warning: IOXNAMREF not set" 
-    [ -z $OCERESARCH ] && [ "$EXPARCHDIR" ] && OCERESARCH=$EXPARCHDIR/oce/restart
+    [ -z $OCERESARCH ] && [ "$EXPARCHDIR" ] && OCERESARCH="$EXPARCHDIR"/oce/restart
     [ -z $OCERESARCH ] && echo "OCERESARCH variable must be set to a relative directory which will host the ocean model restart files" && err=1
-    [ -z $OCEOUTARCH ] && [ "$EXPARCHDIR" ] && OCEOUTARCH=$EXPARCHDIR/oce/output
+    [ -z $OCEOUTARCH ] && [ "$EXPARCHDIR" ] && OCEOUTARCH="$EXPARCHDIR"/oce/output
     [ $LOCEOUT -eq 1 ] && [ -z $OCEOUTARCH ] && echo "OCEOUTARCH variable must be set to a relative directory which will host the ocean model diagnostics" && err=1
     [ $LOCEREST -eq 1 ] && [ -z $OCEREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && \
 	OCEREST=$CREDAS/oce/restarts/$CREDAS_RESTARTS
@@ -534,9 +534,9 @@ if [ $LRIV -eq 1 ]; then
 	DATA_RIV=${DATA_RIV:-$CREDAS/riv/data} 	
     LRIVOUT=${LRIVOUT:-1}
     [ -z $RIVNAMREF ] && echo "RIVNAMREF variable must be set to the river routing model namelist filename" && err=1 
-    [ -z $RIVRESARCH ] && [ "$EXPARCHDIR" ] && RIVRESARCH=$EXPARCHDIR/riv/restart
+    [ -z $RIVRESARCH ] && [ "$EXPARCHDIR" ] && RIVRESARCH="$EXPARCHDIR"/riv/restart
     [ -z $RIVRESARCH ] && echo "RIVRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && err=1
-    [ -z $RIVOUTARCH ] && [ "$EXPARCHDIR" ] && RIVOUTARCH=$EXPARCHDIR/riv/output
+    [ -z $RIVOUTARCH ] && [ "$EXPARCHDIR" ] && RIVOUTARCH="$EXPARCHDIR"/riv/output
     [ -z $RIVOUTARCH ] && [ $LRIVOUT -eq 1 ] && echo "RIVOUTARCH variable must be set to a relative directory which will host the river model diagnostics" && err=1
     [ -z $DATA_RIV ] && echo "DATA_RIV variable must be set the river model data directory "  && err=1
     [ -z $RIVREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && RIVREST=$CREDAS/riv/restarts/$CREDAS_RESTARTS
@@ -560,6 +560,7 @@ if [ $LRIV -eq 1 ]; then
     else
 	grep -q -i "lxios *= *\.*t" $RELDIR/$RIVNAM  && LRIVIOS=1
     fi
+    [ $LRIVIOS -eq 1 ] && LRIVOUT=0
 fi
 
 if [ $LNIS -eq 1 ]; then 
@@ -570,9 +571,9 @@ if [ $LNIS -eq 1 ]; then
     LNISREST=${LNISREST:-1}
     LNISOUT=${LNISOUT:-1}
     [ -z $NISNAMREF ] && echo "NISNAMREF variable must be set to the namelist filename for added model" && err=1 
-    [ -z $NISRESARCH ] && [ "$EXPARCHDIR" ] && NISRESARCH=$EXPARCHDIR/nis/restart
+    [ -z $NISRESARCH ] && [ "$EXPARCHDIR" ] && NISRESARCH="$EXPARCHDIR"/nis/restart
     [ -z $NISRESARCH ] && echo "NISRESARCH variable must be set to a relative directory which will host the added model restart files" && err=1
-    [ -z $NISOUTARCH ] && [ "$EXPARCHDIR" ] && NISOUTARCH=$EXPARCHDIR/nis/output
+    [ -z $NISOUTARCH ] && [ "$EXPARCHDIR" ] && NISOUTARCH="$EXPARCHDIR"/nis/output
     [ -z $NISOUTARCH ] && [ $LNISOUT -eq 1 ] && echo "NISOUTARCH variable must be set to a relative directory which will host the Northern Ice Sheet model diagnostics" && err=1
     [ -z $DATA_NIS ] && echo "DATA_NIS variable must be set to the added model fixed data directory "  && err=1
     [ -z $NISREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && NISREST=$CREDAS/nis/restarts/$CREDAS_RESTARTS
@@ -631,9 +632,9 @@ if [ $LICE -eq 1 ] ; then
     LICEOUT=${LICEOUT:-${LICE:-1}}
     [ "$CREDAS" ] && ICENAMREF=${ICENAMREF:-$CREDAS/ice/namelist}
     [ -z $ICENAMREF ] && echo "ICENAMREF variable must be set to the sea-ice model namelist filename" && err=1 
-    [ -z $ICERESARCH ] && [ "$EXPARCHDIR" ] && ICERESARCH=$EXPARCHDIR/ice/restart
+    [ -z $ICERESARCH ] && [ "$EXPARCHDIR" ] && ICERESARCH="$EXPARCHDIR"/ice/restart
     [ -z $ICERESARCH ] && echo "ICERESARCH variable must be set to a relative directory which will host the ice model restart files" && err=1
-    [ -z $ICEOUTARCH ] && [ "$EXPARCHDIR" ] && ICEOUTARCH=$EXPARCHDIR/ice/output
+    [ -z $ICEOUTARCH ] && [ "$EXPARCHDIR" ] && ICEOUTARCH="$EXPARCHDIR"/ice/output
     [ -z $ICEOUTARCH ] && [ $LICEOUT -eq 1 ] && \
 	echo "ICEOUTARCH variable must be set to a relative directory which will host the ice model diagnostics" && err=1
     [ $LICEREST -eq 1 ] && [ -z $ICEREST ] && [ $LLIM -eq 0 ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && \
@@ -681,8 +682,8 @@ if [ $LCPL -eq 1 ] ; then
 	DATA_IOS=${DATA_IOS:-$CREDAS/ios/data} 	
     FRCPL=${FRCPL:-86400} #coupling period
     [ -z $CPLNAMREF ] && echo "CPLNAMREF variable must be set to the coupler namelist filename" && err=1 
-    [ -z $CPLRESARCH ] && [ "$EXPARCHDIR" ] && CPLRESARCH=$EXPARCHDIR/cpl/restart
-    [ -z $CPLOUTARCH ] && [ "$EXPARCHDIR" ] && CPLOUTARCH=$EXPARCHDIR/cpl/output
+    [ -z $CPLRESARCH ] && [ "$EXPARCHDIR" ] && CPLRESARCH="$EXPARCHDIR"/cpl/restart
+    [ -z $CPLOUTARCH ] && [ "$EXPARCHDIR" ] && CPLOUTARCH="$EXPARCHDIR"/cpl/output
     [ -z $CPLRESARCH ] && echo "CPLRESARCH variable must be set to a relative directory which will host the coupler restart files" && err=1
     [ $NPROC_CPL -gt 0 ] && [ -z "$CPLEXE" -o ! -x $CPLEXE ] && \
 	echo "CPLEXE variable must be set to an executable coupler program"  && err=1

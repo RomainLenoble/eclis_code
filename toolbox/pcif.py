@@ -26,8 +26,16 @@ def putFiles(FILESLIST,ARCHDIR,ARCHIVE='hendrix',debug=False):
     try:
         c.cwd(ARCHDIR)
     except:
-        print "Directory %s does not exist -> nothing to sync"%ARCHDIR
-        return False
+        try:
+            c.cwd(os.path.dirname(ARCHDIR))
+        except:
+            print "Trying creating %s "%os.path.dirname(ARCHDIR)
+            c.mkd(os.path.dirname(ARCHDIR))
+            #print "Directory %s created "%os.path.dirname(ARCHDIR))
+        print "Trying creating %s "%ARCHDIR
+        c.mkd(ARCHDIR)
+        #print "Directory %s created"%ARCHDIR
+        c.cwd(ARCHDIR)
     files=c.nlst()
     #
     # Build a dict of filenames which keys are filenames without end dates
@@ -61,7 +69,7 @@ def putFiles(FILESLIST,ARCHDIR,ARCHIVE='hendrix',debug=False):
                             if fic != f :
                                 if (debug) : print "deleting %s"%fic
                                 c.delete(fic)
-                    names_with_date.pop(nwod)
+                        names_with_date.pop(nwod)
                 if (debug) : print "sending %s"%f
                 with open(fullpath, "rb") as locfile :
                     c.storbinary("STOR " + f, locfile)
