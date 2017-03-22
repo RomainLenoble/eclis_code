@@ -324,7 +324,7 @@ function ERROR {
    Execution error in running model(s) for $YEAR$MONTH : $FAULT
 
    You may look at 
-   - [DIRREL]/last_run_stderr (not only at botoom; search for 'SIGSEV' and 'error' too)
+   - [DIRREL]/last_run_stderr (not only at bottom; search for 'SIGSEV' and 'error' too)
    - [DIRREL]/last_*  (model(s) listings - see bottom)
    - [DIRREL]/steps/step.02.out (useful : the list of files after run crash)
    - [DIRREL]/${EXPID}_${YEAR}.o.... (job output for all steps)
@@ -361,7 +361,7 @@ touch [this:depot]/step.[this:number].begin
 #MTOOL include files=arch.tmploc.[this:cpunodes] 
 rm -f [DIRREL]/rundir
 
-#if [ ${KEEPTMP} -ne 0 ] ; then
+if [ ${KEEPTMP} -ne 0 ] ; then
     mkdir -p $RUNDIR ; cd / ; rm -fR $RUNDIR/* ; cd $RUNDIR
 #elif [ ${NN:-2} -le 1 ]; then
 #    cd ${TMP_LOC?} #Exits if TMP_LOC is not set 
@@ -474,9 +474,6 @@ if [ $LCPL -eq 1 ] ; then
  [ $LNIS -eq 1 ] && [ $CPLNISRESGEN ] && $CPRST $RESTART/cpl/$( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE}) ${CPLNISRESIO}
 fi
 
-[ $LIOXOUT -eq 1 ] && [ $LIOXREST -eq 1 -o $RUNDATE -gt $INIDATE ] && \
-    $CPRST $RESTART/iox/$( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE}) ${IOXRESIN}
-
 #MTOOL include files=COMPUTE_INIT
 cd $WDIR #in case the plugin made a 'cd'
 
@@ -520,6 +517,10 @@ if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then
   fi
 fi
  
+# Linking Xios restart (from $RESTART) at first iteration
+[ $LIOXOUT -eq 1 ] && [ $LIOXREST -eq 1 -o $RUNDATE -gt $INIDATE ] && [ $IMONTH -eq 1 ] &&\
+    $CPRST $RESTART/iox/$( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE}) ${IOXRESIN}
+
   # Getting base namelists
   [ $LATM -eq 1 ] && cp [DIRREL]/$ATMNAM .
   [ $LLSM -eq 1 ] && cp [DIRREL]/$SFXNAM .
@@ -1055,7 +1056,7 @@ cd ${FTEXP?}
 if [ $ARCHIVING != BEFORE ] ; then 
   # Relance, at beginning of step.03 (archiving will occur in parallel)
   #
-  if [ -z $NEXTDATE ] ; then # this step3 has been launched by sbatch (and not by step2)
+  if [ -z $NEXTDATE ] ; then # this step3 has been launched directly by sbatch (and not by step2)
      # assume it is a re-launch 
      if [ ${LCHKARCH:-1} -eq 0 ] ; then 
           ERROR_SUBJECT="$EXPID : can do nothing for this step3 - relaunch !" 
