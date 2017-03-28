@@ -10,7 +10,7 @@ on_error=$6
 IOXINX=$7
 target_host=$8
 target_dir=$9
-save_timestep=$10
+shift ; save_timestep=$9
 
 # This script lists (in file $POSTSAVE), possibly after a rename, Xios
 # incremental files contained in dir FTIOS and which should be saved
@@ -112,9 +112,11 @@ for xios_filename in $files; do
 	    -e "\$a $content_based_name $xios_filename " $IOXINX
 	
 	if [ $save_timestep -ne 1 ] ; then
+	    
 	    # On error, add a unique suffix to ill-formed files
-	    [ $on_error -ne 0 ] && ! python ./test.py $f && \
-		content_based_name=${content_based_name/.nc/_$$.nc}
+	    #[ $on_error -ne 0 ] && ! python ./test.py $f && \
+		#content_based_name=${content_based_name/.nc/_$$.nc}
+
 	    #
 	    # File is complete - Rename file
 	    [ $content_based_name !=  $xios_filename ] && \
@@ -126,9 +128,11 @@ for xios_filename in $files; do
 	   # De-activated : use pcif.py later on
 	   [ 1 -eq 0 ] && [ $target_host ] && [ $on_error -eq 0 ] && \
 	       ftput -o mkdir -q -h $target_host $content_based_name $target_dir/$(basename $content_based_name)
-	else # save_timestep=1
+	else # save_timestep==1 
 	    # We want to save a copy of all files, for robustness
-	    echo $(pwd)/$xios_filename $(pwd)/$content_based_name >> $postsave
+	    # but only when there was no error in compute phase
+	    [ $on_error -eq 0 ] && \
+		echo $(pwd)/$xios_filename $(pwd)/$content_based_name >> $postsave
 	fi
     fi
 done

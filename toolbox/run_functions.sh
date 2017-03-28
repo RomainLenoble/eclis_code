@@ -942,10 +942,10 @@ done
       inimonth=${inidate:4:2}
       resyear=${resdate:0:4}
       resmonth=${resdate:4:2}
-      dur1=$(( 12*(resyear-iniyear)+resmonth-inimonth ))
-      dur2=$(( dur1 + nmonth ))
-      mdur1=$(( dur1 / period ))
-      mdur2=$(( dur2 / period ))
+      dur1=$(( 12*(10#$resyear-10#$iniyear)+10#$resmonth-10#$inimonth ))
+      dur2=$(( 10#$dur1 + 10#$nmonth ))
+      mdur1=$(( 10#$dur1 / 10#$period ))
+      mdur2=$(( 10#$dur2 / 10#$period ))
       if [ $mdur1 != $mdur2 ] 
       then echo 1
       else echo 0

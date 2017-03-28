@@ -9,6 +9,8 @@ current experiment run, and copy them to directory IOXDIR if
 they are not already there (no date comparison : assume
 that files on IOXDIR cannot be out-dated vs those on ARCHIVE)
 
+Flag forced_retrieve will forece the retrieve even if a local file exists
+
 An aliasing scheme between remote and local filenames is read 
 from file IOXINX
 
@@ -24,7 +26,7 @@ from ftplib import FTP as ftp
 import getpass
 import netrc
 
-def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE='hendrix',debug=False):
+def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE='hendrix',forced_retrieve=False,debug=False):
     #
     # Read alias table
     alias=dict()
@@ -65,20 +67,24 @@ def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE='hendr
             #if (debug) : print "start6=%d, end6=%d "%(start6,end6),
             if start6<= date and date<=end6 :
                 # Copy the file if it does not exist locally
-                # and erase it on remote machine
                 targetr=IOXDIR+"/"+f # Local filename for actual remote filename
                 targetx=IOXDIR+"/"+alias[f] # Xios-wished local filename 
-                if not os.path.exists(targetx) :
-                    # Check if the file exists with XIos-scheme name
-                    if not os.path.exists(targetr) :
-                        c.retrbinary('RETR '+f,open(targetx,'wb').write)
-                        if (debug) : print "--> retrieved as %s"%os.path.basename(targetx),
-                    else:
-                        os.rename(targetr,targetx)
-                        if (debug) :
-                            print "--> local copy renamed as %s"%(os.path.basename(targetx)),
+                if forced_retrieve:
+                    c.retrbinary('RETR '+f,open(targetx,'wb').write)
+                    if (debug) : print "--> forced retrieve as %s"%os.path.basename(targetx),
+                    if os.path.exists(targetr) : os.remove(targetr)
                 else :
-                    if (debug) : print "--> already available as %s"%os.path.basename(targetx),
+                    # Check if the file exists with XIos-scheme name
+                    if not os.path.exists(targetx) :
+                        if not os.path.exists(targetr)  :
+                            c.retrbinary('RETR '+f,open(targetx,'wb').write)
+                            if (debug) : print "--> retrieved as %s"%os.path.basename(targetx),
+                        else:
+                            os.rename(targetr,targetx)
+                            if (debug) :
+                                print "--> local copy renamed as %s"%(os.path.basename(targetx)),
+                    else :
+                        if (debug) : print "--> already available as %s"%os.path.basename(targetx),
                 # The file should have been well transfered, yet 
                 # One could opt for erasing it on ARCHIVE. We prefer to let it,
                 # and use a smart script when uploading updated files (see pcif.py)
@@ -113,8 +119,13 @@ else:
     if int(sys.argv[5])==1 : printout=True
     printout=True
     IOXINX=sys.argv[6]
+    FORCED=sys.argv[7]
+    if FORCED==1 :
+        FORCED=True
+    else:
+        FORCED=False
 
-if getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE,printout) is not None :
+if getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE,FORCED,printout) is not None :
     sys.exit(0)
 else:
     sys.exit(1)

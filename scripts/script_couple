@@ -206,8 +206,10 @@ if [ $LIOXOUT -eq 1 ] ; then
       RECUP $( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE}) $RESTART/iox ${IOXRESARCH} ftres
   mkdir -p $IOXDIR
   # Possibly, get relevant files that have been saved on ARCHIVE after a step2 crash and 
-  # have been erased locally (case of late re-rerun)
-  python $HOM_TOOL/giftc.py $YEAR$MONTH $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 [DIRREL]/iox_index || ERROR
+  # have been erased locally (case of late re-run, or rerun on crashed files)
+  FORCED=0
+  [ ${IOXBACKUPDATE:0:6} == $RESDATE ] && FORCED=1
+  python $HOM_TOOL/giftc.py $YEAR$MONTH $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 [DIRREL]/iox_index $FORCED  || ERROR
 fi
 
 #
@@ -1055,6 +1057,7 @@ set -e
 #
 #MTOOL include files=cnrm-cm.ftget.[this:frontend]
 cd ${FTEXP?}
+exec_error=${exec_error:-0}
 
 if [ $ARCHIVING != BEFORE ] ; then 
   # Relance, at beginning of step.03 (archiving will occur in parallel)
@@ -1085,7 +1088,7 @@ if [ $ARCHIVING != BEFORE ] ; then
   if [ $NEXTDATE -gt [DATF] ] ; then 
     DATFC=[DATF]
   else 
-    [ ${exec_error:-0} -ne 0 ] && relan_opt='-nogo' ; 
+    [ $exec_error -ne 0 ] && relan_opt='-nogo' ; 
   fi
   if [ $ARCHIVING = DURING ] ;then 
      # Launch next job except if a previous post-processing was NOK
@@ -1096,7 +1099,8 @@ if [ $ARCHIVING != BEFORE ] ; then
          stepdir=$(cat $FTEXP/a_postpro_is_pending | cut -f 2 -d \  )
          ERROR_TEXT="
      Archiving of output and restart files on [this:host] has not yet   
-     finished or not finished properly for experiment [MNEMO] and date = $daterr. 
+     finished or not finished properly for a former post-processing step 
+     for experiment [MNEMO] and date = $daterr. 
 
   1- Fix any error seen in $stepdir/step.03.out 
      (it can be a problem of ELAPSFRONT too small, or a temporary outage 
@@ -1148,7 +1152,7 @@ if [ $ARCHIVING != BEFORE ] ; then
 fi     #for [ $ARCHIVING != BEFORE ] 
 #
 
-if [ ${exec_error:-0} -eq 1 ] ; then # error occurred during model(s) run 
+if [ $exec_error -ne 0 ] ; then # error occurred during model(s) run 
    (set -e ; cd $RUNDIR"_errors" ; cd $(ls -rt | tail -n 1) ; \
     $ECLIS/scripts/desosse [DIRREL]/rundir/run_stderr >> [DIRREL]/last_run_stderr )&
 fi
@@ -1194,17 +1198,17 @@ if [ $LIOXOUT -eq 1 ] ; then
   if [ $NEXTDATE ] ; then
     SAVE_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) # defined in run_functions.sh
     $POSTIOX "$NEXTDATE" "$IOXOUTPATT" $IOXDIR \
-        [DATF] $FTEXP/ioxsave.$RESDATE ${exec_error:-0} [DIRREL]/iox_index \
+        [DATF] $FTEXP/ioxsave.$RESDATE $exec_error [DIRREL]/iox_index \
         "$MACH_ANALYSIS" "$DIR_ANALYSIS" $SAVE_TS > incpostout.$RESDATE 2>&1 
     OKX=$?
     cat incpostout.$RESDATE 
     if [ $OKX -ne 0 ] ; then 
        OUT_PBS=$OUT_PBS" Xios incremental"
     else
-      python $HOM_TOOL/pcif.py $FTEXP/ioxsave.$RESDATE ${exec_error:-0} ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 || ERROR
+      python $HOM_TOOL/pcif.py $FTEXP/ioxsave.$RESDATE $exec_error ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 || ERROR
       #[ $MACH_ANALYSIS ] && \
-      #   python $HOM_TOOL/pcif.py $FTEXP/ioxsave.$RESDATE ${exec_error:-0} $DIR_ANALYSIS $MACH_ANALYSIS 1 || ERROR
-      #[ ${exec_error:-1} -eq 0 ] && rm -f $(cat $FTEXP/ioxsave.$RESDATE) 
+      #   python $HOM_TOOL/pcif.py $FTEXP/ioxsave.$RESDATE $exec_error $DIR_ANALYSIS $MACH_ANALYSIS 1 || ERROR
+      #[ $exec_error -eq 0 ] && rm -f $(cat $FTEXP/ioxsave.$RESDATE) 
       rm $FTEXP/ioxsave.$RESDATE  
     fi
   else
@@ -1366,7 +1370,7 @@ RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 
 # When using only XIOS incremental outputs, run errors may go undetected by output processing ->
-[ ${exec_error:-0} -ne 0 ] && [ -z "$OUT_PBS" ] && [ $LIOXOUT -eq 1 ] && OUT_PBS="?? "
+[ $exec_error -ne 0 ] && [ -z "$OUT_PBS" ] && [ $LIOXOUT -eq 1 ] && OUT_PBS="?? "
 
 # Cleaning all output dirs if archiving OK and if not requested to keep it
 if [ -z "$OUT_PBS" ] ; then 
@@ -1410,8 +1414,9 @@ rm -f $FTEXP/a_postpro_is_pending [DIRREL]/steps_previous
 #MTOOL clean path=$FTEXP old=5 recurse=on
 
 DATFC=$((RESDATE-1))
-[ $RESDATE -gt $ENDDATE ] && [ ${exec_error:-0} -eq 0 ] && \
-  mail -s "Experiment $EXPID is finished (at $DATFC)" $RUNMAIL
+[ $RESDATE -gt $ENDDATE ] && [ $exec_error -eq 0 ] && \
+  echo "Congratulations " > filemsg.txt && \
+  mail -s "Experiment $EXPID is finished (at $DATFC)" $RUNMAIL < filemsg.txt
 
 #
 # If archiving is done before next computations, it's time to launch the latter
@@ -1419,7 +1424,7 @@ if [ $ARCHIVING = BEFORE ]
 then 
   # Relance
   relan_opt=""
-  if [ ${exec_error:-0} -ne 0 ] ; then 
+  if [ $exec_error -ne 0 ] ; then 
      relan_opt='-nogo' ; 
   else 
      if [ $RESDATE -gt $ENDDATE ] ; then
