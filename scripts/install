@@ -429,6 +429,10 @@ if [ $LIOXOUT -eq 1 ] ; then
     #  Use a dedicated post processing script, which analyzes completed files
     POSTIOX=${POSTIOX:-$ECLIS/toolbox/postxios_inc.sh}
     echo -e "saved_name xios_name\n---------- ---------"> $RELDIR/iox_index  # for filename alias scheme
+    #
+    [ $ATMOUTARCH ] && [ $LSFXIOS -eq 1 ] && ATMOUTARCH=""
+    [ $SFXOUTARCH ] && [ $LSFXIOS -eq 1 ] && SFXOUTARCH=""
+    IOXSAVEPER=${IOXSAVEPER:-0} # Period for output files backup (in months)
 fi
 
 if [ $LOCE -eq 1 ] ; then 
@@ -560,7 +564,10 @@ if [ $LRIV -eq 1 ]; then
     else
 	grep -q -i "lxios *= *\.*t" $RELDIR/$RIVNAM  && LRIVIOS=1
     fi
-    [ $LRIVIOS -eq 1 ] && LRIVOUT=0
+    if [ $LRIVIOS -eq 1 ] ; then
+	LRIVOUT=0
+	[ $LIOXOUT -eq 1 ] && RIVOUTARCH=""
+    fi
 fi
 
 if [ $LNIS -eq 1 ]; then 

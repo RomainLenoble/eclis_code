@@ -10,8 +10,9 @@ on_error=$6
 IOXINX=$7
 target_host=$8
 target_dir=$9
+save_timestep=$10
 
-# This script list (in file $POSTSAVE), possibly after a rename, Xios
+# This script lists (in file $POSTSAVE), possibly after a rename, Xios
 # incremental files contained in dir FTIOS and which should be saved
 # by a later script.
 
@@ -19,14 +20,49 @@ target_dir=$9
 #  - they are completed (their end date is before $NEXTDATE), or
 #  - the simulation is finished ( NEXTDATE -gt DATEF )
 #  - the simulation is in error (ON_ERROR==1)
+#  - the current timestep is a 'save files timestep'
 # ...
-# They should be renamed if not completed.
+# They should be renamed if not completed
+# They are not renamed nor saved if NEXTDATE is empty (case of manual
+# re-launch); this will be done in next run job.
+# They are not renamed (except remotely) for a savefile timestep 
+
 # Anyway, the renaming scheme is written in IOXINX
 #
-regexp=${patterns:-".*_([0-9]{4,12})-([0-9]{4,12}).*"}
+# Also : if on_error=1, rename ill-formed file, so that Xios starts a new file 
+
+
+# First - a Python script for testing last time_counter of a file
+cat > test.py <<-EOF
+	import sys
+	#from netCDF4 import Dataset as ncf  : sur bfx, rend une fillValue qui donne timeOK
+	from Scientific.IO.NetCDF import NetCDFFile as ncf
+	f=ncf(sys.argv[1])
+	print sys.argv[1],
+	if 'time_counter' in f.variables :
+	    t=f.variables['time_counter']
+	    if len(t) > 1 :
+	      if t[-1] > 1.e+18 :
+	          print 'timeNOK'
+	          sys.exit(1)
+	      else :
+	          print 'timeOK'
+	          sys.exit(0)
+	    else :
+	      print '0time'
+	      sys.exit(0)
+	else: 
+	    print 'NOtime'
+	    sys.exit(0)
+	EOF
+module load python
+
 cd $ftios
+#[ $on_error -ne 0 ] && $(cd $(basename $0); pwd)/fix_time.sh
+
+regexp=${patterns:-".*_([0-9]{4,12})-([0-9]{4,12}).*"}
 files=$(ls)
-at_end=0; [ $nextdate -gt $datef ]    && at_end=1
+at_end=0; [ $nextdate ] && [ $nextdate -gt $datef ] && at_end=1
 echo > $postsave
 
 #
@@ -41,47 +77,60 @@ for xios_filename in $files; do
     #
     [ ${#begin} -ne ${#end} ] && echo "Issue intepreting dates for $xios_filename by $0" && continue
     #
-    # Compute a normalized end date (YYYYMMDD, regardless of date format in filename
+    content_based_name=$xios_filename
+    if [ $at_end -eq 1 -o $on_error -ne 0 -o $save_timestep ] ; then
+	#
+	# Compute content based name to match actual simu completed date
+	#
+	n=${#end}
+	if [ $at_end -eq 1 -o $save_timestep ] ; then
+	    end_simu=${datef:0:$n}
+	else # on error
+	    if [ ! -z $nextdate ] ; then 
+		datefc=$((nextdate - 1))
+		end_simu=${datefc:0:$n}
+	    else
+		end_simu=$end 
+	    fi
+	fi
+	content_based_name=${content_based_name/$end/$end_simu}
+    fi
+    #
+    # Compute a normalized file end date (YYYYMMDD) regardless of date format in filename
     xios_end=$end
     if [ ${#end} -eq 4 ] ; then xios_end=$end"1231" ; fi
     if [ ${#end} -eq 6 ] ; then xios_end=$end"31" ; fi
     if [ ${#end} -gt 8 ] ; then xios_end=${end:0:8} ; fi
-    file_complete=0 ; [ $xios_end -lt $nextdate ] && file_complete=1
     #
-    if [ $file_complete -eq 1   -o   $at_end -eq 1   -o   $on_error -ne 0 ] ; then 
-	#
-	# File should be saved on Archive machine :
-	# either file is complete, or simulation at end, or run error
-	#
-	content_based_name=$xios_filename
-	#if [ $at_end -eq 1 -a $file_complete -eq 0 ] ; then
-	if [ $file_complete -eq 0 ] ; then
-	    #
-	    # Change filename to match actual simu end date
-	    # (be it due to exec error, or at normal simu end)
-	    #
-	    n=${#end}
-	    if [ $on_error -eq 0 ] ; then
-		end_simu=${datef:0:$n}
-	    else
-		datefc=$((nextdate - 1))
-		end_simu=${datefc:0:$n}
-	    fi
-	    content_based_name=${content_based_name/$end/$end_simu}
-	fi
-	#
+    file_complete=0 ; [ $nextdate ] && [ $xios_end -lt $nextdate ] && file_complete=1
+    #
+    if [ $nextdate ] && [ $file_complete -eq 1  -o  $at_end -eq 1 \
+		      -o  $on_error -ne 0  -o $save_timestep -eq 1 ] 
+    then
 	# Store alias scheme in index
-	#
-	sed -i -e "/$content_based_name /d" -e "\$a $content_based_name $xios_filename " $IOXINX
-	#echo -e "IOXINX=$IOXINX\n---------------"
-	#cat $IOXINX
-	[ $content_based_name !=  $xios_filename ] && mv -f $xios_filename $content_based_name
-	echo $(pwd)/$content_based_name >> $postsave
-	#
-	[ $target_host ] && ftput -o mkdir -q -h $target_host $content_based_name $target_dir/$(basename $content_based_name)
+	sed -i -e "/$content_based_name /d" \
+	    -e "\$a $content_based_name $xios_filename " $IOXINX
+	
+	if [ $save_timestep -ne 1 ] ; then
+	    # On error, add a unique suffix to ill-formed files
+	    [ $on_error -ne 0 ] && ! python ./test.py $f && \
+		content_based_name=${content_based_name/.nc/_$$.nc}
+	    #
+	    # File is complete - Rename file
+	    [ $content_based_name !=  $xios_filename ] && \
+		mv -f $xios_filename $content_based_name
+	   # Register file for saving , with the same name (which implies 
+	   # deleting it afterwards, except if on_error=1)
+	   echo $(pwd)/$content_based_name $(pwd)/$content_based_name >> $postsave
+	   #
+	   # De-activated : use pcif.py later on
+	   [ 1 -eq 0 ] && [ $target_host ] && [ $on_error -eq 0 ] && \
+	       ftput -o mkdir -q -h $target_host $content_based_name $target_dir/$(basename $content_based_name)
+	else # save_timestep=1
+	    # We want to save a copy of all files, for robustness
+	    echo $(pwd)/$xios_filename $(pwd)/$content_based_name >> $postsave
+	fi
     fi
 done
 exit 0
-#
-#echo $dirsave > $postsave
 

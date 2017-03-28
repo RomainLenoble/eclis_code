@@ -9,6 +9,9 @@ current experiment run, and copy them to directory IOXDIR if
 they are not already there (no date comparison : assume
 that files on IOXDIR cannot be out-dated vs those on ARCHIVE)
 
+An aliasing scheme between remote and local filenames is read 
+from file IOXINX
+
 It also deletes on ARCHIVE the files which have been synced (i.e. 
 that were retrieved or already existed locally), because they can be 
 inconsistent (filename period vs actual file content) and will be 
@@ -45,6 +48,9 @@ def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE='hendr
     files=c.nlst()
     # Select files which include date RESDATE
     for f in files :
+        if f not in alias :
+            print "unknown file %s"%f
+            continue
         if (debug) : print "checking "+f,
         regexp0=r".*_([0-9]{4,12})-([0-9]{4,12}).*"
         start=re.sub(regexp0,r'\1',f)

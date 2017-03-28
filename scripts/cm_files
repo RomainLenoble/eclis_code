@@ -177,8 +177,12 @@ for ln in lines :
                    # Traitement special des repertoires de restarts : pas de suppression
                    if (outof > 1) : # On ne va detailler que si tout n'est pas a garder
                        rep_restart=lnls[1]
-                       if USER is not None and rep_restart[0] != "/" : rep_restart="%s/%s"%(ARCHIVE_HOME,rep_restart)
-                       if (rep_restarts.count(rep_restart)==0) : rep_restarts.append(rep_restart)
+                       # enlever les cotes s'il y en a
+                       if rep_restart[0] in ["'",'"'] and rep_restart[-1] in ["'",'"'] : rep_restart=rep_restart[1:-1]
+                       if rep_restart[:2] == '~/' : rep_restart = rep_restart[2:]
+                       if USER is not None and rep_restart[0] != "/" : 
+                          rep_restart="%s/%s"%(ARCHIVE_HOME,rep_restart)
+                       if (rep_restarts.count(rep_restart)==0) and len(rep_restart) > 0 : rep_restarts.append(rep_restart)
                        # Il faut connaitre la forme des noms de fichiers restarts du realm en question, pour
                        # les cas de melange dans un meme rep
                        realm_name=lnls[0][0:-7]
@@ -193,8 +197,11 @@ for ln in lines :
                    # Les repertoires de restarts sont traites comme
                    # les autres si out_of <= 1
                    tmp_rep = lnls[1]
-                   if USER is not None and tmp_rep[0] != "/" : tmp_rep="%s/%s"%(ARCHIVE_HOME,tmp_rep)
-                   listreparch.append(tmp_rep)
+                   if tmp_rep[0] in ["'",'"'] and tmp_rep[-1] in ["'",'"'] : tmp_rep=tmp_rep[1:-1]
+                   if tmp_rep[:2] == '~/' : tmp_rep = tmp_rep[2:]
+                   if USER is not None and tmp_rep[0] != "/" : 
+                         tmp_rep="%s/%s"%(ARCHIVE_HOME,tmp_rep)
+                   if len(tmp_rep) > 0 : listreparch.append(tmp_rep)
        if lnls[0] == 'FTEXP'   : ftexp     = lnls[1]
        if lnls[0] == 'RUNMAIL' : auto_mail = lnls[1]
        if lnls[0] == 'RUNDIR'  : rundir    = lnls[1]
@@ -261,7 +268,7 @@ else :
     o.write('#RECURSIF=1\n')
 
 for rep in rep_to_erase :
-    if action == 'delete' and rep.strip() != '':
+    if action == 'delete' :
         o.write('mdel %s/\n'%(rep))
         o.write('del %s\n'%(rep))
         o.write('rmdir %s\n'%(rep))

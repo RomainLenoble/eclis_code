@@ -923,3 +923,31 @@ do
     fi
 done
 }
+# ===============================================================
+# -- Tell if, during a run of duration NMONTH which started at
+# RESDATE, at least one of the months is a mutliple of  
+# SAVE_PERIOD (expressed in months, and counting from INIDATE)
+#
+# Used for deciding if an XIos incremental file should be backuped
+# at frequency save_period
+#
+  LIOXSAVE () {
+# ===== LIOXSAVE inidate resdate nmonth save_period_in_month
+
+      inidate=$1 ; resdate=$2 ; nmonth=$3 ; period=$4
+
+      [ $period == 0 ] && echo 0 && return
+      
+      iniyear=${inidate:0:4}
+      inimonth=${inidate:4:2}
+      resyear=${resdate:0:4}
+      resmonth=${resdate:4:2}
+      dur1=$(( 12*(resyear-iniyear)+resmonth-inimonth ))
+      dur2=$(( dur1 + nmonth ))
+      mdur1=$(( dur1 / period ))
+      mdur2=$(( dur2 / period ))
+      if [ $mdur1 != $mdur2 ] 
+      then echo 1
+      else echo 0
+      fi
+}      

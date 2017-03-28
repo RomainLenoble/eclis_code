@@ -3,9 +3,15 @@
 pcif  : Put Complemented Incremental Files 
 
 For use in Eclis : for an experiment EXPID, send on machine ARCHIVE
-in directory ARCHDIR through ftp a series of files liste in file 
-FILESLIST, which may replace other files having the
+in directory ARCHDIR through ftp a series of files listed in file 
+FILESLIST, which will there replace other files having the
 same name pattern and the same begin date in this name
+
+Also : if DONTERASE=0, delete the local file except if remote filename 
+is not the same : this allows to adress two cases :
+  - same names : file to send is actually locally useless (except if specified by DONTERASE)
+  - distinct names : sent file is a bakcup copy, with a content 
+      based name, and local file should be kept (with unchanged, Xios, name )
 
 """
 
@@ -13,7 +19,7 @@ import os, os.path, sys, subprocess, re
 from ftplib import FTP as ftp
 import netrc
 
-def putFiles(FILESLIST,ARCHDIR,ARCHIVE='hendrix',debug=False):
+def putFiles(FILESLIST,DONTERASE, ARCHDIR,ARCHIVE='hendrix',debug=False):
     #
     # Connect to ARCHIVE
     #
@@ -21,7 +27,7 @@ def putFiles(FILESLIST,ARCHDIR,ARCHIVE='hendrix',debug=False):
     login, account, password = secrets.authenticators(ARCHIVE)
     c=ftp(ARCHIVE,login,password)
     #
-    # Read remote dir content 
+    # Create remote dir if needed, and read remote dir content 
     #
     try:
         c.cwd(ARCHDIR)
@@ -57,32 +63,42 @@ def putFiles(FILESLIST,ARCHDIR,ARCHIVE='hendrix',debug=False):
     #
     with open(FILESLIST,'r') as fl:
         for line in fl.readlines() :
-            fullpath=line.strip()
-            if fullpath != '' :
-                f=os.path.basename(fullpath)
-                start=re.sub(regexp0,r'\2',f)
-                end=re.sub(regexp0,r'\3',f)
-                if start != f and end != f :
-                    nwod=re.sub(regexp0,pattern_without_date,f)
-                    if nwod in names_with_date :
-                        for fic in names_with_date[nwod] :
-                            if fic != f :
-                                if (debug) : print "deleting %s"%fic
-                                c.delete(fic)
-                        names_with_date.pop(nwod)
-                if (debug) : print "sending %s"%f
-                with open(fullpath, "rb") as locfile :
-                    c.storbinary("STOR " + f, locfile)
+            line=line.strip()
+            if (line=='') : continue
+            names=line.split(' ')
+            local_name=names[0] # Is actually often the content_name
+            remote_name=names[1]
+            f=os.path.basename(remote_name)
+            start=re.sub(regexp0,r'\2',f)
+            end=re.sub(regexp0,r'\3',f)
+            if start != f and end != f :
+                nwod=re.sub(regexp0,pattern_without_date,f)
+                if nwod in names_with_date :
+                    for fic in names_with_date[nwod] :
+                        if fic != f :
+                            if (debug) : print "deleting remote %s"%fic,
+                            c.delete(fic)
+                    # Sometimes, we try to send two similar files ->
+                    # need to remember last sent file name
+                    names_with_date[nwod]=f
+            if (debug) : print "sending %s"%f,
+            with open(local_name, "rb") as locfile :
+                c.storbinary("STOR " + f, locfile)
+            if local_name == remote_name and DONTERASE == 0 :
+                if (debug) : print "deleting local %s"%local_name,
+                os.remove(local_name)
+            if (debug) : print ""
     return True
     
 FILESLIST=sys.argv[1]
-ARCHDIR=sys.argv[2]
-ARCHIVE=sys.argv[3]
+DONTERASE=sys.argv[2]
+ARCHDIR=sys.argv[3]
+ARCHIVE=sys.argv[4]
 printout=False
-if int(sys.argv[4])==1 : printout=True
+if int(sys.argv[5])==1 : printout=True
 #printout=True
 
-if putFiles(FILESLIST,ARCHDIR,ARCHIVE,printout) is not None:
+if putFiles(FILESLIST,DONTERASE,ARCHDIR,ARCHIVE,printout) is not None:
     sys.exit(0)
 else:
     sys.exit(1)

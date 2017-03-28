@@ -299,6 +299,9 @@ function collect {
     ELAPS in ${EXPID}_his.    
     """ > run_stdout
   fi
+  echo SLURM_NODELIST=$SLURM_NODELIST >> run_stderr
+  echo SLURM_JOBID=$SLURM_JOBID >> run_stderr
+  date >> run_sdterr
   cp run_stderr [DIRREL]/last_run_stderr
   cp run_stdout [DIRREL]/last_run_stdout
   set -vx
@@ -361,7 +364,7 @@ touch [this:depot]/step.[this:number].begin
 #MTOOL include files=arch.tmploc.[this:cpunodes] 
 rm -f [DIRREL]/rundir
 
-if [ ${KEEPTMP} -ne 0 ] ; then
+#if [ ${KEEPTMP} -ne 0 ] ; then
     mkdir -p $RUNDIR ; cd / ; rm -fR $RUNDIR/* ; cd $RUNDIR
 #elif [ ${NN:-2} -le 1 ]; then
 #    cd ${TMP_LOC?} #Exits if TMP_LOC is not set 
@@ -1064,11 +1067,11 @@ if [ $ARCHIVING != BEFORE ] ; then
      fi
      if [ ! -f $FTEXP/a_postpro_is_pending ] ; then
        ERROR_SUBJECT="$EXPID : cannot re-run step 3" 
-       ERROR_TEXT="No lock file not NEXTDATE, better relaunch"
+       ERROR_TEXT="No lock file nor NEXTDATE, better relaunch from [DATE]"
        ERROR
      fi
-       # It is a re-run after a blocking by a step3 issue for a former date. Find NEXT
-     read RSDATE DEPOT NEXTDATE < $FTEXP/a_postpro_is_pending 
+     # It is a re-run after a blocking by a step3 issue for a former date. Find NEXTDATE
+     read RSDATE DEPOT NEXTDATE exec_error < $FTEXP/a_postpro_is_pending 
      if [ -z $NEXTDATE -o $RSDATE -ne $RESDATE ] ; then 
        ERROR_SUBJECT="$EXPID : cannot re-run step 3" 
        ERROR_TEXT="$EXPID : crashed step 3 cannot be relaunched : wrong info in lock file, see Eclis wizard"
@@ -1138,7 +1141,7 @@ if [ $ARCHIVING != BEFORE ] ; then
     fi   
 
     # Write down a lock file with date and name of depot directory for this postpro
-    echo $RESDATE $MTOOL_STEP_DEPOT $NEXTDATE > $FTEXP/a_postpro_is_pending
+    echo $RESDATE $MTOOL_STEP_DEPOT $NEXTDATE $exec_error > $FTEXP/a_postpro_is_pending
   else # ARCHIVING should be = FREE : no control on former postpro termination
     [ ${NEXTDATE} -gt [DATE] ] && lrelan $relan_opt [MNEMO] ${DATFC}
   fi 
@@ -1189,16 +1192,19 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
 # Process Xios incremental outputs
 if [ $LIOXOUT -eq 1 ] ; then 
   if [ $NEXTDATE ] ; then
-    $POSTIOX $NEXTDATE "$IOXOUTPATT" $IOXDIR \
+    SAVE_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) # defined in run_functions.sh
+    $POSTIOX "$NEXTDATE" "$IOXOUTPATT" $IOXDIR \
         [DATF] $FTEXP/ioxsave.$RESDATE ${exec_error:-0} [DIRREL]/iox_index \
-        "$MACH_ANALYSIS" "$DIR_ANALYSIS" > incpostout.$RESDATE 2>&1 
+        "$MACH_ANALYSIS" "$DIR_ANALYSIS" $SAVE_TS > incpostout.$RESDATE 2>&1 
     OKX=$?
     cat incpostout.$RESDATE 
     if [ $OKX -ne 0 ] ; then 
        OUT_PBS=$OUT_PBS" Xios incremental"
     else
-      python $HOM_TOOL/pcif.py $FTEXP/ioxsave.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 || ERROR
-      [ ${exec_error:-1} -eq 0 ] && rm -f $(cat $FTEXP/ioxsave.$RESDATE) 
+      python $HOM_TOOL/pcif.py $FTEXP/ioxsave.$RESDATE ${exec_error:-0} ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 || ERROR
+      #[ $MACH_ANALYSIS ] && \
+      #   python $HOM_TOOL/pcif.py $FTEXP/ioxsave.$RESDATE ${exec_error:-0} $DIR_ANALYSIS $MACH_ANALYSIS 1 || ERROR
+      #[ ${exec_error:-1} -eq 0 ] && rm -f $(cat $FTEXP/ioxsave.$RESDATE) 
       rm $FTEXP/ioxsave.$RESDATE  
     fi
   else
@@ -1427,7 +1433,7 @@ then
 elif [ $ARCHIVING = DURING ]; then
   if [ ${ARCHIVE_RETRY:-false} = true -a ! -z "$RUNMAIL" ] ; then
      # warn user to maybe relaunch next period once archiving is fixed
-     echo -e "Most probably, the job for the next period (beginning at $NEXTDATE, and which had been launched in parallel had been stopped at archiving step  by the issue on first trial at archiving for the current period (the one beginning at $daterr). If this is the case, you can resume by: \n\t(cd [DIRREL]/steps; export NEXTDATE=$NEXTDATE ; sbatch step.03)\nor (more expensively) by : \n\trelan $EXPID\n\nYou should already have received a message with simlar guidance" >filemssg.txt  
+     echo -e "\nSo, the last trial at archiving $EXPID results for the job begining at $daterr finally succeeded. \n\n Now, if the compute phase for next period (beginning at $NEXTDATE - or even a later one, is not currently running, this probably means that it has (successfully) completed, and that its archiving step has been blocked until manual relaunch. \n\nIf this is the case, you can resume by: \n\t(cd [DIRREL]/steps; export NEXTDATE=$NEXTDATE ; sbatch step.03)  -- this will also restart the simulation\nor (more expensively) by : \n\trelan $EXPID\n\nYou should already have received a message with simlar guidance" >filemssg.txt  
      mail -s "Archiving of $EXPID finally succeeded for $daterr" $RUNMAIL < filemssg.txt
   fi
 fi 
