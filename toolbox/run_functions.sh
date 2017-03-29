@@ -951,3 +951,15 @@ done
       else echo 0
       fi
 }      
+
+# Transforms 19800100 in 19791231
+  
+  normalize_date () {
+      date=$1
+      year=${date:0:4}
+      month=${date:4:2}
+      day=${date:6:2}
+      [ $day==00 ] && day=31 && month=$((10#$month - 1))
+      [ $month -eq 0 ] && month=12 && year=$(( 10#$year - 1))
+      printf "%4d%02d%02d" $year $month $day
+  }

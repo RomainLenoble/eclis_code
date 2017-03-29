@@ -55,11 +55,22 @@ cat > test.py <<-EOF
 	    print 'NOtime'
 	    sys.exit(0)
 	EOF
-module load python
+#module load python
+
+normalize_date () {
+    date=$1
+    year=${date:0:4}
+    month=${date:4:2}
+    day=${date:6:2}
+    [ $day==00 ] && day=31 && month=$((10#$month - 1))
+    [ $month -eq 0 ] && month=12 && year=$(( 10#$year - 1))
+    printf "%4d%02d%02d" $year $month $day
+}
 
 cd $ftios
 #[ $on_error -ne 0 ] && $(cd $(basename $0); pwd)/fix_time.sh
 
+[ "$nextdate" ] && datefc=$(normalize_date $((nextdate - 1)))
 regexp=${patterns:-".*_([0-9]{4,12})-([0-9]{4,12}).*"}
 files=$(ls)
 at_end=0; [ $nextdate ] && [ $nextdate -gt $datef ] && at_end=1
@@ -78,20 +89,16 @@ for xios_filename in $files; do
     [ ${#begin} -ne ${#end} ] && echo "Issue intepreting dates for $xios_filename by $0" && continue
     #
     content_based_name=$xios_filename
-    if [ $at_end -eq 1 -o $on_error -ne 0 -o $save_timestep ] ; then
+    if [ $at_end -eq 1 -o $on_error -ne 0 -o $save_timestep -eq 1 ] ; then
 	#
 	# Compute content based name to match actual simu completed date
 	#
 	n=${#end}
-	if [ $at_end -eq 1 -o $save_timestep ] ; then
+	if [ $at_end -eq 1 ] ; then
 	    end_simu=${datef:0:$n}
-	else # on error
-	    if [ ! -z $nextdate ] ; then 
-		datefc=$((nextdate - 1))
-		end_simu=${datefc:0:$n}
-	    else
-		end_simu=$end 
-	    fi
+	else # on error or save timestep
+	    if [ ! -z $nextdate ] ; then end_simu=${datefc:0:$n}
+	    else end_simu=$end ; fi
 	fi
 	content_based_name=${content_based_name/$end/$end_simu}
     fi
@@ -111,7 +118,8 @@ for xios_filename in $files; do
 	sed -i -e "/$content_based_name /d" \
 	    -e "\$a $content_based_name $xios_filename " $IOXINX
 	
-	if [ $save_timestep -ne 1 ] ; then
+	if [ $file_complete -eq 1  -o  $at_end -eq 1 \
+		      -o  $on_error -ne 0 ] ; then
 	    
 	    # On error, add a unique suffix to ill-formed files
 	    #[ $on_error -ne 0 ] && ! python ./test.py $f && \
