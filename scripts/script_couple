@@ -60,8 +60,8 @@ cat >$JOB <<EOJ1
 #MTOOL set skipstep1=${LSKIP_STEP1:-0}
 # On some systems, on may wish to activate the Simultaneous Multi Threading or Hyperthreading (with "yes") :
 #MTOOL set smt=${HYPERTHREADING:-no}
-#MTOOL set archive_method=${ARCHIVE_METHOD} 
-#MTOOL set mpi_method=${MPI_METHOD} 
+#MTOOL set archive_method=${ARCHIVE_METHOD:-ftput} 
+#MTOOL set mpi_method=${MPI_METHOD:-intel} 
 #
 #MTOOL include files=[MNEMO].conf
 #MTOOL set scalar=[this:frontend]
@@ -177,7 +177,7 @@ if [ $LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
   RECUPTAR $(SUBS ${ICERESGEN} _DDDD_ ${RESDATE}) $RESTART/ice ${ICERESARCH} ftres _NUMPROC _$NPROC_OCE
 fi
 [ $LRIV -eq 1 ] && RECUP $( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE}) $RESTART/riv ${RIVRESARCH} ftres
-if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
+if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RESDATE -gt $INIDATE ] && [ $NISRESIN ]; then
   if [ $NISTAR -eq 1  ] ; then 
     # A dirty trick for coping with AGRIF being NIS
     nproc=$NPROC_NIS ; [ $nproc -eq 0 ] && nproc=$NPROC_OCE
@@ -250,7 +250,6 @@ if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RESDATE -gt $INIDATE ] && [ $NISTAR 
   nproc=$NPROC_NIS ; [ $nproc -eq 0 ] && nproc=$NPROC_OCE
   RECUPTAR_END $RESTART/nis/$(SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )  _NUMPROC $nproc
 fi
-
 
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=[this:oceforcing].oce_forcing.FETCH_LOOP2
@@ -512,7 +511,7 @@ if [ $LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then
 done; fi
 
 # Linking nis restarts (from $RESTART) 
-if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then 
+if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RUNDATE -gt $INIDATE ] && [ $NISRESIN ]; then 
   if [ $NISTAR -eq 1 ] ; then
     for f in $($LS $RESTART/nis/$(SUBM ${NISRESGEN} _DDDD_ $RUNDATE _NUMPROC "*" "\.tar\$" "")) ; do 
       [[ $f != *.tar ]] && ln -sf $f $(restart_name $NISRESIN NUMPROC $f "$NIS_PROCN_REGEXP")
@@ -782,12 +781,14 @@ fi
          mv $res $(restart_name $RESTART/nis/$NISRESG NUMPROC $res $NIS_PROCN_REGEXP)
       done
     else 
-      if [ -f $NISRESOUT ] ; then cp $NISRESOUT ${NISRESIN}  
-      else 
-         mv -f $NISRESIN $NISRESOUT && 
-         echo "No output restart for NIS, using input restart instead"
+      if [ $NISRESIN ] ; then 
+         if [ -f $NISRESOUT ] ; then cp $NISRESOUT ${NISRESIN}  
+         else 
+            mv -f $NISRESIN $NISRESOUT && 
+            echo "No output restart for NIS, using input restart instead"
+         fi
+         NISRES=$NISRESOUT 
       fi
-      NISRES=$NISRESOUT 
     fi
   fi
   #
@@ -864,7 +865,7 @@ fi
   [ $LOCE -eq 1 ] && TOPUT noop $RESTART/oce/${OCERESG} "" $OCERESARCH ftputres.${RESDATE} 
   [ $LICE -eq 1 ] && TOPUT noop $RESTART/ice/${ICERESG} "" $ICERESARCH ftputres.${RESDATE} 
   [ $LRIV -eq 1 ] && TOPUT mv   ${RIVRES} $RESTART/riv $RIVRESARCH ftputres.${RESDATE} $( SUBS ${RIVRESGEN} _DDDD_ ${NEXTDATE})
-  if [ $LNIS -eq 1 ] ; then 
+  if [ $LNIS -eq 1 ] && [ $NISRESIN ] ; then 
     if [ $NISTAR -eq 1 ] ; then 
        TOPUT noop $RESTART/nis/${NISRESG} "" $NISRESARCH ftputres.${RESDATE} 
     else 
@@ -1002,7 +1003,7 @@ fi
      fi
   fi
   #
-  if [ $LNIS -eq 1 ] ; then 
+  if [ $LNIS -eq 1 -a $LNISOUT -eq 1 ] ; then 
     mkdir -p $FTNISOUT
     for nisoutfile in $( $POSTNIS $EXPID $YYMMDATE 2>/dev/null) ; do 
       [ -f $nisoutfile ] && TOPUT mv $nisoutfile $FTNISOUT ${NISOUTARCH} ${FTEXP}/ftputnis.${RESDATE}
@@ -1215,6 +1216,10 @@ if [ $LIOXOUT -eq 1 ] ; then
     echo "Cannot save Xios incremental outputs if NEXTDATE is not known (usually : in a step 3 relaunch)"
     echo "But this will be done in a later run (or by manual launch of a dedicated script)"
   fi
+  # When using incremental XIos outputs, cannot tell from outputs that a crashed run is OK for outputs
+  [ $exec_error -ne 0 ] && \
+        OUT_PBS=" Crashed run with incremental Xios outputs" && \
+        SAVED_NEXTDATE=$NEXTDATE # Which has been duly set by step2
 fi
 
 
@@ -1358,6 +1363,10 @@ fi
 cd $FTEXP
 #MTOOL include files=cnrm-cm.loop_end 
 #MTOOL include files=PUT
+
+# After loop on output dirs, which has set NEXTDATE, restore step2's value of NEXTDATE if applicable
+[ $exec_error -ne 0 ] && [ ${SAVED_NEXTDATE:-$NEXTDATE} -lt $NEXTDATE ] &&  NEXTDATE=$SAVED_NEXTDATE
+
 cd $FTEXP
 EFPUT ftputres.${RESDATE} 
 EFPUT ftputout.${RESDATE} 
@@ -1413,10 +1422,9 @@ rm -f $FTEXP/a_postpro_is_pending [DIRREL]/steps_previous
 #MTOO clean path=$RESTART/atm old=5 recurse=on
 #MTOOL clean path=$FTEXP old=5 recurse=on
 
-DATFC=$((RESDATE-1))
 [ $RESDATE -gt $ENDDATE ] && [ $exec_error -eq 0 ] && \
   echo "Congratulations " > filemsg.txt && \
-  mail -s "Experiment $EXPID is finished (at $DATFC)" $RUNMAIL < filemsg.txt
+  mail -s "Experiment $EXPID is finished (at DATFC=$((RESDATE-1)) )" $RUNMAIL < filemsg.txt
 
 #
 # If archiving is done before next computations, it's time to launch the latter
@@ -1425,8 +1433,10 @@ then
   # Relance
   relan_opt=""
   if [ $exec_error -ne 0 ] ; then 
+     DATFC=$((NEXTDATE-1))
      relan_opt='-nogo' ; 
   else 
+     DATFC=$((RESDATE-1))
      if [ $RESDATE -gt $ENDDATE ] ; then
          DATFC=$ENDDATE
          [ $NEXTEXP != no ] && relan ${NEXTEXP}

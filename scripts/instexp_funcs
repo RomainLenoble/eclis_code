@@ -202,7 +202,7 @@ function create_his_file () {
     add_param $hisfile OTHER_ACCOUNT  ${ACCOUNT:-nil} "Alternate account charged if USE_OTHER_ACCOUNT is set to yes"
     add_param $hisfile USE_OTHER_ACCOUNT  $USE_OTHER_ACCOUNT \
 	"Should we charge OTHER_ACCOUNT rather than default account for the user (yes/no)"
-    add_param $hisfile QUEUE     ${QUEUE:-normal32} "Partition / job queue (if applicable)"
+    add_param $hisfile QUEUE     ${QUEUE:-normal64} "Partition / job queue (if applicable)"
     add_param $hisfile HYPERTHREADING ${HYPERTHREADING:-no} "Use two threads on each proc ?"
     # add_param $hisfile TASKS_PER_NODE ${TASKS_PER_NODE:-${NNP:-24}} "Number of MPI task per node "
     if [ $LATM -eq 1 ] ; then 
@@ -329,6 +329,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	EXP_END_CMD="$EXP_END_CMD"
 	OTHER_FILES="$OTHER_FILES_BASENAMES"
 	FTPUTOPT="$FTPUTOPT"
+	FTEGTOPT="$FTGETOPT"
 	#
 	LIOSOUT=$LIOSOUT
 	IOSDIR=${IOSDIR:-iosdir}
@@ -762,7 +763,7 @@ instexp_epilog ()
 	PATH=$PATH:$ECLIS/Ext_tools/relan
 	if [[ "$*" != *-go* ]] ; then 
 	    echo -e "Do you want to launch it NOW ? (y/n) \n" && read rep
-	    if [ ${rep:-n} == 'y' ] ; then relan $EXPID ; ret=$?
+	    if [ "${rep:-n}" == 'y' ] ; then relan $EXPID ; ret=$?
 	    else
 		echo -e "\nFor launching the experiment later, type : \n\trelan $EXPID"
 		echo -e "If relan is not in your \$PATH, you may use : \n\t\$ECLIS/Ext_tools/relan"

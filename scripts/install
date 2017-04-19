@@ -203,74 +203,6 @@ esac || err=1
 rm -f getnam 
 #
 
-
-if [ $LATM -eq 1 ] ; then 
-    [ -z $NPROC_ARP ] && echo "Must set NPROC_ARP" && err=1 
-    NNP=${NNP:-24}
-    LATMOUT=${LATMOUT:-1}
-    [ "$CREDAS" ] && ATMEXE=${ATMEXE:-$CREDAS/bin/$MACHTYPE/atm/model} && \
-	ATMNAMREF=${ATMNAMREF:-$CREDAS/atm/namelist} && \
-	UPDCLI=${UPDCLI:-$CREDAS/bin/$MACHTYPE/atm/updcli}
-    [ "$CREDAS" -a $LOZO -eq 1 ] && UPDOZO=${UPDOZO:-$CREDAS/bin/$MACHTYPE/atm/updozo} 
-    [ -z $ATMNAMREF ] && echo "ATMNAMREF variable must be set to the atmospheric model namelist filename" && err=1 
-    [ -z $ATMRESARCH ] && [ "$EXPARCHDIR" ] && ATMRESARCH="$EXPARCHDIR"/atm/restart
-    [ -z $ATMRESARCH ] && echo "ATMRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && err=1
-    [ -z $ATMOUTARCH ] && [ "$EXPARCHDIR" ] && ATMOUTARCH="$EXPARCHDIR"/atm/output
-    [ -z $ATMOUTARCH ] && [ $LATMOUT -eq 1 ] && err=1 && \
-	echo "When atmospheric raw outputs are requested (LATMOUT=1) ATMOUTARCH variable must " && \
-	echo "be set to a relative directory which will host the atmospheric model diagnostics" 
-    [ -z $ATMEXE ] || [ ! -x $ATMEXE ]&& echo "ATMEXE variable ($ATMEXE) must be set to an executable atmospheric model program"  && err=1
-    if [ "$UPDCLIARP" ] ; then 
-	[ ! -x $UPDCLIARP ] && \
-	    echo "UPDCLIARP variable ($UPDCLIARP) must be set to a valid executable for updating forcings" && err=1
-    else
-	[ -z $UPDCLI  ] || [ ! -x $UPDCLI ] && echo "UPDCLI variable ($UPDCLI) must be set to a valid executable for updating forcings" && err=1
-	if [ -z $UPDOZO ] ; then  echo "Warning : UPDOZO not set " 
-	elif [ ! -x $UPDOZO ] ; then 
-	    echo "UPDOZO ($UPDOZO) variable must be set to a valid executable for updating ozone files" 
-	    err=1 ; 
-	fi
-    fi
-    [ ${ASCEXE:-no}hay != nohay ] && [ ! -x $ASCEXE ] && \
-	echo "When set, ASCEXE variable must be set to a valid executable (used for populating Arpege restarts with some Surfex diags )" && err=1
-    [ -z $ATMREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && ATMREST=$CREDAS/atm/restarts/$CREDAS_RESTARTS
-    [ -z $ATMREST ] && echo "ATMREST variable must be set to an atmospheric restart filename" && err=1 
-    [ ! -x $TOOL/datres ] && echo "$TOOL must host an executable datres "&& err=1
-    UPDNAMARP=${UPDNAMARP:-$TOOL/update_namarp.sh}
-    [ ! -x "$UPDNAMARP" ] && echo "UPDNAMARP script $UPDNAMARP must be executable" && err=1
-    # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
-    ATMRESGEN=${ATMRESGEN:-$EXPID.rst.atm.P_DDDD_}
-    # Names of restart inputs as expected by models
-    ATMRESIN=${ATMRESIN:-ICMSH0123INIT}
-    # Names of output restart as printed by models
-    ATMRESOUT=${ATMRESOUT:-ICMSH0123+_DDDD_}
-    [ $ATMRESIN = $ATMRESOUT ] && err=1 && echo "Cannot have the same name for ATMRESIN and ATMRESOUT ($ATMRESIN)"
-    # Names of output listings produced by models
-    ATMLISTOUT=${ATMLISTOUT:-"NODE.001_01 ifs.stat"}
-    ATMARCH=${ATMARCH:-$ATMRESARCH}
-    if [ $LCPL -eq 0 ] ; then 
-        # Checks that SST forcings are defined
-	[ -z $FORSST ] && echo "In forced mode, must provide SST forcing filenames pattern using FORSST" && err=1 
-	[ -z $YEAR_SST ] && echo "In forced mode, must provide SST evolution scenario using YEAR_SST" && err=1 
-    fi
-    IECH_FORMAT=${IECH_FORMAT:-"%04d"} # How to format the 'echeance' to find Arpege outputs
-    if [ "$CREDAS" ] ; then 
-	[ -z $BCOND ]  && BCOND=$CREDAS/atm/boundary/MM
-	[ -z $FOROZO ] && FOROZO=$CREDAS/atm/ozone/MM
-	if [ "$CREDAS_SCENARIO" ] ; then 
-	    [ -z $FORGHG ] && FORGHG=$CREDAS/atm/ghg/$CREDAS_SCENARIO
-	    AERO=$CREDAS/atm/aerosols ; 
-	    [ -z $FORSUL ] && FORSUL=$AERO/sulfates/$CREDAS_SCENARIO/YYYYMM
-	    [ -z $FORBCA ] && FORBCA=$AERO/black_carbon/$CREDAS_SCENARIO/YYYYMM
-	    [ -z $FORORA ] && FORORA=$AERO/organic_carbon/$CREDAS_SCENARIO/YYYYMM
-	    [ -z $FORSSA ] && FORSSA=$AERO/sea_salt/$CREDAS_SCENARIO/YYYYMM
-	    [ -z $FORSDA ] && FORSDA=$AERO/sand_dust/$CREDAS_SCENARIO/YYYYMM
-	    [ -z $FORVOL ] && FORVOL=$AERO/volcanoes/$CREDAS_SCENARIO/YYYY
-	fi
-    fi
-else
-    LATMOUT=0
-fi
 if [ $LLSM -eq 1 ] ; then 
     [ "$SFXEXE" ] && [ -z $NPROC_LSM ] && echo "NPROC_LSM must be set" && err=1
     [ "$CREDAS" -a $LATM -eq 0 ] && SFXEXE=${SFXEXE:-$CREDAS/bin/$MACHTYPE/lsm/model}  
@@ -299,7 +231,7 @@ if [ $LLSM -eq 1 ] ; then
     [ -z $SFXRESARCH ] && [ "$EXPARCHDIR" ] && SFXRESARCH="$EXPARCHDIR"/sfx/restart
     [ -z $SFXRESARCH ] && \
 	echo "SFXRESARCH variable must be set to a relative directory which will host the surface model restart files" && err=1    
-    [ -z $SFXOUTARCH ] && [ "$EXPARCHDIR" ] && SFXOUTARCH="$EXPARCHDIR"/sfx/output
+    [ $LSFXOUT -eq 1 ] && [ -z $SFXOUTARCH ] && [ "$EXPARCHDIR" ] && SFXOUTARCH="$EXPARCHDIR"/sfx/output
     [ -z $SFXEXE ] && [ ! -x $SFXEXE ] && echo "SFXEXE variable ($SFXEXE) must be set to an executable LSM model program when NPROC_LSM > 0"  && err=1
     [ $LSFXOUT -eq 1 -a -z "$SFXOUTARCH" ] && \
 	echo "SFXOUTARCH variable must be set to a relative directory which will host the surface model diagnostics" && err=1
@@ -371,6 +303,77 @@ else
     LSFXSPINOUT=0
     LSFXIOS=0
 fi
+
+if [ $LATM -eq 1 ] ; then 
+    [ -z $NPROC_ARP ] && echo "Must set NPROC_ARP" && err=1 
+    NNP=${NNP:-24}
+    LATMOUT=${LATMOUT:-1}
+    [ "$CREDAS" ] && ATMEXE=${ATMEXE:-$CREDAS/bin/$MACHTYPE/atm/model} && \
+	ATMNAMREF=${ATMNAMREF:-$CREDAS/atm/namelist} && \
+	UPDCLI=${UPDCLI:-$CREDAS/bin/$MACHTYPE/atm/updcli}
+    [ "$CREDAS" -a $LOZO -eq 1 ] && UPDOZO=${UPDOZO:-$CREDAS/bin/$MACHTYPE/atm/updozo} 
+    [ -z $ATMNAMREF ] && echo "ATMNAMREF variable must be set to the atmospheric model namelist filename" && err=1 
+    [ -z $ATMRESARCH ] && [ "$EXPARCHDIR" ] && ATMRESARCH="$EXPARCHDIR"/atm/restart
+    [ -z $ATMRESARCH ] && echo "ATMRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && err=1
+    if [ $LSFXIOS -eq 0 ] ; then 
+	[ -z $ATMOUTARCH ] && [ "$EXPARCHDIR" ] && ATMOUTARCH="$EXPARCHDIR"/atm/output
+	[ -z $ATMOUTARCH ] && [ $LATMOUT -eq 1 ] && err=1 && \
+	    echo "When atmospheric raw outputs are requested (LATMOUT=1) ATMOUTARCH variable must " && \
+	    echo "be set to a relative directory which will host the atmospheric model diagnostics"
+    fi
+    [ -z $ATMEXE ] || [ ! -x $ATMEXE ]&& echo "ATMEXE variable ($ATMEXE) must be set to an executable atmospheric model program"  && err=1
+    if [ "$UPDCLIARP" ] ; then 
+	[ ! -x $UPDCLIARP ] && \
+	    echo "UPDCLIARP variable ($UPDCLIARP) must be set to a valid executable for updating forcings" && err=1
+    else
+	[ -z $UPDCLI  ] || [ ! -x $UPDCLI ] && echo "UPDCLI variable ($UPDCLI) must be set to a valid executable for updating forcings" && err=1
+	if [ -z $UPDOZO ] ; then  echo "Warning : UPDOZO not set " 
+	elif [ ! -x $UPDOZO ] ; then 
+	    echo "UPDOZO ($UPDOZO) variable must be set to a valid executable for updating ozone files" 
+	    err=1 ; 
+	fi
+    fi
+    [ ${ASCEXE:-no}hay != nohay ] && [ ! -x $ASCEXE ] && \
+	echo "When set, ASCEXE variable must be set to a valid executable (used for populating Arpege restarts with some Surfex diags )" && err=1
+    [ -z $ATMREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && ATMREST=$CREDAS/atm/restarts/$CREDAS_RESTARTS
+    [ -z $ATMREST ] && echo "ATMREST variable must be set to an atmospheric restart filename" && err=1 
+    [ ! -x $TOOL/datres ] && echo "$TOOL must host an executable datres "&& err=1
+    UPDNAMARP=${UPDNAMARP:-$TOOL/update_namarp.sh}
+    [ ! -x "$UPDNAMARP" ] && echo "UPDNAMARP script $UPDNAMARP must be executable" && err=1
+    # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
+    ATMRESGEN=${ATMRESGEN:-$EXPID.rst.atm.P_DDDD_}
+    # Names of restart inputs as expected by models
+    ATMRESIN=${ATMRESIN:-ICMSH0123INIT}
+    # Names of output restart as printed by models
+    ATMRESOUT=${ATMRESOUT:-ICMSH0123+_DDDD_}
+    [ $ATMRESIN = $ATMRESOUT ] && err=1 && echo "Cannot have the same name for ATMRESIN and ATMRESOUT ($ATMRESIN)"
+    # Names of output listings produced by models
+    ATMLISTOUT=${ATMLISTOUT:-"NODE.001_01 ifs.stat"}
+    ATMARCH=${ATMARCH:-$ATMRESARCH}
+    if [ $LCPL -eq 0 ] ; then 
+        # Checks that SST forcings are defined
+	[ -z $FORSST ] && echo "In forced mode, must provide SST forcing filenames pattern using FORSST" && err=1 
+	[ -z $YEAR_SST ] && echo "In forced mode, must provide SST evolution scenario using YEAR_SST" && err=1 
+    fi
+    IECH_FORMAT=${IECH_FORMAT:-"%04d"} # How to format the 'echeance' to find Arpege outputs
+    if [ "$CREDAS" ] ; then 
+	[ -z $BCOND ]  && BCOND=$CREDAS/atm/boundary/MM
+	[ -z $FOROZO ] && FOROZO=$CREDAS/atm/ozone/MM
+	if [ "$CREDAS_SCENARIO" ] ; then 
+	    [ -z $FORGHG ] && FORGHG=$CREDAS/atm/ghg/$CREDAS_SCENARIO
+	    AERO=$CREDAS/atm/aerosols ; 
+	    [ -z $FORSUL ] && FORSUL=$AERO/sulfates/$CREDAS_SCENARIO/YYYYMM
+	    [ -z $FORBCA ] && FORBCA=$AERO/black_carbon/$CREDAS_SCENARIO/YYYYMM
+	    [ -z $FORORA ] && FORORA=$AERO/organic_carbon/$CREDAS_SCENARIO/YYYYMM
+	    [ -z $FORSSA ] && FORSSA=$AERO/sea_salt/$CREDAS_SCENARIO/YYYYMM
+	    [ -z $FORSDA ] && FORSDA=$AERO/sand_dust/$CREDAS_SCENARIO/YYYYMM
+	    [ -z $FORVOL ] && FORVOL=$AERO/volcanoes/$CREDAS_SCENARIO/YYYY
+	fi
+    fi
+else
+    LATMOUT=0
+fi
+
 
 if [ $LATM -eq 1 ]; then 
    export $(grep "N1POS="  $RELDIR/$ATMNAM | sed -e "s/,//" -e "s/ //") bidon=bidon
@@ -532,15 +535,26 @@ else
 fi
 
 if [ $LRIV -eq 1 ]; then 
+    if [ ${LRIVIOS:=0} -eq 1 ] 
+    then
+	sed -r -i -e 's/LXIOS= *AUTO* */LXIOS=T/g'  $RELDIR/$RIVNAM
+    else
+	grep -q -i "lxios *= *\.*t" $RELDIR/$RIVNAM  && LRIVIOS=1
+    fi
+    if [ $LRIVIOS -eq 1 ] ; then
+	LRIVOUT=0
+	[ $LIOXOUT -eq 1 ] && RIVOUTARCH=""
+    fi
     NPROC_RIV=${NPROC_RIV:-1} 
     [ "$CREDAS" ] && RIVEXE=${RIVEXE:-$CREDAS/bin/$MACHTYPE/riv/model}  && \
 	RIVNAMREF=${RIVNAMREF:-$CREDAS/riv/namelist} && \
 	DATA_RIV=${DATA_RIV:-$CREDAS/riv/data} 	
     LRIVOUT=${LRIVOUT:-1}
+    [ $LRIVIOS -eq 1 ] && LRIVOUT=0
     [ -z $RIVNAMREF ] && echo "RIVNAMREF variable must be set to the river routing model namelist filename" && err=1 
     [ -z $RIVRESARCH ] && [ "$EXPARCHDIR" ] && RIVRESARCH="$EXPARCHDIR"/riv/restart
     [ -z $RIVRESARCH ] && echo "RIVRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && err=1
-    [ -z $RIVOUTARCH ] && [ "$EXPARCHDIR" ] && RIVOUTARCH="$EXPARCHDIR"/riv/output
+    [ $LRIVOUT -eq 1 ] && [ -z $RIVOUTARCH ] && [ "$EXPARCHDIR" ] && RIVOUTARCH="$EXPARCHDIR"/riv/output
     [ -z $RIVOUTARCH ] && [ $LRIVOUT -eq 1 ] && echo "RIVOUTARCH variable must be set to a relative directory which will host the river model diagnostics" && err=1
     [ -z $DATA_RIV ] && echo "DATA_RIV variable must be set the river model data directory "  && err=1
     [ -z $RIVREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && RIVREST=$CREDAS/riv/restarts/$CREDAS_RESTARTS
@@ -558,16 +572,6 @@ if [ $LRIV -eq 1 ]; then
     RIVLISTOUT=${RIVLISTOUT:-TRIP_RUN_LISTING.txt}
     POSTRIV=${POSTRIV:-$TOOL/post_trip2.sh} 
     RIVARCH=${RIVARCH:-$RIVRESARCH}
-    if [ ${LRIVIOS:=0} -eq 1 ] 
-    then
-	sed -r -i -e 's/LXIOS= *[^ ]* *//g' -e '/CMODEL_NAME/ i     LXIOS=T,' $RELDIR/$RIVNAM
-    else
-	grep -q -i "lxios *= *\.*t" $RELDIR/$RIVNAM  && LRIVIOS=1
-    fi
-    if [ $LRIVIOS -eq 1 ] ; then
-	LRIVOUT=0
-	[ $LIOXOUT -eq 1 ] && RIVOUTARCH=""
-    fi
 fi
 
 if [ $LNIS -eq 1 ]; then 
@@ -595,15 +599,17 @@ if [ $LNIS -eq 1 ]; then
     if [ $NISGTS ] ; then 
 	[ ! -x "$NISGTS" ] && echo "NISGTS must be set to an executable script inspecting NIS namelist for timestep"&& err=1
     else
-	echo "Warning : Using component NIS without updating the coupling timestep for it"
+	[ $LCPL -eq 1 ]  && \
+   	    echo "Warning : Using component NIS without updating the coupling timestep for it"
     fi
     # Pattern for output restart files names ; DDDD is a pattern for the date (either YYYYMMDD or day number)
     NISRESGEN=${NISRESGEN:-$EXPID.rst.nis.P_DDDD_}
     # Names of restart inputs as expected by models
-    NISRESIN=${NISRESIN:-restart.nis}
+    #NISRESIN=${NISRESIN:-restart.nis}
     # Names of output restart as printed by models
-    NISRESOUT=${NISRESOUT:-restart.nis.new}
-    [ $NISRESIN = $NISRESOUT ] && err=1 && echo "Cannot have the same name for NISRESIN and NISRESOUT ($NISRESIN)"
+    #NISRESOUT=${NISRESOUT:-restart.nis.new}
+    [ $NISRESIN ] && [ $NISRESIN = $NISRESOUT ] && err=1 && \
+	echo "Cannot have the same name for NISRESIN and NISRESOUT ($NISRESIN)"
     # Regexp for extracting the processor number from a restart filename
     NIS_PROCN_REGEXP=".*_([0-9]{4}).nc"
     # Names of output listings produced by models

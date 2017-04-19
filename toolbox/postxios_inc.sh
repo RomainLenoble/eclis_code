@@ -22,10 +22,11 @@ shift ; save_timestep=$9
 #  - the simulation is in error (ON_ERROR==1)
 #  - the current timestep is a 'save files timestep'
 # ...
-# They should be renamed if not completed
+# They should be renamed according to $datef if completed or on error
+# They are not renamed (except remotely) for a savefile timestep 
+
 # They are not renamed nor saved if NEXTDATE is empty (case of manual
 # re-launch); this will be done in next run job.
-# They are not renamed (except remotely) for a savefile timestep 
 
 # Anyway, the renaming scheme is written in IOXINX
 #
@@ -71,7 +72,8 @@ cd $ftios
 #[ $on_error -ne 0 ] && $(cd $(basename $0); pwd)/fix_time.sh
 
 [ "$nextdate" ] && datefc=$(normalize_date $((nextdate - 1)))
-regexp=${patterns:-".*_([0-9]{4,12})-([0-9]{4,12}).*"}
+#regexp=${patterns:-"(.*)_([0-9]{4,12})-([0-9]{4,12})(.*)"}
+regexp="(.*)_([0-9]{4,12})-([0-9]{4,12})(.*)"
 files=$(ls)
 at_end=0; [ $nextdate ] && [ $nextdate -gt $datef ] && at_end=1
 echo > $postsave
@@ -80,13 +82,21 @@ echo > $postsave
 for xios_filename in $files; do
     #
     # extract begin and end date from filename
-    begin=$(echo $xios_filename |  sed -r -e "s/$regexp/\1/") ;
+    begin=$(echo $xios_filename |  sed -r -e "s/$regexp/\2/") ;
     [ $begin = $xios_filename ] && continue
     #
-    end=$(echo $xios_filename |  sed -r -e "s/$regexp/\2/")   ;
+    end=$(echo $xios_filename |  sed -r -e "s/$regexp/\3/")   ;
     [ $end   = $xios_filename ] && continue
     #
     [ ${#begin} -ne ${#end} ] && echo "Issue intepreting dates for $xios_filename by $0" && continue
+    #
+    # Compute a normalized file end date (YYYYMMDD) regardless of date format in filename
+    xios_end=$end
+    if [ ${#end} -eq 4 ] ; then xios_end=$end"1231" ; fi
+    if [ ${#end} -eq 6 ] ; then xios_end=$end"31" ; fi
+    if [ ${#end} -gt 8 ] ; then xios_end=${end:0:8} ; fi
+    #
+    file_complete=0 ; [ $nextdate ] && [ $xios_end -lt $nextdate ] && file_complete=1
     #
     content_based_name=$xios_filename
     if [ $at_end -eq 1 -o $on_error -ne 0 -o $save_timestep -eq 1 ] ; then
@@ -100,16 +110,14 @@ for xios_filename in $files; do
 	    if [ ! -z $nextdate ] ; then end_simu=${datefc:0:$n}
 	    else end_simu=$end ; fi
 	fi
-	content_based_name=${content_based_name/$end/$end_simu}
+	#content_based_name=${content_based_name/$end/$end_simu}
+	# Rename with end_simu only if file is not yet complete
+	[ $file_complete -eq 0 ] && \
+	    content_based_name=$(echo $xios_filename | sed -r -e "s/$regexp/\1_\2-${end_simu}\4/")
     fi
     #
-    # Compute a normalized file end date (YYYYMMDD) regardless of date format in filename
-    xios_end=$end
-    if [ ${#end} -eq 4 ] ; then xios_end=$end"1231" ; fi
-    if [ ${#end} -eq 6 ] ; then xios_end=$end"31" ; fi
-    if [ ${#end} -gt 8 ] ; then xios_end=${end:0:8} ; fi
-    #
-    file_complete=0 ; [ $nextdate ] && [ $xios_end -lt $nextdate ] && file_complete=1
+    # Just for a test :
+    # file_complete=0
     #
     if [ $nextdate ] && [ $file_complete -eq 1  -o  $at_end -eq 1 \
 		      -o  $on_error -ne 0  -o $save_timestep -eq 1 ] 
@@ -129,14 +137,14 @@ for xios_filename in $files; do
 	    # File is complete - Rename file
 	    [ $content_based_name !=  $xios_filename ] && \
 		mv -f $xios_filename $content_based_name
-	   # Register file for saving , with the same name (which implies 
-	   # deleting it afterwards, except if on_error=1)
-	   echo $(pwd)/$content_based_name $(pwd)/$content_based_name >> $postsave
-	   #
-	   # De-activated : use pcif.py later on
-	   [ 1 -eq 0 ] && [ $target_host ] && [ $on_error -eq 0 ] && \
-	       ftput -o mkdir -q -h $target_host $content_based_name $target_dir/$(basename $content_based_name)
-	else # save_timestep==1 
+	    # Register file for saving , with the same name (which implies 
+	    # deleting it afterwards, except if on_error=1)
+	    echo $(pwd)/$content_based_name $(pwd)/$content_based_name >> $postsave
+	    #
+	    # De-activated : use pcif.py later on
+	    [ 0 -eq 1 ] && [ $target_host ] && [ $on_error -eq 0 ] && \
+		ftput -o mkdir -q -h $target_host $content_based_name $target_dir/$(basename $content_based_name)
+	else # only save_timestep==1 
 	    # We want to save a copy of all files, for robustness
 	    # but only when there was no error in compute phase
 	    [ $on_error -eq 0 ] && \
