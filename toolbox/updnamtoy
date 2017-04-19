@@ -1,0 +1,17 @@
+# Example script for updating the namelist of an additional CNRM-CM component
+namelist=$1
+EXPID=$2
+YEAR=$3
+MONTH=$4 
+DAY=$5
+NDAY=$6 
+NPROC=$7
+
+sed -i \
+    -e "s:^ *start_year *=.*:start_year=$YEAR:" \
+    -e "s:^ *start_month *=.*:start_month=$MONTH:" \
+    -e "s:^ *start_day *=.*:start_day=$DAY:" \
+    -e "s:^ *duration *=.*:duration=${NDAY}d:" \
+    $namelist
+
+
