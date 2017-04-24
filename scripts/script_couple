@@ -126,13 +126,15 @@ set -vx
 function ERROR {
  set +e
  set -x
- ERROR_TEXT="
+ if [ -z "$ERROR_SUBJECT" ] ; then 
+   ERROR_TEXT="
    Retrieve of input files on [this:host] has not yet finished properly
    Check if there is an error in the $EXPID*.o* file 
    (or, if missing, in $MTOOL_STEP_DEPOT/step.[this:number].out)
    Otherwise, it could be a problem of ELAPSFRONT too small 
    "
- ERROR_SUBJECT="$EXPID ftget error $RESDATE on [this:host]" 
+   ERROR_SUBJECT="$EXPID ftget error $RESDATE on [this:host]" 
+ fi
  echo ERROR
  [ $RUNMAIL ] && ( echo -e "$ERROR_TEXT" > filemssg.txt && mail -s "$ERROR_SUBJECT" $RUNMAIL < filemssg.txt)
 #MTOOL include files=epilog.clean.step,epilog.emergency.[this:autolog]
@@ -200,16 +202,40 @@ if [ $LCPL -eq 1 ] ; then
       RECUP $( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE}) $RESTART/cpl ${CPLRESARCH} ftres
 fi
 
-# Synchronize incremental output dir and get Xios restart
 if [ $LIOXOUT -eq 1 ] ; then 
+  # Get Xios restart 
   [ $LIOXREST -eq 1 -o $RESDATE -gt $INIDATE ] && \
       RECUP $( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE}) $RESTART/iox ${IOXRESARCH} ftres
-  mkdir -p $IOXDIR
-  # Possibly, get relevant files that have been saved on ARCHIVE after a step2 crash and 
-  # have been erased locally (case of late re-run, or rerun on crashed files)
-  FORCED=0
-  [ ${IOXBACKUPDATE:0:6} == $RESDATE ] && FORCED=1
-  python $HOM_TOOL/giftc.py $YEAR$MONTH $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 [DIRREL]/iox_index $FORCED  || ERROR
+  mkdir -p $IOXDIR ; 
+  rm -fR ${IOXDIR}.$RESDATE  
+  #
+  # Get backup-ed Xios incremental files if needed (i.e. no file available locally)
+  # and relevant (i.e. last backup date >= RESDATE)
+  #
+  nbioxfiles=$(ls $IOXDIR/*nc | wc -w)
+  if [ $nbioxfiles -eq 0 -a $RESDATE -gt $INIDATE ] ; then
+    last_backup_nexdate=$(tail -n 1 [DIRREL]/iox_backups)
+    last_backup_nexdate=${last_backup_nexdate:-"???"}
+    if [ $last_backup_nexdate -ge $RESDATE ] ; then 
+      python $HOM_TOOL/giftc.py $RESDATE $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 [DIRREL]/iox_index 1  || ERROR
+    else
+       ERROR_SUBJECT=" $EXPID cannot carry on from $RESDATE : backup is too old; try $last_backup_nexdate"
+       ERROR_TEXT=" 
+         Experiment $EXPID was relaunched at $RESDATE and there is no incremental result file on IOXDIR 
+            ($IOXDIR) 
+         Further, the last backup of such files is dated $last_backup_nexdate 
+            (see [DIRREL]/iox_backups)
+         Hence, there is most probably no way to carry on properly with this experiment from that date. 
+
+         You may use script xrelan to resart from last backup ('xrelan $EXPID')
+         
+         (however, if you dare by-passing this sanity check, just create any file suffixed by '.nc' in $IOXDIR)
+         "
+       ERROR
+    fi
+  else
+    echo "No need for getting backup incremental files"
+  fi
 fi
 
 #
@@ -302,7 +328,7 @@ function collect {
   fi
   echo SLURM_NODELIST=$SLURM_NODELIST >> run_stderr
   echo SLURM_JOBID=$SLURM_JOBID >> run_stderr
-  date >> run_sdterr
+  date >> run_stderr
   cp run_stderr [DIRREL]/last_run_stderr
   cp run_stdout [DIRREL]/last_run_stdout
   set -vx
@@ -351,6 +377,7 @@ function ERROR {
   mkdir -p $(dirname $ALTRUNDIR)
   ln -sf $MTOOL_STEP_DEPOT steps 
   cd [DIRREL] ; mv $WDIR $ALTRUNDIR ; ln -sf $ALTRUNDIR . ; ln -sf $ALTRUNDIR rundir ; 
+  # [ $exec_error -eq 1 ] && [ LIOXOUT -eq 1 ] && mv $IOXDIR $ALTRUNDIR 
 #MTOOL include files=epilog.clean.step
 NEXTDATE=$YEAR$MONTH"01" 
 #MTOOL broadcast id=[next:id] vars=exec_error,NEXTDATE
@@ -815,7 +842,9 @@ fi
       mv $res $(restart_name $RESTART/ice/$ICERESG NUMPROC $res $ICE_PROCN_REGEXP)
     done
   fi
-  [ $LIOXOUT -eq 1 ] && cp -f -L $IOXRESIN $IOXRESOUT  && IOXRES=${IOXRESOUT} # Actual output name is input name!
+  # Actual Xios restart output name is input name!
+  [ $LIOXOUT -eq 1 ] && IOXRES=${IOXRESOUT} && cp -f -L $IOXRESIN $IOXRESOUT  || \
+      (echo "You have set LIOXOUT to 1 while your xml files do not call for incremental files " && ERROR)
   #
   #-------------------------------------------------------------------------
   # Erase input restarts from FTEXP if they are not requested as saved output 
@@ -1013,6 +1042,15 @@ fi
   # End of loop on NMONTH
 #MTOOL include files=cnrm-cm.loop_end 
 
+# Copy or move Xios incremental files to another dir (for transfer during step 3)
+if [ $LIOXOUT -eq 1 -a $exec_error -eq 0 ] ; then 
+  mkdir -p ${IOXDIR}.$RESDATE
+  LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) # defined in run_functions.sh
+  [ $AT_END -eq 1 ] && LBACKUP_TS=1
+  (time $POSTIOX $NEXTDATE $IOXDIR [DIRREL]/iox_index ${IOXDIR}.$RESDATE $LBACKUP_TS) || ERROR
+fi
+
+
 #MTOOL include files=COMPUTE_END
 cd [this:depot]
 RESYEAR=$NEXTYEAR
@@ -1194,32 +1232,24 @@ cat /dev/null > ftputout.${RESDATE}
 #
 TO_ERASE="" # List of directories which were correctly archived and can be erased
 
-# Process Xios incremental outputs
+# Backup Xios incremental outputs
 if [ $LIOXOUT -eq 1 ] ; then 
   if [ $NEXTDATE ] ; then
-    SAVE_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) # defined in run_functions.sh
-    $POSTIOX "$NEXTDATE" "$IOXOUTPATT" $IOXDIR \
-        [DATF] $FTEXP/ioxsave.$RESDATE $exec_error [DIRREL]/iox_index \
-        "$MACH_ANALYSIS" "$DIR_ANALYSIS" $SAVE_TS > incpostout.$RESDATE 2>&1 
-    OKX=$?
-    cat incpostout.$RESDATE 
-    if [ $OKX -ne 0 ] ; then 
-       OUT_PBS=$OUT_PBS" Xios incremental"
+    if [ $exec_error -eq 0 ] ; then 
+      if [ -d ${IOXDIR}.$RESDATE ] ; then 
+        python $HOM_TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 || ERROR
+        rm -fR ${IOXDIR}.$RESDATE 
+        echo $NEXTDATE >> [DIRREL]/iox_backups
+      fi
     else
-      python $HOM_TOOL/pcif.py $FTEXP/ioxsave.$RESDATE $exec_error ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 || ERROR
-      #[ $MACH_ANALYSIS ] && \
-      #   python $HOM_TOOL/pcif.py $FTEXP/ioxsave.$RESDATE $exec_error $DIR_ANALYSIS $MACH_ANALYSIS 1 || ERROR
-      #[ $exec_error -eq 0 ] && rm -f $(cat $FTEXP/ioxsave.$RESDATE) 
-      rm $FTEXP/ioxsave.$RESDATE  
+      # When using incremental XIos outputs, cannot tell from outputs that a crashed run is OK for outputs
+      OUT_PBS=" Crashed run with incremental Xios outputs" && \
+      SAVED_NEXTDATE=$NEXTDATE # Which has been duly set by step2
     fi
   else
     echo "Cannot save Xios incremental outputs if NEXTDATE is not known (usually : in a step 3 relaunch)"
     echo "But this will be done in a later run (or by manual launch of a dedicated script)"
   fi
-  # When using incremental XIos outputs, cannot tell from outputs that a crashed run is OK for outputs
-  [ $exec_error -ne 0 ] && \
-        OUT_PBS=" Crashed run with incremental Xios outputs" && \
-        SAVED_NEXTDATE=$NEXTDATE # Which has been duly set by step2
 fi
 
 
@@ -1384,6 +1414,7 @@ RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 # Cleaning all output dirs if archiving OK and if not requested to keep it
 if [ -z "$OUT_PBS" ] ; then 
    if [ $KEEPFT -eq 0 -a ! -z "$TO_ERASE" ] ; then rm -fR $TO_ERASE ; fi
+   [ $AT_END -eq 1 ] && [ $KEEPFT -eq 0 ] && [ $LIOXOUT -eq 1 ] && rm -fR $IOXDIR
 elif [ "$RUNMAIL" ] && [ $exec_error -eq 0 ] ; then 
   echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. \n
      Archiving is OK before that date " > filemssg.txt

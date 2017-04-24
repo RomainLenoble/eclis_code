@@ -3,21 +3,17 @@
 giftc  : Get Incremental Files To Complement
 
 For use in Eclis : for an experiment EXPID, check on machine ARCHIVE
-(hendrix), using ftp, if there are files which period (according to
-their name) includes the start date RESDATE (year+month) for the
-current experiment run, and copy them to directory IOXDIR if
-they are not already there (no date comparison : assume
-that files on IOXDIR cannot be out-dated vs those on ARCHIVE)
+(e.g. hendrix), using ftp, if there are files which period (according to
+the translation of their name using an aliasing scheme) includes the
+start date RESDATE (year+month+day) for the current experiment run, and
+copy them to directory IOXDIR if they are not already there (no date
+comparison : assume that files on IOXDIR cannot be out-dated vs those
+on ARCHIVE)
 
-Flag forced_retrieve will forece the retrieve even if a local file exists
+Flag forced_retrieve will force the retrieve even if a local file exists
 
-An aliasing scheme between remote and local filenames is read 
+The aliasing scheme between remote and local filenames is read 
 from file IOXINX
-
-It also deletes on ARCHIVE the files which have been synced (i.e. 
-that were retrieved or already existed locally), because they can be 
-inconsistent (filename period vs actual file content) and will be 
-turned consistent by further simulation runs 
 
 """
 
@@ -55,17 +51,21 @@ def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE='hendr
             continue
         if (debug) : print "checking "+f,
         regexp0=r".*_([0-9]{4,12})-([0-9]{4,12}).*"
-        start=re.sub(regexp0,r'\1',f)
-        end=re.sub(regexp0,r'\2',f)
+        start=re.sub(regexp0,r'\1',alias[f])
+        end=re.sub(regexp0,r'\2',alias[f])
         #if (debug) : print "start=%s, end=%s "%(start,end),
-        if start != f and end != f :
+        if start != alias[f] and end != alias[f] :
             # There are dates in filename. Convert it to integers and check vs RESDATE
             if len(start)<5 : start=start+"01"
+            if len(start)<7 : start=start+"01"
             start6=int(start[0:6])
+            start8=int(start[0:8])
             if len(end)<5 : end=end+"12"
+            if len(end)<7 : end=end+"31"
             end6=int(end[0:6])
+            end8=int(end[0:8])
             #if (debug) : print "start6=%d, end6=%d "%(start6,end6),
-            if start6<= date and date<=end6 :
+            if start8<= date and date<=end8 :
                 # Copy the file if it does not exist locally
                 targetr=IOXDIR+"/"+f # Local filename for actual remote filename
                 targetx=IOXDIR+"/"+alias[f] # Xios-wished local filename 
@@ -85,12 +85,6 @@ def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE='hendr
                                 print "--> local copy renamed as %s"%(os.path.basename(targetx)),
                     else :
                         if (debug) : print "--> already available as %s"%os.path.basename(targetx),
-                # The file should have been well transfered, yet 
-                # One could opt for erasing it on ARCHIVE. We prefer to let it,
-                # and use a smart script when uploading updated files (see pcif.py)
-                #if os.path.exists(targetx) :
-                #    c.delete(f)
-                #    if (debug) : print "--> deleting on ARCHIVE ",
         if (debug) : print
     return True
     
@@ -100,7 +94,7 @@ if test :
     ARCHIVE='hendrix'
     EXPID='REF626GCMY'
     GROUP='TEST'
-    RESDATE='197901'
+    RESDATE='19790101'
     
     # local dir
     scratch='/scratch/utmp/ftdir/senesi/eclis/transfers'

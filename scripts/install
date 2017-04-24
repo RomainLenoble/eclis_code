@@ -436,6 +436,8 @@ if [ $LIOXOUT -eq 1 ] ; then
     [ $ATMOUTARCH ] && [ $LSFXIOS -eq 1 ] && ATMOUTARCH=""
     [ $SFXOUTARCH ] && [ $LSFXIOS -eq 1 ] && SFXOUTARCH=""
     IOXSAVEPER=${IOXSAVEPER:-0} # Period for output files backup (in months)
+    rm -f $RELDIR/iox_backups
+    echo "00000000" > $RELDIR/iox_backups
 fi
 
 if [ $LOCE -eq 1 ] ; then 

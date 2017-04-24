@@ -2,16 +2,12 @@
 
 pcif  : Put Complemented Incremental Files 
 
-For use in Eclis : for an experiment EXPID, send on machine ARCHIVE
-in directory ARCHDIR through ftp a series of files listed in file 
-FILESLIST, which will there replace other files having the
-same name pattern and the same begin date in this name
+For use in Eclis : for an experiment EXPID, send all files in local
+dir SOURCEDIR to machine ARCHIVE, in directory ARCHDIR through ftp
+which will there replace other files having the same name pattern and
+the same begin date in this name
 
-Also : if DONTERASE=0, delete the local file except if remote filename 
-is not the same : this allows to adress two cases :
-  - same names : file to send is actually locally useless (except if specified by DONTERASE)
-  - distinct names : sent file is a bakcup copy, with a content 
-      based name, and local file should be kept (with unchanged, Xios, name )
+Also : delete the local file
 
 """
 
@@ -19,32 +15,36 @@ import os, os.path, sys, subprocess, re
 from ftplib import FTP as ftp
 import netrc
 
-def putFiles(FILESLIST,DONTERASE, ARCHDIR,ARCHIVE='hendrix',debug=False):
+def putFiles(SOURCEDIR,ARCHDIR,ARCHIVE,debug=False):
+    #
+    # First check that there is some file to transfer
+    file_list=os.listdir(SOURCEDIR)
+    if len(file_list) == 0 : return True
     #
     # Connect to ARCHIVE
     #
     secrets = netrc.netrc()
     login, account, password = secrets.authenticators(ARCHIVE)
-    c=ftp(ARCHIVE,login,password)
+    connection=ftp(ARCHIVE,login,password)
     #
     # Create remote dir if needed, and read remote dir content 
     #
     try:
-        c.cwd(ARCHDIR)
+        connection.cwd(ARCHDIR)
     except:
         try:
-            c.cwd(os.path.dirname(ARCHDIR))
+            connection.cwd(os.path.dirname(ARCHDIR))
         except:
             print "Trying creating %s "%os.path.dirname(ARCHDIR)
-            c.mkd(os.path.dirname(ARCHDIR))
+            connection.mkd(os.path.dirname(ARCHDIR))
             #print "Directory %s created "%os.path.dirname(ARCHDIR))
         print "Trying creating %s "%ARCHDIR
-        c.mkd(ARCHDIR)
+        connection.mkd(ARCHDIR)
         #print "Directory %s created"%ARCHDIR
-        c.cwd(ARCHDIR)
-    files=c.nlst()
+        connection.cwd(ARCHDIR)
+    files=connection.nlst()
     #
-    # Build a dict of filenames which keys are filenames without end dates
+    # Build a dict of remote filenames which keys are filenames without end dates
     #
     names_with_date=dict()
     regexp0=r"(.*)_([0-9]{4,12})-([0-9]{4,12})(.*)"
@@ -59,46 +59,37 @@ def putFiles(FILESLIST,DONTERASE, ARCHDIR,ARCHIVE='hendrix',debug=False):
             else:
                 names_with_date[nwod]=[f]
     #
-    # For each file to transfer, delete first similar file(s)
+    # For each file to transfer, first delete similar file(s), then send
     #
-    with open(FILESLIST,'r') as fl:
-        for line in fl.readlines() :
-            line=line.strip()
-            if (line=='') : continue
-            names=line.split(' ')
-            local_name=names[0] # Is actually often the content_name
-            remote_name=names[1]
-            f=os.path.basename(remote_name)
-            start=re.sub(regexp0,r'\2',f)
-            end=re.sub(regexp0,r'\3',f)
-            if start != f and end != f :
-                nwod=re.sub(regexp0,pattern_without_date,f)
-                if nwod in names_with_date :
-                    for fic in names_with_date[nwod] :
-                        if fic != f :
-                            if (debug) : print "deleting remote %s"%fic,
-                            c.delete(fic)
-                    # Sometimes, we try to send two similar files ->
-                    # need to remember last sent file name
-                    names_with_date[nwod]=f
-            if (debug) : print "sending %s"%f,
-            with open(local_name, "rb") as locfile :
-                c.storbinary("STOR " + f, locfile)
-            if local_name == remote_name and DONTERASE == 0 :
-                if (debug) : print "deleting local %s"%local_name,
-                os.remove(local_name)
-            if (debug) : print ""
+    for filename in file_list :
+        f=os.path.basename(filename)
+        start=re.sub(regexp0,r'\2',f)
+        end=re.sub(regexp0,r'\3',f)
+        if start != f and end != f :
+            nwod=re.sub(regexp0,pattern_without_date,f)
+            if nwod in names_with_date :
+                for fic in names_with_date[nwod] :
+                    if fic != f :
+                        if (debug) : print "deleting remote %s"%fic
+                        connection.delete(fic)
+                # Sometimes, we try to send two similar files ->
+                # need to remember last sent file name
+                names_with_date[nwod]=f
+        if (debug) : print "sending %s"%f,
+        with open(SOURCEDIR+"/"+filename, "rb") as locfile :
+            connection.storbinary("STOR " + f, locfile)
+        os.remove(SOURCEDIR+"/"+filename)
+        if (debug) : print ""
     return True
     
-FILESLIST=sys.argv[1]
-DONTERASE=sys.argv[2]
-ARCHDIR=sys.argv[3]
-ARCHIVE=sys.argv[4]
+SOURCEDIR=sys.argv[1]
+ARCHDIR=sys.argv[2]
+ARCHIVE=sys.argv[3]
 printout=False
-if int(sys.argv[5])==1 : printout=True
+if int(sys.argv[4])==1 : printout=True
 #printout=True
 
-if putFiles(FILESLIST,DONTERASE,ARCHDIR,ARCHIVE,printout) is not None:
+if putFiles(SOURCEDIR,ARCHDIR,ARCHIVE,printout) is not None:
     sys.exit(0)
 else:
     sys.exit(1)
