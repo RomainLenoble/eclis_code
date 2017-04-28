@@ -30,7 +30,7 @@ normalize_date () {
     printf "%4d%02d%02d" $year $month $day
 }
 #
-regexp="(.*)_([0-9]{4,12})-([0-9]{4,12})(.*)"
+regexp="(.*)_([0-9]{4,12})[-_]([0-9]{4,12})(.*)"
 #
 mkdir -p $ftios ; rm -f $ftios/*
 cd $ioxdir ; files=$(ls)
