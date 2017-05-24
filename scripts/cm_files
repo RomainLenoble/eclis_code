@@ -190,7 +190,7 @@ for ln in lines :
                            # On rebalaye de fichier conf pour chercher les lignes RESGEN
                            if re.match("^"+realm_name+'.*RESGEN',lm ) :
                                lin=lm.split()
-                               patt=re.sub("DDDD","[0-9]{8}",lin[0].split('=')[1])
+                               patt=re.sub("_DDDD_","[0-9]{8}",lin[0].split('=')[1])
                                if (patt_restarts.has_key(rep_restart)) : patt_restarts[rep_restart].append(patt)
                                else : patt_restarts[rep_restart]=[patt]
                else :
@@ -229,7 +229,7 @@ if ( outof > 1 ) :
             if (re.match(".*"+patt,l) >= 0 ) :
                n=n+1 
                if ( n % outof != 0) : 
-                  words=l.split() ; lastword=words[len(words)-1] ; lrestarts.append(r+'/'+lastword)
+                  words=l.split() ; lastword=words[len(words)-1] ; lrestarts.append(lastword)
                   #print "un:",lastword, "n=",n, "n modulo",n % outof
 
 # Recherche du repertoire racine commun a ces variables
