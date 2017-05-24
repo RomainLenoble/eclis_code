@@ -305,7 +305,7 @@ function collect {
   [ $SAVE_LISTING = "all" -o $SAVE_LISTING = "S" ] && LISTINGS="$LISTINGS $SFXLISTOUT" 
   [ $LOCE -eq 1 ] && [ $SAVE_LISTING = "all" -o $SAVE_LISTING = "O" ] && LISTINGS="$LISTINGS $OCELISTOUT" 
   [ $SAVE_LISTING = "all" -o $SAVE_LISTING = "I" ] && [ $LICE -eq 1 ] && LISTINGS="$LISTINGS $ICELISTOUT" 
-  [ $SAVE_LISTING = "all" -o $SAVE_LISTING = "X" ] && [ $LICE -eq 1 ] && LISTINGS="$LISTINGS $IOSLISTOUT" 
+  [ $SAVE_LISTING = "all" -o $SAVE_LISTING = "X" ] && [ $LIOS -eq 1 ] && LISTINGS="$LISTINGS $(ls $IOSLISTOUT)" 
   [ $SAVE_LISTING = "all" -o $SAVE_LISTING = "C" ] && LISTINGS="$LISTINGS $CPLLISTOUT" 
   [ $SAVE_LISTING = "all" -o $SAVE_LISTING = "R" ] && LISTINGS="$LISTINGS $RIVLISTOUT" 
   [ $SAVE_LISTING = "all" -o $SAVE_LISTING = "N" ] && LISTINGS="$LISTINGS $NISLISTOUT" 
@@ -322,7 +322,7 @@ function collect {
   if [  ! -f run_stderr ] ; then
     echo """
                     ****** MODEL STOPPED ABRUPTELY ******
-    if this is not due to a "qdel" command, then consider increasing 
+    if this is not due to a "scancel" command, then consider increasing 
     ELAPS in ${EXPID}_his.    
     """ > run_stdout
   fi
@@ -507,7 +507,7 @@ fi
 
 #MTOOL include files=COMPUTE_INIT
 cd $WDIR #in case the plugin made a 'cd'
-
+MODELSUM=0
 #
 #     Prepare to run the model
 #
@@ -720,12 +720,15 @@ fi
   #
   set +e
   set -vx
+  MODELBEGIN=$(date +%s)
   #
   launch=1
   # Next command is defined as a site-specific function in a Mtool include file
   mpi_launch [this:nproc_arp] [this:nproc_lsm] [this:nproc_oce] [this:nproc_ice] \
              [this:nproc_riv] [this:nproc_nis] [this:nproc_cpl] [this:nproc_ios]  
   rep=$?
+  MODELEND=$(date +%s)
+  MODELSUM=$(( 10#$MODELSUM + 10#$MODELEND - 10#$MODELBEGIN ))
   if   [ $rep -ne 0 ] ; then 
     if [ $LICE -eq 1 ] && [ -f "$ICELISTOUT" ] ; then 
        grep -q STOP $ICELISTOUT && FAULT+="see first Icemodel output last_$ICELISTOUT" && ERROR
@@ -749,11 +752,11 @@ fi
          FAULT+="Xios pb - see $first $IOSERRPATT and $IOSLISTOUT " && ERROR
       fi
     fi
-    # Surfex may end up with 0 status while it hasn't produced an ouput
-    [ "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && \
-       FAULT+="No SFX output restart (e.g. SURFOUT) - see first SURFEX output last_$SFXLISTOUT" 
-    ERROR
   fi
+  # Surfex may end up with 0 status while it hasn't produced an ouput
+  [ "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && \
+     FAULT+="No SFX output restart (e.g. SURFOUT) - see first SURFEX output last_$SFXLISTOUT" &&\
+     ERROR
   # Nemo may end up with 0 status while its output reports an error
   [ $LOCE -eq 1 ] && grep -q "E R R O R" ocean.output && \
      FAULT+="see first NEMO output last_$OCELISTOUT" && ERROR
@@ -843,8 +846,12 @@ fi
     done
   fi
   # Actual Xios restart output name is input name!
-  [ $LIOXOUT -eq 1 ] && IOXRES=${IOXRESOUT} && cp -f -L $IOXRESIN $IOXRESOUT  || \
-      (echo "You have set LIOXOUT to 1 while your xml files do not call for incremental files " && ERROR)
+  if [ $LIOXOUT -eq 1 ] ; then 
+      IOXRES=${IOXRESOUT} 
+      cp -f -L $IOXRESIN $IOXRESOUT  || \
+      (echo "You have set LIOXOUT to 1 while your xml files do not call for incremental files (or your run do not produce any)" && \
+         ERROR)
+  fi
   #
   #-------------------------------------------------------------------------
   # Erase input restarts from FTEXP if they are not requested as saved output 
@@ -1048,24 +1055,33 @@ fi
   # End of loop on NMONTH
 #MTOOL include files=cnrm-cm.loop_end 
 
+CPBEGIN=$(date +%s)
 # Copy or move Xios incremental files to another dir (for transfer during step 3)
 if [ $LIOXOUT -eq 1 -a $exec_error -eq 0 ] ; then 
   mkdir -p ${IOXDIR}.$RESDATE
   LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) # defined in run_functions.sh
   [ $AT_END -eq 1 ] && LBACKUP_TS=1
+  # Check if ENDDATE has been changed during job run
+  DATF=$(grep ^DATF [DIRREL]/${EXPID}_his | head -n 1 | awk '{print $2}')
+  [ ${DATF:-999999} -lt $NEXTDATE ] && LBACKUP_TS=1
   (time $POSTIOX $NEXTDATE $IOXDIR [DIRREL]/iox_index ${IOXDIR}.$RESDATE $LBACKUP_TS) || ERROR
 fi
+CPEND=$(date +%s)
 
 
 #MTOOL include files=COMPUTE_END
+#
+STEPEND=$(date +%s)
+STEP2_ELAPSE=$(( 10#$STEPEND -  10#$STEPBEGIN ))
+CP_ELAPSE=$(( 10#$CPEND -  10#$CPBEGIN ))
+echo $RESDATE model $MODELSUM cp $CP_ELAPSE step $STEP2_ELAPSE >> [DIRREL]/elapsed
+#
 cd [this:depot]
 RESYEAR=$NEXTYEAR
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 NEXTDATE=$RESDATE
 #
 $JOBACCT || :
-STEPEND=$(date +%s)
-echo COMPUTE_ELAPSE $(( 10#$STEPEND -  10#$STEPBEGIN ))
 cd [this:depot]
 #MTOOL broadcast id=[next:id] vars=exec_error,NEXTDATE,WRITE_RESTART
 #
@@ -1498,11 +1514,18 @@ if [ $RESTE -eq 0 -o ${RESDATE} -eq [DATF] ]; then
   if [ $((RESDATE - INIDATE)) -gt 50000 ] ; then
    set +e
    cd [DIRREL]
-   \rm [MNEMO]_$((RESYEAR-1))*.o* 
-   \rm [MNEMO]_$((RESYEAR-2))*.o* 
-   \rm [MNEMO]_$((RESYEAR-3))*.o* 
-   \rm [MNEMO]_$((RESYEAR-4))*.o* 
-   \rm [MNEMO]_$((RESYEAR-5))*.o* 
+   if [ 1 -eq 1 -o ${SAVE_LISTING != "all" ] ; then 
+     \rm [MNEMO]_$((RESYEAR-1))*.o* 
+     \rm [MNEMO]_$((RESYEAR-2))*.o* 
+     \rm [MNEMO]_$((RESYEAR-3))*.o* 
+     \rm [MNEMO]_$((RESYEAR-4))*.o* 
+     \rm [MNEMO]_$((RESYEAR-5))*.o* 
+  else
+     mv -f [MNEMO]_$((RESYEAR-1))*.o* $DIR_LISTING
+     mv -f [MNEMO]_$((RESYEAR-2))*.o* $DIR_LISTING
+     mv -f [MNEMO]_$((RESYEAR-3))*.o* $DIR_LISTING
+     mv -f [MNEMO]_$((RESYEAR-4))*.o* $DIR_LISTING
+     mv -f [MNEMO]_$((RESYEAR-5))*.o* $DIR_LISTING
   fi
 fi
 EOJ

@@ -15,7 +15,6 @@
 #   - creating the re-launch history file 
 #   - saving experiment configuration file ${EXPID}.conf for reference 
 #   - storing plugins and executing their PLUGIN_[PRE]INSTALL parts
-
 [[  "$*"  == *nogo* ]] && return 0
 [[ $* == *setx* ]] && set -x
 [[ $0 != *param_* ]] && echo -e "$0\nWarn : The installer should be sourced from a 'param_' file">&2 
@@ -57,7 +56,6 @@ fi
 [ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ]   && LRIV=${LRIV:-1} 
 [ "$NISEXE" -o "$NISNAMREF" -o "$NISREST" -o ${LNISREST:-0} -eq 1 ] && LNIS=${LNIS:-1} 
 [ "$IOSEXE"                                 ] && LIOS=${LIOS:-1}
-# "$IOSEXE" -o "$IOXNAMREF" -o "$IOSNAMREF" ] && LIOS=${LIOS:-1}
 [ "$CPLEXE" -o "$CPLNAMREF"               ]   && LCPL=${LCPL:-1} 
 [ $(( LLSM + LOCE + LRIV + LNIS )) -gt 1 ] && LCPL=${LCPL:-1} 
 [ $(( LATM + LOCE + LRIV + LNIS )) -gt 1 ] && LCPL=${LCPL:-1} 
@@ -386,7 +384,7 @@ fi
 if [ $LIOS -eq 1 ] ; then 
     [ "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  
     [ -z $NPROC_IOS ] && echo "You must set NPROC_IOS" && err=1
-    IOSLISTOUT=${IOSLISTOUT:-"xios_client_*(0)(0)1.out xios_server_*(0)(0)1.out "}
+    IOSLISTOUT=${IOSLISTOUT:-"xios_client_?(0)?(0)?(0)0.out xios_server_?(0)?(0)?(0)0.out "}
     IOSERRPATT=${IOSERRPATT:-"xios_client_*.err xios_server_*.err"}
     # NPROC_IOS=${NPROC_IOS:-1} 
     # [ ! -x "$IOSEXE" ] && echo "IOSEXE ($IOSEXE) must be set and executable" && err=1
@@ -439,6 +437,10 @@ if [ $LIOXOUT -eq 1 ] ; then
     rm -f $RELDIR/iox_backups
     echo "00000000" > $RELDIR/iox_backups
 fi
+
+# For now , LIOSOUT and LIOXOUT are incompatiblie
+[ $LIOSOUT -eq 1 -a $LIOXOUT -eq 1 ] && \
+    echo "Cannot have LIOXOUT=1 and a non empty IOSOUTPATT yet" && err=1
 
 if [ $LOCE -eq 1 ] ; then 
     [ -z $NPROC_OCE ] && echo "Must set NPROC_OCE" && err=1 
@@ -536,7 +538,7 @@ else
     LOCEREST=0
 fi
 
-if [ $LRIV -eq 1 ]; then 
+if [ $LRIV -eq 1 ]; then
     if [ ${LRIVIOS:=0} -eq 1 ] 
     then
 	sed -r -i -e 's/LXIOS= *AUTO* */LXIOS=T/g'  $RELDIR/$RIVNAM
@@ -791,7 +793,11 @@ if [[ ! -z "$SFXEXE" && "$YEAR_ATM" = SCYC* ]] ||
 	INIDATE=$INIYEAR"0101"
 	ENDDATE=$FOREND"1231"
         INIDATESFX=$FORBEG"0101"
-	echo "Will run a spinup of $NSPINUPS cycles of forcing ${FORBEG}->${CYCEND} on [ $INIYEAR , $((FORBEG -1)) ] , then [ $FORBEG, $FOREND ] "
+	if [ $NSPINUPS -ge 0 ] ; then 
+	    echo "Will run a spinup of $NSPINUPS cycles of forcing ${FORBEG}->${CYCEND} on [ $INIYEAR , $((FORBEG -1)) ] , then [ $FORBEG, $FOREND ] "
+	else
+	    echo "Will run no spinup, and just a run on [ $FORBEG, $FOREND ] "
+	fi
     else
 	INIDATE=$FORBEG"0101"
 	ENDYEAR=$((FORBEG - 1 + NSPINUPS * ( CYCEND - FORBEG + 1)))
@@ -1094,20 +1100,26 @@ if [ "$OTHER_FILES" ] ; then
 	    OTHER_FILES_BASENAMES+=" "$bn
 	done
     fi
-     echo " ****** Copying auxilliary files in RELDIR : $OTHER_FILES_BASENAMES "
+    echo " ****** Copying auxilliary files in RELDIR : $OTHER_FILES_BASENAMES "
     i=1
+    arrobas_seen=0
     for f in $OTHER_FILES_BASENAMES ; do 
 	eval g=$(echo $OTHER_FILES | awk "{print \$$i}")
 	if [ $LIOXOUT -eq 0 ] ; then 
+	    #grep -q "@IOXDIR@" $g && \
+		 #echo " String @IOXDIR@ should not be seen in $g" && err=1
 	    sed -e "s/@EXPID@/$EXPID/g" $g > $RELDIR/$f || err=1
 	    #cp -f $g $RELDIR/$f || err=1
 	else
+	    grep -q "@IOXDIR@" $g && arrobas_seen=1
 	    sed -e "s%@IOXDIR@%$IOXDIR\/%g" \
 		-e "s/@EXPID@/$EXPID/g" $g > $RELDIR/$f || err=1
 	fi
 	echo "$RELDIR/$f $IOXARCH/$f" >> putnam
 	i=$((i + 1))
     done
+    [ $LIOXOUT -eq 1 ] && [ $arrobas_seen -eq 0 ] && \
+	echo " String @IOXDIR@ should be seen in some xml file" && err=1
 fi
 #
 echo " ****** Copying namelists and param_$EXPID on archive "

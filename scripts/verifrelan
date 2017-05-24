@@ -80,7 +80,7 @@ if [ $# -eq 2 ] ; then
       anal) ANALSCRIPT=$argument;;
       modif) MODIFSCRIPT=$argument;;
       back) BACK=$argument;;
-      *) echo "Syntax error in analarg. We stop" ; exit 1 ;;
+      *) echo "Syntax error in analarg. We stop" ; nettoie && exit 1 ;;
     esac
 fi
 }
@@ -91,7 +91,7 @@ analargs () {
     narg=$#
     mod=`expr $narg % 2`
 #
-    [ $mod -ne 0 ] && echo "Syntax error in argumen tlist (it is odd). We stop." && exit 1
+    [ $mod -ne 0 ] && echo "Syntax error in argumen tlist (it is odd). We stop." && nettoie && exit 1
 #
     nvar=`expr $narg / 2`
     jvar=1
@@ -126,13 +126,13 @@ check_access () {
 	if [ -z $QUSER ] ; then 
 	    echo "rsh/ssh not possible on $MACHINE with user $QUSER " 
 	    echo "and no alternate account name found in .netrc">&2 
-	    exit 1
+	    nettoie && exit 1
 	else
             # Check this username (and also deal with e.g. synonymus like mrgu548 -> senesi on tori)
 	    QUSER=$(local_rsh $MACHINE -l $QUSER whoami) 
 	    if [ $? -ne 0 ] ; then 
 		echo "Check that file ~$QUSER/.rhosts on $MACHINE allows $(whoami) from $(uname -n). Exit " >&2  
-		exit 1
+		nettoie && exit 1
 	    fi
 	fi
     fi
@@ -145,21 +145,21 @@ hisfile () {
 #
     relrc=$(local_rsh $MACHINE -l $QUSER "grep" "^$ENAM=" ~$EUSER/.relances/relanrc | awk ' BEGIN {FS="="} {print $2} ' )
     [ -z "$relrc" ] && echo "Unable to locate experiment $ENAM in $MACHINE:~$EUSER/.relances/relanrc" | \
-	tee -a OUTPUT >&2 && exit 1
+	tee -a OUTPUT >&2 && nettoie && exit 1
     RELDIR=${relrc:-~$EUSER/relances/$ENAM}
     HISFILE=$RELDIR/${ENAM}_his
     CONFILE=$RELDIR/${ENAM}.conf
 # .. Last finished relance and target end date
     his=~/tmp/$(basename $0)_hisfile_$$ ; rm -f $his
     local_rcp $QUSER@$MACHINE:$HISFILE $his 
-    [ ! -f $his ] && echo "Unable to rcp file $QUSER@$MACHINE:$HISFILE" | tee -a OUTPUT >&2 && exit 1
+    [ ! -f $his ] && echo "Unable to rcp file $QUSER@$MACHINE:$HISFILE" | tee -a OUTPUT >&2 && nettoie && exit 1
     DAFC=$(egrep "^ *DAFC" $his | awk ' {print $2} ' )
     DATF=$(egrep "^ *DATF" $his | awk ' {print $2} ' )
     DACT=$(egrep "^ *DACT" $his | awk ' {print $2} ' )
     ARCH=$(egrep "VARI export ARCHIVING=" $his | awk -F = ' {print $2} ' )
     [ -z "$DAFC" -o -z "DATF" -o -z "DACT" ] &&  \
 	echo "Issue with DAFC($DAFC) or DATF-$DATF) or DACT($DACT)" \
-	| tee -a OUTPUT >&2 && exit 1
+	| tee -a OUTPUT >&2 && nettoie && exit 1
     rm -f $his
 }
 
@@ -169,7 +169,7 @@ back_date () {
 # If no faulty model was found, (i.e. $2 is empty), use BACK=0
 local back=$BACK
 [ -z "$2" ] && back=0
-(( 10#$BACK > 12 )) && echo "Going backward more than 12 months is not managed" && exit 1
+(( 10#$BACK > 12 )) && echo "Going backward more than 12 months is not managed" && nettoie && exit 1
 #Compute the new date for re-starting the experiment - DAFN stands for the new DAFC
 YDACT=$(echo $DACT | cut -c 1-4)
 MDACT=$(echo $DACT | cut -c 5-6)
@@ -201,14 +201,14 @@ local_rsh $MACHINE -n -l $EUSER  \
 modif_namelist() {
     op=$1
     [ $1 != "multiply" ] && [ $1 != "switch" ] && \
-        echo "Cannot do anything else than multiply or switch a namelist parameter, yet" && exit 1
+        echo "Cannot do anything else than multiply or switch a namelist parameter, yet" && nettoie && exit 1
     namelist=$2
     para=$3 
     [ $1 = "multiply" ] && fact=$4 && sep=${5:-=}
     [ $1 = "switch" ]   && val1=$4 && val2=$5 && sep=${6:-=}
     local_rcp $EUSER@$MACHINE:$RELDIR/$namelist $CHKREL
     \grep -E "$para *$sep" $CHKREL/$namelist > $CHKREL/line || (\
-       echo "Parameter to modify $3 not found in file $namelist" && exit 1 )
+       echo "Parameter to modify $3 not found in file $namelist" && nettoie && exit 1 )
     val=$(sed -r -e "s/( *$para *$sep *)([^ ,]*).*$/\2/"  $CHKREL/line | sed -e s/e/E/)
     [ $1 = "multiply" ] && \
         valnew=$(awk -v val=$val -v fact=$fact 'BEGIN {printf "%g", val*fact }' /dev/null)
@@ -370,9 +370,9 @@ MACHINE=${MACHINE:-beaufix}
 
 # 1.4. Argument error detection
 # ---------------------------
-[ -z "$ENAM" ] && usage && exit 1 
+[ -z "$ENAM" ] && usage && nettoie && exit 1 
 if [ $MACHINE != "prolix"  -a $MACHINE != "beaufix" -a $MACHINE != "ulam.idris.fr" ] ; then
-  echo "Le qstat doit etre adapte pour la machine $MACHINE -- script pas general" ; exit 1
+  echo "Le qstat doit etre adapte pour la machine $MACHINE -- script pas general" ; nettoie && exit 1
 fi
 #
 # 1.2. Get user name for running qrun 
@@ -399,12 +399,16 @@ OUTPUTG=$CHKREL/suivi # general log file
 #
 # .. Work directory
 CW=$(pwd) ; TEMPO=$CHKREL/tmp{$$} ; mkdir -p $TEMPO ; cd $TEMPO
+nettoie () {
+    cd / ; rm -fR $TEMPO
+    echo
+}
 #
 # .. Date
 today=`date "+%a %Y%m%d %0k:%0M "`
 #
 # .. Write the date and experiment name
-echo -n $today >> OUTPUT ; printf " % 16s % 9s" ${MACHINE} ${ENAM} >> OUTPUT
+echo -n $today >> OUTPUT ; printf " % 16s % 25s " ${MACHINE} ${ENAM} >> OUTPUT
 #
 #
 #
@@ -420,12 +424,22 @@ else
 # 2.2. Test if model is running (first trial)
 # ----------------------------------------------------
 #
-#  ENAM2=`echo $ENAM|cut -c -8`
+  regexp_all=$ENAM"_"              # Match either step02 or step03
+  regexp_step2=$ENAM"_[^_]* "      # Match step2
+  regexp_step3=$ENAM"_[^_]*_ftput" # Match step 3
+  
+  if [ $ARCH = DURING ] ; then
+      regexp=$regexp_step2
+  else
+      regexp=$regexp_all
+  fi
+
+  #  ENAM2=`echo $ENAM|cut -c -8`
 #  qstat="/usr/bin/nqsII/qstat -u $EUSER -l "
 #  qstat="/usr/local/bin/qstat_all | grep $EUSER "
-  qstat="squeue -u $EUSER --format=%.30j"
+  qstat="squeue -u $EUSER --format=%.40j"
   [[ $MACHINE =  vargas.idris.fr || "$*" = *ulam.idris.fr* ]]  && qstat="llq -u $EUSER -f %jn"
-  [[ $MACHINE =  beaufix || $MACHINE = prolix ]]  && qstat="squeue -u $EUSER --format=%.30j"
+  [[ $MACHINE =  beaufix || $MACHINE = prolix ]]  && qstat="squeue -u $EUSER --format=%.40j"
   local_rsh $MACHINE -l $QUSER "$qstat" | grep $ENAM"_" > QRUN
 # 
 # .. If the model is not running: we are possibly just between two relances.
@@ -438,13 +452,25 @@ else
 # -----------------------------------------------------
 #      echo -n "  ... " >> OUTPUT
       local_rsh $MACHINE -l $QUSER ls > QRUN
-      [ ! -s QRUN ] && echo "Check your .netrc for user $QUSER and machine $MACHINE" && exit 1
+      [ ! -s QRUN ] && echo "Check your .netrc for user $QUSER and machine $MACHINE" && nettoie && exit 1
 
-      local_rsh $MACHINE -l $QUSER "$qstat" | grep $ENAM"_" > QRUN
+      #
+  
+
+      # Test if experiment (or step2) is running
+      local_rsh $MACHINE -l $QUSER "$qstat" | grep  $regexp > QRUN
       
-      if [ ! -s QRUN ] ; then
+      PENDING=0 ; step3_running=0 
+      if [ $ARCH = DURING ] ; then
+	  local_rsh $MACHINE "[ -f $RELDIR/ftexp/a_postpro_is_pending ]" && PENDING=1
+	  # Test if step3 is running
+	  rm -f QRUN3 ; local_rsh $MACHINE -l $QUSER "$qstat" | grep  $regexp_step3 > QRUN3
+	  [ -s QRUN3 ] && step3_running=1
+      fi
+      
+      if [ ! -s QRUN ] ; then # Job is not running
           #
-          # For now only Model crash (for unknown reason) are supposed - try #1
+          # For now only Model crash (for unknown reason) are assumed - try #1
           read dateprec bidon nbrel bidon < $RELFILE 
 
           # Reset the re-launch number if the experiment has done some progress
@@ -464,24 +490,25 @@ else
 		  [ "$ADR" ] && mail -s "verifrelan : crash $ENAM" $ADR < file.txt
 		  rm file.txt
               else
-		  nbrel=$(( nbrel + 1 ))
-		  log=$CHKREL/$ENAM.relan.$$
-		  
-		  if [ ${ARCH:-BEFORE} = DURING ] ; then 
-		      echo "Cannot re-launch because ARCHIVING=DURING" >> OUTPUT 
+		  if [ $PENDING -eq 1 -a $step3_running -eq 0 ] ; then
+		      echo "Cannot re-launch : a postpro has not completed" >> OUTPUT 
 		      rep=3
 		      cat <<-EOF > file.txt
 			Date    : $today
 			Relance : $ENAM 
 			Machine : $MACHINE
-			Probleme - On a ne peut relancer car ARCHIVING=DURING. DAFC=$DAFC
+			Probleme - On a ne peut relancer car un postpro est plante 
+			et ARCHIVING=DURING. DAFC=$DAFC
 			EOF
 		      [ "$ADR" ] && mail -s "verifrelan : crash $ENAM" $ADR < file.txt
 		      rm file.txt
 		  else
-                  # Let a user's script analyze which model has failed, and why
-                  # It should return a string stating reason for crash. Empty string 
-	          # means : no explanation, no cure
+		      nbrel=$(( nbrel + 1 ))
+		      log=$CHKREL/$ENAM.relan.$$
+		  
+                      # Let a user's script analyze which model has failed, and why
+                      # It should return a string stating reason for crash. Empty string 
+	              # means : no explanation, no cure
 		      fautif=$($ANALSCRIPT $ENAM $MACHINE $EUSER $RELDIR $CHKREL)
 		      
                       # Launch a user's script for modifying some namelist, based 
@@ -543,7 +570,7 @@ cat OUTPUT >> $OUTPUTG
 [ $fprint -ne 0 ] && cat OUTPUT 
 rm OUTPUT ; 
 cd $CW ; rm -rf $TEMPO
-exit $rep
+nettoie && exit $rep
 
 
 #

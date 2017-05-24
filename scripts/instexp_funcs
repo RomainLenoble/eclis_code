@@ -183,7 +183,6 @@ function create_his_file () {
 	-e s%^VERS.*%VERS\ ${RELVERS:-$ECLIS/Ext_tools/relan}%g \
 	${TOOL}/PATRON_AAAAMMJJ_his >> $hisfile
 #
-    add_param EEE_his IOXBACKUPDATE  0 "If set : should restore Xios incr. files from backup for the run at that DACT"
     add_param EEE_his LON_ANETO "$LON_ANETO" "If at CNRM, should we use the cluster"
     add_param EEE_his LCHKARCH "${LCHKARCH:-1}" "When ARCHIVING=DURING, do/don't check former archiving is OK before going on"
     add_param EEE_his ARCHIVE_ROOT "${ARCHIVE_ROOT}" "If set, use cp instead of ftget, and this location as root"
@@ -329,7 +328,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	EXP_END_CMD="$EXP_END_CMD"
 	OTHER_FILES="$OTHER_FILES_BASENAMES"
 	FTPUTOPT="$FTPUTOPT"
-	FTEGTOPT="$FTGETOPT"
+	FTGETOPT="$FTGETOPT"
 	#
 	LIOSOUT=$LIOSOUT
 	IOSDIR=${IOSDIR:-iosdir}

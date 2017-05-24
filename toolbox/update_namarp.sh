@@ -89,6 +89,11 @@ sed -e "s/;.*//"  -e "/^ *$/d" \
     -e "s/MBX_SIZE=.*AUTO.*/MBX_SIZE=2048000000,/" \
     $Namelist > Namelist.tmp
 
+if egrep -q "LFPOS *= *AUTO" Namelist.tmp ; then
+    LFPOS=.T. ; [ $LSFXIOS -eq 1 ] && LFPOS=.F.
+    sed -e  -i "s/LFPOS *= *AUTO/LFPOS=$LFPOS/" Namelist.tmp 
+fi
+
 if egrep -q "LMCC03=.*AUTO" Namelist.tmp ; then
     LMCC03=.FALSE. ; [ $LCPL -eq 1 ] && LMCC03=.TRUE.
     sed -e  "s/LMCC03=.*AUTO.*/LMCC03=$LMCC03,/" Namelist.tmp >  Namelist.tmp2

@@ -27,10 +27,11 @@ normalize_date () {
     day=${date:6:2}
     [ $day == 00 ] && day=31 && month=$((10#$month - 1))
     [ $month -eq 0 ] && month=12 && year=$(( 10#$year - 1))
-    printf "%4d%02d%02d" $year $month $day
+    printf "%4d%02d%02d000000" $year $month $day
 }
 #
-regexp="(.*)_([0-9]{4,12})[-_]([0-9]{4,12})(.*)"
+regexp="(.*)_([0-9]{4,14})([-_])([0-9]{4,14})(.*)"
+#echo $regexp
 #
 mkdir -p $ftios ; rm -f $ftios/*
 cd $ioxdir ; files=$(ls)
@@ -40,7 +41,7 @@ for xios_filename in $files; do
     begin=$(echo $xios_filename |  sed -r -e "s/$regexp/\2/") ;
     [ $begin = $xios_filename ] && continue
     #
-    end=$(echo $xios_filename |  sed -r -e "s/$regexp/\3/")   ;
+    end=$(echo $xios_filename |  sed -r -e "s/$regexp/\4/")   ;
     [ $end   = $xios_filename ] && continue
     #
     [ ${#begin} -ne ${#end} ] && echo "Issue intepreting dates for $xios_filename by $0" && continue
@@ -63,7 +64,7 @@ for xios_filename in $files; do
 	if [ $forced -eq 1 ] ; then  
 	    datefc=$(normalize_date $((nextdate - 1)))
 	    n=${#end} ; dafc=${datefc:0:$n}
-	    content_based_name=$(echo $xios_filename | sed -r -e "s/$regexp/\1_\2-${dafc}\4/")
+	    content_based_name=$(echo $xios_filename | sed -r -e "s/$regexp/\1_\2\3${dafc}\5/")
 	    cp $xios_filename $ftios/$content_based_name
 	    # Store alias scheme in index
 	    sed -i -e "/$content_based_name /d" \

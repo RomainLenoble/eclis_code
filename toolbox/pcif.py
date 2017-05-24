@@ -11,7 +11,7 @@ Also : delete the local file
 
 """
 
-import os, os.path, sys, subprocess, re
+import os, os.path, sys, subprocess, re, time
 from ftplib import FTP as ftp
 import netrc
 
@@ -25,7 +25,23 @@ def putFiles(SOURCEDIR,ARCHDIR,ARCHIVE,debug=False):
     #
     secrets = netrc.netrc()
     login, account, password = secrets.authenticators(ARCHIVE)
-    connection=ftp(ARCHIVE,login,password)
+
+    # Hendrix sometimes has hard failures in authentication
+    ntrials=1 ; connected=False
+    while ntrials <= 5 and not connected :
+        try:
+            if debug : print "Trying to connect",
+            connection=ftp(ARCHIVE,login,password)
+            if debug : print " OK"
+            connected=True
+        except :
+            # TBD : make a sleep
+            ntrials +=1
+            if debug : print " failed - waiting for 10s "
+            time.sleep(10)
+    if not connected :
+        if debug : print "Cannot connect after max trial number"
+        return False
     #
     # Create remote dir if needed, and read remote dir content 
     #
