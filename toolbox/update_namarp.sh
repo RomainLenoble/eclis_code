@@ -70,7 +70,7 @@ sed -e "s/;.*//"  -e "/^ *$/d" \
     -e "s/NINDAT=.*/NINDAT=${YEAR}${MONTH}${DAY},/" \
     -e "s/NSSSSS=.*/NSSSSS=$NSSSSS,/" \
     -e "s/NSTOP=.*/NSTOP=$NSTOP,/" \
-    -e "s/NFRHIS=.*AUTO.*/NFRHIS=$NFRHIS,/" \
+    -e "s/NFRHIS=.*/NFRHIS=$NFRHIS,/" \
     -e "s/NFRSFXHIS=.*/NFRSFXHIS=$NFRSFXHIS,/" \
     -e "s/NFRCORM=.*AUTO.*/NFRCORM=$NFRPOS,/" \
     -e "s/NFRPOS=.*AUTO.*/NFRPOS=$NFRPOS,/" \
@@ -91,7 +91,7 @@ sed -e "s/;.*//"  -e "/^ *$/d" \
 
 if egrep -q "LFPOS *= *AUTO" Namelist.tmp ; then
     LFPOS=.T. ; [ $LSFXIOS -eq 1 ] && LFPOS=.F.
-    sed -e  -i "s/LFPOS *= *AUTO/LFPOS=$LFPOS/" Namelist.tmp 
+    sed -i -e "s/LFPOS *= *AUTO/LFPOS=$LFPOS/" Namelist.tmp 
 fi
 
 if egrep -q "LMCC03=.*AUTO" Namelist.tmp ; then

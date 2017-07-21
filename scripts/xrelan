@@ -1,20 +1,20 @@
 #!/bin/bash
 doc="""
-\nUsage : $0 EXPID [ further args for relan ]\n
+\nUsage : $0 EXPID [ start_date, or further args for relan ]\n
  \n
 For relan on an experiment EXPID which produces XIOS incremental files \n 
-and which has an issue when trying to go on complementing local \n
+and which had an issue when trying to go on complementing local \n
 incremental files (the ones located in RELANCE_DIR/ftexp/iox). The  \n
 solution is to start again from the date of a former backup of (non- \n
-corrupted) incremental files  \n
+corrupted) incremental files, or from start_date if no backup done yet \n
  \n
 What is done : \n
 1- clean RELANCE_DIR/ftexp/iox \n
 2- read xios backup history file RELANCE_DIR/iox_backups for a new start date \n
+   (or use 2nd argument start_date if no backup available)\n
 3- change DATC to that date and DAFC to that date minus 1 day \n
 4- relan (Eclis will fetch the relevant backup files from archive machine) \n
 """
-
 EXPID=$1 ; shift
 [ -z $EXPID ] && echo -e $doc && exit 1
 set -x
@@ -34,13 +34,18 @@ else
     if [ ! -d $IOXDIR ] ; then echo "Warn : no incremental files directory $IOXDIR">&2
     else rm -fR $IOXDIR/*  ; fi
 
-    dat=$(tail -n 1 $BHIS) 
+    dat=$(tail -n 1 $BHIS)
+    [ $dat -eq "00000000" ] && dat=${2:-"00000000"} 
     if [ $dat -ne "0000000" ] ; then 
 	sed -i \
 	    -e "s/^DACT .*/DACT $dat /g"\
 	    -e "s/^DAFC .*/DAFC $((dat -1))/g" $HIS
     else
-	echo "No backup yet exist for $EXPID. Assuming that history file is in initial state" >&2
+	if [ -z "$2" ] ; then
+	    echo "No backup yet exist for $EXPID. Should restart from scratch. "
+	    echo "Please provide start date as second argument (YYYYMMDD)"
+	    exit 1
+	fi
     fi
     relan $EXPID $*
 fi

@@ -56,7 +56,6 @@ param_file=$0
 # Setting up CM general environment
 . $ECLIS_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}fe
 ARCHIVE=${ARCHIVE_FOR_TESTING:-$ARCHIVE}
-TOOL=${TOOL:-$ECLIS/toolbox}
 script=${script:-$ECLIS/scripts/$defscript}
 
 echo -e  "Installing experiment $EXPID in group $GROUP"
@@ -106,7 +105,7 @@ instexp_process_plugins () {
     #
     plugins_dir=$RELDIR/plugins ; rm -fR $plugins_dir ; mkdir -p $plugins_dir 
     prefix="PLUGIN_"
-    sections="PREINSTALL INSTALL FETCH FETCH_LOOP FETCH_LOOP1 FETCH_LOOP2 COMPUTE_EARLY_INIT COMPUTE_INIT COMPUTE_BEFORE COMPUTE_AFTER COMPUTE_AFTER_LATE COMPUTE_END PUT_LOOP_EARLY PUT_LOOP PUT "
+    sections="PREINSTALL INSTALL FETCH FETCH_LOOP FETCH_LOOP1 FETCH_LOOP2 FETCH_END COMPUTE_EARLY_INIT COMPUTE_INIT COMPUTE_BEFORE COMPUTE_AFTER COMPUTE_AFTER_LATE COMPUTE_END PUT_LOOP_EARLY PUT_LOOP PUT "
     
     for section in $sections ; do cat /dev/null > $plugins_dir/$section ; done
     
@@ -337,6 +336,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	IOSOUTARCH="$IOSOUTARCH"
 	#
 	LIOXOUT=$LIOXOUT
+	LIOXPUT=$LIOXPUT  #disable ftput of IOX outputs if set to 0 - for dev purpose
 	IOXDIR=$IOXDIR
 	POSTIOX=$POSTIOX
 	IOXOUTPATT="$IOXOUTPATT"
@@ -348,6 +348,11 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	LIOXREST=$LIOXREST
 	IOXSAVEPER=$IOXSAVEPER
 	#
+	LDR=$LDR
+	DR_EXP_SET=$DR_EXP_SET
+	DR_LAB_SET=$DR_LAB_SET
+	DR2XML=$DR2XML
+	DO_DR2XML=$DO_DR2XML
 	EOF
 }
 
@@ -514,7 +519,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	POSTOCE=${POSTOCE}
 	OCELISTOUT="${OCELISTOUT}"
 	LOCEOUT=$LOCEOUT
-	LOCEIOS=${LOCEIOS:-1}
+	LOCEIOS=$LOCEIOS
 	LICE=$LICE
 	LICEOUT=$LICEOUT
 	LICEREST=$LICEREST

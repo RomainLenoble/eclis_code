@@ -25,7 +25,15 @@ if [ "$filenames" ] ; then
 	if [ $nproc -gt 1 ] ; then 
 	    # Launch rebuild on files list, test result, and clean input files
 	    if [ -z "$REBUILD" ] # REBUILD must be set for 'new' rebuild script
-	    then $(dirname $0)/rebuild_nemo -f -o ${pat}.nc $tomerge
+	    then 
+              $(dirname $0)/rebuild_nemo -f -o ${pat}.nc $tomerge
+              # to replace with zeros any missing domains 
+              module load cdo
+              cdo ltc,1e+20 ${pat}.nc ${pat}_mask.nc
+              cdo mul ${pat}_mask.nc ${pat}.nc ${pat}_corr.nc
+              mv ${pat}_corr.nc ${pat}.nc
+              rm -f ${pat}_mask.nc
+              module unload cdo 
 	    else $REBUILD ${pat} $nproc ; fi 
 	    if [ $? -eq 0 ] ; then 
 		if [ -f ${pat}.nc ] ; then  rm -f $tomerge nam_rebuild

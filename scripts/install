@@ -17,13 +17,33 @@
 #   - storing plugins and executing their PLUGIN_[PRE]INSTALL parts
 [[  "$*"  == *nogo* ]] && return 0
 [[ $* == *setx* ]] && set -x
-[[ $0 != *param_* ]] && echo -e "$0\nWarn : The installer should be sourced from a 'param_' file">&2 
-[ -z $EXPID ] && echo "You must set EXPID ">&2 && exit 1
-[ "${EXPID:16}" ] && echo "Because of NEMO, EXPID must have at most 16 characters">&2 && exit
 [ -z $INSTALLER ] && echo "You must set INSTALLER to a CNRM-CM experiment installation script path">&2 && exit 1
 INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
 . $INSTALLER_DIR/instexp_funcs
 export ECLIS=${SETCM:-$(dirname $INSTALLER_DIR)}
+TOOL=${TOOL:-$ECLIS/toolbox}
+
+if [ ${LDR:-0} -ne 0 ]; then 
+    [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to experiment's settings file" && exit 1
+    [ ! -f ${DR_LAB_SET:-foo} ] && echo "Must set DR_LAB_SET to lab and model's settings file" && err=1
+    [ ! -x ${DR2XML:-foo} ] && echo "Must set DR2XML to an executable script" && err=1
+    # Here, could change settings using Eclis params : "$DR_MODELID" "DR_EXPERIMENT" "$DR_REALIZATION"
+    # "$DR_INITIALIZATION" "$DR_PHYSICS" "$DR_FORCINGS"
+fi
+
+if [ ${LDR:=0 } -ne 1 ] ; then # Ensure that param file has set EXPID (usually from filename suffix)
+    [[ $0 != *param_* ]] && echo -e "$0\nWarn : The installer should be sourced from a 'param_' file">&2 
+    [ -z $EXPID ] && echo "You must set EXPID ">&2 && exit 1
+fi
+if [ $LDR -ne 0 ] ; then 
+    name=$($TOOL/expid_from_settings $DR_EXP_SET) 
+    ([ $? -ne 0 ] || [ -z $name ]) && echo "Cannot derive an experiment name from $DR_EXP_SET" && exit 1
+    if   [ $LDR -eq 1 ] ; then EXPID=$name
+    elif [ $LDR -eq 2 ] ; then EXPID=$EXPID 
+    elif [ $LDR -eq 3 ] ; then EXPID=${EXPID}_$name ;
+    fi
+fi
+
 . $ECLIS/cm_environment
 
 EXPARCHDIR="${EXPARCHDIR:-~/${GROUP%/}/$EXPID}" ; EXPARCHDIR="${EXPARCHDIR/\/\//\/}"
@@ -418,13 +438,17 @@ if [ $LIOXOUT -eq 1 ] ; then
     IOXRESIN=xios_registry.bin
     IOXRESOUT=xios_registry.bin.out
     LIOXREST=0
-    echo " ****** Cleaning incremental files on ARCHIVE"
-    echo -e "prompt\ncd ${IOXOUTARCH}\nmdel *\ncd ..\nrmdir $IOXOUTARCH" | \
-	ftp ${ARCHIVE:-hendrix} |\
-	grep -E -v -i "(trying|Interactive|No such file)"
+    if [ ${LIOXPUT:-1} -eq 1 ] ; then 
+	echo " ****** Cleaning incremental files on ARCHIVE"
+	python $TOOL/ftp_mkdir.py ${ARCHIVE:-hendrix} $IOXOUTARCH || exit 1
+	#echo "**mkdir done - cleaning ..."
+	echo -e "prompt\ncd ${IOXOUTARCH}\nmdel *\ncd ..\nrmdir $IOXOUTARCH" | \
+	    ftp ${ARCHIVE:-hendrix} |\
+	    grep -E -v -i "(trying|Interactive|No such file)"
+    fi
     #  use a single output dir among runs for incremental Xios outputs 
     IOXDIR=${IOXDIR:-${FTEXP}/iox}
-    rm -fR $IOXDIR # clean it (for re-install cases)
+    rm -fR ${IOXDIR?} # clean it (for re-install cases)
     #  IOXOUTCPATT is then used to get start and end dates in filenames
     IOXOUTPATT=${IOXOUTPATT:-".*_([0-9]{4,12})-([0-9]{4,12}).*"}
     #  Use a dedicated post processing script, which analyzes completed files
@@ -433,6 +457,7 @@ if [ $LIOXOUT -eq 1 ] ; then
     #
     [ $ATMOUTARCH ] && [ $LSFXIOS -eq 1 ] && ATMOUTARCH=""
     [ $SFXOUTARCH ] && [ $LSFXIOS -eq 1 ] && SFXOUTARCH=""
+    [ $OCEOUTARCH ] && [ $LOCEIOS -eq 1 ] && OCEOUTARCH=""
     IOXSAVEPER=${IOXSAVEPER:-0} # Period for output files backup (in months)
     rm -f $RELDIR/iox_backups
     echo "00000000" > $RELDIR/iox_backups
@@ -441,8 +466,11 @@ fi
 # For now , LIOSOUT and LIOXOUT are incompatiblie
 [ $LIOSOUT -eq 1 -a $LIOXOUT -eq 1 ] && \
     echo "Cannot have LIOXOUT=1 and a non empty IOSOUTPATT yet" && err=1
+[ $LIOSOUT -eq 0 -a $LIOXOUT -eq 0 ] && [ $LSFXIOS -eq 1 -o $LRIVIOS -eq 1 -o $LOCEIOS -eq 1 ] && \
+    echo "Must set IOSOUTPATT to some value, or LIOXOUT to 1, when generating Xios outputs with Surfex, Trip or Nemo" && err=1
 
-if [ $LOCE -eq 1 ] ; then 
+
+if [ $LOCE -eq 1 ] ; then
     [ -z $NPROC_OCE ] && echo "Must set NPROC_OCE" && err=1 
     [ "$CREDAS" ] && OCEEXE=${OCEEXE:-$CREDAS/bin/$MACHTYPE/oce/model}  && \
 	OCENAMREF=${OCENAMREF:-$CREDAS/oce/namelist} && \
@@ -450,13 +478,17 @@ if [ $LOCE -eq 1 ] ; then
 	IOSNAMREF=${IOSNAMREF:-$CREDAS/ios/namelist} && \
 	DATA_OCE=${DATA_OCE:-$CREDAS/oce/data} 	
     LOCEREST=${LOCEREST:-1}
+    [ ${LOCEIOS:=0} -eq 1 ] && LOCEOUT=0 # Means that the cross-components handling of Xios outputs will be used
     LOCEOUT=${LOCEOUT:-1}
     [ -z $OCENAMREF ] && echo "OCENAMREF variable must be set to the ocean model namelist filename" && err=1 
     # [ -z $IOXNAMREF ] && echo "Warning: IOXNAMREF not set" 
     [ -z $OCERESARCH ] && [ "$EXPARCHDIR" ] && OCERESARCH="$EXPARCHDIR"/oce/restart
     [ -z $OCERESARCH ] && echo "OCERESARCH variable must be set to a relative directory which will host the ocean model restart files" && err=1
-    [ -z $OCEOUTARCH ] && [ "$EXPARCHDIR" ] && OCEOUTARCH="$EXPARCHDIR"/oce/output
-    [ $LOCEOUT -eq 1 ] && [ -z $OCEOUTARCH ] && echo "OCEOUTARCH variable must be set to a relative directory which will host the ocean model diagnostics" && err=1
+    if [ $LOCEOUT -eq 1 ] && [ -z $OCEOUTARCH ] ;
+    then
+       [ "$EXPARCHDIR" ] && OCEOUTARCH="$EXPARCHDIR"/oce/output
+       echo "OCEOUTARCH variable must be set to a relative directory which will host the ocean model diagnostics" && err=1
+    fi
     [ $LOCEREST -eq 1 ] && [ -z $OCEREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && \
 	OCEREST=$CREDAS/oce/restarts/$CREDAS_RESTARTS
     [ -z $OCEEXE ] || [ ! -x $OCEEXE ]&& echo "OCEEXE variable ($OCEEXE) must be set to an executable ocean model program"  && err=1
@@ -840,7 +872,7 @@ mv EEE_his ${RELDIR}/${EXPID}_his
 
 #
 SAVE_LISTING=${SAVE_LISTING:-no}
-[ $SAVE_LISTING != 'no' ] && \
+( [ $SAVE_LISTING != 'no' ] || [ $LDR -ne 0 ] ) && \
     DIR_LISTING=${DIR_LISTING:-${RELDIR}/listings} && mkdir -p $DIR_LISTING
 
 # Update reference namelists
@@ -902,6 +934,7 @@ if [ $LATM -eq 1 ] ; then
     else LMSE=1 ; fi
 fi
 #
+
 RESTART=$FTEXP/restart
 mkdir -p $RESTART
 (cd $RELDIR ; rm -f ftexp ; ln -sf ${FTEXP} ftexp )
@@ -1103,22 +1136,29 @@ if [ "$OTHER_FILES" ] ; then
     echo " ****** Copying auxilliary files in RELDIR : $OTHER_FILES_BASENAMES "
     i=1
     arrobas_seen=0
-    for f in $OTHER_FILES_BASENAMES ; do 
+    for f in $OTHER_FILES_BASENAMES ; do
 	eval g=$(echo $OTHER_FILES | awk "{print \$$i}")
-	if [ $LIOXOUT -eq 0 ] ; then 
-	    #grep -q "@IOXDIR@" $g && \
-		 #echo " String @IOXDIR@ should not be seen in $g" && err=1
-	    sed -e "s/@EXPID@/$EXPID/g" $g > $RELDIR/$f || err=1
-	    #cp -f $g $RELDIR/$f || err=1
+	if [[ $f == *xml ]] ; then 
+	    if [ $LIOXOUT -eq 0 ] ; then 
+		#grep -q "@IOXDIR@" $g && \
+		#echo " String @IOXDIR@ should not be seen in $g" && err=1
+		sed -e "s/@EXPID@/$EXPID/g" $g > $RELDIR/$f || err=1
+	    else
+		if [ -f $g ] ; then 
+		    grep -q "@IOXDIR@" $g && arrobas_seen=1
+		    sed -e "s%@IOXDIR@%$IOXDIR\/%g" \
+			-e "s/@EXPID@/$EXPID/g" $g > $RELDIR/$f || err=1
+		else
+		    [[ ! $g == *dr2xml_* ]] && echo "Missing file : $g " && err=1
+		fi
+	    fi
+	    echo "$RELDIR/$f $IOXARCH/$f" >> putnam
+	    i=$((i + 1))
 	else
-	    grep -q "@IOXDIR@" $g && arrobas_seen=1
-	    sed -e "s%@IOXDIR@%$IOXDIR\/%g" \
-		-e "s/@EXPID@/$EXPID/g" $g > $RELDIR/$f || err=1
+	    cp -f $g $RELDIR/$f || err=1
 	fi
-	echo "$RELDIR/$f $IOXARCH/$f" >> putnam
-	i=$((i + 1))
     done
-    [ $LIOXOUT -eq 1 ] && [ $arrobas_seen -eq 0 ] && \
+    [ $LIOXOUT -eq 1 ] && [ $arrobas_seen -eq 0 ] && [ ${LDR:-0} -eq 0 ] &&\
 	echo " String @IOXDIR@ should be seen in some xml file" && err=1
 fi
 #

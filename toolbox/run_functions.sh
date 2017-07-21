@@ -772,6 +772,31 @@ else printf "%04d%02d\n" $YYYY $((10#$MM)) ; fi
 set -x
 }
 
+YYYYMMDD_plus_DD () {
+# Adds a number of days to a date YYYYMMD or YYYYMM. 
+# This number should be less than next month's length
+#set +x
+typeset YYYYMMDD=$1
+typeset YYYY
+typeset  MM
+typeset DD
+ADD=$2
+YYYY=$(echo $YYYYMMDD| cut -c 1-4)  MM=$(echo $YYYYMMDD|cut -c 5-6) ; DD=$(echo $YYYYMMDD| cut -c 7-8) 
+REST=$(( $(NBDAY_MONTH $YYYY $MM $DD) - 1 ))
+if [ $ADD -le $REST ] ; then
+    DD=$(( 10#$DD + 10#$ADD ))
+else
+    DD=$(( 10#$ADD - 10#$REST ))
+    MM=$(( 10#$MM + 1 ))
+    if [ $MM -gt 12 ] ; then
+	MM=01
+	YYYY=$(( 10#$YYYY + 1 ))
+    fi
+fi
+printf "%04d%02d%02d\n" $YYYY $((10#$MM)) $((10#$DD))
+#set -x
+}
+
 check_forcing_file () {
 # Checks that for FILE_PATTERN arg2, and DATE_SCENARIO arg3, a forcing file exists for DATE
 # arg4 (YYYYMM or YYYYMMDD), and is compatible with GEOMetry

@@ -1,24 +1,26 @@
 #!/bin/bash
 set -ex
-# Text below uses these argument names :
-nextdate=$1  # Same as EClis NEXTDATE - e.g. 19790202 at run end if run finishes at 19790201
+# Comments below use these argument names :
+nextdate=$1  # Same as Eclis NEXTDATE - i.e. last simulated date plus one day - e.g. 19790202 at run end if run finishes at 19790201
 ioxdir=$2
 ioxinx=$3
 ftios=${4:-bidon}
 forced=${5:-0}
 
-# This script makes a copy (or move) incremental files contained
+# This script makes a copy (or moves) incremental files contained
 # in dir IOXDIR, to dir FTIOS, for a transfer to  be done by a later script.
 
 # Let us say that a file is 'complete' if the end date component of its name
 # is before NEXTDATE.
 # Files which are complete are moved whatever the value of FORCED
-# If FORCED=1, files which are not complete are copied
+# If FORCED=1 :
+#   - files which are not complete are copied
+#   - files which name include "fx_" are also copied
 
-# For files which are not complete, this script tells how the filename
-# should be changed at remote location (based on NEXTDATE)
-
-# The local->remote) renaming scheme is written in ioxinx
+# For files which are not complete, this script tells how
+# the filename should be changed at remote location to represent the
+# actual content (based on NEXTDATE)
+# The local->remote renaming scheme is written in IOXINX
 
 normalize_date () {
     date=$1
@@ -27,7 +29,7 @@ normalize_date () {
     day=${date:6:2}
     [ $day == 00 ] && day=31 && month=$((10#$month - 1))
     [ $month -eq 0 ] && month=12 && year=$(( 10#$year - 1))
-    printf "%4d%02d%02d000000" $year $month $day
+    printf "%4d%02d%02d000000" $year $((10#$month)) $((10#$day))
 }
 #
 regexp="(.*)_([0-9]{4,14})([-_])([0-9]{4,14})(.*)"
@@ -72,5 +74,17 @@ for xios_filename in $files; do
 	fi
     fi
 done
+
+set +e
+fixed_files=$(ls *fx_*nc)
+set -e
+if [ $forced -eq 1 ] ; then 
+    for fixed in $fixed_files; do
+	cp $fixed $ftios
+	# Store alias scheme in index
+	sed -i -e "/$fixed /d" -e "\$a $fixed $fixed" $ioxinx
+    done
+fi
+
 exit 0
 

@@ -219,18 +219,28 @@ if [ $LIOXOUT -eq 1 ] ; then
     if [ $last_backup_nexdate -ge $RESDATE ] ; then 
       python $HOM_TOOL/giftc.py $RESDATE $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 [DIRREL]/iox_index 1  || ERROR
     else
-       ERROR_SUBJECT=" $EXPID cannot carry on from $RESDATE : backup is too old; try $last_backup_nexdate"
-       ERROR_TEXT=" 
-         Experiment $EXPID was relaunched at $RESDATE and there is no incremental result file on IOXDIR 
-            ($IOXDIR) 
-         Further, the last backup of such files is dated $last_backup_nexdate 
-            (see [DIRREL]/iox_backups)
-         Hence, there is most probably no way to carry on properly with this experiment from that date. 
-
-         You may use script xrelan to resart from last backup ('xrelan $EXPID')
-         
-         (however, if you dare by-passing this sanity check, just create any file suffixed by '.nc' in $IOXDIR)
-         "
+       if [ $last_backup_nexdate -eq 00000000 ] ; then 
+          ERROR_SUBJECT=" $EXPID must be restart from simulation start date"
+          ERROR_TEXT=" 
+            Experiment $EXPID was relaunched at $RESDATE and there is no incremental result file on IOXDIR 
+               ($IOXDIR) 
+            Further, there was yet no backup saved for this experiment. Hence, it shoud be restarted from scratch.
+            You may use script $ECLIS/scripts/xrelan to do so ('xrelan $EXPID $INIDATE')
+            "
+       else
+          ERROR_SUBJECT=" $EXPID cannot carry on strait from $RESDATE : no backup for that date"
+          ERROR_TEXT=" 
+            Experiment $EXPID was relaunched at $RESDATE and there is no incremental result file on IOXDIR 
+               ($IOXDIR) 
+            Further, the last backup of such files is dated $last_backup_nexdate 
+               (see [DIRREL]/iox_backups)
+            Hence, there is most probably no way to carry on properly with this experiment from that date. 
+   
+            You may use script $ECLIS/scripts/xrelan to resart from last backup ('xrelan $EXPID')
+            
+            (however, if you dare by-passing this sanity check, just create any file suffixed by '.nc' in $IOXDIR)
+            "
+       fi
        ERROR
     fi
   else
@@ -281,6 +291,7 @@ fi
 #MTOOL include files=[this:oceforcing].oce_forcing.FETCH_LOOP2
 #MTOOL include files=FETCH_LOOP2
 #MTOOL include files=cnrm-cm.loop_end 
+#MTOOL include files=FETCH_END
 
 
 fi
@@ -365,8 +376,7 @@ function ERROR {
    echo """ 
    Error in preparing execution $YEAR$MONTH
    Look at step output ($MTOOL_STEP_DEPOT/step.[this:number].out), 
-   and at [DIRREL]/last_upd* in priority 
-   and check the existence of forcing files
+   (and possibly also at [DIRREL]/last_upd*)
    """>filemssg.txt
    [ $RUNMAIL  ] && mail -s "$EXPID pre-compute error $YEAR$MONTH on [this:host]" $RUNMAIL < filemssg.txt
  fi
@@ -520,7 +530,7 @@ MODELSUM=0
   mkdir tmp
   for f in ${ATMRESIN} ${SFXFRESIN} ${SFXTRESIN} ${SFXPGDIN} ${RIVRESIN} \
       ${NISRESIN} ${IOXRESIN} ${CPLATMRESIO} ${CPLLSMRESIO} ${CPLOCERESIO} \
-      ${CPLICERESIO} ${CPLRIVRESIO} ${CPLNISRESIO} plugins ; do 
+      ${CPLICERESIO} ${CPLRIVRESIO} ${CPLNISRESIO} plugins dr2xml*xml ; do 
         mv -f $f tmp || :
   done
   rm -fr !tmp ;   mv tmp/* . ;  rmdir tmp
@@ -563,6 +573,7 @@ fi
   [ "$IOXNAM" ] && cp [DIRREL]/$IOXNAM .
   [ "$IOSNAM" ] && cp [DIRREL]/$IOSNAM . 
   #
+
   # Cleaning output dirs
   FTATMOUT=${FTEXP}/tardir.${YYMMDATE} ; FTSFXOUT=${FTEXP}/sfxdir.${YYMMDATE} 
   FTRES=${FTEXP}/resdir.${YYMMDATE}    ; FTRIVOUT=${FTEXP}/rivdir.${YYMMDATE}
@@ -597,8 +608,16 @@ fi
   [ "$DATA_IOS" ] && ln -sf $DATA_IOS/* . 
   [ "$CPLEXE"   ] && ln -sf ${CPLEXE} oasis
   [ $LIOS -eq 1 ] && [ $NPROC_IOS -ne 0 ] && ln -sf ${IOSEXE} ionemo
-  for f in $OTHER_FILES ; do ln -sf [DIRREL]/$f . ; done   #eval g=$f ; cp -f $g . || exit
-
+  for f in $OTHER_FILES ; do [ -f [DIRREL]/$f ] && ln -sf [DIRREL]/$f . ; done   
+      #eval g=$f ; cp -f $g . || exit
+  if  [ $LDR -ne 0 ] && [ $MONTH -eq 1 -o $AT_START -eq 1 ] && [ ${DO_DR2XML:-1} -eq 1 ]; then 
+    rm -f dr2xml*xml
+    out=$DIR_LISTING/dr2xml_$YEAR.out
+    echo "Output of dr2xml lies at $out"
+    $DR2XML $EXPID $DR_LAB_SET $DR_EXP_SET $YEAR $(YYYYMMDD_plus_DD $ENDDATE 1) $IOXDIR/ >  $out || ERROR
+    cat $out
+    for x in $(ls dr2xml*xml) ; do cp $x $DIR_LISTING/${x/.xml/_${YEAR}.xml}; done 
+  fi 
   OPA_RESTART=".true."
   [ $RESDATE -eq $INIDATE -a $IMONTH -eq 1 -a ${LOCEREST:-1} -eq 0 ] && OPA_RESTART=".false."
   ICE_RESTART=".true."
@@ -624,7 +643,7 @@ fi
   [ $LNIS -eq 1 ] && $UPDNAMNIS ${NISNAM} $EXPID $YEAR $MONTH $DAY $NDAY $TOTAL_PROC_NIS
      [ -f ./defvars ] && . ./defvars
   [ $LCPL -eq 1 ] && $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "$TOTAL_PROC_ARP" "$TOTAL_PROC_LSM" "$TOTAL_PROC_OCE" "$TOTAL_PROC_ICE" "$TOTAL_PROC_RIV" "$TOTAL_PROC_NIS" "$TOTAL_PROC_IOS" "$LSFXCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
-  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL ${LOCEIOS:-$LOCE} ${LSFXIOS:-0} ${LRIVIOS:-0} 
+  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVIOS:-0} 
 
 #MTOOL include files=[this:atmforcing].atm_forcing.COMPUTE_BEFORE
 #MTOOL include files=[this:lsmforcing].lsm_forcing.COMPUTE_BEFORE
@@ -730,6 +749,7 @@ fi
   MODELEND=$(date +%s)
   MODELSUM=$(( 10#$MODELSUM + 10#$MODELEND - 10#$MODELBEGIN ))
   if   [ $rep -ne 0 ] ; then 
+    FAULT="unknown"
     if [ $LICE -eq 1 ] && [ -f "$ICELISTOUT" ] ; then 
        grep -q STOP $ICELISTOUT && FAULT+="see first Icemodel output last_$ICELISTOUT" && ERROR
     # Surfex in Arpege may have called sfx_abort
@@ -752,6 +772,8 @@ fi
          FAULT+="Xios pb - see $first $IOSERRPATT and $IOSLISTOUT " && ERROR
       fi
     fi
+    grep -q "TIME LIMIT" run_stderr && FAULT="TIME LIMIT"
+    ERROR
   fi
   # Surfex may end up with 0 status while it hasn't produced an ouput
   [ "$SFXEXE" ] && [ ! -f $SFXFRESOUT ] && \
@@ -846,7 +868,7 @@ fi
     done
   fi
   # Actual Xios restart output name is input name!
-  if [ $LIOXOUT -eq 1 ] ; then 
+  if [ $LIOXOUT -eq 1 -a $AT_END -eq 0 ] ; then 
       IOXRES=${IOXRESOUT} 
       cp -f -L $IOXRESIN $IOXRESOUT  || \
       (echo "You have set LIOXOUT to 1 while your xml files do not call for incremental files (or your run do not produce any)" && \
@@ -916,7 +938,7 @@ fi
     [ $LRIV -eq 1 ] && [ $CPLRIVRESGEN ] && TOPUT cp ${CPLRIVRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLRIVRESGEN} _DDDD_ ${NEXTDATE})
     [ $LNIS -eq 1 ] && [ $CPLNISRESGEN ] && [ "$CPLNISRESGEN" ] && TOPUT cp ${CPLNISRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLNISRESGEN} _DDDD_ ${NEXTDATE})
   fi
-  if [ $LIOXOUT -eq 1 ] ; then 
+  if [ $LIOXOUT -eq 1 -a $AT_END -eq 0 ] ; then 
     if [ -f $IOXRES ] ; then 
       TOPUT cp ${IOXRES} $RESTART/iox $IOXRESARCH ftputres.${RESDATE} $( SUBS ${IOXRESGEN} _DDDD_ ${NEXTDATE})
     else
@@ -996,7 +1018,7 @@ fi
      fi
   fi
   #
-  # Rename and mv XIOS output files and namelist
+  # Rename and mv XIOS output files and namelist (non-incremental case)
   #
   if [ $LIOSOUT -eq 1 ] ; then
     [ $LIOS -eq 1 ] && cp ${IOSNAM} $FTIOSOUT/NAM${EXPID}${YYMMDATE}
@@ -1057,7 +1079,7 @@ fi
 
 CPBEGIN=$(date +%s)
 # Copy or move Xios incremental files to another dir (for transfer during step 3)
-if [ $LIOXOUT -eq 1 -a $exec_error -eq 0 ] ; then 
+if [ $LIOXOUT -eq 1 -a ${LIOXPUT:-1} -eq 1 -a $exec_error -eq 0 ] ; then 
   mkdir -p ${IOXDIR}.$RESDATE
   LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) # defined in run_functions.sh
   [ $AT_END -eq 1 ] && LBACKUP_TS=1
@@ -1255,7 +1277,7 @@ cat /dev/null > ftputout.${RESDATE}
 TO_ERASE="" # List of directories which were correctly archived and can be erased
 
 # Backup Xios incremental outputs
-if [ $LIOXOUT -eq 1 ] ; then 
+if [ $LIOXOUT -eq 1 -a ${LIOXPUT:-1} -eq 1 ] ; then 
   if [ $NEXTDATE ] ; then
     if [ $exec_error -eq 0 ] ; then 
       if [ -d ${IOXDIR}.$RESDATE ] ; then 
@@ -1514,18 +1536,19 @@ if [ $RESTE -eq 0 -o ${RESDATE} -eq [DATF] ]; then
   if [ $((RESDATE - INIDATE)) -gt 50000 ] ; then
    set +e
    cd [DIRREL]
-   if [ 1 -eq 1 -o ${SAVE_LISTING != "all" ] ; then 
+   if [ 1 -eq 1 -o ${SAVE_LISTING} != "all" ] ; then 
      \rm [MNEMO]_$((RESYEAR-1))*.o* 
      \rm [MNEMO]_$((RESYEAR-2))*.o* 
      \rm [MNEMO]_$((RESYEAR-3))*.o* 
      \rm [MNEMO]_$((RESYEAR-4))*.o* 
      \rm [MNEMO]_$((RESYEAR-5))*.o* 
-  else
+   else
      mv -f [MNEMO]_$((RESYEAR-1))*.o* $DIR_LISTING
      mv -f [MNEMO]_$((RESYEAR-2))*.o* $DIR_LISTING
      mv -f [MNEMO]_$((RESYEAR-3))*.o* $DIR_LISTING
      mv -f [MNEMO]_$((RESYEAR-4))*.o* $DIR_LISTING
      mv -f [MNEMO]_$((RESYEAR-5))*.o* $DIR_LISTING
+   fi
   fi
 fi
 EOJ

@@ -15,6 +15,19 @@ import os, os.path, sys, subprocess, re, time
 from ftplib import FTP as ftp
 import netrc
 
+def makedirs(connect, path):
+    dirs = path.split('/')
+    current_path = ''
+    #
+    for dirname in dirs:
+        current_path = os.path.join(current_path, dirname)
+        #
+        try:
+            connect.cwd(dirname)
+        except:
+            connect.mkd(dirname)
+            connect.cwd(dirname)
+
 def putFiles(SOURCEDIR,ARCHDIR,ARCHIVE,debug=False):
     #
     # First check that there is some file to transfer
@@ -45,19 +58,7 @@ def putFiles(SOURCEDIR,ARCHDIR,ARCHIVE,debug=False):
     #
     # Create remote dir if needed, and read remote dir content 
     #
-    try:
-        connection.cwd(ARCHDIR)
-    except:
-        try:
-            connection.cwd(os.path.dirname(ARCHDIR))
-        except:
-            print "Trying creating %s "%os.path.dirname(ARCHDIR)
-            connection.mkd(os.path.dirname(ARCHDIR))
-            #print "Directory %s created "%os.path.dirname(ARCHDIR))
-        print "Trying creating %s "%ARCHDIR
-        connection.mkd(ARCHDIR)
-        #print "Directory %s created"%ARCHDIR
-        connection.cwd(ARCHDIR)
+    makedirs(connection,ARCHDIR)
     files=connection.nlst()
     #
     # Build a dict of remote filenames which keys are filenames without end dates

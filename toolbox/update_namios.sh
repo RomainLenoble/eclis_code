@@ -14,7 +14,7 @@ lrivxios=$6
 #
 value=false ; 
 [ $nproc -gt 0 ] && value=true
-sed -i -r -e "s/(.*)using_server(.*)([\.>]).*([\.<])(.*)/\1using_server\2\3${value}\4\5/" $namios 
+sed -i -r -e "s/(.*)using_server([^2]*)([\.>]).*([\.<])(.*)/\1using_server\2\3${value}\4\5/" $namios 
 #
 value=false; [ $lcpl -eq 1 ] && value=true
 sed -i -r -e "s/(.*)using_oasis(.*)([\.>]).*([\.<])(.*)/\1using_oasis\2\3${value}\4\5/" $namios 
