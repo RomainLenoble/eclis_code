@@ -1,0 +1,39 @@
+#!/bin/bash
+# Compute and echoes an Eclis EXPID such as :
+#    CNRM-CM6-1_1pctCO2_r1i1p1f1, or
+#    CNRM-CM6-1_hindcast_s1960-r1i2p1f1
+# when provided with the name of a dr2xml simulation settings file
+# Also : can supersede value for source_id, and r/i/f/p 
+settings=$1
+ln -sf $settings settings_tmp.py
+shift
+model=$1 ; shift
+experiment=$1 ; shift
+realization=$1 ; shift
+initialization=$1 ; shift
+physics=$1 ; shift
+forcings=$1 ; shift
+python <<EOF
+from settings_tmp import simulation_settings
+s=simulation_settings
+#
+if len("$model") == 0 : source=s["source_id"]
+else : source="$2"
+if len("$experiment") == 0 : experiment=s["experiment_id"]
+else : experiment="$2"
+if len("$realization") == 0 : realization=s["realization_index"]
+else : realization="$realization"
+if len("$initialization") == 0 : initialization=s["initialization_index"]
+else : initialization="$2"
+if len("$physics") == 0 : physics=s["physics_index"]
+else : physics="$2"
+if len("$forcings") == 0 : forcing=s["forcing_index"]
+else : forcings="$2"
+#
+sub=s.get("sub_experiment_id","none") 
+if sub=="none" :  sub=""
+else:  sub=sub+"-"
+#
+print source+"_"+experiment+"_"+sub+"r%d"%realization+ "i%d"%initialization+ "p%d"%physics+ "f%d"%forcing
+EOF
+rm settings_tmp.py
