@@ -29,18 +29,19 @@ if [ ${LDR:-0} -ne 0 ]; then
     [ ! -x ${DR2XML:-foo} ] && echo "Must set DR2XML to an executable script" && err=1
     # Here, could change settings using Eclis params : "$DR_MODELID" "DR_EXPERIMENT" "$DR_REALIZATION"
     # "$DR_INITIALIZATION" "$DR_PHYSICS" "$DR_FORCINGS"
+    LDR_EXPID=${LDR_EXPID:-1}
 fi
 
-if [ ${LDR:=0 } -ne 1 ] ; then # Ensure that param file has set EXPID (usually from filename suffix)
+if [ ${LDR_EXPID:=0} -ne 1 ] ; then # Ensure that param file has set EXPID (usually from filename suffix)
     [[ $0 != *param_* ]] && echo -e "$0\nWarn : The installer should be sourced from a 'param_' file">&2 
     [ -z $EXPID ] && echo "You must set EXPID ">&2 && exit 1
 fi
-if [ $LDR -ne 0 ] ; then 
+if [ ${LDR_EXPID} -ne 0 ] ; then 
+    [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to experiment's settings file" && exit 1
     name=$($TOOL/expid_from_settings $DR_EXP_SET) 
     ([ $? -ne 0 ] || [ -z $name ]) && echo "Cannot derive an experiment name from $DR_EXP_SET" && exit 1
-    if   [ $LDR -eq 1 ] ; then EXPID=$name
-    elif [ $LDR -eq 2 ] ; then EXPID=$EXPID 
-    elif [ $LDR -eq 3 ] ; then EXPID=${EXPID}_$name ;
+    if   [ ${LDR_EXPID} -eq 1 ] ; then EXPID=$name
+    elif [ ${LDR_EXPID} -eq 2 ] ; then EXPID=${EXPID}_$name ;
     fi
 fi
 

@@ -610,7 +610,7 @@ fi
   [ $LIOS -eq 1 ] && [ $NPROC_IOS -ne 0 ] && ln -sf ${IOSEXE} ionemo
   for f in $OTHER_FILES ; do [ -f [DIRREL]/$f ] && ln -sf [DIRREL]/$f . ; done   
       #eval g=$f ; cp -f $g . || exit
-  if  [ $LDR -ne 0 ] && [ $MONTH -eq 1 -o $AT_START -eq 1 ] && [ ${DO_DR2XML:-1} -eq 1 ]; then 
+  if  [ $LDR -ne 0 ] && [ $MONTH -eq 1 -o $AT_START -eq 1 ] ; then 
     rm -f dr2xml*xml
     out=$DIR_LISTING/dr2xml_$YEAR.out
     echo "Output of dr2xml lies at $out"
