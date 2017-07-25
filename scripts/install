@@ -485,10 +485,13 @@ if [ $LOCE -eq 1 ] ; then
     # [ -z $IOXNAMREF ] && echo "Warning: IOXNAMREF not set" 
     [ -z $OCERESARCH ] && [ "$EXPARCHDIR" ] && OCERESARCH="$EXPARCHDIR"/oce/restart
     [ -z $OCERESARCH ] && echo "OCERESARCH variable must be set to a relative directory which will host the ocean model restart files" && err=1
-    if [ $LOCEOUT -eq 1 ] && [ -z $OCEOUTARCH ] ;
-    then
-       [ "$EXPARCHDIR" ] && OCEOUTARCH="$EXPARCHDIR"/oce/output
-       echo "OCEOUTARCH variable must be set to a relative directory which will host the ocean model diagnostics" && err=1
+    if [ $LOCEOUT -eq 1 ] && [ -z $OCEOUTARCH ] ; then
+	if [ "$EXPARCHDIR" ] ; then
+	    OCEOUTARCH="$EXPARCHDIR"/oce/output
+	    else
+		echo "OCEOUTARCH variable must be set to a relative directory which will host the ocean model diagnostics"
+		err=1
+	fi
     fi
     [ $LOCEREST -eq 1 ] && [ -z $OCEREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && \
 	OCEREST=$CREDAS/oce/restarts/$CREDAS_RESTARTS
