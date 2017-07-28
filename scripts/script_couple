@@ -350,7 +350,8 @@ function ERROR {
  set -x
  echo ERROR
  exec_error=1
- [ $launch -eq 2 ] && exec_error=2
+ [ $launch -ge 1 ] && exec_error=$launch
+
  $LS -l  ;  [ $LIOXOUT -eq 1 ] && $LS -l $IOXDIR
  if [ $launch -eq 2 ]  ; then
    echo """ 
@@ -1077,6 +1078,7 @@ fi
   # End of loop on NMONTH
 #MTOOL include files=cnrm-cm.loop_end 
 
+launch=3
 CPBEGIN=$(date +%s)
 # Copy or move Xios incremental files to another dir (for transfer during step 3)
 if [ $LIOXOUT -eq 1 -a ${LIOXPUT:-1} -eq 1 -a $exec_error -eq 0 ] ; then 
@@ -1283,7 +1285,8 @@ if [ $LIOXOUT -eq 1 -a ${LIOXPUT:-1} -eq 1 ] ; then
       if [ -d ${IOXDIR}.$RESDATE ] ; then 
         time python $HOM_TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 || ERROR
         rm -fR ${IOXDIR}.$RESDATE 
-        echo $NEXTDATE >> [DIRREL]/iox_backups
+        LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) 
+        [ $LBACKUP_TS -eq 1 ] && echo $NEXTDATE >> [DIRREL]/iox_backups
       fi
     else
       # When using incremental XIos outputs, cannot tell from outputs that a crashed run is OK for outputs
