@@ -152,7 +152,7 @@ if [ ! -z "$namscen" -a ! -z "$year_ghg" ] ; then
        -e "/CHEM_RELA_TRO_Cly/d" \
        -e "/CHEM_RELA_TRO_Bry/d" \
        -e "s/NAMCHEMEMIS/CHEMEMIS/g" \
-       -e "/&NAMCHEM/r nam_tmp4" Namelist.tmp4 > Namelist.tmp40
+       -e '/&NAMCHEM *$/r nam_tmp4' Namelist.tmp4 > Namelist.tmp40
   sed  -e "s/CHEMEMIS/NAMCHEMEMIS/g" Namelist.tmp40 >  $Namelist
   rm concent nam_tmp nam_tmp2 nam_tmp3 Namelist.tmp Namelist.tmp2 Namelist.tmp3 Namelist.tmp4 Namelist.tmp40
 else 

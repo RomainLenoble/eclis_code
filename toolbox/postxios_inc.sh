@@ -76,7 +76,7 @@ for xios_filename in $files; do
 done
 
 set +e
-fixed_files=$(ls *fx_*nc)
+fixed_files=$(ls _Ofx_*nc _fx_*nc _Efx_*nc _AERfx_*nc _IfxAnt_*nc _IfxGre_*nc)
 set -e
 if [ $forced -eq 1 ] ; then 
     for fixed in $fixed_files; do
