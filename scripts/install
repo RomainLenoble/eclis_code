@@ -124,6 +124,17 @@ fi
 # IOServer used only with Ocean, usually
 #[ $LOCE -eq 0 ] && LIOS=${LIOS:-0}
 
+# Some defaults relative to Xios
+# LIOSOUT telles if at least one the model does output (wished) Xios non-incremental results
+LIOSOUT=${LIOSOUT:-0}
+# LIOXOUT tells if there is some incremental Xios outputs (xml files must then use @IOXDIR@)
+LIOXOUT=${LIOXOUT:-0}
+# Next flags tell if the components use Xios for outputs
+LOCEIOS=${LOCEIOS:-0}
+LRIVIOS=${LRIVIOS:-0}
+LSFXIOS=${LSFXIOS:-0}
+
+
 # Some checks related to CREDAS 
 if [ ! -z "$CREDAS" ] ; then
     [ ! -d $CREDAS ] && echo "Invalid CREDAS : $CREDAS" && exit 1
@@ -229,7 +240,7 @@ if [ $LLSM -eq 1 ] ; then
     [ -z $SFXNAMREF ] &&  \
 	echo "SFXNAMREF variable must be set to the Surfex namelist filename" && err=1
     LSFXPGD=${LSFXPGD:-0} ; [ "$DATA_SFX" ] && LSFXPGD=1 ;  [ "$SFXPGD" ] && LSFXPGD=1
-    if [ ${LSFXIOS:=0} -eq 1 ] ;
+    if [ $LSFXIOS -eq 1 ] ;
     then
 	sed -r -i -e "s/CTIMESERIES_FILETYPE = '......'/CTIMESERIES_FILETYPE = 'XIOS  '/g" \
   	          -e "/LALLOW_ADD_DIM/d" \
@@ -415,8 +426,6 @@ else
     NPROC_IOS=0 
 fi
 
-# LIOSOUT telles if at least one the model does output (wished) Xios non-incremental results
-LIOSOUT=${LIOSOUT:-0}
 [ "$IOSOUTPATT" ] && LIOSOUT=1
 #[ $LSFXIOS -eq 1 ] && LIOSOUT=1
 if [ $LIOSOUT -eq 1 ] ; then 
@@ -427,11 +436,6 @@ if [ $LIOSOUT -eq 1 ] ; then
     [ ! -x $POSTIOS ] && echo "POSTIOS script $POSTIOS is not executable" && err=1
 fi
 
-# LIOXOUT tells if there is some incremental Xios outputs (xml files must then use @IOXDIR@)
-# If it is not set to 0, set it from OTHER_FILES -->> NO ! such file_defs could be disabled
-# [ -z "$LIOXOUT" -o "$LIOXOUT" != 0  ] && [ "$OTHER_FILES" ] && grep -q @IOXDIR@ $OTHER_FILES && LIOXOUT=1
-# If still not set, default value is 0
-LIOXOUT=${LIOXOUT:-0}
 if [ $LIOXOUT -eq 1 ] ; then
     IOXOUTARCH="${IOXOUTARCH:-$EXPARCHDIR/iox/output}"
     IOXRESARCH="${IOXRESARCH:-$EXPARCHDIR/iox/restart}"
@@ -575,7 +579,7 @@ else
 fi
 
 if [ $LRIV -eq 1 ]; then
-    if [ ${LRIVIOS:=0} -eq 1 ] 
+    if [ $LRIVIOS -eq 1 ] 
     then
 	sed -r -i -e 's/LXIOS= *AUTO* */LXIOS=T/g'  $RELDIR/$RIVNAM
     else
