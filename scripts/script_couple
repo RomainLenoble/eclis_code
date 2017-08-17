@@ -609,9 +609,10 @@ fi
   [ "$DATA_IOS" ] && ln -sf $DATA_IOS/* . 
   [ "$CPLEXE"   ] && ln -sf ${CPLEXE} oasis
   [ $LIOS -eq 1 ] && [ $NPROC_IOS -ne 0 ] && ln -sf ${IOSEXE} ionemo
+  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVIOS:-0} 
   for f in $OTHER_FILES ; do [ -f [DIRREL]/$f ] && ln -sf [DIRREL]/$f . ; done   
       #eval g=$f ; cp -f $g . || exit
-  if  [ $LDR -ne 0 ] && [ $MONTH -eq 1 -o $AT_START -eq 1 ] ; then 
+  if  [ $LDR -ne 0 ] && [ $MONTH -eq 01 -o $AT_START -eq 1 ] && [ $DO_DR2XML -ne 0 ]; then 
     rm -f dr2xml*xml
     out=$DIR_LISTING/dr2xml_$YEAR.out
     echo "Output of dr2xml lies at $out"
@@ -644,7 +645,6 @@ fi
   [ $LNIS -eq 1 ] && $UPDNAMNIS ${NISNAM} $EXPID $YEAR $MONTH $DAY $NDAY $TOTAL_PROC_NIS
      [ -f ./defvars ] && . ./defvars
   [ $LCPL -eq 1 ] && $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "$TOTAL_PROC_ARP" "$TOTAL_PROC_LSM" "$TOTAL_PROC_OCE" "$TOTAL_PROC_ICE" "$TOTAL_PROC_RIV" "$TOTAL_PROC_NIS" "$TOTAL_PROC_IOS" "$LSFXCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
-  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVIOS:-0} 
 
 #MTOOL include files=[this:atmforcing].atm_forcing.COMPUTE_BEFORE
 #MTOOL include files=[this:lsmforcing].lsm_forcing.COMPUTE_BEFORE

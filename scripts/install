@@ -26,16 +26,18 @@ TOOL=${TOOL:-$ECLIS/toolbox}
 if [ ${LDR:-0} -ne 0 ]; then 
     [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to experiment's settings file" && exit 1
     [ ! -f ${DR_LAB_SET:-foo} ] && echo "Must set DR_LAB_SET to lab and model's settings file" && err=1
-    [ ! -x ${DR2XML:-foo} ] && echo "Must set DR2XML to an executable script" && err=1
+    [ ! -x $(echo ${DR2XML:-foo}|cut -d " " -f 1) ] && echo "Must set DR2XML to an executable script" && err=1
     # Here, could change settings using Eclis params : "$DR_MODELID" "DR_EXPERIMENT" "$DR_REALIZATION"
     # "$DR_INITIALIZATION" "$DR_PHYSICS" "$DR_FORCINGS"
     LDR_EXPID=${LDR_EXPID:-1}
+    DO_DR2XML=${DO_DR2XML:-1}
 fi
 
 if [ ${LDR_EXPID:=0} -ne 1 ] ; then # Ensure that param file has set EXPID (usually from filename suffix)
     [[ $0 != *param_* ]] && echo -e "$0\nWarn : The installer should be sourced from a 'param_' file">&2 
     [ -z $EXPID ] && echo "You must set EXPID ">&2 && exit 1
 fi
+
 if [ ${LDR_EXPID} -ne 0 ] ; then 
     [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to experiment's settings file" && exit 1
     name=$($TOOL/expid_from_settings $DR_EXP_SET) 
@@ -961,7 +963,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 #
 #
     
-    echo " ****** Retrieving restarts from $MACH_RESTART with options : $FTGETOPT"
+    echo " ****** Retrieving restarts from $MACH_RESTART with options : '$FTGETOPT'"
 #
 #
     case $MACH_RESTART in
@@ -1063,7 +1065,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    err=1 && echo "    coupler Northern ice sheet restart $machr$CPLNISRES" >> $$.diag
     fi
 #
-    echo " ****** Copying restarts to $ARCHIVE (with option $FTPUTOPT,and renamed with $EXPID and $INIDATE) "
+    echo " ****** Copying restarts to $ARCHIVE (with option '$FTPUTOPT',and renamed with $EXPID and $INIDATE) "
 #
     [ $LATM -eq 1 ] && echo "$RESTART/atm/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE}) $ATMRESARCH/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})"    >> putrest
     if [ $LLSM == 1 ] ; then
@@ -1146,6 +1148,7 @@ if [ "$OTHER_FILES" ] ; then
     arrobas_seen=0
     for f in $OTHER_FILES_BASENAMES ; do
 	eval g=$(echo $OTHER_FILES | awk "{print \$$i}")
+	#echo "processing $g for $f"
 	if [[ $f == *xml ]] ; then 
 	    if [ $LIOXOUT -eq 0 ] ; then 
 		#grep -q "@IOXDIR@" $g && \
@@ -1161,10 +1164,10 @@ if [ "$OTHER_FILES" ] ; then
 		fi
 	    fi
 	    echo "$RELDIR/$f $IOXARCH/$f" >> putnam
-	    i=$((i + 1))
 	else
 	    cp -f $g $RELDIR/$f || err=1
 	fi
+	i=$((i + 1))
     done
     [ $LIOXOUT -eq 1 ] && [ $arrobas_seen -eq 0 ] && [ ${LDR:-0} -eq 0 ] &&\
 	echo " String @IOXDIR@ should be seen in some xml file" && err=1

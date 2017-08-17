@@ -14,10 +14,10 @@ lrivxios=$6
 #
 value=false ; 
 [ $nproc -gt 0 ] && value=true
-sed -i -r -e "s/(.*)using_server([^2]*)([\.>]).*([\.<])(.*)/\1using_server\2\3${value}\4\5/" $namios 
+sed -i -r -e "s/(.*)using_server([^2]*)([\.>]) *AUTO *([\.<])(.*)/\1using_server\2\3${value}\4\5/" $namios 
 #
 value=false; [ $lcpl -eq 1 ] && value=true
-sed -i -r -e "s/(.*)using_oasis(.*)([\.>]).*([\.<])(.*)/\1using_oasis\2\3${value}\4\5/" $namios 
+sed -i -r -e "s/(.*)using_oasis(.*)([\.>]) *AUTO *([\.<])(.*)/\1using_oasis\2\3${value}\4\5/" $namios 
 #
 if [ $lrivxios -eq 0 ] ; then 
     if [ $loce -eq 1 ] ; then
@@ -36,7 +36,7 @@ else
 	else value="trip" ; fi
     fi
 fi
-sed -i -r -e "s/(.*)oasis_codes_id(.*)([\.>]).*([\.<])(.*)/\1oasis_codes_id\2\3${value}\4\5/" $namios 
+sed -i -r -e "s/(.*)oasis_codes_id(.*)([\.>]) *AUTO *([\.<])(.*)/\1oasis_codes_id\2\3${value}\4\5/" $namios 
 #
 [ $lrivxios -ne 1 ] && sed -r -i -e '/trip.*\.xml/d' $namios
 [ $lsfxios -ne 1 ] && sed -r -i -e '/arpsfx.*\.xml/d' $namios
