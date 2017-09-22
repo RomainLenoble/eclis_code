@@ -26,6 +26,7 @@ grep "NDGLG="  $Namelist >>cc1
 grep "NFRPOS="  $Namelist >>cc1
 grep "NFRHIS="  $Namelist >>cc1
 grep "N1POS="  $Namelist >>cc1
+grep "NSTOP="  $Namelist >>cc1
 sed -e "s/,/ #/" -e "s/= */=/" cc1 >cc2
 . ./cc2
 
@@ -44,7 +45,9 @@ else
     if [ "$SFXSTEPOUT" ] ; then NFRSFXHIS=$(( SFXSTEPOUT / ISTEP ))
     else NFRSFXHIS=$NFRPOS ; fi
 fi
-NSTOP=$(( NDAY * 86400 / ISTEP ))
+if [ ${NSTOP:-AUTO} == AUTO ] ; then 
+    NSTOP=$(( NDAY * 86400 / ISTEP ))
+fi
 #
 [ -z "$N1POS" -o "$N1POS" == AUTO ] && N1POS=$((1 - $LSFXIOS))
 #

@@ -22,8 +22,10 @@ INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
 . $INSTALLER_DIR/instexp_funcs
 export ECLIS=${SETCM:-$(dirname $INSTALLER_DIR)}
 TOOL=${TOOL:-$ECLIS/toolbox}
+RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
+#mkdir -p $RELDIR
 
-if [ ${LDR:-0} -ne 0 ]; then 
+if [ ${LDR:=0} -ne 0 ]; then 
     [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to experiment's settings file" && exit 1
     [ ! -f ${DR_LAB_SET:-foo} ] && echo "Must set DR_LAB_SET to lab and model's settings file" && err=1
     [ ! -x $(echo ${DR2XML:-foo}|cut -d " " -f 1) ] && echo "Must set DR2XML to an executable script" && err=1
@@ -50,7 +52,6 @@ fi
 . $ECLIS/cm_environment
 
 EXPARCHDIR="${EXPARCHDIR:-~/${GROUP%/}/$EXPID}" ; EXPARCHDIR="${EXPARCHDIR/\/\//\/}"
-RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
 if [ -z "$FTDIR" ] ; then 
     if [ -z "$ECLIS_SCRATCH" ] ; then  
 	echo "Must set ECLIS_SCRATCH (or FTDIR)" ; exit 1
@@ -147,6 +148,12 @@ if [ ! -z "$CREDAS" ] ; then
 fi
 
 instexp_prolog script_couple $*
+
+if [ ${LDR:=0} -ne 0 ]; then 
+    cp $DR_EXP_SET $DR_LAB_SET $RELDIR
+    chmod u+w $RELDIR/$(basename $DR_EXP_SET) $RELDIR/$(basename $DR_LAB_SET)
+fi
+
 
 if [ ${LCOMPAT_64:-0} -eq 1 ] ; then # Ensure compatibility with Eclis versions before 6.4
     LSFXCPL=${LSFXCPL:-0}
@@ -835,10 +842,10 @@ if [[ ! -z "$SFXEXE" && "$YEAR_ATM" = SCYC* ]] ||
 	INIDATE=$INIYEAR"0101"
 	ENDDATE=$FOREND"1231"
         INIDATESFX=$FORBEG"0101"
-	if [ $NSPINUPS -ge 0 ] ; then 
+	if [ $NSPINUPS -gt 0 ] ; then 
 	    echo "Will run a spinup of $NSPINUPS cycles of forcing ${FORBEG}->${CYCEND} on [ $INIYEAR , $((FORBEG -1)) ] , then [ $FORBEG, $FOREND ] "
 	else
-	    echo "Will run no spinup, and just a run on [ $FORBEG, $FOREND ] "
+	    echo "Will run on [ $FORBEG, $FOREND ] without any spinup"
 	fi
     else
 	INIDATE=$FORBEG"0101"
@@ -1145,32 +1152,11 @@ if [ "$OTHER_FILES" ] ; then
     fi
     echo " ****** Copying auxilliary files in RELDIR : $OTHER_FILES_BASENAMES "
     i=1
-    arrobas_seen=0
     for f in $OTHER_FILES_BASENAMES ; do
 	eval g=$(echo $OTHER_FILES | awk "{print \$$i}")
-	#echo "processing $g for $f"
-	if [[ $f == *xml ]] ; then 
-	    if [ $LIOXOUT -eq 0 ] ; then 
-		#grep -q "@IOXDIR@" $g && \
-		#echo " String @IOXDIR@ should not be seen in $g" && err=1
-		sed -e "s/@EXPID@/$EXPID/g" $g > $RELDIR/$f || err=1
-	    else
-		if [ -f $g ] ; then 
-		    grep -q "@IOXDIR@" $g && arrobas_seen=1
-		    sed -e "s%@IOXDIR@%$IOXDIR\/%g" \
-			-e "s/@EXPID@/$EXPID/g" $g > $RELDIR/$f || err=1
-		else
-		    [[ ! $g == *dr2xml_* ]] && echo "Missing file : $g " && err=1
-		fi
-	    fi
-	    echo "$RELDIR/$f $IOXARCH/$f" >> putnam
-	else
-	    cp -f $g $RELDIR/$f || err=1
-	fi
+	cp -f $g $RELDIR/$f || err=1
 	i=$((i + 1))
     done
-    [ $LIOXOUT -eq 1 ] && [ $arrobas_seen -eq 0 ] && [ ${LDR:-0} -eq 0 ] &&\
-	echo " String @IOXDIR@ should be seen in some xml file" && err=1
 fi
 #
 echo " ****** Copying namelists and param_$EXPID on archive "

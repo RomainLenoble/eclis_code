@@ -28,7 +28,9 @@ if [ "$filenames" ] ; then
 	    then 
               $(dirname $0)/rebuild_nemo -f -o ${pat}.nc $tomerge
               # to replace with zeros any missing domains 
-              module load cdo
+	      module purge
+	      module load intel
+	      module load cdo
               cdo ltc,1e+20 ${pat}.nc ${pat}_mask.nc
               cdo mul ${pat}_mask.nc ${pat}.nc ${pat}_corr.nc
               mv ${pat}_corr.nc ${pat}.nc

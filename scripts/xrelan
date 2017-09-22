@@ -1,12 +1,13 @@
 #!/bin/bash
+
 doc="""
-\nUsage : $0 EXPID [ start_date, or further args for relan ]\n
+\nUsage : $0 EXPID [ further args for relan ]\n
  \n
 For relan on an experiment EXPID which produces XIOS incremental files \n 
 and which had an issue when trying to go on complementing local \n
 incremental files (the ones located in RELANCE_DIR/ftexp/iox). The  \n
-solution is to start again from the date of a former backup of (non- \n
-corrupted) incremental files, or from start_date if no backup done yet \n
+sceheme is to start again from the date of a former backup of (non- \n
+corrupted) incremental files, or from INIDATE if no backup done yet \n
  \n
 What is done : \n
 1- clean RELANCE_DIR/ftexp/iox \n
@@ -14,38 +15,42 @@ What is done : \n
    (or use 2nd argument start_date if no backup available)\n
 3- change DACT to that date and DAFC to that date minus 1 day \n
 4- relan (Eclis will fetch the relevant backup files from archive machine) \n
+\n
+If the experiment does not use incremental backups, just call plain 'relan'
 """
+
 EXPID=$1 ; shift
 [ -z $EXPID ] && echo -e $doc && exit 1
-set -x
+#set -x
 type relan > /dev/null 2>&1 || ( echo "You must have the 'relan' command in your PATH" && exit 1)
 RELDIR=$(grep -m 1 ^$EXPID= ~/.relances/relanrc | awk ' BEGIN {FS="="} {print $2} ' ) ;
 RELDIR=${RELDIR:-$~/relances/$EXPID} ;
 if  [ ! -d $RELDIR ]  ; then 
     echo "\nExperiment $EXPID not found \n">&2; exit 1
 else
-    HIS=$RELDIR/$EXPID"_his"
-    [ ! -f $HIS ] && echo "No history file at $RELDIR">&2 && exit 1
-    
-    BHIS=$RELDIR/iox_backups
-    [ ! -f $BHIS ] && echo "No backup history file at $RELDIR">&2 && exit 1
-    
-    IOXDIR=$RELDIR/ftexp/iox
-    if [ ! -d $IOXDIR ] ; then echo "Warn : no incremental files directory $IOXDIR">&2
-    else rm -fR $IOXDIR/*  ; fi
-
-    dat=$(tail -n 1 $BHIS)
-    [ $dat -eq "00000000" ] && dat=${1:-"00000000"} 
-    if [ $dat -ne "0000000" ] ; then 
-	sed -i \
-	    -e "s/^DACT .*/DACT $dat /g"\
-	    -e "s/^DAFC .*/DAFC $((dat -1))/g" $HIS
-    else
-	if [ -z "$2" ] ; then
-	    echo "No backup yet exist for $EXPID. Should restart from scratch. "
-	    echo "Please provide start date as second argument (YYYYMMDD)"
-	    exit 1
+    IOXSAVEPER=$(grep "IOXSAVEPER=" $RELDIR/$EXPID.conf | cut -d "=" -f 2)
+    if [ "$IOXSAVEPER" ]  ; then
+	# This is an experiment which calls for backups
+	HIS=$RELDIR/$EXPID"_his"
+	[ ! -f $HIS ] && echo "No history file at $RELDIR">&2 && exit 1
+	
+	BHIS=$RELDIR/iox_backups
+	[ ! -f $BHIS ] && echo "No backup history file at $RELDIR">&2 && exit 1
+	
+	IOXDIR=$RELDIR/ftexp/iox
+	if [ ! -d $IOXDIR ] ; then echo "Warn : no incremental files directory $IOXDIR">&2
+	else echo "Cleaning possibly corrupted files at $IOXDIR" ; rm -fR $IOXDIR/*  ; fi
+	
+	dat=$(tail -n 1 $BHIS)
+	if [ $dat -eq "0000000" ] ; then
+	    dat=$(grep "INIDATE=" $RELDIR/$EXPID.conf | cut -d "=" -f 2)
+	    echo "Restarting from INIDATE : $dat"
+	else
+	    echo "Restarting from last backup : $dat"
 	fi
+	sed -i \
+	    -e "s/^DACT .*/DACT $((dat - 1))/g"\
+	    -e "s/^DAFC .*/DAFC $((dat - 1))/g" $HIS
     fi
     relan $EXPID $*
 fi

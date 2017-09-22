@@ -391,7 +391,7 @@ function ERROR {
   # [ $exec_error -eq 1 ] && [ LIOXOUT -eq 1 ] && mv $IOXDIR $ALTRUNDIR 
 #MTOOL include files=epilog.clean.step
 NEXTDATE=$YEAR$MONTH"01" 
-#MTOOL broadcast id=[next:id] vars=exec_error,NEXTDATE
+#MTOOL broadcast id=[next:id] vars=exec_error,NEXTDATE,launch
 #MTOOL submit step=[next:number] out=[this:depot]/step.[next:number].out
  exit 0
 }
@@ -606,19 +606,36 @@ fi
   [ $LRIV -eq 1 ] && ln -sf $DATA_RIV/* . &&   ln -sf ${RIVEXE} trip
   [ $LNIS -eq 1 ] && ln -sf ${NISEXE} nis && [ "$DATA_NIS" ] && ln -sf $DATA_NIS/* .
   [ "$DATA_CPL" ] && ln -sf $DATA_CPL/* . 
-  [ "$DATA_IOS" ] && ln -sf $DATA_IOS/* . 
   [ "$CPLEXE"   ] && ln -sf ${CPLEXE} oasis
   [ $LIOS -eq 1 ] && [ $NPROC_IOS -ne 0 ] && ln -sf ${IOSEXE} ionemo
   [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVIOS:-0} 
-  for f in $OTHER_FILES ; do [ -f [DIRREL]/$f ] && ln -sf [DIRREL]/$f . ; done   
-      #eval g=$f ; cp -f $g . || exit
+  [ "$DATA_IOS" ] && ln -sf $DATA_IOS/* . 
+  #if [ "$DATA_IOS" ] ; then 
+  #   for f in $(ls $DATA_IOS/xios_interpolation_weights*nc) ; do
+  #     rm -f $(basename $f);  cp -fp $f .
+  #   done
+  #fi
+  for f in $OTHER_FILES ; do 
+      if [ -f [DIRREL]/$f ] ; then 
+         rm -f $f
+         if [[ $f == *xml ]] ; then 
+           sed -e "s%@IOXDIR@%$IOXDIR\/%g" -e "s/@EXPID@/$EXPID/g" [DIRREL]/$f > $f
+         else ln -sf [DIRREL]/$f . ; fi
+         cp $f [DIRREL]/last_$f
+      fi
+  done
   if  [ $LDR -ne 0 ] && [ $MONTH -eq 01 -o $AT_START -eq 1 ] && [ $DO_DR2XML -ne 0 ]; then 
     rm -f dr2xml*xml
     out=$DIR_LISTING/dr2xml_$YEAR.out
     echo "Output of dr2xml lies at $out"
+    DRBEGIN=$(date +%s)
     $DR2XML $EXPID $DR_LAB_SET $DR_EXP_SET $YEAR $(YYYYMMDD_plus_DD $ENDDATE 1) $IOXDIR/ >  $out || ERROR
+    DREND=$(date +%s)
+    DRSUM=$(( 10#$DREND - 10#$DRBEGIN ))
     cat $out
     for x in $(ls dr2xml*xml) ; do cp $x $DIR_LISTING/${x/.xml/_${YEAR}.xml}; done 
+  else
+    DRSUM=0
   fi 
   OPA_RESTART=".true."
   [ $RESDATE -eq $INIDATE -a $IMONTH -eq 1 -a ${LOCEREST:-1} -eq 0 ] && OPA_RESTART=".false."
@@ -1068,7 +1085,7 @@ fi
      fi
   fi
   #
-  if [ $LNIS -eq 1 -a $LNISOUT -eq 1 ] ; then 
+  if [ $LNIS -eq 1 ] && [ $LNISOUT -eq 1 ] ; then 
     mkdir -p $FTNISOUT
     for nisoutfile in $( $POSTNIS $EXPID $YYMMDATE 2>/dev/null) ; do 
       [ -f $nisoutfile ] && TOPUT mv $nisoutfile $FTNISOUT ${NISOUTARCH} ${FTEXP}/ftputnis.${RESDATE}
@@ -1089,6 +1106,10 @@ if [ $LIOXOUT -eq 1 -a ${LIOXPUT:-1} -eq 1 -a $exec_error -eq 0 ] ; then
   DATF=$(grep ^DATF [DIRREL]/${EXPID}_his | head -n 1 | awk '{print $2}')
   [ ${DATF:-999999} -lt $NEXTDATE ] && LBACKUP_TS=1
   (time $POSTIOX $NEXTDATE $IOXDIR [DIRREL]/iox_index ${IOXDIR}.$RESDATE $LBACKUP_TS) || ERROR
+  # Create a dummy file in IOXDIR, in case all data files are complete and have been moved for archiving
+  # If it disappears, this will mean that system housekeeping may have also delete uncomplete files 
+  # and that step1 must look for such files
+  touch $IOXDIR/dummy.nc
 fi
 CPEND=$(date +%s)
 
@@ -1098,7 +1119,7 @@ CPEND=$(date +%s)
 STEPEND=$(date +%s)
 STEP2_ELAPSE=$(( 10#$STEPEND -  10#$STEPBEGIN ))
 CP_ELAPSE=$(( 10#$CPEND -  10#$CPBEGIN ))
-echo $RESDATE model $MODELSUM cp $CP_ELAPSE step $STEP2_ELAPSE >> [DIRREL]/elapsed
+echo $RESDATE model $MODELSUM cp $CP_ELAPSE step $STEP2_ELAPSE dr $DRSUM $(date) >> [DIRREL]/elapsed
 #
 cd [this:depot]
 RESYEAR=$NEXTYEAR
@@ -1237,9 +1258,9 @@ if [ $ARCHIVING != BEFORE ] ; then
 fi     #for [ $ARCHIVING != BEFORE ] 
 #
 
-if [ $exec_error -ne 0 ] ; then # error occurred during model(s) run 
+if [ $exec_error -ne 0  -a ${launch:-1} -eq 1 ] ; then # error occurred during model(s) run 
    (set -e ; cd $RUNDIR"_errors" ; cd $(ls -rt | tail -n 1) ; \
-    $ECLIS/scripts/desosse [DIRREL]/rundir/run_stderr >> [DIRREL]/last_run_stderr )&
+    $ECLIS/scripts/desosse [DIRREL]/rundir/run_stderr >> [DIRREL]/last_run_stderr )
 fi
 
 # Save output dir for River
@@ -1461,7 +1482,7 @@ RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 # Cleaning all output dirs if archiving OK and if not requested to keep it
 if [ -z "$OUT_PBS" ] ; then 
    if [ $KEEPFT -eq 0 -a ! -z "$TO_ERASE" ] ; then rm -fR $TO_ERASE ; fi
-   [ $AT_END -eq 1 ] && [ $KEEPFT -eq 0 ] && [ $LIOXOUT -eq 1 ] && rm -fR $IOXDIR
+   [ $AT_END -eq 1 ] && [ $KEEPFT -eq 0 ] && [ $LIOXOUT -eq 1 ] && [ $IOXPUT -ne 1 ] && rm -fR $IOXDIR
 elif [ "$RUNMAIL" ] && [ $exec_error -eq 0 ] ; then 
   echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. \n
      Archiving is OK before that date " > filemssg.txt
