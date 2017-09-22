@@ -39,6 +39,9 @@ ATM_NUDLBC_SIZE : if tar files are not tar files but 'cat files', this parameter
                 is mandatory and gives the chunk size. Leave empty for tar files
 ATM_NUDLBC_MASK : mask for the nudging file (on GFS), if applicable (not 
                 mandatory, even in nudging case - but depends on your namelist)
+ATM_NUDLBC_SKIP_RECUP : Optional - for repetitive debug  : will skip getting LBC 
+                from archive machine if set to 1 (OK provided a previous trial  
+                already got them)
 
 Hereafter, 4 examples of parameters settings : one for global nudging
 with ERAI, another for global with ARpege Nudging, one for LBC for
@@ -123,6 +126,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 	ATM_NUDLBC_GEN=$ATM_NUDLBC_GEN
 	ATM_NUDLBC_SIZE=$ATM_NUDLBC_SIZE
 	ATM_NUDLBC_MASK=${ATM_NUDLBC_MASK:-no}
+	ATM_NUDLBC_SKIP_RECUP=${ATM_NUDLBC_SKIP_RECUP:-0}
 	EOF
 
 ###################################################
@@ -135,7 +139,9 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
     else
 	GRE=$( $ATM_NUDLBC_INDEX $YEAR $MONTH $ATM_NUDLBC_GRE )
     fi
-    RECUP $GRE $FTEXP/atm_nudlbc${YEAR}${MONTH} "${ATM_NUDLBC_DATA_DIR}" ftres GRE
+    if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then 
+	RECUP $GRE $FTEXP/atm_nudlbc${YEAR}${MONTH} "${ATM_NUDLBC_DATA_DIR}" ftres GRE
+    fi
     if [ ! -z "$ATM_NUDLBC_GRED" ] ; then 
        if [ -z $ATM_NUDLBC_INDEX ] ; then 
 	   GRED=${ATM_NUDLBC_GRED/_DDDN_/${YEAR}${MONTH}}
@@ -150,6 +156,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 ###################################################
 [ PLUGIN_FETCH_LOOP2 ]
 (
+ if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then 
     cd $FTEXP/atm_nudlbc${YEAR}${MONTH}
     # de-tar nudging dataset
     stamp=0
@@ -176,6 +183,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 	    fi
 	fi
     done
+ fi
 )
 ###################################################
 [ PLUGIN_COMPUTE_BEFORE ]
@@ -186,5 +194,6 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 ###################################################
 [ PLUGIN_COMPUTE_AFTER ]
 
+ if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then 
    rm -fR ${FTEXP}/atm_nudlbc${YEAR}${MONTH}
-
+ fi
