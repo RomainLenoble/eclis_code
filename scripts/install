@@ -745,7 +745,7 @@ if [ $LCPL -eq 1 ] ; then
     [ "$CREDAS" ] && \
 	CPLNAMREF=${CPLNAMREF:-$CREDAS/cpl/namelist} && \
 	DATA_CPL=${DATA_CPL:-$CREDAS/cpl/data} 	&&\
-	DATA_IOS=${DATA_IOS:-$CREDAS/ios/data} 	
+	DATA_IOS_WEIGHTS=${DATA_IOS_WEIGHTS:-$CREDAS/ios/data} 	
     FRCPL=${FRCPL:-86400} #coupling period
     [ -z $CPLNAMREF ] && echo "CPLNAMREF variable must be set to the coupler namelist filename" && err=1 
     [ -z $CPLRESARCH ] && [ "$EXPARCHDIR" ] && CPLRESARCH="$EXPARCHDIR"/cpl/restart
