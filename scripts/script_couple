@@ -613,8 +613,7 @@ fi
   [ "$DATA_CPL" ] && ln -sf $DATA_CPL/* . 
   [ "$CPLEXE"   ] && ln -sf ${CPLEXE} oasis
   [ $LIOS -eq 1 ] && [ $NPROC_IOS -ne 0 ] && ln -sf ${IOSEXE} ionemo
-  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVIOS:-0} 
-  [ $LIOS -eq 1 ] && (mkdir -p $DATA_IOS_WEIGHTS || :) && ln -sf $DATA_IOS_WEIGHTS/* . 
+  [ $LIOS -eq 1 ] && ln -sf $DATA_IOS_WEIGHTS/* . 
   for f in $OTHER_FILES ; do 
       if [ -f [DIRREL]/$f ] ; then 
          rm -f $f
@@ -624,6 +623,7 @@ fi
          cp $f [DIRREL]/last_$f
       fi
   done
+  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVIOS:-0} 
   if  [ $LDR -ne 0 ] && [ $MONTH -eq 01 -o $AT_START -eq 1 ] && [ $DO_DR2XML -ne 0 ]; then 
     rm -f dr2xml*xml
     out=$DIR_LISTING/dr2xml_$YEAR.out

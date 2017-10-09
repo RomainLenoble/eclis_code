@@ -134,6 +134,7 @@ LIOSOUT=${LIOSOUT:-0}
 LIOXOUT=${LIOXOUT:-0}
 # Next flags tell if the components use Xios for outputs
 LOCEIOS=${LOCEIOS:-0}
+LICEIOS=${LICEIOS:-0}
 LRIVIOS=${LRIVIOS:-0}
 LSFXIOS=${LSFXIOS:-0}
 
@@ -422,7 +423,12 @@ if [ $LATM -eq 1 ]; then
    fi
 fi
 
-if [ $LIOS -eq 1 ] ; then 
+if [ $LIOS -eq 1 ] ; then
+    if [ -z "$DATA_IOS_WEIGHTS" ] ; then
+	DATA_IOS_WEIGHTS=$FTEXP/xios_weights
+	[ ${DONT_ERASE_WEIGHTS:-0} -eq 0 ] &&  [ -d $DATA_IOS_WEIGHTS  ] && rm -fR $DATA_IOS_WEIGHTS 
+	mkdir -p $DATA_IOS_WEIGHTS
+    fi
     [ "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  
     [ -z $NPROC_IOS ] && echo "You must set NPROC_IOS" && err=1
     IOSLISTOUT=${IOSLISTOUT:-"xios_client_?(0)?(0)?(0)0.out xios_server_?(0)?(0)?(0)0.out "}
@@ -472,6 +478,7 @@ if [ $LIOXOUT -eq 1 ] ; then
     [ $ATMOUTARCH ] && [ $LSFXIOS -eq 1 ] && ATMOUTARCH=""
     [ $SFXOUTARCH ] && [ $LSFXIOS -eq 1 ] && SFXOUTARCH=""
     [ $OCEOUTARCH ] && [ $LOCEIOS -eq 1 ] && OCEOUTARCH=""
+    [ $ICEOUTARCH ] && [ $LICEIOS -eq 1 ] && ICEOUTARCH=""
     IOXSAVEPER=${IOXSAVEPER:-0} # Period for output files backup (in months)
     rm -f $RELDIR/iox_backups
     echo "00000000" > $RELDIR/iox_backups
@@ -480,7 +487,7 @@ fi
 # For now , LIOSOUT and LIOXOUT are incompatiblie
 [ $LIOSOUT -eq 1 -a $LIOXOUT -eq 1 ] && \
     echo "Cannot have LIOXOUT=1 and a non empty IOSOUTPATT yet" && err=1
-[ $LIOSOUT -eq 0 -a $LIOXOUT -eq 0 ] && [ $LSFXIOS -eq 1 -o $LRIVIOS -eq 1 -o $LOCEIOS -eq 1 ] && \
+[ $LIOSOUT -eq 0 -a $LIOXOUT -eq 0 ] && [ $LSFXIOS -eq 1 -o $LRIVIOS -eq 1 -o $LOCEIOS -eq 1 -o $LICEIOS -eq 1 ] && \
     echo "Must set IOSOUTPATT to some value, or LIOXOUT to 1, when generating Xios outputs with Surfex, Trip or Nemo" && err=1
 
 

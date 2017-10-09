@@ -54,7 +54,7 @@ for xios_filename in $files; do
     if [ ${#end} -eq 6 ] ; then xios_end=$end"31" ; fi
     if [ ${#end} -gt 8 ] ; then xios_end=${end:0:8} ; fi
     #
-    if [ $xios_end -lt $nextdate ] ; then
+    if [ $xios_end -le $nextdate ] ; then
 	# For complete files
 	content_based_name=$xios_filename
 	mv $xios_filename $ftios
