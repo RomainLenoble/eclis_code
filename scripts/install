@@ -26,8 +26,8 @@ RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
 #mkdir -p $RELDIR
 
 if [ ${LDR:=0} -ne 0 ]; then 
-    [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to experiment's settings file" && exit 1
-    [ ! -f ${DR_LAB_SET:-foo} ] && echo "Must set DR_LAB_SET to lab and model's settings file" && err=1
+    [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to a valid experiment's settings file" && exit 1
+    [ ! -f ${DR_LAB_SET:-foo} ] && echo "Must set DR_LAB_SET to a valid lab and model's settings file" && err=1
     [ ! -x $(echo ${DR2XML:-foo}|cut -d " " -f 1) ] && echo "Must set DR2XML to an executable script" && err=1
     # Here, could change settings using Eclis params : "$DR_MODELID" "DR_EXPERIMENT" "$DR_REALIZATION"
     # "$DR_INITIALIZATION" "$DR_PHYSICS" "$DR_FORCINGS"
@@ -702,6 +702,7 @@ LICE=${LICE:-0}
 if [ $LICE -eq 1 ] ; then 
     [ "$ICEEXE" ] && [ -z $NPROC_ICE ] && echo "Must set NPROC_ICE" && err=1 
     LICEREST=${LICEREST:-${LICE:-1}}
+    [ ${LICEIOS:=0} -eq 1 ] && LICEOUT=0 # Means that the cross-components handling of Xios outputs will be used
     LICEOUT=${LICEOUT:-${LICE:-1}}
     [ "$CREDAS" ] && ICENAMREF=${ICENAMREF:-$CREDAS/ice/namelist}
     [ -z $ICENAMREF ] && echo "ICENAMREF variable must be set to the sea-ice model namelist filename" && err=1 

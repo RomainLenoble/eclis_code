@@ -8,7 +8,7 @@ echo -e "ECLIS-interpreted stack trace follows"
 echo -e "\n\n---------------------------------------------------------"
 #
 #set -x
-grep "\[.*\] *\(arpege\|surfex\|offline.exe\|ionemo\|ocean\|trip\) *\([0-9ABCDEF]*\) *Unknown" $stderr > ~/tmpadr
+grep "\[.*\] *\(arpege\|surfex\|offline.exe\|ionemo\|ocean\|trip\|nis\) *\([0-9ABCDEF]*\) *Unknown" $stderr > ~/tmpadr
 #grep "\(arpege\|surfex\|offline.exe\|server.exe\|ionemo\|ocean\|trip\) *\([0-9ABCDEF]*\) *Unknown" $stderr > ~/tmpadr
 #grep "\(arpege\|surfex\|offline.exe\|server.exe\|ionemo\|trip\) *\([0-9ABCDEF]*\) *Unknown" $stderr > ~/tmpadr
 while read  num arp addr rest ; do

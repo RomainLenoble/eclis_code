@@ -1109,7 +1109,7 @@ if [ $LIOXOUT -eq 1 -a ${LIOXPUT:-1} -eq 1 -a $exec_error -eq 0 ] ; then
   (time $POSTIOX $NEXTDATE $IOXDIR [DIRREL]/iox_index ${IOXDIR}.$RESDATE $LBACKUP_TS) || ERROR
   # Create a dummy file in IOXDIR, in case all data files are complete and have been moved for archiving
   # If it disappears, this will mean that system housekeeping may have also delete uncomplete files 
-  # and that step1 must look for such files
+  # and that step1 must fetch such files from archive machine
   touch $IOXDIR/dummy.nc
 fi
 CPEND=$(date +%s)
