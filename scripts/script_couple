@@ -23,7 +23,6 @@ cat >$JOB <<EOJ1
 
 #MTOOL set atmforcing=${atmforcing:-without}
 #MTOOL set lsmforcing=${lsmforcing:-without}
-#MTOOL set oceforcing=${oceforcing:-without}
 #MTOOL set iceforcing=${iceforcing:-without}
 #MTOOL set rivforcing=${rivforcing:-without}
 #MTOOL set nisforcing=${nisforcing:-without}
@@ -258,13 +257,11 @@ fi
 #
 #MTOOL include files=cnrm-cm.loop_begin 
 #MTOOL include files=[this:lsmforcing].lsm_forcing.FETCH_LOOP
-#MTOOL include files=[this:oceforcing].oce_forcing.FETCH_LOOP
 #MTOOL include files=[this:nisforcing].nis_forcing.FETCH_LOOP
 #MTOOL include files=FETCH_LOOP1,FETCH_LOOP
 #MTOOL include files=cnrm-cm.loop_end 
 
 #MTOOL include files=FETCH
-#MTOOL include files=[this:oceforcing].oce_forcing.FETCH
 cd $FTEXP
 EFGET ftres
 if [ "$LLSM" -eq 1 ] && [ "$LSFXPGD" -eq 1 ] ; then 
@@ -293,7 +290,6 @@ if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RESDATE -gt $INIDATE ] && [ $NISTAR 
 fi
 
 #MTOOL include files=cnrm-cm.loop_begin 
-#MTOOL include files=[this:oceforcing].oce_forcing.FETCH_LOOP2
 #MTOOL include files=FETCH_LOOP2
 #MTOOL include files=cnrm-cm.loop_end 
 #MTOOL include files=FETCH_END
@@ -666,7 +662,6 @@ fi
 
 #MTOOL include files=[this:atmforcing].atm_forcing.COMPUTE_BEFORE
 #MTOOL include files=[this:lsmforcing].lsm_forcing.COMPUTE_BEFORE
-#MTOOL include files=[this:oceforcing].oce_forcing.COMPUTE_BEFORE
 #MTOOL include files=[this:nisforcing].nis_forcing.COMPUTE_BEFORE
 #MTOOL include files=COMPUTE_BEFORE
   cd $WDIR #in case the plugin made a 'cd'
