@@ -640,7 +640,10 @@ fi
       DREND=$(date +%s)
       DRSUM=$(( 10#$DREND - 10#$DRBEGIN ))
       cat $out
-      for x in $(ls dr2xml*xml) ; do cp $x $DIR_LISTING/${x/.xml/_${YEAR}.xml}; done 
+      for x in $(ls dr2xml*xml) ; do 
+         cp $x $DIR_LISTING/${x/.xml/_${YEAR}.xml}; 
+         cp $x [DIRREL] 
+      done 
     else
      for f in $(cd [DIRREL]; ls last_dr2xml*xml) ; do cp $f ./${f/last_/} ; done
     fi
