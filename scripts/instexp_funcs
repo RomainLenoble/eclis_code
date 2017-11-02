@@ -193,7 +193,7 @@ function create_his_file () {
 	"ARCHIVING = DURING allows to archive outputs during next compute phase (complicates recovering from crashes)" 
     add_param $hisfile MEMFRONT  ${MEMFRONT:-100Mb} "Memory requested for scalar steps"
     add_param $hisfile ELAPSFRONT ${ELAPSFRONT:-01:00:00} "Elapsed time requested for scalar steps"
-    add_param $hisfile MEM       ${MEM:-10gb} "Memory requested for vector/parallel steps"
+    add_param $hisfile MEM       ${MEM:-60gb} "Memory requested for vector/parallel steps"
     add_param $hisfile ELAPS     ${ELAPS:-04:00:00} "Elapsed time requested for vector/parallel steps"
     add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job" 
     USE_OTHER_ACCOUNT=no ;     [ $ACCOUNT ]&& USE_OTHER_ACCOUNT=yes
@@ -343,14 +343,14 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	IOXOUTARCH="$IOXOUTARCH"
 	IOXRESARCH="${IOXRESARCH}"
 	IOXRESGEN=$IOXRESGEN
-	IOXRESIN=$IOXRESIN
-	IOXRESOUT=$IOXRESOUT
+	IOXRESIO=$IOXRESIO
 	LIOXREST=$LIOXREST
 	IOXSAVEPER=$IOXSAVEPER
 	#
 	LDR=$LDR
-	DR_EXP_SET=$DR_EXP_SET
-	DR_LAB_SET=$DR_LAB_SET
+	# At install, we had : 
+	#   DR_EXP_SET=$DR_EXP_SET
+	#   DR_LAB_SET=$DR_LAB_SET
 	DR2XML="$DR2XML"
 	DO_DR2XML=$DO_DR2XML
 	EOF

@@ -36,7 +36,7 @@ regexp="(.*)_([0-9]{4,14})([-_])([0-9]{4,14})(.*)"
 #echo $regexp
 #
 mkdir -p $ftios ; rm -f $ftios/*
-cd $ioxdir ; files=$(ls)
+cd $ioxdir ; files=$(ls) ; files_to_copy=""
 for xios_filename in $files; do
     #
     # extract begin and end date from filename
@@ -67,7 +67,8 @@ for xios_filename in $files; do
 	    datefc=$(normalize_date $((nextdate - 1)))
 	    n=${#end} ; dafc=${datefc:0:$n}
 	    content_based_name=$(echo $xios_filename | sed -r -e "s/$regexp/\1_\2\3${dafc}\5/")
-	    cp $xios_filename $ftios/$content_based_name
+	    #cp $xios_filename $ftios/$content_based_name
+	    files_to_copy+=" $xios_filename $ftios/$content_based_name"
 	    # Store alias scheme in index
 	    sed -i -e "/$content_based_name /d" \
 		-e "\$a $content_based_name $xios_filename " $ioxinx
@@ -76,15 +77,20 @@ for xios_filename in $files; do
 done
 
 set +e
-fixed_files=$(ls *_Ofx_*nc *_fx_*nc *_Efx_*nc *_AERfx_*nc *_IfxAnt_*nc *_IfxGre_*nc)
+fixed_files=$(ls *_Ofx_*nc *_fx_*nc *_Efx_*nc *_AERfx_*nc *_IfxAnt_*nc *_IfxGre_*nc 2>/dev/null)
 set -e
 if [ $forced -eq 1 ] ; then 
     for fixed in $fixed_files; do
-	cp $fixed $ftios
+	#cp $fixed $ftios
+	files_to_copy+=" $fixed $ftios"
 	# Store alias scheme in index
 	sed -i -e "/$fixed /d" -e "\$a $fixed $fixed" $ioxinx
     done
 fi
+
+# Use xargs to make copies in parallel
+# Don't use more than 20 threads because performance has a ceiling around this value
+[ $files_to_copy ] && ( echo $files_to_copy | xargs -n2 -P20  cp )
 
 exit 0
 

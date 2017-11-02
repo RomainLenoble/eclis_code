@@ -230,7 +230,7 @@ if [ $LIOXOUT -eq 1 ] ; then
             Experiment $EXPID was relaunched at $RESDATE and there is no incremental result file on IOXDIR 
                ($IOXDIR) 
             Further, there was yet no backup saved for this experiment. Hence, it shoud be restarted from scratch.
-            You may use script $ECLIS/scripts/xrelan to do so ('xrelan $EXPID $INIDATE')
+            You may use script $ECLIS/scripts/xrelan to do so ('xrelan $EXPID')
             "
        else
           ERROR_SUBJECT=" $EXPID cannot carry on strait from $RESDATE : no backup for that date"
@@ -533,13 +533,15 @@ MODELSUM=0
 #
 #MTOOL include files=cnrm-cm.loop_begin 
 
-  mkdir tmp
-  for f in ${ATMRESIN} ${SFXFRESIN} ${SFXTRESIN} ${SFXPGDIN} ${RIVRESIN} \
-      ${NISRESIN} ${IOXRESIN} ${CPLATMRESIO} ${CPLLSMRESIO} ${CPLOCERESIO} \
+if [ $IMONTH -gt 1 ] ; then  # recycle some files (e.g. restarts)
+    mkdir tmp
+    for f in ${ATMRESIN} ${SFXFRESIN} ${SFXTRESIN} ${SFXPGDIN} ${RIVRESIN} \
+      ${NISRESIN} ${IOXRESIO} ${CPLATMRESIO} ${CPLLSMRESIO} ${CPLOCERESIO} \
       ${CPLICERESIO} ${CPLRIVRESIO} ${CPLNISRESIO} plugins dr2xml*xml ; do 
         mv -f $f tmp || :
-  done
-  rm -fr !tmp ;   mv tmp/* . ;  rmdir tmp
+    done
+    rm -fr !tmp ;   mv tmp/* . ;  rmdir tmp
+fi
 
 # Linking ocean restarts (from $RESTART) 
 if [ $LOCE -eq 1 ] && [ $LOCEREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then
@@ -566,7 +568,8 @@ fi
  
 # Linking Xios restart (from $RESTART) at first iteration
 [ $LIOXOUT -eq 1 ] && [ $LIOXREST -eq 1 -o $RUNDATE -gt $INIDATE ] && [ $IMONTH -eq 1 ] &&\
-    $CPRST $RESTART/iox/$( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE}) ${IOXRESIN}
+    $CPRST $RESTART/iox/$( SUBS ${IOXRESGEN} _DDDD_ ${RUNDATE}) ${IOXRESIO} 
+
 
   # Getting base namelists
   [ $LATM -eq 1 ] && cp [DIRREL]/$ATMNAM .
@@ -624,19 +627,23 @@ fi
       fi
   done
   [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVIOS:-0} 
-  if  [ $LDR -ne 0 ] && [ $MONTH -eq 01 -o $AT_START -eq 1 ] && [ $DO_DR2XML -ne 0 ]; then 
-    rm -f dr2xml*xml
-    out=$DIR_LISTING/dr2xml_$YEAR.out
-    echo "Output of dr2xml lies at $out"
-    DRBEGIN=$(date +%s)
-    $DR2XML $EXPID $DR_LAB_SET $DR_EXP_SET $YEAR $(YYYYMMDD_plus_DD $ENDDATE 1) $IOXDIR/ >  $out 2>&1 || \
-      (ERROR_CAUSE=" dr2xml - see $out" && ERROR)
-    DREND=$(date +%s)
-    DRSUM=$(( 10#$DREND - 10#$DRBEGIN ))
-    cat $out
-    for x in $(ls dr2xml*xml) ; do cp $x $DIR_LISTING/${x/.xml/_${YEAR}.xml}; done 
-  else
-    DRSUM=0
+  DRSUM=0
+  if  [ $LDR -ne 0 ] && [ $MONTH -eq 01 -o $AT_START -eq 1 ] ; then 
+    if [ $DO_DR2XML -ne 0 ]; then 
+      rm -f dr2xml*xml
+      out=$DIR_LISTING/dr2xml_$YEAR.out
+      echo "Output of dr2xml lies at $out"
+      DRBEGIN=$(date +%s)
+      $DR2XML $EXPID [DIRREL]/dr_laboratory_settings.py [DIRREL]/dr_experiment_settings.py $YEAR \
+          $(YYYYMMDD_plus_DD $ENDDATE 1) $IOXDIR/ >  $out 2>&1 || \
+           { ERROR_CAUSE=" dr2xml - see $out" ; cat $out ; exec_error=1 ; exit 0; }
+      DREND=$(date +%s)
+      DRSUM=$(( 10#$DREND - 10#$DRBEGIN ))
+      cat $out
+      for x in $(ls dr2xml*xml) ; do cp $x $DIR_LISTING/${x/.xml/_${YEAR}.xml}; done 
+    else
+     for f in $(cd [DIRREL]; ls last_dr2xml*xml) ; do cp $f ./${f/last_/} ; done
+    fi
   fi 
   OPA_RESTART=".true."
   [ $RESDATE -eq $INIDATE -a $IMONTH -eq 1 -a ${LOCEREST:-1} -eq 0 ] && OPA_RESTART=".false."
@@ -677,11 +684,11 @@ fi
   #
   if [ $LATM -eq 1 ] ; then 
      cp $( FORCING $BCOND $YEAR $MONTH $YEAR_BCD ) Const.Clim
-     ln -sf $( FORCING $FORBCA $YEAR $MONTH $YEAR_BCA ) aero_bc
-     ln -sf $( FORCING $FORORA $YEAR $MONTH $YEAR_ORA ) aero_or
-     ln -sf $( FORCING $FORSDA $YEAR $MONTH $YEAR_SDA ) aero_sd
-     ln -sf $( FORCING $FORSSA $YEAR $MONTH $YEAR_SSA ) aero_ss
-     ln -sf $( FORCING $FORSUL $YEAR $MONTH $YEAR_SUL ) aero_su
+     [ "$FORBCA" ] && ln -sf $( FORCING $FORBCA $YEAR $MONTH $YEAR_BCA ) aero_bc
+     [ "$FORORA" ] && ln -sf $( FORCING $FORORA $YEAR $MONTH $YEAR_ORA ) aero_or
+     [ "$FORSDA" ] && ln -sf $( FORCING $FORSDA $YEAR $MONTH $YEAR_SDA ) aero_sd
+     [ "$FORSSA" ] && ln -sf $( FORCING $FORSSA $YEAR $MONTH $YEAR_SSA ) aero_ss
+     [ "$FORSUL" ] && ln -sf $( FORCING $FORSUL $YEAR $MONTH $YEAR_SUL ) aero_su
      [ "$FORVOL" ] && ln -sf $( FORCING $FORVOL $YEAR $MONTH $YEAR_VOL ) aero_vo
      [ "$FOROZO" ] && ln -sf $( FORCING $FOROZO $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
   fi
@@ -886,13 +893,6 @@ fi
       mv $res $(restart_name $RESTART/ice/$ICERESG NUMPROC $res $ICE_PROCN_REGEXP)
     done
   fi
-  # Actual Xios restart output name is input name!
-  if [ $LIOXOUT -eq 1 -a $AT_END -eq 0 ] ; then 
-      IOXRES=${IOXRESOUT} 
-      cp -f -L $IOXRESIN $IOXRESOUT  || \
-      (echo "You have set LIOXOUT to 1 while your xml files do not call for incremental files (or your run do not produce any)" && \
-         ERROR)
-  fi
   #
   #-------------------------------------------------------------------------
   # Erase input restarts from FTEXP if they are not requested as saved output 
@@ -957,12 +957,12 @@ fi
     [ $LRIV -eq 1 ] && [ $CPLRIVRESGEN ] && TOPUT cp ${CPLRIVRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLRIVRESGEN} _DDDD_ ${NEXTDATE})
     [ $LNIS -eq 1 ] && [ $CPLNISRESGEN ] && [ "$CPLNISRESGEN" ] && TOPUT cp ${CPLNISRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLNISRESGEN} _DDDD_ ${NEXTDATE})
   fi
-  if [ $LIOXOUT -eq 1 -a $AT_END -eq 0 ] ; then 
-    if [ -f $IOXRES ] ; then 
-      TOPUT cp ${IOXRES} $RESTART/iox $IOXRESARCH ftputres.${RESDATE} $( SUBS ${IOXRESGEN} _DDDD_ ${NEXTDATE})
+  if [ $LIOXOUT -eq 1 ]; then 
+    if [ -f $IOXRESIO ] ; then
+       TOPUT cp ${IOXRESIO} $RESTART/iox $IOXRESARCH ftputres.${RESDATE} $( SUBS ${IOXRESGEN} _DDDD_ ${NEXTDATE})
     else
-      echo "Xios restart file is missing; this means that Xios did not write any incremental file; so, check your file_defs or the value of Eclis parameter LIOXOUT"
-      ERROR
+       echo "Xios restart file is missing; this means that Xios did not write any incremental file; so, check your file_defs or the value of Eclis parameter LIOXOUT"
+       ERROR
     fi
   fi
   # Only save on cougar one out of $SAVE_PER restart files 
