@@ -26,7 +26,7 @@ RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
 #mkdir -p $RELDIR
 
 if [ ${LDR:=0} -ne 0 ]; then 
-    [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to a valid experiment's settings file ($DR_EXP_SET)" && exit 1
+    [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to a valid experiment's settings file ($DR_EXP_SET)" && err=1
     [ ! -f ${DR_LAB_SET:-foo} ] && echo "Must set DR_LAB_SET to a valid lab and model's settings file ($DR_LAB_SET)" && err=1
     [ ! -x $(echo ${DR2XML:-foo}|cut -d " " -f 1) ] && echo "Must set DR2XML to an executable script" && err=1
     # Here, could change settings using Eclis params : "$DR_MODELID" "DR_EXPERIMENT" "$DR_REALIZATION"
@@ -150,7 +150,16 @@ fi
 
 instexp_prolog script_couple $*
 
-if [ ${LDR:=0} -ne 0 ]; then 
+if [ ${LDR:=0} -ne 0 ]; then
+    if [ $HOMEDR ] ; then
+	if [ ! -r $HOMEDR ] ; then
+	    echo "HOMEDR, when set, must be set to a readable filename for a 'Home Data Request' ($HOMEDR)"
+	    err=1
+	else
+	    HDR=$RELDIR/home_data_request.txt
+	    cp $HOMEDR $HDR
+	fi
+    fi
     cp $DR_EXP_SET $RELDIR/dr_experiment_settings.py
     cp $DR_LAB_SET $RELDIR/dr_laboratory_settings.py
     chmod u+w $RELDIR/dr_experiment_settings.py $RELDIR/dr_laboratory_settings.py
