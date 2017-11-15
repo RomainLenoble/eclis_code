@@ -1,12 +1,16 @@
 #!/bin/bash
 # Compute and echoes an Eclis EXPID such as :
+# with option=1
 #    CNRM-CM6-1_1pctCO2_r1i1p1f1, or
 #    CNRM-CM6-1_hindcast_s1960-r1i2p1f1
+# or with option=3
+#    AGCM_1pctCO2_r1i1p1f1, or
+#    AOGCM_hindcast_s1960-r1i2p1f1
 # when provided with the name of a dr2xml simulation settings file
-# Also : can supersede value for source_id, and r/i/f/p 
-settings=$1
+# Also : you can supersede value for source_id, and r/i/f/p with optional args
+settings=$1 ; shift
 ln -sf $settings settings_tmp.py
-shift
+option=${1:-1} ; shift # 1-> CMIP6_experiment_name / 3-> configuration_name
 model=$1 ; shift
 experiment=$1 ; shift
 realization=$1 ; shift
@@ -21,6 +25,7 @@ if len("$model") == 0 : source=s["source_id"]
 else : source="$2"
 if len("$experiment") == 0 : experiment=s["experiment_id"]
 else : experiment="$2"
+if "$option" == "3" : experiment=s["configuration"]
 if len("$realization") == 0 : realization=s["realization_index"]
 else : realization="$realization"
 if len("$initialization") == 0 : initialization=s["initialization_index"]

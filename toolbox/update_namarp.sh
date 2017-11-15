@@ -105,7 +105,8 @@ fi
 
 # Updating GHG and solar irradiance if forcing file provided
 if [ ! -z "$namscen" -a ! -z "$year_ghg" ] ; then
-  grep ^$year_ghg $namscen > concent || ( echo "Cannot find GHG data for year $year_ghg in file FORGHG ($namscen)" && exit 1)
+  grep ^$year_ghg $namscen > concent || \
+  { echo "Cannot find GHG data for year $year_ghg in file FORGHG ($namscen)" ; exit 1 ; }
   read yy CO2 CH4 N2O CFC11 CFC12 SOL CLX CFC11chm CO CFC113 CCl4 CH3CCl3 CH3Cl HCFC22 CH3Br H1211 H1301 Cly Bry < concent
   # Write adequate namscen
   echo  " RCCO2="${CO2}"E-06," > nam_tmp

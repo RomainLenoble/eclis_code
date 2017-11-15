@@ -33,8 +33,6 @@ if [ ${LDR:=0} -ne 0 ]; then
     # "$DR_INITIALIZATION" "$DR_PHYSICS" "$DR_FORCINGS"
     LDR_EXPID=${LDR_EXPID:-1}
     DO_DR2XML=${DO_DR2XML:-1}
-    cp $DR_EXP_SET $RELDIR/dr_experiment_settings.py
-    cp $DR_LAB_SET $RELDIR/dr_laboratory_settings.py
 fi
 
 if [ ${LDR_EXPID:=0} -ne 1 ] ; then # Ensure that param file has set EXPID (usually from filename suffix)
@@ -44,9 +42,9 @@ fi
 
 if [ ${LDR_EXPID} -ne 0 ] ; then 
     [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to experiment's settings file" && exit 1
-    name=$($TOOL/expid_from_settings $DR_EXP_SET) 
+    name=$($TOOL/expid_from_settings $DR_EXP_SET $LDR_EXPID) 
     ([ $? -ne 0 ] || [ -z $name ]) && echo "Cannot derive an experiment name from $DR_EXP_SET" && exit 1
-    if   [ ${LDR_EXPID} -eq 1 ] ; then EXPID=$name
+    if   [ ${LDR_EXPID} -eq 1 -o ${LDR_EXPID} -eq 3 ] ; then EXPID=$name
     elif [ ${LDR_EXPID} -eq 2 ] ; then EXPID=${EXPID}_$name ;
     fi
 fi
@@ -153,8 +151,9 @@ fi
 instexp_prolog script_couple $*
 
 if [ ${LDR:=0} -ne 0 ]; then 
-    cp $DR_EXP_SET $DR_LAB_SET $RELDIR
-    chmod u+w $RELDIR/$(basename $DR_EXP_SET) $RELDIR/$(basename $DR_LAB_SET)
+    cp $DR_EXP_SET $RELDIR/dr_experiment_settings.py
+    cp $DR_LAB_SET $RELDIR/dr_laboratory_settings.py
+    chmod u+w $RELDIR/dr_experiment_settings.py $RELDIR/dr_laboratory_settings.py
 fi
 
 
@@ -635,7 +634,8 @@ if [ $LRIV -eq 1 ]; then
     RIVARCH=${RIVARCH:-$RIVRESARCH}
 fi
 
-if [ $LNIS -eq 1 ]; then 
+if [ $LNIS -eq 1 ]; then
+    LNISIOS=${LNISIOS:-0}
     NPROC_NIS=${NPROC_NIS:-1}
     [ "$CREDAS" ] && EXE=${NISEXE:-$CREDAS/bin/$MACHTYPE/nis/model}  && \
 	NISNAMREF=${NISNAMREF:-$CREDAS/nis/namelist} && \

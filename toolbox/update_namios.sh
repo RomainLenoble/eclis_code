@@ -11,6 +11,7 @@ lcpl=$3
 loce=$4
 lsfxios=$5
 lrivxios=$6
+lnisios=$7
 #
 value=false ; 
 [ $nproc -gt 0 ] && value=true
@@ -38,8 +39,13 @@ else
 fi
 sed -i -r -e "s/(.*)oasis_codes_id(.*)([\.>]) *AUTO *([\.<])(.*)/\1oasis_codes_id\2\3${value}\4\5/" $namios 
 #
-[ $lrivxios -ne 1 ] && sed -r -i -e '/trip.*\.xml/d' $namios
-[ $lsfxios -ne 1 ] && sed -r -i -e '/arpsfx.*\.xml/d' $namios
-[ $loce     -ne 1 ] && sed -r -i -e '/nemo.*\.xml/d' $namios
+# When lnisios=1, NIS may play multiple roles
+# Otherwise, let us clean Xios namelist from useless entries
+if [ $lnisios -eq 0 ] ; then 
+    [ $lrivxios -ne 1 ] && sed -r -i -e '/trip.*\.xml/d' $namios
+    [ $lsfxios -ne 1 ] && sed -r -i -e '/arpsfx.*\.xml/d' $namios
+    [ $lsfxios -ne 1 ] && sed -r -i -e '/surfex.*\.xml/d' $namios
+    [ $loce     -ne 1 ] && sed -r -i -e '/nemo.*\.xml/d' $namios
+fi
 echo
 

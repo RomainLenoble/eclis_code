@@ -64,7 +64,7 @@ def putFiles(SOURCEDIR,ARCHDIR,ARCHIVE,debug=False):
     # Build a dict of remote filenames which keys are filenames without end dates
     #
     names_with_date=dict()
-    regexp0=r"(.*)_([0-9]{4,12})-([0-9]{4,12})(.*)"
+    regexp0=r"(.*)_([0-9]{4,14})-([0-9]{4,14})(.*)"
     pattern_without_date=r'\1_\2-end_date\4'
     for f in files :
         start=re.sub(regexp0,r'\2',f)

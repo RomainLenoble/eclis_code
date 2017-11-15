@@ -45,6 +45,7 @@ mpi_list () {
 	    else args=$args" : -np  $number $model" ; fi
 	fi
     done <<-EOMN
+           ./nis     ${6:-0}
            ./arpege  ${1:-0}
            ./ionemo  ${8:-0}
            ./oasis   ${7:-0}
@@ -52,7 +53,6 @@ mpi_list () {
            ./ocean   ${3:-0}
            ./gelato  ${4:-0}
            ./trip    ${5:-0}
-           ./nis     ${6:-0}
 	EOMN
     echo $args
 }
@@ -81,9 +81,9 @@ mpi_launch () {
     export I_MPI_FAST_COLLECTIVES=1
 
     # Binding IntelMPI
-    MAP_CPU="0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39"
-    INTELMPI_BINDING="-env I_MPI_PIN_PROCESSOR_LIST ${MAP_CPU}"
-    I_IMPI_BINDING="-env I_MPI_PERHOST 40 ${INTELMPI_BINDING}"
+    #MAP_CPU="0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39"
+    #INTELMPI_BINDING="-env I_MPI_PIN_PROCESSOR_LIST ${MAP_CPU}"
+    #I_IMPI_BINDING="-env I_MPI_PERHOST 40 ${INTELMPI_BINDING}"
     
     # Define host list
     HOSTLIST=$(nodeset -S"," -e $SLURM_NODELIST)

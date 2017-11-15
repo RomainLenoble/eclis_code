@@ -203,6 +203,7 @@ function create_his_file () {
     add_param $hisfile QUEUE     ${QUEUE:-normal64} "Partition / job queue (if applicable)"
     add_param $hisfile HYPERTHREADING ${HYPERTHREADING:-no} "Use two threads on each proc ?"
     # add_param $hisfile TASKS_PER_NODE ${TASKS_PER_NODE:-${NNP:-24}} "Number of MPI task per node "
+    add_param EEE_his NPROC_DUMMY ${NPROC_DUMMY:-0} "Unused procs (for de-populating nodes)"
     if [ $LATM -eq 1 ] ; then 
 	add_param EEE_his NPROC_ARP $NPROC_ARP 
 	[ "$FORSST" ] && add_param EEE_his atmforcing with 
@@ -672,6 +673,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	NISRESOUT=${NISRESOUT}
 	NIS_PROCN_REGEXP="$NIS_PROCN_REGEXP"
 	NISLISTOUT="${NISLISTOUT}"
+	LNISIOS=$LNISIOS
 	LNISOUT=$LNISOUT
 	POSTNIS=$POSTNIS
 	NISTAR=$NISTAR

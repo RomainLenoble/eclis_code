@@ -1,7 +1,7 @@
 #!/bin/bash
 set -ex
 # Comments below use these argument names :
-nextdate=$1  # Same as Eclis NEXTDATE - i.e. last simulated date plus one day - e.g. 19790202 at run end if run finishes at 19790201
+nextdate=$1  # Same as Eclis NEXTDATE - i.e. last simulated date plus one day - e.g. 19790201 at run end if run includes 19790131
 ioxdir=$2
 ioxinx=$3
 ftios=${4:-bidon}
@@ -50,22 +50,37 @@ for xios_filename in $files; do
     #
     # Compute a normalized file end date (YYYYMMDD) regardless of date format in filename
     xios_end=$end
-    if [ ${#end} -eq 4 ] ; then xios_end=$end"1231" ; fi
-    if [ ${#end} -eq 6 ] ; then xios_end=$end"31" ; fi
-    if [ ${#end} -gt 8 ] ; then xios_end=${end:0:8} ; fi
+    next=$nextdate
+    n=${#end} 
+    if [ $n -eq 4 ]  ; then xios_end=$end"1231" ; fi
+    if [ $n -eq 6 ]  ; then xios_end=$end"31"   ; fi
+    if [ $n -eq 8 ]  ; then xios_end=$end       ; fi
+    if [ $n -eq 10 ] ; then echo "unknwon case" ; exit 1       ; fi
+    if [ $n -eq 12 ] ; then xios_end=$end ; next=$nextdate"0000" ; fi
+    if [ $n -eq 14 ] ; then xios_end=$end ; next=$nextdate"000000" ; fi
     #
-    if [ $xios_end -le $nextdate ] ; then
-	# For complete files
+    if [ $xios_end -lt $next ] ; then
+	# For files which are definitely completed
 	content_based_name=$xios_filename
 	mv $xios_filename $ftios
 	# Store alias scheme in index
 	sed -i -e "/$content_based_name /d" \
 	    -e "\$a $xios_filename $xios_filename " $ioxinx
     else
-	# For un-complete files : set end date in the remote filename to dafc 
-	if [ $forced -eq 1 ] ; then  
-	    datefc=$(normalize_date $((nextdate - 1)))
-	    n=${#end} ; dafc=${datefc:0:$n}
+	# For files which are not complete, or which Xios may ~unduly 
+	# re-generate (as empty) if it doesn't find it in dir
+	if [ $forced -eq 1 ] ; then
+	    # If it's time to backup (or if experiment is finished)
+	    
+	    # set relevant end date in the backup/remote filename and copy
+	    if [ $n -le 8 ] ; then
+		# Must use previous day
+		datefc=$(normalize_date $((nextdate - 1)))
+	    else
+		# Must use current day, at 0h
+		datefc=$nextdate"000000"
+	    fi
+	    dafc=${datefc:0:$n}
 	    content_based_name=$(echo $xios_filename | sed -r -e "s/$regexp/\1_\2\3${dafc}\5/")
 	    #cp $xios_filename $ftios/$content_based_name
 	    files_to_copy+=" $xios_filename $ftios/$content_based_name"
@@ -90,7 +105,7 @@ fi
 
 # Use xargs to make copies in parallel
 # Don't use more than 20 threads because performance has a ceiling around this value
-[ $files_to_copy ] && ( echo $files_to_copy | xargs -n2 -P20  cp )
+[ "$files_to_copy" ] && ( echo $files_to_copy | xargs -n2 -P20  cp )
 
 exit 0
 

@@ -40,7 +40,7 @@ cat >$JOB <<EOJ1
 #MTOOL set nproc_cpl=${NPROC_CPL:-0}
 #MTOOL set nproc_ios=${NPROC_IOS:-0}
 # Total number of physical procs (among nodes)
-#MTOOL set nprocs=$(( NPROC_ARP + NPROC_LSM + NPROC_OCE + NPROC_ICE + NPROC_RIV + NPROC_IOS + NPROC_NIS + NPROC_CPL )) 
+#MTOOL set nprocs=$(( NPROC_ARP + NPROC_LSM + NPROC_OCE + NPROC_ICE + NPROC_RIV + NPROC_IOS + NPROC_NIS + NPROC_CPL + NPROC_DUMMY )) 
 #MTOOL set ntasks_per_core=1 
 #MTOOL set ntasks_per_node=not_used_yet_in_coupled_mode
 #MTOOL set nthreads_per_task=${ARPEGE_THREADS_PER_TASK:-1}
@@ -626,7 +626,7 @@ fi
          cp $f [DIRREL]/last_$f
       fi
   done
-  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVIOS:-0} 
+  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVIOS:-0} ${LNISIOS:-0}
   DRSUM=0
   if  [ $LDR -ne 0 ] && [ $MONTH -eq 01 -o $AT_START -eq 1 ] ; then 
     if [ $DO_DR2XML -ne 0 ]; then 
@@ -645,7 +645,7 @@ fi
          cp $x [DIRREL]/last_$x 
       done 
     else
-     for f in $(cd [DIRREL]; ls last_dr2xml*xml) ; do cp $f ./${f/last_/} ; done
+     for f in $(cd [DIRREL]; ls last_dr2xml*xml) ; do cp [DIRREL]/$f ./${f/last_/} ; done
     fi
   fi 
   OPA_RESTART=".true."
@@ -661,7 +661,7 @@ fi
   if [ $LATM -eq 1 ] ; then  
      export SFXSTEPOUT
      $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY \
-              $TOTAL_PROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL "$NHH" $LSFXIOS
+              $TOTAL_PROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL "$NHH" $LSFXIOS || ERROR
      . ./defvars
   fi
   [ $LLSM -eq 1 ] && [ "$UPDNAMLSM" ] && $UPDNAMLSM ${SFXNAM} $YEAR $MONTH $DAY $NDAY
