@@ -78,7 +78,7 @@ RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12}
 EOJ1
 
 
-cat >>$JOB <<'EOJ'
+cat >>$JOB <<'EOJ_common'
 ###############################################################################
 # Job profiles for scalar and vector jobs are now set in mtool files, which depends on computing centre
 #MTOOL common
@@ -117,6 +117,9 @@ set +vx
 . $HOM_TOOL/run_functions.sh
 
 set -vx
+EOJ_common
+
+[ ${LSKIP_STEP1:-0} -ne 1 ] && cat >>$JOB <<'EOJ_ftget'
 
 #MTOOL step id=ftget target=[this:frontend] proftag=cnrm-cm
 ###########################################################################################################
@@ -300,6 +303,9 @@ fi
 
 
 fi
+EOJ_ftget
+
+cat >>$JOB <<'EOJ_rest'
 #MTOOL step id=compute target=[this:cpunodes] proftag=cnrm-cm
 ###########################################################################################################
 # Computing step/job
@@ -329,8 +335,11 @@ function collect {
      [ -f $listout ] && cp ${listout} $DIR_LISTING/${listout}_$1 >/dev/null 2>&1
   done
   for listout in $(ls ${ATMLISTOUT} ${SFXLISTOUT} ${OCELISTOUT} ${CPLLISTOUT} ${ICELISTOUT} \
-                      ${RIVLISTOUT} $NISLISTOUT $IOSLISTOUT); do
+                      ${RIVLISTOUT} $NISLISTOUT ); do
      [ -f $listout ] && cp ${listout} [DIRREL]/last_${listout} >/dev/null 2>&1
+  done
+  [ $exec_error -eq 0 ] && for listout in $(ls $IOSLISTOUT); do
+     [ -f $listout ] && cp ${listout} [DIRREL]/listings/last_${listout} >/dev/null 2>&1
   done
   for namout in ${ATMNAM} ${ICENAM} ${CPLNAM} ${OCENAM} ${RIVNAM} ${SFXNAM} ${IOSNAM} ${IOXNAM} ${NISNAM} fort.10 ; do
      [ -f $namout ] && cp ${namout} [DIRREL]/last_${namout} >/dev/null 2>&1
@@ -635,7 +644,7 @@ fi
       echo "Output of dr2xml lies at $out"
       DRBEGIN=$(date +%s)
       $DR2XML $EXPID [DIRREL]/dr_laboratory_settings.py [DIRREL]/dr_experiment_settings.py $YEAR \
-          $(YYYYMMDD_plus_DD $ENDDATE 1) $IOXDIR/ >  $out 2>&1 || \
+          $(YYYYMMDD_plus_DD $ENDDATE 1) $IOXDIR/ 1 $HDR >  $out 2>&1 || \
            { ERROR_CAUSE=" dr2xml - see $out" ; cat $out ; exec_error=1 ; exit 0; }
       DREND=$(date +%s)
       DRSUM=$(( 10#$DREND - 10#$DRBEGIN ))
@@ -963,9 +972,9 @@ fi
   if [ $LIOXOUT -eq 1 ]; then 
     if [ -f $IOXRESIO ] ; then
        TOPUT cp ${IOXRESIO} $RESTART/iox $IOXRESARCH ftputres.${RESDATE} $( SUBS ${IOXRESGEN} _DDDD_ ${NEXTDATE})
-    else
-       echo "Xios restart file is missing; this means that Xios did not write any incremental file; so, check your file_defs or the value of Eclis parameter LIOXOUT"
-       ERROR
+    #else
+    #   echo "Xios restart file is missing; this means that Xios did not write any incremental file; so, check your file_defs or the value of Eclis parameter LIOXOUT"
+    #   ERROR
     fi
   fi
   # Only save on cougar one out of $SAVE_PER restart files 
@@ -1102,15 +1111,18 @@ fi
 launch=3
 CPBEGIN=$(date +%s)
 # Copy or move Xios incremental files to another dir (for transfer during step 3)
-if [ $LIOXOUT -eq 1 -a ${LIOXPUT:-1} -eq 1 -a $exec_error -eq 0 ] ; then 
-  mkdir -p ${IOXDIR}.$RESDATE
-  LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) # defined in run_functions.sh
-  [ $AT_END -eq 1 ] && LBACKUP_TS=1
-  # Check if ENDDATE has been changed during job run
-  DATF=$(grep ^DATF [DIRREL]/${EXPID}_his | head -n 1 | awk '{print $2}')
-  [ ${DATF:-999999} -lt $NEXTDATE ] && LBACKUP_TS=1
-  (time $POSTIOX $NEXTDATE $IOXDIR [DIRREL]/iox_index ${IOXDIR}.$RESDATE $LBACKUP_TS) || ERROR
+if [ $LIOXOUT -eq 1 -a ${LIOXPUT:-1} -eq 1 ]; then 
+  if [ $exec_error -eq 0 ] ; then 
+    mkdir -p ${IOXDIR}.$RESDATE
+    LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) # defined in run_functions.sh
+    [ $AT_END -eq 1 ] && LBACKUP_TS=1
+    # Check if ENDDATE has been changed during job run
+    DATF=$(grep ^DATF [DIRREL]/${EXPID}_his | head -n 1 | awk '{print $2}')
+    [ ${DATF:-999999} -lt $NEXTDATE ] && LBACKUP_TS=1
+    (time $POSTIOX $NEXTDATE $IOXDIR [DIRREL]/iox_index ${IOXDIR}.$RESDATE $LBACKUP_TS) || ERROR
+  fi
   # Create a dummy file in IOXDIR, in case all data files are complete and have been moved for archiving
+  # or in case of run error (because the model may have generated no file)
   # If it disappears, this will mean that system housekeeping may have also delete uncomplete files 
   # and that step1 must fetch such files from archive machine
   touch $IOXDIR/dummy.nc
@@ -1579,7 +1591,7 @@ if [ $RESTE -eq 0 -o ${RESDATE} -eq [DATF] ]; then
    fi
   fi
 fi
-EOJ
+EOJ_rest
 
 # Placement dans le repertoire ok pour le retour des listings
 cd [DIRREL]

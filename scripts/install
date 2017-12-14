@@ -22,12 +22,13 @@ INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
 . $INSTALLER_DIR/instexp_funcs
 export ECLIS=${SETCM:-$(dirname $INSTALLER_DIR)}
 TOOL=${TOOL:-$ECLIS/toolbox}
+[ -z $GROUP ] && GROUP=ECLIS
 RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
 #mkdir -p $RELDIR
 
 if [ ${LDR:=0} -ne 0 ]; then 
-    [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to a valid experiment's settings file ($DR_EXP_SET)" && err=1
-    [ ! -f ${DR_LAB_SET:-foo} ] && echo "Must set DR_LAB_SET to a valid lab and model's settings file ($DR_LAB_SET)" && err=1
+    [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to a valid experiment's settings file ($DR_EXP_SET)" && err=1 && exit 1
+    [ ! -f ${DR_LAB_SET:-foo} ] && echo "Must set DR_LAB_SET to a valid lab and model's settings file ($DR_LAB_SET)" && err=1 && exit 1
     [ ! -x $(echo ${DR2XML:-foo}|cut -d " " -f 1) ] && echo "Must set DR2XML to an executable script" && err=1
     # Here, could change settings using Eclis params : "$DR_MODELID" "DR_EXPERIMENT" "$DR_REALIZATION"
     # "$DR_INITIALIZATION" "$DR_PHYSICS" "$DR_FORCINGS"
@@ -295,7 +296,7 @@ if [ $LLSM -eq 1 ] ; then
     fi
     if [ $LATM -eq 0 ] ; then 
 	[ -z $SFXEXE ] || [ ! -x $SFXEXE ]&& echo "SFXEXE variable ($SFXEXE) must be set to an executable Surfex offline binary"  && err=1
-	if [ -z "$SFXSTEPOUT" ] ;then 
+	if [ -z "$SFXSTEPOUT" -a $LSFXIOS -eq 0 ] ;then 
 	    if [ "$HH" ] ; then SFXSTEPOUT=$(( HH * 3600 ))
 	    else err=1 && echo "Must specify SXFSTEPOUT or HH " ; fi
 	fi
@@ -444,7 +445,7 @@ if [ $LIOS -eq 1 ] ; then
     IOSLISTOUT=${IOSLISTOUT:-"xios_client_?(0)?(0)?(0)0.out xios_server_?(0)?(0)?(0)0.out "}
     IOSERRPATT=${IOSERRPATT:-"xios_client_*.err xios_server_*.err"}
     # NPROC_IOS=${NPROC_IOS:-1} 
-    # [ ! -x "$IOSEXE" ] && echo "IOSEXE ($IOSEXE) must be set and executable" && err=1
+    [ $IOSEXE ] && [ ! -x "$IOSEXE" ] && echo "IOSEXE ($IOSEXE) must be set and executable" && err=1
     # [ -z $IOXNAMREF ] && echo "IOXNAMREF must be set " && err=1
     LIOSRES=0
 else
@@ -492,7 +493,7 @@ if [ $LIOXOUT -eq 1 ] ; then
     rm -f $RELDIR/iox_backups
     echo "00000000" > $RELDIR/iox_backups
 fi
-
+#exit
 # For now , LIOSOUT and LIOXOUT are incompatiblie
 [ $LIOSOUT -eq 1 -a $LIOXOUT -eq 1 ] && \
     echo "Cannot have LIOXOUT=1 and a non empty IOSOUTPATT yet" && err=1
@@ -646,6 +647,10 @@ fi
 if [ $LNIS -eq 1 ]; then
     LNISIOS=${LNISIOS:-0}
     NPROC_NIS=${NPROC_NIS:-1}
+    if [ $NPROC_NIS -ge 0 ] ; then 
+	[ -z $NISEXE ] || [ ! -x $NISEXE ] && \
+	    echo "NISEXE ($NISEXE) must be set to an executable atmospheric model program"  && err=1
+    fi
     [ "$CREDAS" ] && EXE=${NISEXE:-$CREDAS/bin/$MACHTYPE/nis/model}  && \
 	NISNAMREF=${NISNAMREF:-$CREDAS/nis/namelist} && \
 	DATA_NIS=${DATA_NIS:-$CREDAS/nis/data} 	

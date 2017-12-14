@@ -352,8 +352,10 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# At install, we had : 
 	#   DR_EXP_SET=$DR_EXP_SET
 	#   DR_LAB_SET=$DR_LAB_SET
+	#   HOMEDR=$HOMEDR
 	DR2XML="$DR2XML"
 	DO_DR2XML=$DO_DR2XML
+	HDR=$HDR
 	EOF
 }
 
