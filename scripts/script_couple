@@ -644,7 +644,7 @@ fi
       echo "Output of dr2xml lies at $out"
       DRBEGIN=$(date +%s)
       $DR2XML $EXPID [DIRREL]/dr_laboratory_settings.py [DIRREL]/dr_experiment_settings.py $YEAR \
-          $(YYYYMMDD_plus_DD $ENDDATE 1) $IOXDIR/ 1 $HDR >  $out 2>&1 || \
+          $(YYYYMMDD_plus_DD $ENDDATE 1) $IOXDIR/ 1 $HDR $PATH_EXTRA_TABLES >  $out 2>&1 || \
            { ERROR_CAUSE=" dr2xml - see $out" ; cat $out ; exec_error=1 ; exit 0; }
       DREND=$(date +%s)
       DRSUM=$(( 10#$DREND - 10#$DRBEGIN ))
