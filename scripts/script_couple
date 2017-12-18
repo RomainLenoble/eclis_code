@@ -21,11 +21,6 @@ cat >$JOB <<EOJ1
 #MTOOL set bangline=/bin/bash
 #MTOOL set jobtag=[this:jobname]
 
-#MTOOL set atmforcing=${atmforcing:-without}
-#MTOOL set lsmforcing=${lsmforcing:-without}
-#MTOOL set iceforcing=${iceforcing:-without}
-#MTOOL set rivforcing=${rivforcing:-without}
-#MTOOL set nisforcing=${nisforcing:-without}
 
 # Number of procs per node and number of nodes, if needed by job manager (slurm don't)
 #MTOOL set nprocs_per_node=${NNP:-40} 
@@ -256,8 +251,6 @@ fi
 # Two loops on months for plugins 
 #
 #MTOOL include files=cnrm-cm.loop_begin 
-#MTOOL include files=[this:lsmforcing].lsm_forcing.FETCH_LOOP
-#MTOOL include files=[this:nisforcing].nis_forcing.FETCH_LOOP
 #MTOOL include files=FETCH_LOOP1,FETCH_LOOP
 #MTOOL include files=cnrm-cm.loop_end 
 
@@ -660,9 +653,6 @@ fi
      [ -f ./defvars ] && . ./defvars
   [ $LCPL -eq 1 ] && $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "$TOTAL_PROC_ARP" "$TOTAL_PROC_LSM" "$TOTAL_PROC_OCE" "$TOTAL_PROC_ICE" "$TOTAL_PROC_RIV" "$TOTAL_PROC_NIS" "$TOTAL_PROC_IOS" "$LSFXCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
 
-#MTOOL include files=[this:atmforcing].atm_forcing.COMPUTE_BEFORE
-#MTOOL include files=[this:lsmforcing].lsm_forcing.COMPUTE_BEFORE
-#MTOOL include files=[this:nisforcing].nis_forcing.COMPUTE_BEFORE
 #MTOOL include files=COMPUTE_BEFORE
   cd $WDIR #in case the plugin made a 'cd'
 
@@ -1444,8 +1434,6 @@ fi
   fi  
   cd ${FTEXP?}
   #
-#MTOOL include files=[this:lsmforcing].lsm_forcing.PUT_LOOP
-#MTOOL include files=[this:nisforcing].nis_forcing.PUT_LOOP
 #MTOOL include files=PUT_LOOP
   #
   #

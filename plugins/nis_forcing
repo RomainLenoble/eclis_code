@@ -1,3 +1,18 @@
+[ PLUGIN_INSTALL ]
+# Do not knwo what to do here, what to take from install or not...
+
+[ PLUGIN_FETCH_LOOP ]
+   mkdir -p $NISFRC 
+   for forname in $NISFORCINGS ; do 
+       eval forgen=\$FORNIS${forname} foryear=\$NISYEAR_${forname} 
+       YYEFF=$(YEAR_EFF $YEAR $foryear)
+       FORCINGPATH=$(SUBM $forgen $YEAR_PATTERN $YYEFF $MONTH_PATTERN $MONTH)
+       locname=$(basename $FORCINGPATH)
+       [ NISFRC_KEEP -ne 1 ] && rm -f $NISFRC/$locname
+       RECUP $locname $NISFRC "$(dirname $FORCINGPATH)" ftres 
+   done
+
+[ PLUGIN_PUT_LOOP ]
     if  [ "$NISFRC" -a $NISFRC_KEEP -ne 1 ]  ; then 
 	for forname in $NISFORCINGS ; do 
     	    # Prepare cleaning NIS forcing files
@@ -9,3 +24,4 @@
 	    [[ $forgen == *$MONTH_PATTERN* || $MONTH -eq 12 ]] && rm -f $NISFRC/$locname
 	done
     fi
+
