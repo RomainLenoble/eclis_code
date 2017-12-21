@@ -32,8 +32,8 @@ export NC_BLOCKSIZE=33554432
 
 #export I_MPI_DEBUG=10
 
-# No limit for the stack (this is not the default on BullX, while it is for VM and heap)
-ulimit -s unlimited
+# No limit for the stack, the VM, the locked pages 
+ulimit -l unlimited -v unlimited -s unlimited
 
 mpi_list () {
 # Function building the args for mpirun with multiple binaries 
