@@ -92,8 +92,6 @@ if [ "$CREDAS" ] ; then
     LIOS=${LIOS:-1}; NPROC_IOS=${NPROC_IOS:-1} 
     LRIV=${LRIV:-1} ; LCPL=${LCPL:-0}
     LNIS=${LNIS:-0}
-    [ "$FORSST" ] && LOCE=0 ; [ "$YEAR_SST" ] && LOCE=0 && LCPL=0
-    [ "$OCEFORCINGS" ] && LATM=0 && LCPL=0
 else
     # Else, set each (non yet set) component flag to false, 
     # except LSM and LICE, 
@@ -183,9 +181,13 @@ fi
 NO_MPI=0 # Default case is to use MPI
 
 # If some forcing is required, add the corresponding plugin to plugins list
-for field in SIC SIT SSS ; do 
+for field in SST SIC SIT SSS ; do 
     eval var=FOR$field ; eval val=\$$var ;  [ $val ] && PLUGINS+=" "${field}_forcing
 done
+[ -n "$FORATM" ] &&  PLUGINS+=" lsm_forcing"
+[ -n "$OCEFORCINGS" ] && PLUGINS+=" oce_forcing"
+echo " ******  Activated plugins list : "$PLUGINS
+echo " "
 instexp_process_plugins
 . $TOOL/run_functions.sh
 
@@ -311,18 +313,6 @@ if [ $LLSM -eq 1 ] ; then
 	    SFXFRESIN=${SFXFRESIN:-PREP.fa} ; SFXFRESOUT=${SFXFRESOUT:-SURFOUT.fa} ; 
 	    SFXPGDIN=${SFXPGDIN:-PGD.fa}
 	fi
-	SFXFRC=${SFXFRC:-$FTEXP/forcings}
-	SFXFRC_KEEP=${SFXFRC_KEEP:-1}
-        # Checks that ATM forcings are defined
-	[ -z $FORATM ] && \
-	    echo "In offline mode, must provide atmospheric forcing filenames pattern using FORATM" \
-	    && err=1 
-	[ -z $YEAR_ATM ] && \
-	    echo "In offline mode, must provide atmospheric evolution scenario using YEAR_ATM" && \
-	    err=1 
-	! [[ $FORATM == *$YEAR_PATTERN* ]] && \
-	    echo "Forcing filename pattern ($FORATM) must include $YEAR_PATTERN" \
-	    && err=1
         # Diagnose special cases without MPI
 	NO_MPI=1
 	( $NM $SFXEXE | grep -q MPI_Send ) && NO_MPI=0
@@ -401,11 +391,6 @@ if [ $LATM -eq 1 ] ; then
     # Names of output listings produced by models
     ATMLISTOUT=${ATMLISTOUT:-"NODE.001_01 ifs.stat"}
     ATMARCH=${ATMARCH:-$ATMRESARCH}
-    if [ $LCPL -eq 0 ] ; then 
-        # Checks that SST forcings are defined
-	[ -z $FORSST ] && echo "In forced mode, must provide SST forcing filenames pattern using FORSST" && err=1 
-	[ -z $YEAR_SST ] && echo "In forced mode, must provide SST evolution scenario using YEAR_SST" && err=1 
-    fi
     IECH_FORMAT=${IECH_FORMAT:-"%04d"} # How to format the 'echeance' to find Arpege outputs
     if [ "$CREDAS" ] ; then 
 	[ -z $BCOND ]  && BCOND=$CREDAS/atm/boundary/MM
@@ -468,7 +453,8 @@ if [ $LIOXOUT -eq 1 ] ; then
     IOXRESGEN=$EXPID.rst.ios.P_DDDD_
     IOXRESIO=xios_registry.bin
     LIOXREST=0
-    if [ ${LIOXPUT:-1} -eq 1 ] ; then 
+    LIOXPUT=${LIOXPUT:-1}
+    if [ ${LIOXPUT} -eq 1 ] ; then 
 	echo " ****** Cleaning incremental files on ARCHIVE"
 	python $TOOL/ftp_mkdir.py ${ARCHIVE:-hendrix} $IOXOUTARCH || exit 1
 	#echo "**mkdir done - cleaning ..."
@@ -557,48 +543,7 @@ if [ $LOCE -eq 1 ] ; then
 	NO_MPI=1
 	( $NM $OCEEXE | grep -q MPI_Send ) && NO_MPI=0
 	# Set dfeault set of forcings if not yet set
-	OCEFORCINGS="${OCEFORCINGS:-U10 V10 Q2M T2M PCP SNW LWR SWR TDF SLP CSW CLW RNF}"
     fi
-    if [ "$OCEFORCINGS" ] ; then 
-	# For a number of known types of forcing (listed below in 'mnemo' below)
-        # we will search in Nemo namelist for the forcing data filenames it expects, and use it  
-        # for each forcings field for which the user didn't set this filename (FORxxx)
-	declare -a    mnemo=(U10  V10  Q2M  T2M  PCP  SNW  LWR SWR TDF  SLP  CSW  CLW  RNF) #nicknames in script variables
-	declare -a namentry=(wndi wndj humi tair prec snow qlw qsr tdif mslp cosr colw rnf) #nicknames in namelist
-	i=0 ; 
-	while [ $i -le $(( ${#mnemo[@]} - 1 )) ] 
-	do 
-	    mn=${mnemo[$i]}
-	    if [[ $OCEFORCINGS == *$mn* ]]  ; then # This forcing is wished
-		var=FOR${mn} ; eval val=\$$var
-		if [ -z $val ] ; then # The user did not define a value for local filename
-		    nam=namsbc_core ; [ $mn == RNF ] && nam=namsbc_rnf  
-		    name=$(nemo_forcing_filename $RELDIR/$OCENAM $nam ${namentry[$i]})
-		    [ ! -z $name ] && eval $var=${name}_y${YEAR_PATTERN}.nc ; 
-		fi
-	    fi
-	    i=$(( i + 1 ))
-	done
-
-        # Does Nemo have use of forcing files from previous and next month ?(the user may force it )
-	LINTERP_FORCING=${LINTERP_FORCING:-$(will_nemo_interpolate_forcings $RELDIR/$OCENAM)}
-    fi
-
-    for forc in $OCEFORCINGS ; do
-	# Check that a forcing file path and a forcing local file name has been provided 
-	# for each requested forcing. 
-	var=FOR${forc}GEN ; eval val=\$$var
-	[ -z $val ] && \
-	    echo "Must provide a forcing file path pattern in $var for OCE forcing $forc">&2 && \
-	    err=1
-	var=FOR${forc} ; eval val=\$$var
-	[ -z $val ] && \
-	    echo "Must provide a forcing file local name in $var for OCE forcing $forc">&2 && \
-	    err=1
-	var=YEAR_${forc} ; eval val=\$$var
-	[ -z $val ] && eval $var=$FORYEAR && eval val=\$$var
-	[ -z $val ] && echo " Must provide forcing evolution scenario as $yearp or FORYEAR" >&2 && err=1
-    done
     [ -z $REBUILD ] && echo "Warn : will use old rebuild script and executable" >&2
 else
     LOCEREST=0
@@ -1152,7 +1097,7 @@ if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-${GEOM:-none}} ] ; th
     echo " ****** Checking local forcing files for $INIDATE (including size) "
     #
     check_forcing_file BCOND $BCOND $YEAR_BCD $INIDATE ${GEOMH:-$GEOM} >> $$.diag ; err=$(( err + $? ))
-    for FOR in BCA ORA SDA SSA SUL VOL GHG SST ; do  # OZO not checked : too many configs
+    for FOR in BCA ORA SDA SSA SUL VOL GHG ; do  # OZO not checked : too many configs
 	eval file_pattern=\${FOR$FOR} scen=\${YEAR_$FOR}
 	if [ ! -z $file_pattern ] ; then 
 	    check_forcing_file $FOR $file_pattern "$scen" $INIDATE ${GEOMH:-$GEOM} >> $$.diag

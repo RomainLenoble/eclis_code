@@ -206,28 +206,21 @@ function create_his_file () {
     add_param EEE_his NPROC_DUMMY ${NPROC_DUMMY:-0} "Unused procs (for de-populating nodes)"
     if [ $LATM -eq 1 ] ; then 
 	add_param EEE_his NPROC_ARP $NPROC_ARP 
-	[ "$FORSST" ] && add_param EEE_his atmforcing with 
     fi
     if [ $LLSM -eq 1 ] ; then 
 	add_param EEE_his NPROC_LSM $NPROC_LSM 
-	[ "$FORATM" ] && add_param EEE_his lsmforcing with 
-	[ "$FORSST" ] && add_param EEE_his atmforcing with 
     fi
     if [ $LOCE -eq 1 ] ; then 
 	add_param EEE_his NPROC_OCE $NPROC_OCE 
-	[ "$OCEFORCINGS" ] && add_param EEE_his oceforcing with 
     fi
     if [ $LICE -eq 1 ] ; then 
 	add_param EEE_his NPROC_ICE $NPROC_ICE 
-	[ "$ICEFORCINGS" ] && add_param EEE_his iceforcing with 
     fi
     if [ $LRIV -eq 1 ] ; then 
 	add_param EEE_his NPROC_RIV $NPROC_RIV 
-	[ "$RIVFORCINGS" ] && add_param EEE_his rivforcing with 
     fi
     if [ $LNIS -eq 1 ] ; then 
 	add_param EEE_his NPROC_NIS $NPROC_NIS 
-	[ "$NISFORCINGS" ] && add_param EEE_his nisforcing with 
     fi
     [ $LCPL -eq 1 ] && add_param EEE_his NPROC_CPL $NPROC_CPL
     [ $LIOS -eq 1 ] && add_param EEE_his NPROC_IOS $NPROC_IOS
@@ -388,7 +381,6 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	YEAR_SSA=${YEAR_SSA:-no}
 	YEAR_SUL=${YEAR_SUL:-no}
 	YEAR_VOL=${YEAR_VOL:-no}
-	YEAR_SST=${YEAR_SST:-no}
 	YEAR_OZO=${YEAR_OZO:-no}
 	BCOND=$BCOND
 	FORGHG=$FORGHG
@@ -416,13 +408,6 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	#  CPLATMRES=$MACH_RESTART:$CPLATMRES
 	CPLATMRESGEN=$CPLATMRESGEN
 	CPLATMRESIO=${CPLATMRESIO}
-	EOF
-fi
-if [ $LCPL -eq 0 -o "$FORSST" ] ;  then 
-cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	# Atmospheric forcing 
-	FORSST=$FORSST
-	YEAR_SST=$YEAR_SST
 	EOF
 fi
 }
@@ -468,8 +453,6 @@ if [ $LATM -eq 0 ] ;  then
 	# Next lines for offline mode
 	SFXEXE=$SFXEXE
 	NSPINUPS=$NSPINUPS
-	SFXFRC=$SFXFRC
-	SFXFRC_KEEP=$SFXFRC_KEEP
 	UPDCLI=$UPDCLI
 	EOF
     if [ $LCPL -eq 1 ] ;  then 
@@ -481,20 +464,6 @@ if [ $LATM -eq 0 ] ;  then
 	CPLLSMRESIO=${CPLLSMRESIO}
 	EOF
     fi
-fi
-if [ $LCPL -eq 0 -o "$FORATM" ] ;  then 
-    cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	# Surface forcing 
-	FORATM="$FORATM"
-	YEAR_ATM=$YEAR_ATM
-	EOF
-fi
-if [ "$FORSST" ] ;  then 
-cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	# Atmospheric forcing 
-	FORSST="$FORSST"
-	YEAR_SST=$YEAR_SST
-	EOF
 fi
 }
 #################################################################################################
@@ -538,34 +507,6 @@ if [ $LCPL -eq 1 ] ; then
 	CPLOCERESGEN=$CPLOCERESGEN
 	CPLOCERESIO=${CPLOCERESIO}
 	EOF
-fi
-if [ $LCPL -eq 0 -o "$OCEFORCINGS" ] ; then 
-    cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-
-	# Ocean forcing parameters
-	# Directory where forcings are stored 
-	FTFORCING=${FORCING:-$FTEXP/FORCAGE}
-	OCEFORCINGS="$OCEFORCINGS"
-	LINTERP_FORCING=${LINTERP_FORCING:-0}
-	NSPINUPS=$NSPINUPS
-	# Forcing data : local names, scenario , names as archive, tar archive name if applicable, 
-	EOF
-    for forname in $OCEFORCINGS ; do 
-	eval for=\$FOR${forname}       
-	if [ $for ] ; then echo FOR${forname}=$for 
-	else echo "FOR${forname} must be set" >&2 && err=1 ; fi
-	
-	eval foryear=\$YEAR_${forname}
-	if [ $foryear ] ; then echo YEAR_${forname}=$foryear
-	else echo "YEAR_${forname} must be set" >&2 && err=1 ; fi
-	
-	eval forgen=\$FOR${forname}GEN ; 
-	if [ $forgen  ] ; then echo FOR${forname}GEN=$forgen 
-	else echo "FOR${forname}GEN must be set" >&2 && err=1 ; fi
-	
-	eval fortar=\$FOR${forname}TAR ; [ $fortar  ] && echo FOR${forname}TAR=$fortar 
-	
-    done >> ${RELDIR}/${EXPID}.conf
 fi
 }
 
