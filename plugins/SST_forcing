@@ -33,7 +33,7 @@ cat <<EOF >> $RELEXP/$EXPID.conf
 FORSST=$FORSST
 YEAR_SST=$YEAR_SST
 EOF
-echo "dans plugin SST FORSST should be set"
+[ -z $FORSST ] && echo "dans plugin SST FORSST should be set"
 
 
 [ PLUGIN_COMPUTE_BEFORE ]

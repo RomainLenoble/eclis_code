@@ -50,7 +50,7 @@ def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE='hendr
             print "unknown file %s"%f
             continue
         if (debug) : print "checking "+f,
-        regexp0=r".*_([0-9]{4,12})-([0-9]{4,12}).*"
+        regexp0=r".*_([0-9]{4,14})-([0-9]{4,14}).*"
         start=re.sub(regexp0,r'\1',alias[f])
         end=re.sub(regexp0,r'\2',alias[f])
         #if (debug) : print "start=%s, end=%s "%(start,end),

@@ -368,6 +368,10 @@ function ERROR {
    [ $RUNMAIL ] && mail -s "$EXPID post-compute error $YEAR$MONTH"  $RUNMAIL < filemssg.txt
  elif [ $launch -eq 1 ]  ; then
    collect $YYMMDATE
+   if [ $LIOXOUT -eq 1 -a ${LIOXRISKY:-0} -eq 0 ] ; then  # Must delete incremental files which may be corrupted
+      rm -f $IOXDIR/*
+      message="\n Warn !!! : Because the model crashed (and you didn't set LIOXRISKY to 1), your XIOS incremental outputs have been deleted. \nThus, you must rather use xrelan (after curing)\n"
+   fi
    echo """ 
    Execution error in running model(s) for $YEAR$MONTH : $FAULT
 
@@ -377,6 +381,7 @@ function ERROR {
    - [DIRREL]/steps/step.02.out (useful : the list of files after run crash)
    - [DIRREL]/${EXPID}_${YEAR}.o.... (job output for all steps)
    Fix and then : \' relan -nc ${EXPID} \'
+   $message
    """>filemssg.txt
    [ $RUNMAIL ] && mail -s "$EXPID compute error $YEAR$MONTH on [this:host]" $RUNMAIL < filemssg.txt
  else 
@@ -1107,7 +1112,7 @@ if [ $LIOXOUT -eq 1 -a ${LIOXPUT:-1} -eq 1 ]; then
     # Check if ENDDATE has been changed during job run
     DATF=$(grep ^DATF [DIRREL]/${EXPID}_his | head -n 1 | awk '{print $2}')
     [ ${DATF:-999999} -lt $NEXTDATE ] && LBACKUP_TS=1
-    (time $POSTIOX $NEXTDATE $IOXDIR [DIRREL]/iox_index ${IOXDIR}.$RESDATE $LBACKUP_TS) || ERROR
+    (time $POSTIOX $NEXTDATE $IOXDIR [DIRREL]/iox_index ${IOXDIR}.$RESDATE $LBACKUP_TS $AT_END) || ERROR
   fi
   # Create a dummy file in IOXDIR, in case all data files are complete and have been moved for archiving
   # or in case of run error (because the model may have generated no file)
@@ -1262,11 +1267,6 @@ if [ $ARCHIVING != BEFORE ] ; then
 fi     #for [ $ARCHIVING != BEFORE ] 
 #
 
-if [ $exec_error -ne 0  -a ${launch:-1} -eq 1 ] ; then # error occurred during model(s) run 
-   (set -e ; cd $RUNDIR"_errors" ; cd $(ls -rt | tail -n 1) ; \
-    $ECLIS/scripts/desosse [DIRREL]/rundir/run_stderr >> [DIRREL]/last_run_stderr )
-fi
-
 # Save output dir for River
 [ $LRIV -eq 1 ] && [ $LRIVOUT -eq 1 ] && [ -f ${FTEXP}/ftputriv.${RESDATE} ] && EFPUT ftputriv.${RESDATE} 
 
@@ -1302,27 +1302,6 @@ OUT_PBS=""
 cat /dev/null > ftputout.${RESDATE}
 #
 TO_ERASE="" # List of directories which were correctly archived and can be erased
-
-# Backup Xios incremental outputs
-if [ $LIOXOUT -eq 1 -a ${LIOXPUT:-1} -eq 1 ] ; then 
-  if [ $NEXTDATE ] ; then
-    if [ $exec_error -eq 0 ] ; then 
-      if [ -d ${IOXDIR}.$RESDATE ] ; then 
-        time python $HOM_TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 || ERROR
-        rm -fR ${IOXDIR}.$RESDATE 
-        LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) 
-        [ $LBACKUP_TS -eq 1 ] && echo $NEXTDATE >> [DIRREL]/iox_backups
-      fi
-    else
-      # When using incremental XIos outputs, cannot tell from outputs that a crashed run is OK for outputs
-      OUT_PBS=" Crashed run with incremental Xios outputs" && \
-      SAVED_NEXTDATE=$NEXTDATE # Which has been duly set by step2
-    fi
-  else
-    echo "Cannot save Xios incremental outputs if NEXTDATE is not known (usually : in a step 3 relaunch)"
-    echo "But this will be done in a later run (or by manual launch of a dedicated script)"
-  fi
-fi
 
 
 #MTOOL include files=cnrm-cm.loop_begin 
@@ -1464,6 +1443,35 @@ cd $FTEXP
 #MTOOL include files=cnrm-cm.loop_end 
 #MTOOL include files=PUT
 
+# Backup Xios incremental outputs (with a check by PrePARE if applicable)
+if [ $LIOXOUT -eq 1 ] ; then 
+  if [ $NEXTDATE ] ; then
+    if [ $exec_error -eq 0 ] ; then 
+      if [ -d ${IOXDIR}.$RESDATE ] ; then 
+        if [ "$PREPARE" -a ${AT_END:-0} -eq 1 ] ; then 
+           out_prepare=[DIRREL]/rundir/prepare.out
+           time $PREPARE ${IOXDIR}.$RESDATE $PATH_EXTRA_TABLES >$out_prepare 2>&1 || \
+           { OUT_PBS=" PrePARE - see $out_prepare for details" && err_prepare=1 ; }
+        fi
+        if [ ${LIOXPUT:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then 
+          time python $HOM_TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 || ERROR
+          rm -fR ${IOXDIR}.$RESDATE 
+          LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) 
+          [ $LBACKUP_TS -eq 1 ] && echo $NEXTDATE >> [DIRREL]/iox_backups
+        fi
+      fi
+    else
+      # When using incremental XIos outputs, cannot tell from outputs that a crashed run is OK for outputs
+      OUT_PBS=" Crashed run with incremental Xios outputs" && \
+      SAVED_NEXTDATE=$NEXTDATE # Which has been duly set by step2
+    fi
+  else
+    echo "Cannot save Xios incremental outputs if NEXTDATE is not known (usually : in a step 3 relaunch)"
+    echo "But this will be done in a later run (or by manual launch of a dedicated script)"
+  fi
+fi
+
+
 # After loop on output dirs, which has set NEXTDATE, restore step2's value of NEXTDATE if applicable
 [ $exec_error -ne 0 ] && [ ${SAVED_NEXTDATE:-$NEXTDATE} -lt $NEXTDATE ] &&  NEXTDATE=$SAVED_NEXTDATE
 
@@ -1475,9 +1483,6 @@ EFPUT ftputout.${RESDATE}
 # We may allow to keep outputs beyond first run by commenting out next line
 [ $KEEPFT -eq 1 ] && [ $RESDATE -gt $INIDATE ] && KEEPFT=0
 
-RESYEAR=$NEXTYEAR
-RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
-
 # When using only XIOS incremental outputs, run errors may go undetected by output processing ->
 [ $exec_error -ne 0 ] && [ -z "$OUT_PBS" ] && [ $LIOXOUT -eq 1 ] && OUT_PBS="?? "
 
@@ -1488,8 +1493,11 @@ if [ -z "$OUT_PBS" ] ; then
 elif [ "$RUNMAIL" ] && [ $exec_error -eq 0 ] ; then 
   echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. \n
      Archiving is OK before that date " > filemssg.txt
-  mail -s "$EXPID archiving error for $OUT_PBS_DATE" $RUNMAIL < filemssg.txt
+  mail -s "$EXPID post-processing error for $OUT_PBS_DATE" $RUNMAIL < filemssg.txt
 fi
+
+RESYEAR=$NEXTYEAR
+RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 
 if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
     # Need to clean every non-necessary restart except a desired buffer
@@ -1518,6 +1526,13 @@ fi
 
 # Remove the pospro lock file for informing next job about success
 rm -f $FTEXP/a_postpro_is_pending [DIRREL]/steps_previous
+
+if [ $exec_error -ne 0  -a ${launch:-1} -eq 1 ] ; then # error occurred during model(s) run 
+   (set -e ; cd $RUNDIR"_errors" ; cd $(ls -rt | tail -n 1) ; \
+    $ECLIS/scripts/desosse [DIRREL]/rundir/run_stderr >> [DIRREL]/last_run_stderr )
+fi
+
+
 
 # an example of old stuff for cleaning restarts :
 #MTOO clean path=$RESTART/atm old=5 recurse=on

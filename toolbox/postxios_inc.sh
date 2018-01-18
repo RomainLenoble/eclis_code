@@ -6,6 +6,7 @@ ioxdir=$2
 ioxinx=$3
 ftios=${4:-bidon}
 forced=${5:-0}
+at_end=${6:-0}
 
 # This script makes a copy (or moves) incremental files contained
 # in dir IOXDIR, to dir FTIOS, for a transfer to  be done by a later script.
@@ -22,6 +23,8 @@ forced=${5:-0}
 # actual content (based on NEXTDATE)
 # The local->remote renaming scheme is written in IOXINX
 
+# Also : some check on model-level data with time index of size zero and with 'ps'
+
 normalize_date () {
     date=$1
     year=${date:0:4}
@@ -32,14 +35,65 @@ normalize_date () {
     printf "%4d%02d%02d000000" $year $((10#$month)) $((10#$day))
 }
 #
+file_OK () {
+    #
+    # Identify if a file has variable "ps" but is not named (in CMIP6
+    # conventions) with ps AND has a zero-sized time axis.
+    #
+    file=$1
+    variable=$(echo $file | awk -F _ '{print $1}')
+    if [ $variable == "ps" ] ; then
+	rep=0
+    else
+	ncdump -h $file > $tmp
+	time_length=$(grep "time =" $tmp | sed -r -e 's/.*\(([0-9]*).*/\1/')
+	if [ $time_length -ne 0 ] ; then rep=0
+	elif grep -q "float ps"  $tmp ; then
+	    rep=1
+	    echo "file $file is not OK "
+	else rep=0
+	fi
+	rm $tmp
+    fi
+    return $rep
+}
+
+init_file_OK () {
+    #
+    # ncdump needs machine-dependant libraries
+    module purge
+    module load intel/16.1.150 intelmpi/5.1.2.150
+    if [[ $(uname -n) == *login* ]]; then  
+	module load netcdf-c/4.4.0_par_giec hdf5/1.8.16_par_thrsaf szip/2.1  zlib/1.2.8
+    else # assume it is beaufixtransfer or prolixtransfert
+	module load netcdf-c/4.4.0_transf hdf5/1.8.16_transf szip/2.1_transf  zlib/1.2.8_transf
+    fi
+    tmp=$(basename $0).tmp.file_OK
+}
+
+
+#
 regexp="(.*)_([0-9]{4,14})([-_])([0-9]{4,14})(.*)"
 #echo $regexp
 #
 mkdir -p $ftios ; rm -f $ftios/*
 cd $ioxdir ; files=$(ls) ; files_to_copy=""
+init_file_OK
 for xios_filename in $files; do
     #
+    # Delete ill-formed files and carry on
+    #
+    # These are files for variables on model levels with ps 
+    # but no actual 3D data; due to weakness in dr2xml settings
+    #
+    if  ! file_OK $xios_filename ; then
+	rm $xios_filename
+	continue
+    fi
+    #
+    #
     # extract begin and end date from filename
+    #
     begin=$(echo $xios_filename |  sed -r -e "s/$regexp/\2/") ;
     [ $begin = $xios_filename ] && continue
     #
@@ -59,7 +113,7 @@ for xios_filename in $files; do
     if [ $n -eq 12 ] ; then xios_end=$end ; next=$nextdate"0000" ; fi
     if [ $n -eq 14 ] ; then xios_end=$end ; next=$nextdate"000000" ; fi
     #
-    if [ $xios_end -lt $next ] ; then
+    if [ $xios_end -lt $next ] || [ $xios_end -eq $next -a $at_end -eq 1 ]; then
 	# For files which are definitely completed
 	content_based_name=$xios_filename
 	mv $xios_filename $ftios

@@ -34,6 +34,7 @@ if [ ${LDR:=0} -ne 0 ]; then
     # "$DR_INITIALIZATION" "$DR_PHYSICS" "$DR_FORCINGS"
     LDR_EXPID=${LDR_EXPID:-1}
     DO_DR2XML=${DO_DR2XML:-1}
+    #PREPARE=~senesi/SAVE/dr2xml/do_prepare.sh
 fi
 
 if [ ${LDR_EXPID:=0} -ne 1 ] ; then # Ensure that param file has set EXPID (usually from filename suffix)
@@ -453,6 +454,7 @@ if [ $LIOXOUT -eq 1 ] ; then
     IOXRESGEN=$EXPID.rst.ios.P_DDDD_
     IOXRESIO=xios_registry.bin
     LIOXREST=0
+    LIOXRISKY=${LIOXRISKY:-0}  # If set to 1 , incremental files won't be deleted upon model crashes . They may be corrupted
     LIOXPUT=${LIOXPUT:-1}
     if [ ${LIOXPUT} -eq 1 ] ; then 
 	echo " ****** Cleaning incremental files on ARCHIVE"
@@ -476,6 +478,24 @@ if [ $LIOXOUT -eq 1 ] ; then
     [ $OCEOUTARCH ] && [ $LOCEIOS -eq 1 ] && OCEOUTARCH=""
     [ $ICEOUTARCH ] && [ $LICEIOS -eq 1 ] && ICEOUTARCH=""
     IOXSAVEPER=${IOXSAVEPER:-0} # Period for output files backup (in months)
+    if  [ "$IOXSAVEPER" != 0 ] ; then
+	if [ "$SAVE_RESTART_PER" != "all" ] ; then 
+	    if [ ${INIDATE:4:4} != "0101" -a $SAVE_RESTART_PER != 1 ]; then
+		echo "When a run doesn't start from 1st January (here: ${INIDATE:4:4} and you want to use backups for incremental files,"
+		echo "you must save your restarts every month (and thus set SAVE_RESTART_PER to 1) "
+		echo "You can also forget about backups (by setting IOXSAVEPER to 0)"
+		err=1
+	    fi
+	    if [ $(( IOXSAVEPER % SAVE_RESTART_PER )) -ne 0 -a $LIOXRISKY -ne 1 ] ; then
+		echo "IOXSAVEPER ($IOXSAVEPER) must be a multiple of SAVE_RESTART_PER ($SAVE_RESTART_PER) "
+		echo "in order to be able to restart a simulation in any cases ;  "
+		echo "you may shunt this test by setting LIOXRISKY to 1 "&& err=1 
+	    fi
+	fi
+	if [ $(( IOXSAVEPER % NMONTH )) -ne 0 ] ; then
+	    echo "Note : when IOXSAVEPER ($IOXSAVEPER)is not a multiple of NMONTH ($NMONTH), you may end up with headaches when restarting a simulation"
+	fi
+    fi
     rm -f $RELDIR/iox_backups
     echo "00000000" > $RELDIR/iox_backups
 fi

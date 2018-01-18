@@ -17,6 +17,7 @@ import netrc
 
 def makedirs(connect, path):
     dirs = path.split('/')
+    if path[0]=='/' : dirs[0]="/"+dirs[0]
     current_path = ''
     #
     for dirname in dirs:

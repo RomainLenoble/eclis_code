@@ -25,7 +25,7 @@ if [ $lrivxios -eq 0 ] ; then
 	if [ $lsfxios -eq 0 ] ; then value="oceanx"
 	else value="surfex,oceanx" ; fi
     else
-	if [ $lsfxios -eq 0 ] ; then value=""
+	if [ $lsfxios -eq 0 ] ; then value="dummy"
 	else value="surfex" ; fi
     fi
 else
