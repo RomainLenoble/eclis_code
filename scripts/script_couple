@@ -1456,7 +1456,7 @@ if [ $LIOXOUT -eq 1 ] ; then
         fi
         if [ ${LIOXPUT:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then 
           time python $HOM_TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 || ERROR
-          rm -fR ${IOXDIR}.$RESDATE 
+          #rm -fR ${IOXDIR}.$RESDATE 
           LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) 
           [ $LBACKUP_TS -eq 1 -o $AT_END -eq 1 ] && echo $NEXTDATE >> [DIRREL]/iox_backups
         fi
