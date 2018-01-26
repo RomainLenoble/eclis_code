@@ -7,6 +7,7 @@ ioxinx=$3
 ftios=${4:-bidon}
 forced=${5:-0}
 at_end=${6:-0}
+ldr=${7:-0}
 
 # This script makes a copy (or moves) incremental files contained
 # in dir IOXDIR, to dir FTIOS, for a transfer to  be done by a later script.
@@ -81,12 +82,12 @@ cd $ioxdir ; files=$(ls) ; files_to_copy=""
 init_file_OK
 for xios_filename in $files; do
     #
-    # Delete ill-formed files and carry on
+    # In DR mode, delete ill-formed files and carry on
     #
     # These are files for variables on model levels with ps 
     # but no actual 3D data; due to weakness in dr2xml settings
     #
-    if  ! file_OK $xios_filename ; then
+    if  [ $ldr -eq 1 ] && ! file_OK $xios_filename ; then
 	rm $xios_filename
 	continue
     fi

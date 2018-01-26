@@ -9,5 +9,6 @@
 #SBATCH --exclusive
 #SBATCH --export=ALL
 #SBATCH --partition=[this:queue]
+#SBATCH --qos=[this:qos]
 module() { eval `/opt/modules/default/Modules/bin/modulecmd bash $*`; }
 
