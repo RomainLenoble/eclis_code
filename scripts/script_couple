@@ -1448,8 +1448,11 @@ if [ $LIOXOUT -eq 1 ] ; then
   if [ $NEXTDATE ] ; then
     if [ $exec_error -eq 0 ] ; then 
       if [ -d ${IOXDIR}.$RESDATE ] ; then 
-        # Run PrePARE for last job of the simulation
-        if [ "$PREPARE" -a ${AT_END:-0} -eq 1 ] ; then 
+        LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) 
+        #
+        # Run PrePARE for first backup and for last job of the simulation 
+        nb_past_backups=$(wc -l [DIRREL]/iox_backups)
+        if [ "$PREPARE" ] && [ $LBACKUP_TS -eq 1 -a $nb_past_backups -eq 1 -o ${AT_END:-0} -eq 1 ] ; then 
            out_prepare=[DIRREL]/prepare.out
            time $PREPARE ${IOXDIR}.$RESDATE $PATH_EXTRA_TABLES >$out_prepare 2>&1 || \
            { OUT_PBS=" PrePARE - see $out_prepare for details" && err_prepare=1 ; }
@@ -1457,8 +1460,7 @@ if [ $LIOXOUT -eq 1 ] ; then
         if [ ${LIOXPUT:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then 
           time python $HOM_TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 || ERROR
           #rm -fR ${IOXDIR}.$RESDATE 
-          LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) 
-          [ $LBACKUP_TS -eq 1 -o $AT_END -eq 1 ] && echo $NEXTDATE >> [DIRREL]/iox_backups
+          [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $NEXTDATE >> [DIRREL]/iox_backups
         fi
       fi
     else
