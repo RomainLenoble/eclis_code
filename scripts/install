@@ -65,7 +65,7 @@ fi
 STORE_LOC=${STORE_LOC:-${FTDIR?}/eclis/transfers}
 FTEXP=${STORE_LOC}/${EXPID}  
 RUNDIR=${RUNDIR:-$FTDIR/eclis/rundirs}/$EXPID 
-[[  "$*"  == *-ln* ]] && ln -sf $RELDIR relance_${EXPID}
+[[  "$*"  == *-ln* ]] && rm -f relance_${EXPID} && ln -sf $RELDIR relance_${EXPID}
 
 # Backward compatibility:
 if [ "$NN" ] ; then
@@ -426,8 +426,12 @@ fi
 if [ $LIOS -eq 1 ] ; then
     if [ -z "$DATA_IOS_WEIGHTS" ] ; then
 	DATA_IOS_WEIGHTS=$FTEXP/xios_weights
-	[ ${DONT_ERASE_WEIGHTS:-0} -eq 0 ] &&  [ -d $DATA_IOS_WEIGHTS  ] && rm -fR $DATA_IOS_WEIGHTS 
-	mkdir -p $DATA_IOS_WEIGHTS
+	[ ${DONT_ERASE_WEIGHTS:-0} -eq 0 ] &&  [ -d $DATA_IOS_WEIGHTS  ] && [ -w $DATA_IOS_WEIGHTS ] && rm -fR $DATA_IOS_WEIGHTS 
+	if [ -w $(basename $DATA_IOS_WEIGHTS) ] ; then
+	    mkdir -p $DATA_IOS_WEIGHTS
+	else
+	    echo "Warning : IOS weights directory is not writeable for you"
+	fi
     fi
     [ "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  
     [ -z $NPROC_IOS ] && echo "You must set NPROC_IOS" && err=1

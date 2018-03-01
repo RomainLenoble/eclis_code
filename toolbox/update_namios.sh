@@ -17,11 +17,11 @@ value=false ;
 [ $nproc -gt 0 ] && value=true
 sed -i -r -e "s/(.*)using_server([^2]*)([\.>]) *AUTO *([\.<])(.*)/\1using_server\2\3${value}\4\5/" $namios 
 #
-value=false; [ $lcpl -eq 1 ] && value=true
+value=false; [ $lcpl -ne 0 ] && value=true
 sed -i -r -e "s/(.*)using_oasis(.*)([\.>]) *AUTO *([\.<])(.*)/\1using_oasis\2\3${value}\4\5/" $namios 
 #
 if [ $lrivxios -eq 0 ] ; then 
-    if [ $loce -eq 1 ] ; then
+    if [ $loce -ne 0 ] ; then
 	if [ $lsfxios -eq 0 ] ; then value="oceanx"
 	else value="surfex,oceanx" ; fi
     else
@@ -29,11 +29,11 @@ if [ $lrivxios -eq 0 ] ; then
 	else value="surfex" ; fi
     fi
 else
-    if [ $loce -eq 1 ] ; then
-	if [ $lsfxios -eq 1 ] ; then value="trip,surfex,oceanx"
+    if [ $loce -ne 0 ] ; then
+	if [ $lsfxios -ne 0 ] ; then value="trip,surfex,oceanx"
 	else value="trip,oceanx" ; fi
     else
-	if [ $lsfxios -eq 1 ] ; then value="trip,surfex"
+	if [ $lsfxios -ne 0 ] ; then value="trip,surfex"
 	else value="trip" ; fi
     fi
 fi
@@ -41,11 +41,11 @@ sed -i -r -e "s/(.*)oasis_codes_id(.*)([\.>]) *AUTO *([\.<])(.*)/\1oasis_codes_i
 #
 # When lnisios=1, NIS may play multiple roles
 # Otherwise, let us clean Xios namelist from useless entries
-if [ $lnisios -eq 0 ] ; then 
-    [ $lrivxios -ne 1 ] && sed -r -i -e '/trip.*\.xml/d' $namios
-    [ $lsfxios -ne 1 ] && sed -r -i -e '/arpsfx.*\.xml/d' $namios
-    [ $lsfxios -ne 1 ] && sed -r -i -e '/surfex.*\.xml/d' $namios
-    [ $loce     -ne 1 ] && sed -r -i -e '/nemo.*\.xml/d' $namios
+if [ $lnisios   -eq 0 ] ; then 
+    [ $lrivxios -eq 0 ] && sed -r -i -e '/trip.*\.xml/d' $namios
+    [ $lsfxios  -eq 0 ] && sed -r -i -e '/arpsfx.*\.xml/d' $namios
+    [ $lsfxios  -eq 0 ] && sed -r -i -e '/surfex.*\.xml/d' $namios
+    [ $loce     -eq 0 ] && sed -r -i -e '/nemo.*\.xml/d' $namios
 fi
 echo
 

@@ -385,12 +385,14 @@ function ERROR {
    """>filemssg.txt
    [ $RUNMAIL ] && mail -s "$EXPID compute error $YEAR$MONTH on [this:host]" $RUNMAIL < filemssg.txt
  else 
+   text="preparing execution"
+   [ $launch -eq 3 ] && text="step 2 post-processing"
    echo """ 
-   Error in preparing execution $YEAR$MONTH - $ERROR_CAUSE
+   Error in $text $YEAR$MONTH - $ERROR_CAUSE
    Look at step output ($MTOOL_STEP_DEPOT/step.[this:number].out), 
    (and possibly also at [DIRREL]/last_upd*)
    """>filemssg.txt
-   [ $RUNMAIL  ] && mail -s "$EXPID pre-compute error $YEAR$MONTH on [this:host]" $RUNMAIL < filemssg.txt
+   [ $RUNMAIL  ] && mail -s "$EXPID error in $text for $YEAR$MONTH on [this:host]" $RUNMAIL < filemssg.txt
  fi
   # Save rundir by changing its name (but on the same file system)
   # and save a link to steps dir
@@ -731,7 +733,7 @@ fi
   #
   if [ -z "$UPDCLISFX" -a -z "$UPDCLIARP" ] ; then 
     # Old updcli scheme
-    if [ $DO_UPDCLI -eq 1 ]  ; then 
+    if [ ${DO_UPDCLI:-0} -eq 1 ]  ; then 
        ./updcligen > stdo_updcli.lst 2>&1 || \
         { echo ERROR ; cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; $LS -l ; ERROR ;  }
        cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst
