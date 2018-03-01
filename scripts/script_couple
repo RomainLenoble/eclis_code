@@ -1110,7 +1110,8 @@ fi
 launch=3
 CPBEGIN=$(date +%s)
 # Copy or move Xios incremental files to another dir (for transfer during step 3)
-if [ $LIOXOUT -eq 1 -a ${LIOXPUT:-1} -eq 1 ]; then 
+#if [ $LIOXOUT -eq 1 -a ${LIOXPUT:-1} -eq 1 ]; then 
+if [ $LIOXOUT -eq 1 ]; then 
   if [ $exec_error -eq 0 ] ; then 
     mkdir -p ${IOXDIR}.$RESDATE
     LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) # defined in run_functions.sh
@@ -1465,7 +1466,7 @@ if [ $LIOXOUT -eq 1 ] ; then
         fi
         if [ ${LIOXPUT:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then 
           time python $HOM_TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 || ERROR
-          #rm -fR ${IOXDIR}.$RESDATE 
+          rm -fR ${IOXDIR}.$RESDATE 
           [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $NEXTDATE >> [DIRREL]/iox_backups
         fi
       fi

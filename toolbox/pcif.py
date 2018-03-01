@@ -96,7 +96,8 @@ def putFiles(SOURCEDIR,ARCHDIR,ARCHIVE,debug=False):
         if (debug) : print "sending %s"%f,
         with open(SOURCEDIR+"/"+filename, "rb") as locfile :
             connection.storbinary("STOR " + f, locfile)
-        os.remove(SOURCEDIR+"/"+filename)
+        # Don't clean file sent, because some postpro may need it.
+        # os.remove(SOURCEDIR+"/"+filename)
         if (debug) : print ""
     return True
     
