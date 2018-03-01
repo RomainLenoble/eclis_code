@@ -1,0 +1,69 @@
+# -*- mode:shell-script -*-
+
+"This file is the set of commands that have to be included by CNRM-CM
+to add chemical species handling to CNRM-CM.  You tell
+CNRM-CM to use it by adding the path for the current file to variable
+PLUGINS (in the experiment 'param_' file). It will dispatch these
+commands at various stages of the run. See CNRM-CM doc for details
+
+The parameters which defaut values are set in section USER_INSTALL
+should be changed in the experiment 'param_' file rather than
+here. See example in next section [ PARAM_EXAMPLE ]
+
+You should of course use relevant Arpege binary and namelist ..."
+
+##########################################################
+
+[ PARAM_EXAMPLE ] # This is an example of a sequence to put in your 
+# param_ file if you are not OK with default values of PLUGIN_INSTALL 
+
+##########################################################
+[ PLUGIN_PREINSTALL ]
+
+# Setting plugin-specific default values for variables having another
+# default value for CM
+
+##########################################################
+[ PLUGIN_INSTALL ]
+
+# if AUTO set CHEM_RAOA0 to the initial date of the run
+YEAROKAOA=`echo $INIDATE|cut -c -4`
+sed -i -e "s/CHEM_RAOA0=.*AUTO.*/CHEM_RAOA0=${YEAROKAOA}.0,/" $RELDIR/$ATMNAM
+
+# Test that CHEM_RAOA0 is correctly initialised in the initial namelist
+grep "CHEM_RAOA0=" $RELDIR/$ATMNAM | sed -e "s/,/ #/" -e "s/= */=/" >sor
+. ./sor ; rm sor
+# To account for CHEM_RAOA0=YYYY or CHEM_RAOA0=YYYY.0 
+CHEM_RAOA0=`echo $CHEM_RAOA0|cut -c -4`
+if [[ $CHEM_RAOA0 != $YEAROKAOA ]] ; then
+  echo "CHEM_RAOAO should be initialised to initial year of simulation as YYYY or set to AUTO - please modify the ARPEGE-Climat namelist" && err=1
+fi
+
+# Tables for photolysis - defaults values
+YEAR_JDATA=${YEAR_JDATA:-2000} ; 
+FORJDATA=${FORJDATA:-/scratch/work/stmartin/clim/jdata/jdata_cmip6_YYYYMM.ieee}
+
+# H2SO4 NDROP for chemical scheme
+YEAR_H2SO4=${YEAR_H2SO4:-2000} ;
+FORH2SO4=${FORH2SO4:-/scratch/work/stmartin/clim/h2so4ndrop_tl127l91r/h2so4_tl12791r_cmip6_YYYYMM.ieee}
+FORNDROP=${FORNDROP:-/scratch/work/stmartin/clim/h2so4ndrop_tl127l91r/ndrop_tl12791r_cmip6_YYYYMM.ieee} 
+
+echo -e "\n# Aerosol/chemical scheme variables set by plugin chemistry" >> $RELEXP/$EXPID.conf ; 
+
+for var in YEAR_JDATA YEAR_H2SO4 \
+    FORJDATA FORH2SO4 FORNDROP ; do
+    eval val=\$$var ; 
+    echo "$var=$val" >> $RELEXP/$EXPID.conf 
+done
+
+#################################################################################
+
+[ PLUGIN_COMPUTE_BEFORE]
+
+  ln -sf $( FORCING $FORH2SO4 $YEAR $MONTH $YEAR_H2SO4 ) aero_chem_h2so4
+  ln -sf $( FORCING $FORNDROP $YEAR $MONTH $YEAR_H2SO4 ) aero_chem_ndrop
+  ln -sf $( FORCING $FORJDATA $YEAR $MONTH $YEAR_JDATA ) jdata
+
+###############################################################################
+[ PLUGIN_COMPUTE_END ]
+

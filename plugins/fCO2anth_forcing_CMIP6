@@ -1,0 +1,53 @@
+# -*- mode: shell-script -*-
+# First version : S.Senesi - 04/2014
+
+"This file is the set of commands that have to be included by ECLIS
+in a Surfex or Arpege-Surfex experiment job in order to provide 
+Surfex + Gelato with sea surface salinity forcing or nudging fields 
+
+Here , we assume that this forcing data is already available on the
+file system (no ferch from archive machine) 
+
+You will basically only have to add in your ECLIS param_ file :
+    - setting FORCO2ANTH to a path pattern for CO2ANTH forcing files
+    - optionnally, setting YEAR_CO2ANTH to pattern indicating the
+      WGT evolution scenario (see doc. of e.g. FORSST). Default value
+      is FORSST
+    - setting UPDCLI to a script that handles the update of CO2ANTH in
+      Surfex restart files (in april 2014, this was OK with : 
+      ~senesi/arpege/library/updcli_and_sic_5 )
+
+"
+#################################################################################
+[ PLUGIN_INSTALL ] 
+
+# some comestic...
+echo " **************************************************"
+echo " *****           fCO2anth plugin CMIP6      *******"
+echo " **************************************************"
+
+if [ ${YEAR_CO2ANTH} != "no" ]
+then
+  [ -z $FORCO2ANTH ] && echo "When using fCO2anth_forcing plugin, must provide CO2 forcing filenames pattern (in FORCO2ANTH)" && err=1 
+  YEAR_CO2ANTH=${YEAR_CO2ANTH:-$YEAR_SST}
+  #check_forcing_file CO2 $FORCO2ANTH $YEAR_CO2ANTH $INIDATE ${GEOMH:-$GEOM} >> $$.diag
+  #err=$(( $err + $? ))
+fi
+
+cat <<EOF >> $RELEXP/$EXPID.conf
+
+# Variables used by plugin swe_forcing_plugin
+FORCO2ANTH=$FORCO2ANTH
+YEAR_CO2ANTH=$YEAR_CO2ANTH
+EOF
+
+#################################################################################
+[ PLUGIN_COMPUTE_BEFORE ]
+# Prepare CO2ANTH forcing files for updwgt
+if [ ${YEAR_CO2ANTH} != "no" ]
+then
+  ln -sf $( FORCING $FORCO2ANTH $YEAR     $MONTH     ${YEAR_CO2ANTH:-$YEAR_SST} ) CO2
+  ! readlink -e CO2 && ERROR
+fi
+##
+##

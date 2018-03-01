@@ -1,0 +1,76 @@
+# -*- mode:shell-script -*-
+# First version : R.Séférian Aug 2012
+# v1.3          : R.Séférian Feb 2013 bug correction
+# v1.4          : R.Séférian Oct 2013 add MBG_SCENARIO_TIME_SHIFT MBG_SCENARIO_REF_YEAR
+
+"This file is the set of commands that have to be included by CNRM-ESM
+
+You tell CNRM-CM to use it by adding the path for the current file to
+variable PLUGINS (in the experiment 'param_' file). It will dispatch
+these commands at various stages of the run. See CNRM-CM doc for
+details.
+
+The parameters are (they are mandatory except stated otherwise) :
+"
+
+
+
+###################################################
+[ PARAM_EXAMPLE_SFX_CO2 ]
+
+YEAR_SFXCO2=1850
+SFX_SCENARIO=${FORGHG:-~seferian/public/PISCES/AtmCO2/GHG_PICTL.dat}
+
+###################################################
+[ PLUGIN_INSTALL ]
+
+# some comestic...
+echo " **************************************************"
+echo " ***** Terrestrial carbon-cycle plugin CMIP6*******"
+echo " **************************************************"
+
+#--------------------------------------------------------
+# Variables which setting by the plugin user is optional 
+#--------------------------------------------------------
+
+# Option for uncoupled simulations: use for esmF* CMIP5 simulations
+# evolving CO2
+YEAR_SFXCO2=${YEAR_SFXCO2:-1850}
+SFX_SCENARIO=${SFX_SCENARIO:-$FORGHG}
+
+#-----------------------------------------------------------
+# What appears in the *.conf concerning plugins components
+#-----------------------------------------------------------
+
+cat <<EOF >> $RELEXP/$EXPID.conf 
+# Biogeochemical model parameters for SURFEX
+# relance folder (where are put plugins namelist and output):
+# evolving CO2 scenario (over years)
+YEAR_SFXCO2=$YEAR_SFXCO2
+# CO2 scenario's name
+SFX_SCENARIO=$SFX_SCENARIO
+
+EOF
+
+###################################################
+[ PLUGIN_COMPUTE_BEFORE ]
+
+# Specific function for namelist uses:
+updnamsfx=/home/gmgec/mrgu/seferian/public/scripts/update_namsfx.surfex.v3.sh 
+
+if [ ${YEAR_SFXCO2} != "no" ]
+then
+# Update namelists:
+# determine effective year:
+ YYEFF=$( YEAR_EFF $YEAR $YEAR_SFXCO2 )
+# Different scenario for sfx
+ ${updnamsfx} ${SFXNAM} $YYEFF ${SFX_SCENARIO}
+fi
+#==============================
+# model runs at this stage
+#==============================
+
+###################################################
+# END of SFX_CO2 PLUGIN
+###################################################
+

@@ -1,0 +1,371 @@
+# -*- mode:shell-script -*-
+# First version : R.Séférian Aug 2012
+# v1.3          : R.Séférian Feb 2013 bug correction
+# v1.4          : R.Séférian Oct 2013 add MBG_CO2_SCENARIO_TIME_SHIFT MBG_CO2_SCENARIO_REF_YEAR
+# v1.6          : R.Séférian Aug 2014 bug corrections
+# v2.0          : R.Séférian Oct 2016 adapted for cmip6 purposes
+#
+"This file is the set of commands that have to be included by CNRM-CM
+in a forced or coupled experiment job in order to run marine biogeochemical model PISCESv2 (Aumont et al., 2015) in-line.
+This scripts provides initial and boundary conditions, smoothed files (atmospheric and riverine supply),
+and all of the environnement variables that PISCES need.
+
+This scripts allows to :
+(1) uncoupled atmCO2 seen by PISCES from the one seen by Arpege [SCENARIO_MBG]
+(2) activate biophysical feeback (through heat-trapping). For that you have to change NEMO namelist
+ [ln_qsr_bio  = .true.]
+(3) activate enventually CFCs
+
+Additional Informations relative to carbon cycle components:
+LMBGREST provides initial conditions that have been obtained after 1500 years of forced computation (atmCO2 is set to 284.7 ppm)
+If one choose [LMBGREST=0], PISCES start from LEVITUS condition and need time to reach biogeochemical equilibrium.
+
+You tell CNRM-CM to use it by adding the path for the current file to
+variable PLUGINS (in the experiment 'param_' file). It will dispatch
+these commands at various stages of the run. See CNRM-CM doc for
+details.
+
+The parameters are (they are mandatory except stated otherwise) :
+"
+
+
+
+###################################################
+[ PARAM_EXAMPLE_OCE_MBG ]
+
+LMBG=1 # activate pisces
+LCFC=0 # do not activate CFCs
+
+TOPNAMREF=~seferian/public/PISCES/Namelists/namelist_top_cfg_ghg      # TOP namelist adapted for NEMO-GELATO
+MBGNAMREF=~seferian/public/PISCES/Namelists/namelist_pisces_cfg_ghg   # new PISCESv2 set of parameters
+IOXNAMREF=~seferian/public/PISCES/Namelists/iodef_nemo-cm.xml         # you choose output with mbg stuff...
+
+LMBGREST=1 
+GROUPMBG=NGLPI 
+EXPREFMBG=v2.cpictl 
+DATREFMBG=18600101 
+hm=/home/m/mrgu/mrgu566/$GROUPMBG/$EXPREFMBG
+MBGREST=$hm/oce/restart/$EXPREFMBG.rst.mbg.P$DATREFMBG.nc
+
+YEAR_MBGCO2=1850 # interactive CO2
+YEAR_MBGN2O=1850 # interactive N2O
+#
+###################################################
+[ PLUGIN_INSTALL ]
+
+# some comestic...
+echo " **************************************************"
+echo " ****** Marine Biogeochemistry plugin CMIP6 *******"
+echo " **************************************************"
+
+#--------------------------------------------------------
+# Variables which setting by the plugin user is optional 
+#--------------------------------------------------------
+
+#- Component
+LMBG=${LMBG:-1}
+LCFC=${LCFC:-0}
+# offline run ? 1=Yes
+LOFF=${LOFF:-0}
+
+#- Namelist
+TOPNAMREF=${TOPNAMREF}
+MBGNAMREF=${MBGNAMREF}
+CFCNAMREF=${CFCNAMREF}
+TOPNAM=${TOPNAM:-namelist_top}
+MBGNAM=${MBGNAM:-namelist_pisces}
+CFCNAM=${CFCNAM:-namelist_cfc}
+
+#-Updating
+UPDNAMTOP=${UPDNAMTOP:-~seferian/public/scripts/update_namoce.top.sh}
+UPDNAMMBG=${UPDNAMMBG:-~seferian/public/scripts/update_nammbg.pisces.ghg.sh}
+UPDDMPMBG=${UPDDMPMBG:-~seferian/public/scripts/update_nammbg.pisces.dmp.sh}
+
+#- ouput xml:
+# no other choice standard iodef doesn't manage tracer's output
+# change it in waiting for new iodef with 'include' option...
+IOXNAMREF=${IOXNAMREF:-~seferian/public/PISCES/Namelists/iodef_nemo-cm.xml}
+
+# initial condition and boundary files:
+DATA_MBG=${DATA_MBG:-~seferian/public/PISCES/Data_mbg_L75}
+
+#- Restart from previous run (1) or not (0)
+LMBGREST=${LMBGREST:-0}
+#- Restart name :
+MBGRESGEN=${EXPID}.rst.mbg.P_DDDD__NUMPROC.nc.tar
+MBGRESIN=restart_trc_NUMPROC.nc
+MBGRESOUT=${EXPID}__DDDD__restart_trc_NUMPROC.nc
+#- Restart archive
+MBGRESARCH="${OCERESARCH}"
+#- Damping concentration
+LMBGDMP=${LMBGDMP:-1}
+
+# Option for uncoupled simulations: use for esmF* CMIP5 simulations
+# evolving CO2
+YEAR_MBGCO2=${YEAR_MBGCO2:-1850}
+LMBGCO2MONTHLY=${LMBGCO2MONTHLY:-0}
+MBG_CO2_SCENARIO=${MBG_CO2_SCENARIO:-$FORGHG}
+# evolving N2O
+YEAR_MBGN2O=${YEAR_MBGN2O:-1850}
+MBG_N2O_SCENARIO=${MBG_N2O_SCENARIO:-$FORGHG}
+
+#-----------------------------------------------------------
+# What appears in the *.conf concerning plugins components
+#-----------------------------------------------------------
+
+cat <<EOF >> $RELDIR/$EXPID.conf 
+# Biogeochemical model parameters 
+# for Pisces or CFCs
+LMBG=$LMBG
+LCFC=$LCFC
+# Offline simulation (1) or not (0)
+LOFF=$LOFF
+# Variables used by plugin oce_mbg
+MBGNAM=$MBGNAM
+CFCNAM=$CFCNAM
+TOPNAM=$TOPNAM
+DATA_MBG=$DATA_MBG
+# Updating
+UPDNAMTOP=$UPDNAMTOP
+UPDNAMMBG=$UPDNAMMBG
+UPDDMPMBG=$UPDDMPMBG
+#- Damping concentration
+LMBGDMP=$LMBGDMP
+# evolving CO2/N2O scenario
+YEAR_MBGCO2=$YEAR_MBGCO2
+YEAR_MBGN2O=$YEAR_MBGN2O
+LMBGCO2MONTHLY=$LMBGCO2MONTHLY # is data is monthly (1) or not (0)
+# GHG scenario's name
+MBG_CO2_SCENARIO=$MBG_CO2_SCENARIO
+MBG_N2O_SCENARIO=$MBG_N2O_SCENARIO
+#- Restart from previous run (1) or not (0)
+LMBGREST=$LMBGREST 
+#- Restart name 
+MBGRESGEN=$MBGRESGEN
+MBGRESIN=$MBGRESIN
+MBGRESOUT=$MBGRESOUT
+#- Restart archive
+MBGRESARCH="$MBGRESARCH"
+
+EOF
+
+#-----------------------------------------------------------------
+# Namelists & Restarts Managements for running plugin's component 
+#-----------------------------------------------------------------
+
+echo " ****** Fetching namelists of biogeochemical model ******"
+case ${MACH_NAMELIST:-`uname -n`} in
+   `uname -n`)  ACT="cp"  ;;
+   $ARCHIVE)    ACT=""  ;;
+   *)           ACT=rcp; machn="$MACH_NAMELIST:" ;;
+esac
+
+echo "$ACT $machn$TOPNAMREF $RELDIR/$TOPNAM" >> getnam
+[ $LMBG -eq 1 ] && echo "$ACT $machn$MBGNAMREF $RELDIR/$MBGNAM" >> getnam
+[ $LCFC -eq 1 ] && echo "$ACT $machn$CFCNAMREF $RELDIR/$CFCNAM" >> getnam
+echo "$ACT $machn$IOXNAMREF $RELDIR/$IOXNAM" >> getnam
+
+case ${MACH_NAMELIST:-$(uname -n)} in
+   $(uname -n)) chmod +x getnam && ./getnam ;;
+   $ARCHIVE) $FTGET_ON_LOGIN < getnam ; break ;;
+   *) chmod +x getnam && ./getnam ;;
+esac
+
+echo " ****** Creating directories needed on FTDIR for Marine Biogeochemistry component ****** "
+mkdir -p $RESTART/mbg && rm -f $RESTART/mbg/*
+
+# If one start from previous run:
+>getrest
+if [ $LMBGREST -eq 1 ] ; then
+#
+  case $MACH_RESTART in
+      `uname -n`)  ACT="cp" ;;
+        $ARCHIVE|cougar|hendrix)  ACT=""  ;;
+        *)         ACT=${RCP:-rcp}; machr="$MACH_RESTART:" ; \
+                     [ $(uname -n) = login0 -o $(uname -n) = login -o $(uname -n) = nemo1 -o $(uname -n) = nemo2 ] && ACT=scp;;
+  esac
+#
+  echo " ****** Retrieving restarts for Marine Biogeochemistry component******"
+  echo "$ACT $machr$MBGREST   $RESTART/mbg/$(SUBM $MBGRESGEN _DDDD_ ${INIDATE} _NUMPROC '')" >> getrest
+  if [ -s getrest ] ; then
+    case $MACH_RESTART in
+    $(uname -n)) chmod +x getrest && ./getrest > $$.ftgetout ;;
+    $ARCHIVE|cougar|hendrix) $FTGET_ON_LOGIN < getrest > $$.ftgetout ;;
+                        *) chmod +x getrest && ./getrest > $$.ftgetout ;;
+    esac || errftget=1
+    grep -v "Debut de la demande" $$.ftgetout | grep -v "File send OK." | grep -v "transfer Ok" | grep -v "MB/s"
+    [ ${errftget:-0} -ne 0 ] && cat getrest $$.ftgetout && rm -f getrest $$.ftgetout && err=1
+  fi
+
+  echo " ****** Copying Marine Biogeochemistry restart files on archive machine ******"
+  manage_tar_restart $MBGRESGEN $OCEREST $OCE_PROCN_REGEXP "$OCE_REBUILD_ON_INSTALL" $NPROC_OCE mbg
+  mbgrestart=$(SUBM $MBGRESGEN _DDDD_ ${INIDATE} _NUMPROC '')
+  echo "$RESTART/mbg/$mbgrestart $MBGRESARCH/$mbgrestart"    >> putrest
+  if [ -s putrest ] ; then
+    $FTPUT_ON_LOGIN < putrest > $$.ftputout
+    # Displaying ftput results while discarding informationnal warnings
+    cat $$.ftputout
+    grep -q -E "(FT_ABORT|HPSS Error)" $$.ftputout && \
+    echo "Issue when providing ftput with input below - please try that manually" && \
+    cat putrest && err=1
+    rm -f $$.ftputout putrest
+  fi
+fi
+
+# Namelists are managed with the others at once
+echo " ****** Copying namelists of Marine Biogeochemistry component on archive machine ******"
+[ $LMBG -eq 1 ] && echo " $RELDIR/$MBGNAM $OCEARCH/namelist.mbg" >> putnam
+[ $LCFC -eq 1 ] && echo " $RELDIR/$CFCNAM $OCEARCH/namelist.cfc" >> putnam
+echo " $RELDIR/$TOPNAM $OCEARCH/namelist.top" >> putnam
+$FTPUT_ON_LOGIN < putnam | grep -v "successful" | grep -v "Debut de la demande:"
+
+
+###################################################
+[ PLUGIN_FETCH ]
+#- Collecting the restarts to run the biogeochemical model
+if [ $LOFF -eq 0 ]; then
+  if [ $LMBGREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
+    mkdir -p $RESTART/mbg
+    RECUPTAR $(SUBS ${MBGRESGEN} _DDDD_ ${RESDATE}) $RESTART/mbg ${MBGRESARCH} ftres _NUMPROC _$NPROC_OCE
+  fi
+fi
+###################################################
+[ PLUGIN_FETCH_END ]
+#- Collecting the restarts to run the biogeochemical model
+if [ $LOFF -eq 0 ]; then
+  if [ $LMBGREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
+    # extract pieces of restart from tar file if needed
+    mkdir -p $RESTART/mbg        # additional safety
+    RECUPTAR_END $RESTART/mbg/$(SUBS ${MBGRESGEN} _DDDD_ ${RESDATE} )  _NUMPROC $NPROC_OCE
+  fi
+fi
+###################################################
+[ PLUGIN_COMPUTE_INIT ]
+
+#--------------------------------------------------------
+# All plugin's stuff are store in plugins folder...
+#--------------------------------------------------------
+
+# create plugins directory for plugins components
+mkdir -p plugins
+
+# Specific function for namelist uses:
+updnamtop=$UPDNAMTOP
+updnammbg=$UPDNAMMBG
+upddmpmbg=$UPDDMPMBG
+
+#- Copy Namelist in plugins folder:
+cp $RELDIR/$TOPNAM plugins/.
+[ $LMBG -eq 1 ] && cp $RELDIR/$MBGNAM plugins/.
+[ $LCFC -eq 1 ] && cp $RELDIR/$CFCNAM plugins/.
+
+###################################################
+[ PLUGIN_COMPUTE_BEFORE ]
+
+# Marine Biology restart if starting from a restart
+# # Linking marine biology restarts (from $RESTART)
+if [ $LOFF -eq 0 ]; then
+  if [ $LMBGREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then
+    for f in $($LS $RESTART/mbg/$(SUBM ${MBGRESGEN} _DDDD_ $RUNDATE _NUMPROC "*" "\.tar\$" ""))
+    do
+      [[ $f != *.tar ]] && ln -sf $f $(restart_name $MBGRESIN NUMPROC $f "$OCE_PROCN_REGEXP")
+    done
+  fi
+fi
+
+# link namelists and associated function
+ln -sf plugins/$TOPNAM .
+[ $LMBG -eq 1 ] && ln -sf plugins/$MBGNAM .
+[ $LCFC -eq 1 ] && ln -sf plugins/$CFCNAM .
+
+# link boundary conditions and smoothed files
+ln -sf $DATA_MBG/* .
+
+# Update namelists:
+#-1 restart or not:
+TOP_RESTART=".true."
+[ $RESDATE -eq $INIDATE -a $LMBGREST -eq 0 ] && TOP_RESTART=".false."
+${updnamtop} ${TOPNAM} $TOP_RESTART
+
+# Damping
+# Occur once per year for some concentration
+if [ $LMBGDMP -eq 1 ]
+then
+  LK_DMP=".true."
+  [ ${MONTH} -eq 12 ] && ${upddmpmbg} ${MBGNAM} ${OCENAM} ${LK_DMP}
+fi
+     
+#-2 Different scenario:
+# select accurate year for ghg forcings
+# for CO2
+if [ ${YEAR_MBGCO2} != "no" ]
+then
+  # determine effective year:
+  YYEFF=$( YEAR_EFF $YEAR $YEAR_MBGCO2 ) 
+  if [ $LMBGCO2MONTHLY -eq 1 ]
+  then
+    ${updnammbg} ${MBGNAM} $YYEFF $MONTH ${MBG_CO2_SCENARIO} "atcco2"
+  else
+    ${updnammbg} ${MBGNAM} $YYEFF ${MBG_CO2_SCENARIO} "atcco2"
+  fi
+fi
+# for N2O
+if [ ${YEAR_MBGN2O} != "no" ]
+then
+  # determine effective year:
+  YYEFF=$( YEAR_EFF $YEAR $YEAR_MBGN2O )
+  ${updnammbg} ${MBGNAM} $YYEFF ${MBG_N2O_SCENARIO} "atcn2o"
+fi
+
+#==============================
+# model runs at this stage
+#==============================
+
+###################################################
+[ PLUGIN_COMPUTE_AFTER ]
+
+if [ $LOFF -eq 0 ]; then
+  # Remove one-piece initial restart if applicable
+  [ $LMBGREST -eq 1 ] && [ $RESDATE -eq $INIDATE ] && rm -f ${MBGRESIN/_NUMPROC/}
+
+  # move output restart to $RESTART/oce (cycling it is done at loop begin)
+  MBGRESG=$(SUBM ${MBGRESGEN} _DDDD_ ${NEXTDATE} "\.tar\$" '')
+  MBGRES=$(SUBS ${MBGRESOUT} _DDDD_ $(printf "%08d" ${NSTEP_OCE}))
+  for res in $($LS $(SUBM $MBGRES _NUMPROC '*' ))
+  do  
+    mv $res $(restart_name $RESTART/mbg/$MBGRESG NUMPROC $res $OCE_PROCN_REGEXP)
+  done
+fi
+#-------------------------------------------------------------------------
+# Ensures some cleaning consistently with the main scripts
+#-------------------------------------------------------------------------
+if [ $LOFF -eq 0 ]; then
+  if [ $((10#$MONTH%SAVE_PER)) -ne 1 -a $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -gt 0 ]
+  then
+    rm -f $RESTART/mbg/$(SUBM ${MBGRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "*" "\.tar\$" "" ) && \
+    rm -f $RESTART/mbg/$(SUBM ${MBGRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "")
+  fi
+fi
+
+#-------------------------------------------------------------------------
+# move or copy output restarts to FTEXP and prepare directives for saving 
+# them on ARCHIVE machine
+#--------------------------------------------------------------------------
+#
+if [ $LOFF -eq 0 ]; then
+  cat /dev/null > ftputres.${RESDATE}
+  TOPUT noop $RESTART/mbg/${MBGRESG} "" "$MBGRESARCH" ftputres.${RESDATE}
+  # Only save on cougar one out of $SAVE_PER restart files:
+  [ $((10#$MONTH%SAVE_PER)) -eq 0 ] && cat ftputres.${RESDATE} >> $FTEXP/ftputres.${RESDATE}
+fi
+
+# collecting namelist out of the collect function:
+for namout in ${TOPNAM} ${MBGNAM} ${CFCNAM} ; do
+     cp ${namout} $RELDIR/last_${namout} >/dev/null 2>&1
+done
+
+
+###################################################
+# END of OCE_MBG PLUGIN
+###################################################
+
