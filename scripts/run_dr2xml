@@ -1,0 +1,23 @@
+#!/bin/bash
+# Replaces real experiment install, to launch only dr2xml ,
+
+# TBD : ENDDATE should be changed to next day after ENDDATE
+
+[ ${LDR:-0} -eq 0 ] && echo "Cannot test DR when LDR=0 " && exit
+
+TMPD=${TDR:-./tmp_dr2xml_$EXPID} ; mkdir -p $TMPD ; cd $TMPD  ; TMPD=$(pwd)
+#set -x
+if [ $NISEXE ]; then
+    LOCE=${NPROC_NEM:-0} ;LSFXIOS=${NPROC_ARPSFX:-0} ;LRIVIOS=${NPROC_TRIP:-0} ;LCPL=0 ;LNISIOS=1
+else
+    LOCE=${NPROC_OCE:-0}; LSFXIOS=${NPROC_ARP:-0}; LRIVIOS=${NPROC_RIV:-0}; LCPL=1 ;LNISIOS=0
+fi
+ln -sf $OTHER_FILES .
+cp $IOSNAMREF iodef.xml
+$ECLIS/toolbox/update_namios.sh iodef.xml 1 $LCPL $LOCE $LSFXIOS $LRIVIOS $LNISIOS  2>/dev/null
+eval $DR2XML $EXPID $DR_LAB_SET $DR_EXP_SET ${INIDATE:0:4} $ENDDATE IOXDIR 1 $HOMEDR $PATH_EXTRA_TABLES | tee dr2xml_$EXPID.out
+
+echo 
+echo "-----------------------------------------------------------------------------------------"
+echo "Outputs of dr2xml are available in $TMPD, including output above (in dr2xml_$EXPID.out) "
+echo "-----------------------------------------------------------------------------------------"
