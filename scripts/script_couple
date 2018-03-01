@@ -1119,7 +1119,8 @@ if [ $LIOXOUT -eq 1 ]; then
     # Check if ENDDATE has been changed during job run
     DATF=$(grep ^DATF [DIRREL]/${EXPID}_his | head -n 1 | awk '{print $2}')
     [ ${DATF:-999999} -lt $NEXTDATE ] && LBACKUP_TS=1
-    (time $POSTIOX $NEXTDATE $IOXDIR [DIRREL]/iox_index ${IOXDIR}.$RESDATE $LBACKUP_TS $AT_END $LDR) || ERROR
+    (time $POSTIOX $NEXTDATE $IOXDIR [DIRREL]/iox_index ${IOXDIR}.$RESDATE $LBACKUP_TS $AT_END $LDR $RUNDIR) || \
+        { ERROR_CAUSE="in POSTIOX : $POSTIOX" ; ERROR ; }
   fi
   # Create a dummy file in IOXDIR, in case all data files are complete and have been moved for archiving
   # or in case of run error (because the model may have generated no file)

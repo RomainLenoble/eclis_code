@@ -8,6 +8,7 @@ ftios=${4:-bidon}
 forced=${5:-0}
 at_end=${6:-0}
 ldr=${7:-0}
+rundir=${8}
 
 # This script makes a copy (or moves) incremental files contained
 # in dir IOXDIR, to dir FTIOS, for a transfer to  be done by a later script.
@@ -72,7 +73,22 @@ init_file_OK () {
     tmp=$(basename $0).tmp.file_OK
 }
 
-
+process_areacella (){
+    # Change data of areacella_fx_* file by areacella_complete_CMIP6*nc
+    # Keeps metadata
+    # Silent if replacement file does not exist
+    areafile=$1
+    if [[ $areafile == areacella_fx_* ]] ; then 
+	alt=$(ls $rundir/areacella_complete_CMIP6*nc 2>/dev/null) || :
+	if [ -f "$alt" ] ; then
+	    module load nco cdo
+	    tmp=${areafile/.nc/.tmp.nc}
+	    ncks -x -v ap $areafile $tmp
+	    cdo replace $tmp $alt $areafile
+	    rm $tmp
+	fi
+    fi
+}
 #
 regexp="(.*)_([0-9]{4,14})([-_])([0-9]{4,14})(.*)"
 #echo $regexp
@@ -91,7 +107,6 @@ for xios_filename in $files; do
 	rm $xios_filename
 	continue
     fi
-    #
     #
     # extract begin and end date from filename
     #
@@ -152,6 +167,8 @@ set -e
 if [ $forced -eq 1 ] ; then 
     for fixed in $fixed_files; do
 	#cp $fixed $ftios
+	    #
+	process_areacella $fixed
 	files_to_copy+=" $fixed $ftios"
 	# Store alias scheme in index
 	sed -i -e "/$fixed /d" -e "\$a $fixed $fixed" $ioxinx
@@ -160,7 +177,7 @@ fi
 
 # Use xargs to make copies in parallel
 # Don't use more than 20 threads because performance has a ceiling around this value
-[ "$files_to_copy" ] && ( echo $files_to_copy | xargs -n2 -P20  cp )
+[ "$files_to_copy" ] && ( echo $files_to_copy | xargs -n2 -P20  cp -f )
 
 exit 0
 
