@@ -794,13 +794,19 @@ manage_tar_restart () {
 check_settings_vs_inidate () {
     # let R be the realization number read in settings
     # R=99 : no check / R=98 : error / others : check branch_time_in_child vs INIDATE
+    # 
     settings=$1
     inidate=$2
     R=$(grep "realization_index" $settings | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
+    if [ RR -eq 99 -o $R -eq 98 ] && [ $LDR -eq 1 ]; then
+	echo "\nValue LDR=1 cannot be used for test runs, because it would name the output files as if it were real production files. Cosnider using LDR=2 for combining CMIP6 experiment's name and EXPID, of LDR=1 for using EXPID only"
+	err=1
+    fi
     if   [ $R -eq 99 ] ; then return
     elif [ $R -eq 98 ] ; then
-	echo "Realization index was not set in experiment's settings file. "
-	echo "Please set all settings there (filename is $settings)"
+	echo "\nRealization index was not set in experiment's settings file. "
+	echo "For a test, value 98 should be changed to e.g. 99 "
+	echo "Please set it, and much more, in your settings file ($settings)"
 	err=1
 	return
     else
