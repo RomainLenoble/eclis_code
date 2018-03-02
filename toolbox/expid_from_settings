@@ -8,6 +8,8 @@
 #    AOGCM_hindcast_s1960-r1i2p1f1
 # when provided with the name of a dr2xml simulation settings file
 # Also : you can supersede value for source_id, and r/i/f/p with optional args
+lab_settings=$1 ; shift
+ln -sf $lab_settings lab_settings_tmp.py
 settings=$1 ; shift
 ln -sf $settings settings_tmp.py
 option=${1:-1} ; shift # 1-> CMIP6_experiment_name / 3-> configuration_name
@@ -18,10 +20,13 @@ initialization=$1 ; shift
 physics=$1 ; shift
 forcings=$1 ; shift
 python <<EOF
+from lab_settings_tmp import lab_and_model_settings
 from settings_tmp import simulation_settings
 s=simulation_settings
 #
-if len("$model") == 0 : source=s["source_id"]
+if len("$model") == 0 : 
+  config=s["configuration"]
+  source=lab_and_model_settings['configurations'][config][0]
 else : source="$2"
 if len("$experiment") == 0 : experiment=s["experiment_id"]
 else : experiment="$2"
