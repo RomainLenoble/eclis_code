@@ -19,7 +19,6 @@
 [[ $* == *-setx* ]] && set -x
 [ -z $INSTALLER ] && echo "You must set INSTALLER to a CNRM-CM experiment installation script path">&2 && exit 1
 INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
-[[ $* == *-dtr* ]] && . $INSTALLER_DIR/run_dr2xml && return
 . $INSTALLER_DIR/instexp_funcs
 export ECLIS=${SETCM:-$(dirname $INSTALLER_DIR)}
 TOOL=${TOOL:-$ECLIS/toolbox}
@@ -41,14 +40,15 @@ if [ ${LDR:=0} -ne 0 ]; then
     #PREPARE=~senesi/SAVE/dr2xml/do_prepare.sh
 fi
 
-if [ ${LDR_EXPID:=0} -ne 1 ] ; then # Ensure that param file has set EXPID (usually from filename suffix)
+if [ ${LDR_EXPID:=0} -ne 1  ] ; then
+    # Ensure that param file has set EXPID (usually from filename suffix)
     [[ $0 != *param_* ]] && echo -e "$0\nWarn : The installer should be sourced from a 'param_' file">&2 
     [ -z $EXPID ] && echo "You must set EXPID ">&2 && exit 1
 fi
 
-if [ ${LDR_EXPID} -ne 0 ] ; then 
+if [ ${LDR_EXPID} -ne 0 ] ; then  # May lead to change EXPID
     [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to experiment's settings file" && exit 1
-    name=$($TOOL/expid_from_settings $DR_EXP_SET $LDR_EXPID) 
+    name=$($TOOL/expid_from_settings $DR_LAB_SET $DR_EXP_SET $LDR_EXPID) 
     ([ $? -ne 0 ] || [ -z $name ]) && echo "Cannot derive an experiment name from $DR_EXP_SET" && exit 1
     if   [ ${LDR_EXPID} -eq 1 -o ${LDR_EXPID} -eq 3 ] ; then EXPID=$name
     elif [ ${LDR_EXPID} -eq 2 ] ; then EXPID=${EXPID}_$name ;
@@ -573,7 +573,6 @@ if [ $LOCE -eq 1 ] ; then
 	( $NM $OCEEXE | grep -q MPI_Send ) && NO_MPI=0
 	# Set dfeault set of forcings if not yet set
     fi
-    [ -z $REBUILD ] && echo "Warn : will use old rebuild script and executable" >&2
 else
     LOCEREST=0
 fi
