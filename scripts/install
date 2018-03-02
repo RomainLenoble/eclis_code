@@ -432,12 +432,7 @@ fi
 if [ $LIOS -eq 1 ] ; then
     if [ -z "$DATA_IOS_WEIGHTS" ] ; then
 	DATA_IOS_WEIGHTS=$FTEXP/xios_weights
-	[ ${DONT_ERASE_WEIGHTS:-0} -eq 0 ] &&  [ -d $DATA_IOS_WEIGHTS  ] && [ -w $DATA_IOS_WEIGHTS ] && rm -fR $DATA_IOS_WEIGHTS 
-	if [ -w $(basename $DATA_IOS_WEIGHTS) ] ; then
-	    mkdir -p $DATA_IOS_WEIGHTS
-	else
-	    echo "Warning : IOS weights directory is not writeable for you"
-	fi
+	[ ${DONT_ERASE_WEIGHTS:-0} -eq 0 ] &&  [ -d $DATA_IOS_WEIGHTS  ] && rm -fR $DATA_IOS_WEIGHTS 
     fi
     [ "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  
     [ -z $NPROC_IOS ] && echo "You must set NPROC_IOS" && err=1

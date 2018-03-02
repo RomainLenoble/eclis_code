@@ -15,6 +15,7 @@ fi
 ln -sf $OTHER_FILES .
 cp $IOSNAMREF iodef.xml
 $ECLIS/toolbox/update_namios.sh iodef.xml 1 $LCPL $LOCE $LSFXIOS $LRIVIOS $LNISIOS  2>/dev/null
+export CMIP6=$CMIP6   # In case that the dr2xml instance which is used needs would it
 eval $DR2XML $EXPID $DR_LAB_SET $DR_EXP_SET ${INIDATE:0:4} $ENDDATE IOXDIR 1 $HOMEDR $PATH_EXTRA_TABLES | tee dr2xml_$EXPID.out
 
 echo 
