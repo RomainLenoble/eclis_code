@@ -461,7 +461,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
       # Only for the first launch. Done on $RESTART
       $CPRST ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE}) Restart
       echo "$YEAR $MONTH $DAY $HOUR"  > bidon_datres
-      $HOM_TOOL/datres > stdo_datres.lst 2>&1 || { echo ERROR ; cat stdo_datres.lst ; $LS -l ; ERROR;  }
+      $DATRES > stdo_datres.lst 2>&1 || { echo ERROR ; cat stdo_datres.lst ; $LS -l ; ERROR;  }
       cp stdo_datres.lst [DIRREL]/last_stdo_datres.lst
       mv Restart ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE})
    fi
