@@ -48,6 +48,7 @@ fi
 
 if [ ${LDR_EXPID} -ne 0 ] ; then  # May lead to change EXPID
     [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to experiment's settings file" && exit 1
+    module load python >/dev/null 2>&1
     name=$($TOOL/expid_from_settings $DR_LAB_SET $DR_EXP_SET $LDR_EXPID) 
     ([ $? -ne 0 ] || [ -z $name ]) && echo "Cannot derive an experiment name from $DR_EXP_SET" && exit 1
     if   [ ${LDR_EXPID} -eq 1 -o ${LDR_EXPID} -eq 3 ] ; then EXPID=$name
@@ -242,8 +243,12 @@ CPLNAM=${CPLNAM:-namcouple}
 
 [ "$IOSNAMREF" -a -z "$IOSNAM" ] &&  IOSNAM=iodef.xml
 
+cp_and_chmod () {
+    src=$1 ; dest=$2 ; cp $src $dest ; chmod u+w $dest
+}
+
 case $MACH_NAMELIST in
-   `uname -n`)  ACT="cp"  ;;
+   `uname -n`)  ACT="cp_and_chmod"  ;;
    $ARCHIVE|cougar|hendrix)    ACT=""  ;;
    *)           ACT=${RCP:-rcp}; machn="$MACH_NAMELIST:" ; \
                    [ $(uname -n) = login0 -o $(uname -n) = login -o $(uname -n) = nemo1 -o $(uname -n) = nemo2 ] && ACT=scp;;
@@ -259,7 +264,7 @@ esac
 [ $LCPL -eq 1 ] && rm -f $RELDIR/$CPLNAM &&  echo "$ACT $machn$CPLNAMREF $RELDIR/$CPLNAM" >> getnam
 [ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  echo "$ACT $machn$RIVNAMREF $RELDIR/$RIVNAM" >> getnam
 case $MACH_NAMELIST in
-   $(uname -n)) chmod +x getnam && ./getnam ;;
+   $(uname -n)) chmod +x getnam && . ./getnam ;;
    $ARCHIVE|cougar|hendrix) [[ $* == *showftget* ]] && cat getnam ; $FTGET_ON_LOGIN < getnam ;;
    *) chmod +x getnam && ./getnam ;;
 esac || err=1
