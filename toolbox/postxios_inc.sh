@@ -73,22 +73,6 @@ init_file_OK () {
     tmp=$(basename $0).tmp.file_OK
 }
 
-process_areacella (){
-    # Change data of areacella_fx_* file by areacella_complete_CMIP6*nc
-    # Keeps metadata
-    # Silent if replacement file does not exist
-    areafile=$1
-    if [[ $areafile == areacella_fx_* ]] ; then 
-	alt=$(ls $rundir/areacella_complete_CMIP6*nc 2>/dev/null) || :
-	if [ -f "$alt" ] ; then
-	    module load nco cdo
-	    tmp=${areafile/.nc/.tmp.nc}
-	    ncks -x -v ap $areafile $tmp
-	    cdo replace $tmp $alt $areafile
-	    rm $tmp
-	fi
-    fi
-}
 #
 regexp="(.*)_([0-9]{4,14})([-_])([0-9]{4,14})(.*)"
 #echo $regexp
@@ -168,7 +152,6 @@ if [ $forced -eq 1 ] ; then
     for fixed in $fixed_files; do
 	#cp $fixed $ftios
 	    #
-	process_areacella $fixed
 	files_to_copy+=" $fixed $ftios"
 	# Store alias scheme in index
 	sed -i -e "/$fixed /d" -e "\$a $fixed $fixed" $ioxinx
