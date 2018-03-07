@@ -17,22 +17,24 @@
 #   - storing plugins and executing their PLUGIN_[PRE]INSTALL parts
 [[  "$*"  == *-nogo* ]] && return 0
 [[ $* == *-setx* ]] && set -x
+param_file=$(cd $(dirname $0); pwd)/$(basename $0)
 [ -z $INSTALLER ] && echo "You must set INSTALLER to a CNRM-CM experiment installation script path">&2 && exit 1
 INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
 . $INSTALLER_DIR/instexp_funcs
 export ECLIS=${SETCM:-$(dirname $INSTALLER_DIR)}
 TOOL=${TOOL:-$ECLIS/toolbox}
 [ -z $GROUP ] && GROUP=ECLIS
-RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
-#mkdir -p $RELDIR
 
 if [ ${LDR:=0} -ne 0 ]; then 
-    [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to a valid experiment's settings file ($DR_EXP_SET)" && err=1 && exit 1
-    [ ! -f ${DR_LAB_SET:-foo} ] && echo "Must set DR_LAB_SET to a valid lab and model's settings file ($DR_LAB_SET)" && err=1 && exit 1
+    [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to a valid experiment's settings file ($DR_EXP_SET)" \
+	&& err=1 && exit 1
+    [ ! -f ${DR_LAB_SET:-foo} ] && echo "Must set DR_LAB_SET to a valid lab and model's settings file ($DR_LAB_SET)" \
+	&& err=1 && exit 1
     dr2xml_without_params=$(echo $DR2XML | sed -r -e 's/^(export )?( *[^ ]*=[^ ]* *;*)//g')
     dr2xml_without_params=$(eval echo $dr2xml_without_params)
     #echo $dr2xml_without_params
-    [ ! -x $(echo ${dr2xml_without_params:-foo}|cut -d " " -f 1) ] && echo "Must set DR2XML to an executable script" && err=1 && exit 1
+    [ ! -x $(echo ${dr2xml_without_params:-foo}|cut -d " " -f 1) ] && \
+	echo "Must set DR2XML to an executable script" && err=1 && exit 1
     # Here, could change settings using Eclis params : "$DR_MODELID" "DR_EXPERIMENT" "$DR_REALIZATION"
     # "$DR_INITIALIZATION" "$DR_PHYSICS" "$DR_FORCINGS"
     LDR_EXPID=${LDR_EXPID:-1}
@@ -56,6 +58,9 @@ if [ ${LDR_EXPID} -ne 0 ] ; then  # May lead to change EXPID
     fi
 fi
 [[  "$*"  == *-tdr* ]] && . $INSTALLER_DIR/run_dr2xml && return 0
+
+RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
+#mkdir -p $RELDIR
 
 . $ECLIS/cm_environment
 
@@ -1193,7 +1198,8 @@ write_conf_file_common
 #
 # echo " ****** Sourcing the plugins INSTALL commands "
 # 
-[ -f $plugins_dir/INSTALL ] && . $plugins_dir/INSTALL 
+[ -f $plugins_dir/INSTALL ] && . $plugins_dir/INSTALL
+[ ${LDR_EXPID:-0} -eq 1 ] && big_brother_cmip6 
 instexp_epilog $*
 return $ret
 )
