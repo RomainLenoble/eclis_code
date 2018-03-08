@@ -1217,7 +1217,7 @@ if [ $ARCHIVING != BEFORE ] ; then
      # Launch next job except if a previous post-processing was NOK
      if [ -f $FTEXP/a_postpro_is_pending -a ${LCHKARCH:-1} -eq 1 ] ; then 
        daterr=$(cat $FTEXP/a_postpro_is_pending | cut -f 1 -d \  )
-       if [ $daterr -le $RESDATE ] ; then 
+       if [ $daterr -lt $RESDATE ] ; then 
          # We are not in a re-launch of a failed postpro (or earlier) -> raise error
          stepdir=$(cat $FTEXP/a_postpro_is_pending | cut -f 2 -d \  )
          ERROR_TEXT="
