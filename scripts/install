@@ -174,7 +174,7 @@ if [ ${LDR:=0} -ne 0 ]; then
 	    fi
 	done
     fi
-    check_settings_vs_inidate $DR_EXP_SET $INIDATE
+    realization_index=$(check_settings_vs_inidate $DR_EXP_SET $INIDATE)
     cp $DR_EXP_SET $RELDIR/dr_experiment_settings.py
     cp $DR_LAB_SET $RELDIR/dr_laboratory_settings.py
     chmod u+w $RELDIR/dr_experiment_settings.py $RELDIR/dr_laboratory_settings.py
@@ -1199,7 +1199,7 @@ write_conf_file_common
 # echo " ****** Sourcing the plugins INSTALL commands "
 # 
 [ -f $plugins_dir/INSTALL ] && . $plugins_dir/INSTALL
-[ ${LDR_EXPID:-0} -eq 1 ] && big_brother_cmip6 
+[ ${LDR_EXPID:-0} -gt 0 ] && big_brother_cmip6 $realization_index
 instexp_epilog $*
 return $ret
 )
