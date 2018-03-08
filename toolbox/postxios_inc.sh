@@ -154,7 +154,7 @@ done
 set +e
 fixed_files=$(ls *_Ofx_*nc *_fx_*nc *_Efx_*nc *_AERfx_*nc *_IfxAnt_*nc *_IfxGre_*nc 2>/dev/null)
 set -e
-if [ $forced -eq 1 ] ; then 
+if [ $forced -eq 1 -o $at_end -eq 1 ] ; then 
     for fixed in $fixed_files; do
 	#cp $fixed $ftios
 	    #
