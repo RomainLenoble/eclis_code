@@ -34,7 +34,7 @@ normalize_date () {
     day=${date:6:2}
     [ $day == 00 ] && day=31 && month=$((10#$month - 1))
     [ $month -eq 0 ] && month=12 && year=$(( 10#$year - 1))
-    printf "%4d%02d%02d000000" $year $((10#$month)) $((10#$day))
+    printf "%4d%02d%02d" $year $((10#$month)) $((10#$day))
 }
 #
 file_OK () {
@@ -74,7 +74,8 @@ init_file_OK () {
 }
 
 #
-regexp="(.*)_([0-9]{4,14})([-_])([0-9]{4,14})(.*)"
+regexpall="(.*)_([0-9]{4,14})([-_])([0-9]{4,14})(.*)"
+regexpday="(.*)_([0-9]{4,14})([-_])([0-9]{6})([0-9]{2})(.*)"
 #echo $regexp
 #
 mkdir -p $ftios ; rm -f $ftios/*
@@ -94,10 +95,10 @@ for xios_filename in $files; do
     #
     # extract begin and end date from filename
     #
-    begin=$(echo $xios_filename |  sed -r -e "s/$regexp/\2/") ;
+    begin=$(echo $xios_filename |  sed -r -e "s/${regexpall}/\2/") ;
     [ $begin = $xios_filename ] && continue
     #
-    end=$(echo $xios_filename |  sed -r -e "s/$regexp/\4/")   ;
+    end=$(echo $xios_filename |  sed -r -e "s/${regexpall}/\4/")   ;
     [ $end   = $xios_filename ] && continue
     #
     [ ${#begin} -ne ${#end} ] && echo "Issue intepreting dates for $xios_filename by $0" && continue
@@ -110,8 +111,8 @@ for xios_filename in $files; do
     if [ $n -eq 6 ]  ; then xios_end=$end"31"   ; fi
     if [ $n -eq 8 ]  ; then xios_end=$end       ; fi
     if [ $n -eq 10 ] ; then echo "unknwon case" ; exit 1       ; fi
-    if [ $n -eq 12 ] ; then xios_end=$end ; next=$nextdate"0000" ; fi
-    if [ $n -eq 14 ] ; then xios_end=$end ; next=$nextdate"000000" ; fi
+    if [ $n -eq 12 ] ; then xios_end=$end ; next=$nextdate"0000"  ; file_endday=$(echo $xios_filename |  sed -r -e "s/${regexpday}/\5/") ; fi
+    if [ $n -eq 14 ] ; then xios_end=$end ; next=$nextdate"000000" ; file_endday=$(echo $xios_filename |  sed -r -e "s/${regexpday}/\5/") ; fi
     #
     if [ $xios_end -lt $next ] || [ $xios_end -eq $next -a $at_end -eq 1 ]; then
 	# For files which are definitely completed
@@ -130,12 +131,17 @@ for xios_filename in $files; do
 	    if [ $n -le 8 ] ; then
 		# Must use previous day
 		datefc=$(normalize_date $((nextdate - 1)))
+                datefc=${datefc:0:$n}
+	        content_based_name=$(echo $xios_filename | sed -r -e "s/(.*)_([0-9]{4,14})([-_])([0-9]{$n})(.*)/\1_\2\3${datefc}\5/")
 	    else
+                if [ ${file_endday} -gt 1 ] ; then
+		  datefc=$(normalize_date $((nextdate - 1)))
+                else 
 		# Must use current day, at 0h
-		datefc=$nextdate"000000"
+		  datefc=$nextdate
+                fi
+	        content_based_name=$(echo $xios_filename | sed -r -e "s/(.*)_([0-9]{4,14})([-_])([0-9]{8})(.*)/\1_\2\3${datefc}\5/")
 	    fi
-	    dafc=${datefc:0:$n}
-	    content_based_name=$(echo $xios_filename | sed -r -e "s/$regexp/\1_\2\3${dafc}\5/")
 	    #cp $xios_filename $ftios/$content_based_name
 	    files_to_copy+=" $xios_filename $ftios/$content_based_name"
 	    # Store alias scheme in index
