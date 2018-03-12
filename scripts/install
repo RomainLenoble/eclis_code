@@ -41,7 +41,7 @@ if [ ${LDR:=0} -ne 0 ]; then
     DO_DR2XML=${DO_DR2XML:-1}
     #PREPARE=~senesi/SAVE/dr2xml/do_prepare.sh
 fi
-
+LDR_EXPID=${LDR_EXPID:-0}
 if [ ${LDR_EXPID:=0} -ne 1  ] ; then
     # Ensure that param file has set EXPID (usually from filename suffix)
     [[ $0 != *param_* ]] && echo -e "$0\nWarn : The installer should be sourced from a 'param_' file">&2 
@@ -51,12 +51,15 @@ fi
 if [ ${LDR_EXPID} -ne 0 ] ; then  # May lead to change EXPID
     [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to experiment's settings file" && exit 1
     module load python >/dev/null 2>&1
-    name=$($TOOL/expid_from_settings $DR_LAB_SET $DR_EXP_SET $LDR_EXPID) 
-    ([ $? -ne 0 ] || [ -z $name ]) && echo "Cannot derive an experiment name from $DR_EXP_SET" && exit 1
-    if   [ ${LDR_EXPID} -eq 1 -o ${LDR_EXPID} -eq 3 ] ; then EXPID=$name
-    elif [ ${LDR_EXPID} -eq 2 ] ; then EXPID=${EXPID}_$name ;
+    CMIP6_EXPID=$($TOOL/expid_from_settings $DR_LAB_SET $DR_EXP_SET $LDR_EXPID) 
+    ([ $? -ne 0 ] || [ -z $CMIP6_EXPID ]) && echo "Cannot derive CMIP6_EXPID from $DR_EXP_SET" && exit 1
+    if   [ ${LDR_EXPID} -eq 1 -o ${LDR_EXPID} -eq 3 ] ; then EXPID=$CMIP6_EXPID
+    elif [ ${LDR_EXPID} -eq 2 ] ; then EXPID=${CMIP6_EXPID}_${EXPID} ;
     fi
 fi
+
+[ $LDR -ne 0 ] && check_ldr_settings $DR_EXP_SET 
+
 [[  "$*"  == *-tdr* ]] && . $INSTALLER_DIR/run_dr2xml && return 0
 
 RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
@@ -174,7 +177,6 @@ if [ ${LDR:=0} -ne 0 ]; then
 	    fi
 	done
     fi
-    realization_index=$(check_settings_vs_inidate $DR_EXP_SET $INIDATE)
     cp $DR_EXP_SET $RELDIR/dr_experiment_settings.py
     cp $DR_LAB_SET $RELDIR/dr_laboratory_settings.py
     chmod u+w $RELDIR/dr_experiment_settings.py $RELDIR/dr_laboratory_settings.py
@@ -1199,7 +1201,8 @@ write_conf_file_common
 # echo " ****** Sourcing the plugins INSTALL commands "
 # 
 [ -f $plugins_dir/INSTALL ] && . $plugins_dir/INSTALL
-[ ${LDR_EXPID:-0} -gt 0 ] && big_brother_cmip6 $realization_index
+R=$(grep "realization_index" $settings | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
+[ ${LDR:-0} -eq 1 ] && big_brother_cmip6 ${LDR_EXPID:-0} $R
 instexp_epilog $*
 return $ret
 )

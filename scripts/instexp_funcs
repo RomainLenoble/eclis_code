@@ -791,42 +791,30 @@ manage_tar_restart () {
     fi
 }
 
-check_settings_vs_inidate () {
-    # let R be the realization number read in settings
+check_ldr_settings () {
     # 
     settings=$1
-    inidate=$2
     R=$(grep "realization_index" $settings | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
-    if [ $R -eq 98 ] ; then
-	if [ $LDR_EXPID -eq 1 ]; then
-	    echo -e "\nRealization index is 98 in experiment's settings file. "
-	    echo "For a test, it should be changed to another value in range 90-99, "
-	    echo "or LDR_EPXID should be set to 0 . This occurs in this file ($settings)"
-	    echo
-	    err=1
-	    exit
+    if [ $LDR_EXPID -eq 0 ] ; then 
+	if [ $R -lt 90 ] ; then
+	    echo -e "\nRealization index below 90 (here $R) are reserved for production runs (i.e. LDR_EXPID >0)"
+	    echo ; err=1 ; exit
 	fi
-    elif [ $R -ge 90 ] ; then
-	echo $R
-	return
+    elif [ $LDR_EXPID -gt 2 ] ; then 
+	echo -e "\nForbidden value for LDR_EXPID ($LDR_EXPID)"
+	echo ; err=1 ; exit
     else
-	if [ $LDR_EXPID -ge 1 ]; then
-	    year=$(grep "branch_year_in_child" $settings | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
-	    if [ $year -ne ${inidate:0:4} ] ; then
-		echo "INIDATE ($inidate) is not consistent with branch_year_in_child ($year)"
-		echo "Did you carefully check all experiment settings in $settings ?"
-		echo
-		err=1
-		exit
-	    fi
-	else
-	    echo "You cannot define an experiment which :"
-	    echo "   - is not named after CMIP6 scheme (because LDR_EXPID=0 -> EXPID=$EXPID) and "
-	    echo "   - would produce ambiguous names in output files (because realization index is < 90)"
-	    echo "For a production run, use LDR_EXPID=1. For a test run, change realization index"
-	    echo
-	    err=1
-	    exit
+	if [ $R -ge 90 ] ; then
+	    echo -e "\nCannot have both realization index above 90 and LDR_EXPID > 0"
+	    echo -e "\tRealization index above 90 (here $R) are for test runs"
+	    echo -e "\tLDR_EXPID > 0 (here $LDR_EXPID > 0 )are for production runs"
+	    echo ; err=1 ; exit
+	fi
+	year=$(grep "branch_year_in_child" $settings | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
+	if [ $year -ne ${INIDATE:0:4} ] ; then
+	    echo "INIDATE ($INIDATE) is not consistent with branch_year_in_child ($year)"
+	    echo "Did you carefully check all experiment settings in $settings ?"
+	    echo ; err=1; exit
 	fi
     fi
     echo $R
@@ -834,14 +822,16 @@ check_settings_vs_inidate () {
 			      
     
 big_brother_cmip6 () {
-    # For CMIP6 runs, make a copy of param_file and dr2xml settings files in a dedicated place
-    # which is specific to this experiment and readable by everyone
+    # For CMIP6 production runs, make a copy of param_file and dr2xml settings files in 
+    # a dedicated place which is specific to this experiment and readable by everyone
     # Also record which is the relance
-    R=$1
-    if [ $R -ge 90 ] ; then return ; fi
+    ldr_expid=$1
+    R=$2
+    [ "$R" -ge 90 ] && return # Test case
     c6=/scratch/CMIP6/V1/actual_runs
-    c7=$c6/$EXPID/$(date +"%Y%m%d-%H%M")
-    mkdir -p  $c7 ; chmod 777 $c7 ; chmod 777 $(dirname $c7) 
+    machine=$(uname -n | sed -r -e 's/login.*//' -)
+    c7=$c6/$machine/$EXPID/$(date +"%Y%m%d-%H%M")
+    mkdir -p  $c7 ; 
     (
 	cd $c7
 	cp $DR_EXP_SET experiment_settings.py
@@ -851,4 +841,5 @@ big_brother_cmip6 () {
 	echo $INIDATE $ENDDATE $RELDIR/${EXPID}_his > dates_and_his
 	ln -s $RELDIR/${EXPID}_his .
     )
+    chmod -R 777  $c6 #2>/dev/null
 }
