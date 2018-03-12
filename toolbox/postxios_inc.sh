@@ -36,23 +36,6 @@ normalize_date () {
     [ $month -eq 0 ] && month=12 && year=$(( 10#$year - 1))
     printf "%4d%02d%02d" $year $((10#$month)) $((10#$day))
 }
-
-change_end_date() {
-    local filen=$1
-    local nd=$2
-    local endate=$3  
-    local dshift=$4
-    # substract 1 day to endate (if asked to by arg dshift)  and 
-    # use it to replace end date in filename (for only nd characters)
-    #
-    local send
-    local hhmmss
-    [ $nd -gt 8 ] && hhmmss=$(echo $filen | sed -r -e "s/$regexphhmmss/\5/")
-    [ $dshift -ne 0 ] && send=$(normalize_date $((endate - 1 )))
-    send=$send$hhmmss 
-    send=${send:0:$nd}
-    echo $(echo $filen | sed -r -e "s/(.*)_([0-9]{4,14})([-_])([0-9]{$nd})(.*)/\1_\2\3${send}\5/")
-}
 #
 file_OK () {
     #
@@ -92,9 +75,8 @@ init_file_OK () {
 
 #
 regexpall="(.*)_([0-9]{4,14})([-_])([0-9]{4,14})(.*)"
-regexphhmmss="(.*)_([0-9]{4,14})([-_])([0-9]{8})([0-9]*)(.*)"
 regexpday="(.*)_([0-9]{4,14})([-_])([0-9]{6})([0-9]{2})(.*)"
-regexpmonth="(.*)_([0-9]{4,14})([-_])([0-9]{4})([0-9]{2})(.*)"
+#echo $regexp
 #
 mkdir -p $ftios ; rm -f $ftios/*
 cd $ioxdir ; files=$(ls) ; files_to_copy=""
@@ -106,7 +88,7 @@ for xios_filename in $files; do
     # These are files for variables on model levels with ps 
     # but no actual 3D data; due to weakness in dr2xml settings
     #
-    if  [ $ldr -ne 0 ] && ! file_OK $xios_filename ; then
+    if  [ $ldr -eq 1 ] && ! file_OK $xios_filename ; then
 	rm $xios_filename
 	continue
     fi
@@ -121,24 +103,16 @@ for xios_filename in $files; do
     #
     [ ${#begin} -ne ${#end} ] && echo "Issue intepreting dates for $xios_filename by $0" && continue
     #
-    # Next values will be used only in cases where there are enough digits 
-    file_endmonth=$(echo $xios_filename |  sed -r -e "s/${regexpmonth}/\5/")
-    file_endday=$(echo $xios_filename |  sed -r -e "s/${regexpday}/\5/") 
-    #
     # Compute a normalized file end date (YYYYMMDD) regardless of date format in filename
     xios_end=$end
     next=$nextdate
     n=${#end} 
     if [ $n -eq 4 ]  ; then xios_end=$end"1231" ; fi
-    if [ $n -eq 6 ]  ; then
-	# Monthly files which end in january have instant fields and include 1st january 00h
-	if [ $file_endmonth == "01" ] ; then xios_end=$end"00" ; else xios_end=$end"31" ;fi
-    fi
-    if [ $n -eq 8 ]  ; then xios_end=$end ; fi
-    if [ $n -eq 10 ] ; then echo "unknown case" ; exit 1       ; fi
-    if [ $n -eq 12 ] ; then xios_end=$end ; next=$nextdate"0000"  ; fi
-    if [ $n -eq 14 ] ; then xios_end=$end ; next=$nextdate"000000" ; fi
-    #
+    if [ $n -eq 6 ]  ; then xios_end=$end"31"   ; fi
+    if [ $n -eq 8 ]  ; then xios_end=$end       ; fi
+    if [ $n -eq 10 ] ; then echo "unknwon case" ; exit 1       ; fi
+    if [ $n -eq 12 ] ; then xios_end=$end ; next=$nextdate"0000"  ; file_endday=$(echo $xios_filename |  sed -r -e "s/${regexpday}/\5/") ; fi
+    if [ $n -eq 14 ] ; then xios_end=$end ; next=$nextdate"000000" ; file_endday=$(echo $xios_filename |  sed -r -e "s/${regexpday}/\5/") ; fi
     #
     if [ $xios_end -lt $next ] || [ $xios_end -eq $next -a $at_end -eq 1 ]; then
 	# For files which are definitely completed
@@ -152,21 +126,30 @@ for xios_filename in $files; do
 	# re-generate (as empty) if it doesn't find it in dir
 	if [ $forced -eq 1 ] ; then
 	    # If it's time to backup (or if experiment is finished)
+	    
 	    # set relevant end date in the backup/remote filename and copy
-	    tshift=1 # default case is to shift backward one day.
-	    [ $n -eq 6 ] && [ $file_endmonth == "01" ] && tshift=0
-	    [ $n -ge 8 ] && [ $file_endday   == "01" ] && tshift=0 
-	    content_based_name=$(change_end_date $xios_filename $n $nextdate $tshift)
-	    #echo "file $xios_filename is renamed to " $content_based_name
+	    if [ $n -le 8 ] ; then
+		# Must use previous day
+		datefc=$(normalize_date $((nextdate - 1)))
+                datefc=${datefc:0:$n}
+	        content_based_name=$(echo $xios_filename | sed -r -e "s/(.*)_([0-9]{4,14})([-_])([0-9]{$n})(.*)/\1_\2\3${datefc}\5/")
+	    else
+                if [ ${file_endday} -gt 1 ] ; then
+		  datefc=$(normalize_date $((nextdate - 1)))
+                else 
+		# Must use current day, at 0h
+		  datefc=$nextdate
+                fi
+	        content_based_name=$(echo $xios_filename | sed -r -e "s/(.*)_([0-9]{4,14})([-_])([0-9]{8})(.*)/\1_\2\3${datefc}\5/")
+	    fi
+	    #cp $xios_filename $ftios/$content_based_name
 	    files_to_copy+=" $xios_filename $ftios/$content_based_name"
-	    #
 	    # Store alias scheme in index
 	    sed -i -e "/$content_based_name /d" \
 		-e "\$a $content_based_name $xios_filename " $ioxinx
 	fi
     fi
 done
-#
 
 set +e
 fixed_files=$(ls *_Ofx_*nc *_fx_*nc *_Efx_*nc *_AERfx_*nc *_IfxAnt_*nc *_IfxGre_*nc 2>/dev/null)
