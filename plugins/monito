@@ -1,14 +1,9 @@
 # -*- mode: shell-script -*-
 # 
-# Eclis plugin for launching post-processing jobs during 
-# the simulation
+# Eclis plugin for launching monitoring jobs during the simulation
 #
-# Documented somewhere else,  either :
-#  - on CM web site http://www.cnrm.meteo.fr/cm/ (search for 'postpro')
-#  - or in $ECLIS/testing/postpros/README 
-# See examples in $ECLIS/testing/postpros
 #
-# S.Sénési - 01/2016
+# A.Voldoire - march 2018
 #
 ###################################################
 [ PLUGIN_INSTALL ]

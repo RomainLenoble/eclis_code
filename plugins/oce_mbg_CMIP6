@@ -93,12 +93,12 @@ DATA_MBG=${DATA_MBG:-~seferian/public/PISCES/Data_mbg_L75}
 LMBGREST=${LMBGREST:-0}
 #- Restart name :
 MBGRESGEN=${EXPID}.rst.mbg.P_DDDD__NUMPROC.nc.tar
-MBGRESIN=restart_trc_NUMPROC.nc
-MBGRESOUT=${EXPID}__DDDD__restart_trc_NUMPROC.nc
+MBGRESIN=pisces_NUMPROC.nc
+MBGRESOUT=${EXPID}__DDDD__pisces_NUMPROC.nc
 #- Restart archive
 MBGRESARCH="${OCERESARCH}"
 #- Damping concentration
-LMBGDMP=${LMBGDMP:-1}
+LMBGDMP=${LMBGDMP:-0}
 
 # Option for uncoupled simulations: use for esmF* CMIP5 simulations
 # evolving CO2
