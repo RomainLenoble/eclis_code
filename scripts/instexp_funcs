@@ -817,7 +817,6 @@ check_ldr_settings () {
 	    echo ; err=1; exit
 	fi
     fi
-    echo $R
 }
 			      
     
