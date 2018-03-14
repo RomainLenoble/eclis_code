@@ -1461,7 +1461,7 @@ if [ $LIOXOUT -eq 1 ] ; then
         # Run PrePARE for first backup and for last job of the simulation 
         nb_past_backups=$(cat [DIRREL]/iox_backups | wc -l)
         if [ "$PREPARE" ] && [ $LBACKUP_TS -eq 1 -a $nb_past_backups -eq 1 -o ${AT_END:-0} -eq 1 ] ; then 
-           out_prepare=[DIRREL]/prepare.out
+           out_prepare=[DIRREL]/prepare.out.${RESDATE}
            time $PREPARE ${IOXDIR}.$RESDATE $PATH_EXTRA_TABLES >$out_prepare 2>&1 || \
            { OUT_PBS=" PrePARE - see $out_prepare for details" && err_prepare=1 ; }
         fi
