@@ -30,7 +30,7 @@ if [ ${LDR:=0} -ne 0 ]; then
 	&& err=1 && exit 1
     [ ! -f ${DR_LAB_SET:-foo} ] && echo "Must set DR_LAB_SET to a valid lab and model's settings file ($DR_LAB_SET)" \
 	&& err=1 && exit 1
-    dr2xml_without_params=$(echo $DR2XML | sed -r -e 's/^(export )?( *[^ ]*=[^ ]* *;*)//g')
+    dr2xml_without_params=$(echo $DR2XML | sed -e 's/skip//g' | sed -e 's/include//g' | awk '{print $NF}')
     dr2xml_without_params=$(eval echo $dr2xml_without_params)
     #echo $dr2xml_without_params
     [ ! -x $(echo ${dr2xml_without_params:-foo}|cut -d " " -f 1) ] && \
