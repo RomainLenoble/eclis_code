@@ -840,5 +840,5 @@ big_brother_cmip6 () {
 	echo $INIDATE $ENDDATE $RELDIR/${EXPID}_his > dates_and_his
 	ln -s $RELDIR/${EXPID}_his .
     )
-    chmod -R 777  $c6 #2>/dev/null
+    chmod -R 777  $c6 2>/dev/null
 }
