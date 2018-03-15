@@ -77,10 +77,15 @@ def putFiles(SOURCEDIR,ARCHDIR,ARCHIVE,debug=False):
             else:
                 names_with_date[nwod]=[f]
     #
-    # For each file to transfer, first delete similar file(s), then send
+    # For each file to transfer, first send using tmp name, second delete similar
+    # file(s), last rename to target name
     #
     for filename in file_list :
         f=os.path.basename(filename)
+        if (debug) : print "sending %s"%f,
+        with open(SOURCEDIR+"/"+filename, "rb") as locfile :
+            connection.storbinary("STOR " + f+".tmp", locfile)
+        #
         start=re.sub(regexp0,r'\2',f)
         end=re.sub(regexp0,r'\3',f)
         if start != f and end != f :
@@ -93,10 +98,10 @@ def putFiles(SOURCEDIR,ARCHDIR,ARCHIVE,debug=False):
                 # Sometimes, we try to send two similar files ->
                 # need to remember last sent file name
                 names_with_date[nwod]=f
+        #
         if (debug) : print "sending %s"%f,
-        with open(SOURCEDIR+"/"+filename, "rb") as locfile :
-            connection.storbinary("STOR " + f, locfile)
-        # Don't clean file sent, because some postpro may need it.
+        connection.rename(f+".tmp", f)
+        # Don't clean local file sent, because some postpro may need it.
         # os.remove(SOURCEDIR+"/"+filename)
         if (debug) : print ""
     return True
