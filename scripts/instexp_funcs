@@ -810,11 +810,13 @@ check_ldr_settings () {
 	    echo -e "\tLDR_EXPID > 0 (here $LDR_EXPID > 0 )are for production runs"
 	    echo ; err=1 ; exit
 	fi
-	year=$(grep "branch_year_in_child" $settings | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
-	if [ $year -ne ${INIDATE:0:4} ] ; then
-	    echo "INIDATE ($INIDATE) is not consistent with branch_year_in_child ($year)"
-	    echo "Did you carefully check all experiment settings in $settings ?"
-	    echo ; err=1; exit
+	if [ $LDR_EXPID -eq 1 ] ; then 
+	    year=$(grep "branch_year_in_child" $settings | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
+	    if [ $year -ne ${INIDATE:0:4} ] ; then
+		echo "INIDATE ($INIDATE) is not consistent with branch_year_in_child ($year)"
+		echo "Did you carefully check all experiment settings in $settings ?"
+		echo ; err=1; exit
+	    fi
 	fi
     fi
 }
@@ -840,5 +842,5 @@ big_brother_cmip6 () {
 	echo $INIDATE $ENDDATE $RELDIR/${EXPID}_his > dates_and_his
 	ln -s $RELDIR/${EXPID}_his .
     )
-    chmod -R 777  $c6 2>/dev/null
+    chmod -R 777 $c6/$machine/$EXPID 2>/dev/null
 }

@@ -1239,11 +1239,6 @@ if [ $ARCHIVING != BEFORE ] ; then
       or relan $EXPID ' 
      The latter is more expensive (re-run of the last period)
 
-
-    An alternate way is to :
-  a- Remove file $FTEXP/a_postpro_is_pending 
-  b- Modifiy dates in  history file according to available outputs dates
-  c- relan $EXPID
      "
          ERROR_SUBJECT="$EXPID ftput error for $daterr is blocking ftput for $RESDATE"
 #MTOOL broadcast id=[this:id] vars=exec_error,NEXTDATE,WRITE_RESTART
