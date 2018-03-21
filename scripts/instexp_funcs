@@ -841,7 +841,8 @@ big_brother_cmip6 () {
 	for hdr in $HOMEDR ; do cp $hdr . ;done 
 	cp $param_file .
 	echo $INIDATE $ENDDATE $RELDIR/${EXPID}_his > dates_and_his
-	ln -s $RELDIR/${EXPID}_his .
+	ln -sf $RELDIR/{EXPID}_his his
+	ln -sf $RELDIR             relance
     )
     chmod -R 777 $c6/$machine/$EXPID 2>/dev/null
 }
