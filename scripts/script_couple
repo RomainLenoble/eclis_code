@@ -1327,19 +1327,25 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
     TO_ERASE=$TO_ERASE" "RE${EXPID}${YEAR}${MONTH}.tar 
   fi
   #
-  # Create Arpege POST from PL and namelist, using tar
-  if [ $LATM -eq 1 ] && [ $LATMOUT -eq 1 ] ; then
-    if [ -d ${FTEXP}/tardir.$YEAR$MONTH ] ; then
-      cd ${FTEXP}/tardir.$YEAR$MONTH
+  # Create Arpege POST from PL and namelist, using tar (or simple copy if only namelist)
+  if [ $LATM -eq 1 ] ; then 
+   if [ -d ${FTEXP}/tardir.$YEAR$MONTH ] ; then
+    cd ${FTEXP}/tardir.$YEAR$MONTH
+    if [ $LATMOUT -eq 1 ] ; then
       rm -f POST$EXPID$YEAR$MONTH 
       tar -cf POST$EXPID$YEAR$MONTH ${CM_TAR_OPTIONS_OUTPUT} *
       TOPUT noop POST$EXPID$YEAR$MONTH "" ${ATMOUTARCH} $FTEXP/ftputout.${RESDATE} 
-      TO_ERASE=$TO_ERASE" "$(pwd)
-    else 
-      OUT_PBS=$OUT_PBS" Arpege"
+    else
+      for f in $($LS) ; do
+        TOPUT noop $f "" ${ATMOUTARCH} $FTEXP/ftputout.${RESDATE} 
+      done
     fi
+    TO_ERASE=$TO_ERASE" "$(pwd)
+   else 
+     OUT_PBS=$OUT_PBS" Arpege"
+   fi
   fi
-  if [ $LLSM -eq 1 ] && [ $LSFXOUT -eq 1 ] ; then 
+  if [ $LLSM -eq 1 ] && [ $LSFXOUT -eq 1 -o ${LIOXOUT:-0} -eq 1 ] ; then 
     if [ -d ${FTEXP}/sfxdir.$YEAR$MONTH ] ; then
        cd ${FTEXP}/sfxdir.$YEAR$MONTH
        if [ "$POSTSFX" ] ; then 
@@ -1350,7 +1356,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
              TOPUT noop $f "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} ; 
           done
        else
-          if [ $SFXOUTTAR -eq 1 ] ; then 
+          if [ $SFXOUTTAR -eq 1 -a ${LIOXOUT:-0} -eq 0 ] ; then 
              rm -f SFXPOST$EXPID$YEAR$MONTH
              tar -cf SFXPOST$EXPID$YEAR$MONTH ${CM_TAR_OPTIONS_OUTPUT} *
              TOPUT noop SFXPOST$EXPID$YEAR$MONTH "" ${SFXOUTARCH} $FTEXP/ftputout.${RESDATE} 
@@ -1387,9 +1393,10 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
   #
   #EFPUT ftputoce
   # make a tar with ocean files
-  if [ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] ; then
+  if [ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 -o ${LIOXOUT:-0} -eq 1 ] ; then
     if [ -d ${FTEXP}/ocedir.$YEAR$MONTH ] ; then
-      cd ${FTEXP}/ocedir.$YEAR$MONTH
+     cd ${FTEXP}/ocedir.$YEAR$MONTH
+     if [ ${LIOXOUT:-0} -eq 0 ] ; then  
       # Rebuild the outputs if necessary 
       export REBUILD CM_TAR_OPTIONS
       outfiles=$($POSTOCE $EXPID $YEAR $MONTH $DATA_OCE)
@@ -1397,14 +1404,20 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       for oceoutfile in $outfiles ; do 
         [ -f $oceoutfile ] && TOPUT noop $oceoutfile "" ${OCEOUTARCH} $FTEXP/ftputout.${RESDATE} 
       done
-      TO_ERASE=$TO_ERASE" "$(pwd)
+     else
+      for f in $($LS) ; do
+        TOPUT noop $f "" ${OCEOUTARCH} $FTEXP/ftputout.${RESDATE} 
+      done
+     fi
+     TO_ERASE=$TO_ERASE" "$(pwd)
     else
       OUT_PBS=$OUT_PBS" Nemo"
     fi
   fi
-  if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then 
-     if [ -d ${FTEXP}/icedir.$YEAR$MONTH ] ; then
-        cd ${FTEXP}/icedir.$YEAR$MONTH
+  if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 -o ${LIOXOUT:-0} -eq 1 ] ; then 
+    if [ -d ${FTEXP}/icedir.$YEAR$MONTH ] ; then
+      cd ${FTEXP}/icedir.$YEAR$MONTH
+      if [ ${LIOXOUT:-0} -eq 0 ] ; then  
         if $($LS $EXPID*gelato*.nc >/dev/null 2>&1 ); then 
            # Rebuild the outputs if necessary 
            export REBUILD
@@ -1413,7 +1426,12 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
            tar -cf ICE$EXPID$YEAR$MONTH.tar ${CM_TAR_OPTIONS} $EXPID*gelato*.nc
            TOPUT noop ICE$EXPID$YEAR$MONTH.tar "" ${ICEOUTARCH} $FTEXP/ftputice.${RESDATE} 
         fi
-        TO_ERASE=$TO_ERASE" "$(pwd)
+      else
+        for f in $($LS) ; do
+          TOPUT noop $f "" ${ICEOUTARCH} $FTEXP/ftputice.${RESDATE} 
+        done
+      fi
+      TO_ERASE=$TO_ERASE" "$(pwd)
      else 
         OUT_PBS=$OUT_PBS" SeaIce"
      fi
@@ -1427,8 +1445,13 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
         OUT_PBS=$OUT_PBS" Trip"
       fi
   fi  
-  if [ $LNIS -eq 1 ] && [ $LNISOUT -eq 1 ] ; then 
+  if [ $LNIS -eq 1 ] && [ $LNISOUT -eq 1 -o ${LIOXOUT:-0} -eq 1 ] ; then 
+
       if [ -d ${FTEXP}/nisdir.$YEAR$MONTH ] ; then
+        cd ${FTEXP}/nisdir.$YEAR$MONTH
+        for f in $($LS) ; do
+          TOPUT noop $f "" ${NISOUTARCH} $FTEXP/ftputoce.${RESDATE} 
+        done
         TO_ERASE=$TO_ERASE" "$(cd ${FTEXP}/nisdir.$YEAR$MONTH ; pwd)
       else
         OUT_PBS=$OUT_PBS" NIS"
