@@ -494,10 +494,10 @@ if [ $LIOXOUT -eq 1 ] ; then
     POSTIOX=${POSTIOX:-$ECLIS/toolbox/postxios_inc.sh}
     echo -e "saved_name xios_name\n---------- ---------"> $RELDIR/iox_index  # for filename alias scheme
     #
-    #[ $ATMOUTARCH ] && [ $LSFXIOS -eq 1 ] && ATMOUTARCH=""
-    #[ $SFXOUTARCH ] && [ $LSFXIOS -eq 1 ] && SFXOUTARCH=""
-    #[ $OCEOUTARCH ] && [ $LOCEIOS -eq 1 ] && OCEOUTARCH=""
-    #[ $ICEOUTARCH ] && [ $LICEIOS -eq 1 ] && ICEOUTARCH=""
+    [ $ATMOUTARCH ] && [ $LSFXIOS -eq 1 ] && ATMOUTARCH=""
+    [ $SFXOUTARCH ] && [ $LSFXIOS -eq 1 ] && SFXOUTARCH=""
+    [ $OCEOUTARCH ] && [ $LOCEIOS -eq 1 ] && OCEOUTARCH=""
+    [ $ICEOUTARCH ] && [ $LICEIOS -eq 1 ] && ICEOUTARCH=""
     IOXSAVEPER=${IOXSAVEPER:-0} # Period for output files backup (in months)
     if  [ "$IOXSAVEPER" != 0 ] ; then
 	if [ "$SAVE_RESTART_PER" != "all" ] ; then 
@@ -1163,7 +1163,6 @@ if [ "$OTHER_FILES" ] ; then
     for f in $OTHER_FILES_BASENAMES ; do
 	eval g=$(echo $OTHER_FILES | awk "{print \$$i}")
 	cp -f $g $RELDIR/$f || err=1
-	echo "$RELDIR/$f $IOXARCH/$f" >> putnam
 	i=$((i + 1))
     done
 fi
