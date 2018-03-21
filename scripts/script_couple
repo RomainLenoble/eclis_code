@@ -1258,6 +1258,7 @@ if [ $ARCHIVING != BEFORE ] ; then
         if [ $NEXTDATE -gt $ENDDATE -a "$relan_opt" != '-nogo' ] ; then 
             #mail -s "Launching last postpro for experiment $EXPID (at $DATFC)" $RUNMAIL
             $FTPUT $RELDIR/${EXPID}_his $EXPARCHDIR/${EXPID}_his
+            (cd $RELDIR/listings ; t=$EXPID.listings.tgz ; rm -f $t ; tar -czf $t * ;  $FTPUT $t $EXPARCHDIR/$t)
             [ $NEXTEXP != no ] && relan ${NEXTEXP}
             [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
         fi
@@ -1524,10 +1525,9 @@ if [ -z "$OUT_PBS" ] ; then
 elif [ "$RUNMAIL" ] && [ $exec_error -eq 0 ] ; then 
   #echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. " > filemssg.txt
   #mail -s "$EXPID post-processing error for $OUT_PBS_DATE" $RUNMAIL < filemssg.txt
-  ERROR_TEXT=""This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. "
+  ERROR_TEXT="This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. "
   ERROR_SUBJECT="$EXPID post-processing error for $OUT_PBS_DATE" 
   ERROR
-
 fi
 
 RESYEAR=$NEXTYEAR
@@ -1590,6 +1590,7 @@ then
      if [ $RESDATE -gt $ENDDATE ] ; then
          DATFC=$ENDDATE
          $FTPUT $RELDIR/${EXPID}_his $EXPARCHDIR/${EXPID}_his
+         (cd $RELDIR/listings ; t=$EXPID.listings.tgz ; rm -f $t ; tar -czf $t * ;  $FTPUT $t $EXPARCHDIR/$t)
          [ $NEXTEXP != no ] && relan ${NEXTEXP}
          [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
      fi

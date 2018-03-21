@@ -99,11 +99,11 @@ def putFiles(SOURCEDIR,ARCHDIR,ARCHIVE,debug=False):
                 # need to remember last sent file name
                 names_with_date[nwod]=f
         #
-        if (debug) : print "sending %s"%f,
+        if (debug) : print " - renaming ",
         connection.rename(f+".tmp", f)
         # Don't clean local file sent, because some postpro may need it.
         # os.remove(SOURCEDIR+"/"+filename)
-        if (debug) : print ""
+        if (debug) : print "- OK"
     return True
     
 SOURCEDIR=sys.argv[1]
