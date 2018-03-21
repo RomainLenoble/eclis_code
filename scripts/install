@@ -1163,6 +1163,7 @@ if [ "$OTHER_FILES" ] ; then
     for f in $OTHER_FILES_BASENAMES ; do
 	eval g=$(echo $OTHER_FILES | awk "{print \$$i}")
 	cp -f $g $RELDIR/$f || err=1
+	echo "$RELDIR/$f $IOXARCH/$f" >> putnam
 	i=$((i + 1))
     done
 fi

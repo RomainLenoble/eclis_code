@@ -994,6 +994,7 @@ fi
   if [ $LATM -eq 1 ] ; then 
     mkdir -p $FTATMOUT
     cp ${ATMNAM} $FTATMOUT/NAM${EXPID}${YYMMDATE}
+    cp ${ATMNAM} $RELDIR/listings/NAM${EXPID}${YYMMDATE}
     if [ $LATMOUT -eq 1 ] ; then
        REDATE "PF0123*+IECH" ${FTATMOUT}/"PL"${EXPID}_DDDD_ $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
        rm -f PF0123*+$(printf "${IECH_FORMAT:-'%04d'}" 0)
@@ -1019,6 +1020,7 @@ fi
   # Rename and mv surfex output files and namelist
   #
   if [ $LLSM -eq 1 ] ; then
+     cp ${SFXNAM} $RELDIR/listings/NAMSFX${EXPID}${YYMMDATE}
      LSFXSPINSAVE=1
      [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && \
          LSFXSPINSAVE=0 && touch ${FTEXP}/nosfxdiagspin.${YYMMDATE}
@@ -1060,6 +1062,8 @@ fi
   #
   # mv sea-ice diagnostics files
   #
+  [ $LICE -eq 1 ] && cp ${ICENAM} $RELDIR/listings/NAMICE${EXPID}${YYMMDATE}
+
   if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then
     mkdir -p $FTICEOUT
     # Next case apply only to Gelato (w/o IOS). LIM output go with Nemo outputs (except restart)
@@ -1072,12 +1076,14 @@ fi
   #
   # mv ocean diagnostics files
   #
+  [ $LOCE -eq 1 ] && cp ${OCENAM} $RELDIR/listings/NAMOCE${EXPID}${YYMMDATE}
   if [ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] ; then
     mkdir -p $FTOCEOUT
     for file in $($LS ${EXPID}_*_$YEAR$MONTH${DAY}_${DATEF}_*) ; do mv $file $FTOCEOUT/; done
   fi
   #
   # mv trip diagnostics files after monthly average
+  [ $LRIV -eq 1 ] && cp ${RIVNAM} $RELDIR/listings/NAMRIV${EXPID}${YYMMDATE}
   if [ $LRIV -eq 1 ] ; then
      LRIVSPINSAVE=1
      [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && LRIVSPINSAVE=0
@@ -1097,6 +1103,7 @@ fi
      fi
   fi
   #
+  [ $LNIS -eq 1 ] && cp ${NISNAM} $RELDIR/listings/NAMNIS${EXPID}${YYMMDATE}
   if [ $LNIS -eq 1 ] && [ $LNISOUT -eq 1 ] ; then 
     mkdir -p $FTNISOUT
     for nisoutfile in $( $POSTNIS $EXPID $YYMMDATE 2>/dev/null) ; do 
@@ -1256,8 +1263,7 @@ if [ $ARCHIVING != BEFORE ] ; then
 	    echo "Tricky case - see $MTOOL_STEP_DEPOT" | \
 		mail -s "$EXPID : relan does not want to carry on from $DATFC " $RUNMAIL
         if [ $NEXTDATE -gt $ENDDATE -a "$relan_opt" != '-nogo' ] ; then 
-            #mail -s "Launching last postpro for experiment $EXPID (at $DATFC)" $RUNMAIL
-            $FTPUT $RELDIR/${EXPID}_his $EXPARCHDIR/${EXPID}_his
+            cp $RELDIR/${EXPID}_his $RELDIR/${EXPID}.conf $RELDIR/listings
             (cd $RELDIR/listings ; t=$EXPID.listings.tgz ; rm -f $t ; tar -czf $t * ;  $FTPUT $t $EXPARCHDIR/$t)
             [ $NEXTEXP != no ] && relan ${NEXTEXP}
             [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
@@ -1566,7 +1572,7 @@ then
      DATFC=$((RESDATE-1))
      if [ $RESDATE -gt $ENDDATE ] ; then
          DATFC=$ENDDATE
-         $FTPUT $RELDIR/${EXPID}_his $EXPARCHDIR/${EXPID}_his
+         cp $RELDIR/${EXPID}_his $RELDIR/${EXPID}.conf $RELDIR/listings
          (cd $RELDIR/listings ; t=$EXPID.listings.tgz ; rm -f $t ; tar -czf $t * ;  $FTPUT $t $EXPARCHDIR/$t)
          [ $NEXTEXP != no ] && relan ${NEXTEXP}
          [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
