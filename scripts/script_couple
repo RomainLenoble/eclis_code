@@ -994,7 +994,7 @@ fi
   if [ $LATM -eq 1 ] ; then 
     mkdir -p $FTATMOUT
     cp ${ATMNAM} $FTATMOUT/NAM${EXPID}${YYMMDATE}
-    cp ${ATMNAM} $RELDIR/listings/NAM${EXPID}${YYMMDATE}
+    cp ${ATMNAM} $RELDIR/listings/NAMATM.${EXPID}.${YYMMDATE}
     if [ $LATMOUT -eq 1 ] ; then
        REDATE "PF0123*+IECH" ${FTATMOUT}/"PL"${EXPID}_DDDD_ $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
        rm -f PF0123*+$(printf "${IECH_FORMAT:-'%04d'}" 0)
@@ -1020,7 +1020,7 @@ fi
   # Rename and mv surfex output files and namelist
   #
   if [ $LLSM -eq 1 ] ; then
-     cp ${SFXNAM} $RELDIR/listings/NAMSFX${EXPID}${YYMMDATE}
+     cp ${SFXNAM} $RELDIR/listings/NAMSFX.${EXPID}.${YYMMDATE}
      LSFXSPINSAVE=1
      [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && \
          LSFXSPINSAVE=0 && touch ${FTEXP}/nosfxdiagspin.${YYMMDATE}
@@ -1062,7 +1062,7 @@ fi
   #
   # mv sea-ice diagnostics files
   #
-  [ $LICE -eq 1 ] && cp ${ICENAM} $RELDIR/listings/NAMICE${EXPID}${YYMMDATE}
+  [ $LICE -eq 1 ] && cp ${ICENAM} $RELDIR/listings/NAMICE.${EXPID}.${YYMMDATE}
 
   if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then
     mkdir -p $FTICEOUT
@@ -1076,14 +1076,14 @@ fi
   #
   # mv ocean diagnostics files
   #
-  [ $LOCE -eq 1 ] && cp ${OCENAM} $RELDIR/listings/NAMOCE${EXPID}${YYMMDATE}
+  [ $LOCE -eq 1 ] && cp ${OCENAM} $RELDIR/listings/NAMOCE.${EXPID}.${YYMMDATE}
   if [ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] ; then
     mkdir -p $FTOCEOUT
     for file in $($LS ${EXPID}_*_$YEAR$MONTH${DAY}_${DATEF}_*) ; do mv $file $FTOCEOUT/; done
   fi
   #
   # mv trip diagnostics files after monthly average
-  [ $LRIV -eq 1 ] && cp ${RIVNAM} $RELDIR/listings/NAMRIV${EXPID}${YYMMDATE}
+  [ $LRIV -eq 1 ] && cp ${RIVNAM} $RELDIR/listings/NAMRIV.${EXPID}.${YYMMDATE}
   if [ $LRIV -eq 1 ] ; then
      LRIVSPINSAVE=1
      [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && LRIVSPINSAVE=0
@@ -1103,7 +1103,7 @@ fi
      fi
   fi
   #
-  [ $LNIS -eq 1 ] && cp ${NISNAM} $RELDIR/listings/NAMNIS${EXPID}${YYMMDATE}
+  [ $LNIS -eq 1 ] && cp ${NISNAM} $RELDIR/listings/NAMNIS.${EXPID}.${YYMMDATE}
   if [ $LNIS -eq 1 ] && [ $LNISOUT -eq 1 ] ; then 
     mkdir -p $FTNISOUT
     for nisoutfile in $( $POSTNIS $EXPID $YYMMDATE 2>/dev/null) ; do 
@@ -1505,9 +1505,7 @@ EFPUT ftputout.${RESDATE}
 if [ -z "$OUT_PBS" ] ; then 
    if [ $KEEPFT -eq 0 -a ! -z "$TO_ERASE" ] ; then rm -fR $TO_ERASE ; fi
    [ $AT_END -eq 1 ] && [ $KEEPFT -eq 0 ] && [ $LIOXOUT -eq 1 ] && [ ${LIOXPUT:-1} -eq 1 ] && rm -fR $IOXDIR
-elif [ "$RUNMAIL" ] && [ $exec_error -eq 0 ] ; then 
-  #echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. " > filemssg.txt
-  #mail -s "$EXPID post-processing error for $OUT_PBS_DATE" $RUNMAIL < filemssg.txt
+elif [ $exec_error -eq 0 ] ; then 
   ERROR_TEXT="This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. "
   ERROR_SUBJECT="$EXPID post-processing error for $OUT_PBS_DATE" 
   ERROR
@@ -1555,7 +1553,7 @@ fi
 #MTOO clean path=$RESTART/atm old=5 recurse=on
 #MTOOL clean path=$FTEXP old=5 recurse=on
 
-[ $RESDATE -gt $ENDDATE ] && [ $exec_error -eq 0 ] && \
+[ $RESDATE -gt $ENDDATE ] && [ $exec_error -eq 0 ] && [ $RUNMAIL ] && \
   echo "Congratulations " > filemsg.txt && \
   mail -s "Experiment $EXPID is finished (at DATFC=$((RESDATE-1)) )" $RUNMAIL < filemsg.txt
 
