@@ -1252,14 +1252,16 @@ if [ $ARCHIVING != BEFORE ] ; then
 
       if [ ${NEXTDATE} -gt [DATE] ] ; then 
         ln -sf $MTOOL_STEP_DEPOT [DIRREL]/steps_previous
-        lrelan $relan_opt [MNEMO] ${DATFC}
+        lrelan $relan_opt [MNEMO] ${DATFC} || \
+	    echo "Tricky case - see $MTOOL_STEP_DEPOT" | \
+		mail -s "$EXPID : relan does not want to carry on from $DATFC " $RUNMAIL
         if [ $NEXTDATE -gt $ENDDATE -a "$relan_opt" != '-nogo' ] ; then 
             #mail -s "Launching last postpro for experiment $EXPID (at $DATFC)" $RUNMAIL
+            $FTPUT $RELDIR/${EXPID}_his $EXPARCHDIR/${EXPID}_his
             [ $NEXTEXP != no ] && relan ${NEXTEXP}
             [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
         fi
       fi
-
     fi   
 
     # Write down a lock file with date and name of depot directory for this postpro
@@ -1564,6 +1566,7 @@ then
      DATFC=$((RESDATE-1))
      if [ $RESDATE -gt $ENDDATE ] ; then
          DATFC=$ENDDATE
+         $FTPUT $RELDIR/${EXPID}_his $EXPARCHDIR/${EXPID}_his
          [ $NEXTEXP != no ] && relan ${NEXTEXP}
          [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
      fi
