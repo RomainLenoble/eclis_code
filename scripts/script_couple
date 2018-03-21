@@ -1157,16 +1157,16 @@ cd [this:depot]
 function ERROR {
  set +e
  set -x
-if [ -z "$ERROR_SUBJECT" ] ; then 
+if [ -z "$ERROR_TEXT" ] ; then 
  ERROR_TEXT="
- Store of output and restart files on [this:host] has not finished properly
+ Store of output and/or restart files on [this:host] has not finished properly
  Check the error in the ${EXPID}_$YEAR.o* file (or, if missing, in 
  $MTOOL_STEP_DEPOT/step.[this:number].out 
  Otherwise, it could be a problem of ELAPSFRONT too small 
  You can thereafter resume this task by relaunching (by sbatch)
  $MTOOL_STEP_DEPOT/step.[this:number] (if duly changed)
  "
- ERROR_SUBJECT="$EXPID ftput error $YEAR$MONTH on [this:host]"
+ ERROR_SUBJECT=${ERROR_SUBJECT:-"$EXPID ftput error $YEAR$MONTH on [this:host]"}
 fi
 [ $RUNMAIL ] && echo -e "$ERROR_TEXT" | mail -s "$ERROR_SUBJECT" $RUNMAIL 
 #MTOOL include files=epilog.clean.step,epilog.emergency.[this:autolog]
@@ -1221,25 +1221,25 @@ if [ $ARCHIVING != BEFORE ] ; then
          # We are not in a re-launch of a failed postpro (or earlier) -> raise error
          stepdir=$(cat $FTEXP/a_postpro_is_pending | cut -f 2 -d \  )
          ERROR_TEXT="
-     Archiving of output and restart files on [this:host] has not yet   
-     finished or not finished properly for a former post-processing step 
-     for experiment [MNEMO] and date = $daterr. 
-
-  1- Fix any error seen in $stepdir/step.03.out 
-     (it can be a problem of ELAPSFRONT too small, or a temporary outage 
-     of archive machine), then 
-
-  2- Rerun this failed post-pro by 
-         (cd $stepdir ; sbatch step.03)
-
-  3- Check completion of that job (see slurm output in $stepdir), 
-
-  4- Rerun the blocked ftput and carry on with simulation by either 
-         (cd [DIRREL]/steps ; export NEXTDATE=$NEXTDATE; sbatch step.[this:number]) 
-      or relan $EXPID ' 
-     The latter is more expensive (re-run of the last period)
-
-     "
+         Archiving of output and restart files on [this:host] has not yet   
+         finished or not finished properly for a former post-processing step 
+         for experiment [MNEMO] and date = $daterr. 
+    
+          1- Fix any error seen in $stepdir/step.03.out 
+             (it can be a problem of ELAPSFRONT too small, or a temporary outage 
+             of archive machine), then 
+        
+          2- Rerun this failed post-pro by 
+                 (cd $stepdir ; sbatch step.03)
+        
+          3- Check completion of that job (see slurm output in $stepdir), 
+        
+          4- Rerun the blocked ftput and carry on with simulation by either 
+                 (cd [DIRREL]/steps ; export NEXTDATE=$NEXTDATE; sbatch step.[this:number]) 
+              or relan $EXPID ' 
+             The latter is more expensive (re-run of the last period)
+        
+             "
          ERROR_SUBJECT="$EXPID ftput error for $daterr is blocking ftput for $RESDATE"
 #MTOOL broadcast id=[this:id] vars=exec_error,NEXTDATE,WRITE_RESTART
          ERROR
@@ -1497,9 +1497,12 @@ if [ -z "$OUT_PBS" ] ; then
    if [ $KEEPFT -eq 0 -a ! -z "$TO_ERASE" ] ; then rm -fR $TO_ERASE ; fi
    [ $AT_END -eq 1 ] && [ $KEEPFT -eq 0 ] && [ $LIOXOUT -eq 1 ] && [ ${LIOXPUT:-1} -eq 1 ] && rm -fR $IOXDIR
 elif [ "$RUNMAIL" ] && [ $exec_error -eq 0 ] ; then 
-  echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. \n
-     Archiving is OK before that date " > filemssg.txt
-  mail -s "$EXPID post-processing error for $OUT_PBS_DATE" $RUNMAIL < filemssg.txt
+  #echo -e "This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. " > filemssg.txt
+  #mail -s "$EXPID post-processing error for $OUT_PBS_DATE" $RUNMAIL < filemssg.txt
+  ERROR_TEXT=""This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. "
+  ERROR_SUBJECT="$EXPID post-processing error for $OUT_PBS_DATE" 
+  ERROR
+
 fi
 
 RESYEAR=$NEXTYEAR
