@@ -1,56 +1,272 @@
 #!/bin/bash
 
-doc="""
-\nUsage : $0 EXPID [ further args for relan ]\n
- \n
-For relan on an experiment EXPID which produces XIOS incremental files \n 
-and which had an issue when trying to go on complementing local \n
-incremental files (the ones located in RELANCE_DIR/ftexp/iox). The  \n
-scheme is to start again from the date of a former backup of (non- \n
-corrupted) incremental files, or from INIDATE if no backup done yet \n
- \n
-What is done : \n
-1- clean RELANCE_DIR/ftexp/iox \n
-2- read xios backup history file RELANCE_DIR/iox_backups for a new start date \n
-   (or use 2nd argument start_date if no backup available)\n
-3- change his_file : DACT to that date and DAFC to that date minus 1 day \n
-4- relan (Eclis will fetch the relevant backup files from archive machine) \n
+doc=""" \n
 \n
-If the experiment does not use incremental backups, just call plain 'relan'
+Usage : $0 EXPID [user] [-go] \n
+\n
+Wrapper for relan, which handles as smart as possible the most\n
+complex cases including an experiment EXPID which produces XIOS\n
+incremental files and has ARCHIVING=DURING.\n
+\n
+We try to save as much processing time as possible :\n
+\t- if the crash occurred during post-processing (step.03), we  \n
+\t  restart only the post-processing \n
+\t- otherwise, we restart from the latest reliable date, which \n
+\t  means from an incremental files backup if applicable (i.e.\n
+\t  if IOXSAVEPER is set) and available (otherwise: from INIDATE)\n
+\n
+xrelan can manage the case where a step.03 (and the run )is blocked \n
+by an error in a fromer step.03\n
+\n
+Without keyword argument '-go' xrelan will only tell what it would do.\n
+\n
+And in that case, you can diagnose the experiment of another user.\n
+\n
+You cannot ask for re-launching from a given backup date, but you can\n
+tweak the index of backups (file RELDIR/iox_backups), to put the one\n
+you wish as last line.\n
+\
+Exit value is non-0 if going-on with the simulation was impossible, while needed
+It is 0 for a finished simulation or a running simulation
+
 """
+
+# Basic assumptions :
+#   - step.01 has ~zero duration
+#   - squeue will not display together a line for step.02 and for step.03 of the same RESDATE
 
 EXPID=$1 ; shift
 [ -z $EXPID ] && echo -e $doc && exit 1
-#set -x
-type relan > /dev/null 2>&1 || ( echo "You must have the 'relan' command in your PATH" && exit 1)
-RELDIR=$(grep -m 1 ^$EXPID= ~/.relances/relanrc | awk ' BEGIN {FS="="} {print $2} ' ) ;
-RELDIR=${RELDIR:-$~/relances/$EXPID} ;
-if  [ ! -d $RELDIR ]  ; then 
-    echo "\nExperiment $EXPID not found \n">&2; exit 1
-else
-    IOXSAVEPER=$(grep "IOXSAVEPER=" $RELDIR/$EXPID.conf | cut -d "=" -f 2)
-    if [ "$IOXSAVEPER" ]  ; then
-	# This is an experiment which calls for backups
-	HIS=$RELDIR/$EXPID"_his"
-	[ ! -f $HIS ] && echo "No history file at $RELDIR">&2 && exit 1
-	
-	BHIS=$RELDIR/iox_backups
-	[ ! -f $BHIS ] && echo "No backup history file at $RELDIR">&2 && exit 1
-	
-	IOXDIR=$RELDIR/ftexp/iox
-	if [ ! -d $IOXDIR ] ; then echo "Warn : no incremental files directory $IOXDIR">&2
-	else echo "Cleaning possibly corrupted files at $IOXDIR" ; rm -fR $IOXDIR/*  ; fi
-	
-	dat=$(tail -n 1 $BHIS)
-	if [ $dat -eq "0000000" ] ; then
-	    dat=$(grep "INIDATE=" $RELDIR/$EXPID.conf | cut -d "=" -f 2)
-	    echo "Restarting from INIDATE : $dat"
-	else
-	    echo "Restarting from last backup : $dat"
-	fi
-	sed -i \
-	    -e "s/^DACT .*/DACT $((dat - 1))/g"\
-	    -e "s/^DAFC .*/DAFC $((dat - 1))/g" $HIS
-    fi
-    relan $EXPID $*
+
+[[ $* = *setx* ]] && set -x
+export PATH=$(dirname $0)/../Ext_tools/relan:$PATH
+USER=~ ; [ -d ~$1 ] && USER=$1
+[[ "$*" == *-go* ]] && [ $USER != ~ ] && echo "Cannot work with another USER and option -go" && exit 1
+RELDIR=$(grep -m 1 ^$EXPID= $USER/.relances/relanrc | awk ' BEGIN {FS="="} {print $2} ' ) ;
+RELDIR=${RELDIR:-$USER/relances/$EXPID} ;
+[ ! -d $RELDIR ]  && echo -e "\nExperiment $EXPID for USER $USER not found \n">&2 && exit 1
+HIS=$RELDIR/$EXPID"_his"
+[ ! -f $HIS ] && echo -e "\nNo history file at $RELDIR\n">&2 && exit 1
+
+DACT=$(grep "^DACT" $HIS | cut -d " " -f 2)
+DATF=$(grep "^DATF" $HIS | cut -d " " -f 2)
+DAFC=$(grep "^DAFC" $HIS | cut -d " " -f 2)
+eval $(grep "VARI export ARCHIVING=" $HIS | cut -d " " -f 3)
+lock=$RELDIR/ftexp/a_postpro_is_pending
+commands=""
+echo 
+add_command () {
+    commands+="$1 ;"
+    echo $1
+}
+
+if [ $DATF == $DAFC ] && [ $ARCHIVING == BEFORE -o  -f $RELDIR/steps/step.04.out ]  ; then 
+	echo -e "\nExperiment $EXPID is (fully) finished at $DATF ! \n" && exit 0
 fi
+[ ${DATF:6:2} == "01" ] && \
+    echo -e "Because of an Eclis shortcoming, Xrelan cannot manage experiments ending on a first of January ($DATF)\n" &&\
+    exit 1
+
+if [[ "$*" != *-go* ]] ; then 
+    echo -e "\n# This a dry run, i.e. just showing what would be done if argument '-go' was provided"
+    echo -e    "-------------------------------------------------------------------------------------\n"
+fi
+
+squeue=$(squeue -u $(whoami) --format="%i %.100j")
+# Check if any step.02 is running or queued
+any_running=$(echo $squeue | grep -E "${EXPID}_" | sed -r -e 's/  */ /g')
+# Check if experiment's step.02 is running or queued
+step2_running=$(echo $squeue | grep -E "${EXPID}_[0-9]*$" | sed -r -e 's/  */ /g')
+# Check if an experiment's step.03 is running or queued
+step3_running=$(echo $squeue | grep -E "${EXPID}_[0-9]*_ftput" | sed -r -e 's/  */ /g')
+
+if [  $ARCHIVING == BEFORE ] ; then
+    echo "# Experiment has ARCHIVING=BEFORE"
+    if [ "$any_running" ] ; then  
+	echo -e "\nExperiment $EXPID is running (or queued) ! (JobId=${any_running}) \n" 
+	exit 0
+    else
+	echo "# Experiment is not finished but no step is running"
+    fi
+else
+    echo "# Experiment has ARCHIVING=DURING"
+    # We can have both a step2 and a previous step3 running
+    if [ "$step2_running" ] ; then 
+	if [ "$step3_running" ] ; then
+	    echo -e "\nExperiment has both step.02 and step.03 running (or queued) \n"
+	    exit 0
+	else
+	    echo "# No step.03 is running; let us look for a crash (searching for a lock file)"
+	fi
+    else
+	echo "# No step2 running and experiment is not finished, must re-launch one of the steps"
+    fi
+fi
+
+
+# TBD : what if step.04.out does not exist but step.03 is OK ?
+
+
+if [ ! -f  $lock ] ; then
+    echo "# There is no step.03 running nor crashed"
+    # Read step link and check consistency
+    stepdate=$(readlink -f $RELDIR/steps | awk -F "_" '{print $NF}' | sed -e "s/$EXPID//")
+    [ $stepdate != ${DACT:0:6} ] && \
+	echo "# link 'steps' in $RELDIR is for date $stepdate, which is inconsistent " &&
+	echo "# with DACT ($DACT) in his file. Giving up"  &&\
+	exit 1
+
+    if [ ! "$step2_running" ] ; then 
+	s2out=$RELDIR/steps/step.02.out
+	if [ ! -f $s2out ] ; then
+
+	    echo "step.01 (ftget) did not end correctly; re-launch experiment"
+	    add_command "relan $EXPID -r -nc"
+
+	else
+	    echo "# But step.02 did start. Looking at exec_error in step.02.out"
+	    
+	    # Read step.02 output and check for time limit
+	    if grep -q -i "cancel.*time limit" $s2out && [ $s2out -nt $HIS ] ; then
+		echo "# The compute step has hit time limit. Please change ELAPS in $HIS and then xrelan"
+		exit 4
+	    fi
+
+	    # We will re-launch
+	    # Must go back to a backup date only if last run encountered an error
+	    # in compute step during mpirun command, and with incremental files
+	    
+	    error=$(grep "^\+\+ exec_error=" $s2out | tail -n 1 | cut -d "=" -f 2)
+	    if  [ $error -eq 1 ] ; then 
+		echo -n "# Trying to rerun after crash during mpirun"
+		eval $(grep "IOXSAVEPER=" $RELDIR/$EXPID.conf)
+		if [ ! -z "$IOXSAVEPER" ]  ; then
+		    echo "... and for a run with incremental files"
+		    # This call to re-run from a backup.
+		    BHIS=$RELDIR/iox_backups
+		    [ ! -f $BHIS ] && echo "No backup history file at $RELDIR">&2 && exit 1
+		    #
+		    IOXDIR=$RELDIR/ftexp/iox
+		    if [ ! -d $IOXDIR ] ; then echo "# Warn : no incremental files directory $IOXDIR">&2
+		    else
+			echo "# Cleaning possibly corrupted files at $IOXDIR" ;
+			add_command "rm -fR $IOXDIR/*"  ;
+		    fi
+		    #
+		    dat=$(tail -n 1 $BHIS)
+		    if [ $dat -eq "0000000" ] ; then
+			dat=$(grep "INIDATE=" $RELDIR/$EXPID.conf | cut -d "=" -f 2)
+			echo "# No backup available. Setting _his to restart from INIDATE ($dat) "
+		    else
+			echo "# Setting _his to restart from last backup ($dat) "
+		    fi
+		    add_command "sed -i \
+           	       -e \"s/^DACT .*/DACT $((dat - 1))/g\"\
+   	               -e \"s/^DAFC .*/DAFC $((dat - 1))/g\" $HIS "
+		    add_command "relan $EXPID -nc "
+		else
+		    echo "... and for a 'standard' run (i.e. no incremental files)"
+		    add_command "relan $EXPID -r -nc "
+		fi
+	    elif  [ $error -ge 2 ] ; then 
+		echo "# Plain relan is applicable ($EXPID had a crash in step2 but after model run -> no file is corrupted)"
+		add_command "relan $EXPID -r -nc "
+	    elif  [ $error -eq 0 ] ; then
+		# no postpro lock in RELDIR, and last step.02 ended OK ; lock maybe was erased by system house-keeping
+		echo "# step.02 for $stepdate ended OK"
+		if tail -n 1 $RELDIR/steps/step.03.out | grep -q Submitted ; then
+		    echo "# Everything seems OK with run $RESDATE"
+		    echo "# Maybe you want to extend experiment but you forgot to change DATF in _his file ?"
+		    exit 0
+		else
+		    echo "# step.03 for $stepdate did not end correctly and there is no lock file "
+		    if [ -d $RELDIR/steps_previous ] ; then
+			echo -n "# Checking if link 'steps_previous' is really the previous job ... "
+			prevdate=$(readlink -f $RELDIR/steps_previous | awk -F "_" '{print $NF}' | sed -e "s/$EXPID//")
+			nextdate=$(grep -E "\+\+ export NEXTDATE=[0-9]{8}" $RELDIR/steps_previous/step.03.out | cut -d = -f 2)
+			if [ $nextdate -ne $DACT ] ; then
+			    #if [ $prevdate -ge $stepdate ] ; then
+			    relevant=no ; echo "no : its NEXDATE is $nextdate" ;
+			else echo "yes" ;
+			fi
+		    fi
+		    if [ ! -d $RELDIR/steps_previous -o ${relevant:-yes} == no ] ; then
+			echo "# There is no relevant 'previous_steps' link in RELDIR -> assuming this is a simple step03.crash. Re-submit"
+			add_command "(cd $RELDIR/steps ; sbatch step.03)"
+		    else
+			echo "# Assuming that step.03 for $stepdate had been blocked by a a crash of step.03  "
+			echo "# for $prevdate and that the lock file has been deleted"
+			if [ -f $RELDIR/steps_previous/step.04.out ] ; then
+			    echo "# There is a step.04.out. Let us so guess that it is OK with  "
+			    echo "# that previous run and re-submit step.03 for $RESDATE"
+			    add_command "(cd $RELDIR/steps ; sbatch step.03)"
+			else
+			    echo "# But there is no step.04.out for $prevdate, so no evidence for correct termination "
+			    echo "# of step.03 for that date -> jumping to the processing for previous step.03"
+			    RSDATE=$prevdate
+			    DEPOT=$(readlink -f $RELDIR/steps_previous)
+			fi
+		    fi
+		fi #end of case with exec_error=0 and no lock file
+	    else
+		echo "# xrelan unknown case : exec_error=$error"
+		exit 1
+	    fi
+	fi
+    fi
+fi
+
+if [ -f $lock ] ; then
+    read RSDATE DEPOT NEXTDATE exec_error < $lock
+    echo "# According to lock file, a crash occurred for step.03 for $RSDATE. We copy the lock for tracability"
+    add_command "(cd $RELDIR; cp -pf ftexp/a_postpro_is_pending listings/a_postpro_is_pending.$RSDATE )"
+fi
+
+if [ "$RSDATE" -a -z "$step3_running" ]; then 
+
+    # Try to rescue on a crashed step3 : after checking that the issue is not
+    # with a too short ELAPSFRONT (and inviting to modify it in that case)
+    #   - if ARCHIVING=BEFORE, just submit that step3
+    #   - otherwise, in addition, plus re-submit also step3 for next job, if
+    #     one has been locked
+    
+#TBD : replace step.03.out by the newest slurm step03 output if it exists
+    
+    # Read step3 output in the 'depot' for that lock, and check for time limit
+    if grep -q -i "time limit" $DEPOT/step.03.out && \
+	    [ $DEPOT/step.03.out -nt $DEPOT/step.03.out ] ; then
+	echo "# Your job has too small an ELAPSFRONT. Please change it in "
+	echo "# i) $HIS, ii) $DEPOT/step.03, and iii) $RELDIR/steps/step.03" 
+	echo "# and then type 'xrelan $EXPID'"
+	exit 1
+    fi
+    
+    # Carry on crashed step.03 and possibly next step.03 (depending on ARCHIVING)
+    
+    single="-J xrelan_${EXPID}_"  # This pattern fits the grep by verifrelan !!
+    echo -e "\n# We restart crashed step.03 for $RSDATE with JobId '$single'"
+    add_command "(cd $DEPOT ; sbatch $single step.03 )"
+    if [ $ARCHIVING = DURING -a $RSDATE != $DACT ]; then
+	echo -e "\n# Because ARCHIVING=DURING, and there is a blocked step.03 for $DACT, we re-submit it"
+	echo "# but chained after step.03 for $RSDATE (chaining through sbatch option 'singleton'). "
+	echo "# This will resume normal experiment run "
+	add_command "(cd $RELDIR/steps ; export NEXTDATE=$DACT ; sbatch $single -d singleton step.03 )"
+    else
+	echo -e "\n# And there is no further step.03 to re-submit"
+    fi
+
+fi
+
+if [[ "$*" == *-go* ]] ;then eval $commands
+else
+    echo -e "\n-------------------------------------------------------------------------------------\n"
+    echo -e "If the analysis above seems OK, just rerun as :\n\n\t$0 $EXPID -go\n" ;
+    echo -e "BUT REMEMBER TO CURE THE BASIC PROBLEM BEFOREHAND (except if you think you're that lucky)!"
+fi
+			     
+
+tests="
+plantage step3 : par plugin 
+plantage step2 mpirun : IOSEXE=$(pwd)/fait_planter.sh
+plantage step2 postxios_inc : POSTIOX=exit
+"

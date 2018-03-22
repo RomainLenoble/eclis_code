@@ -127,9 +127,9 @@ function ERROR {
  if [ -z "$ERROR_SUBJECT" ] ; then 
    ERROR_TEXT="
    Retrieve of input files on [this:host] has not yet finished properly
-   Check if there is an error in the $EXPID*.o* file 
-   (or, if missing, in $MTOOL_STEP_DEPOT/step.[this:number].out)
-   Otherwise, it could be a problem of ELAPSFRONT too small 
+   Check that in $MTOOL_STEP_DEPOT/step.[this:number].out)
+   (it could be a problem of ELAPSFRONT too small) 
+   Once fixed, use 'relan $EXPID'
    "
    ERROR_SUBJECT="$EXPID ftget error $RESDATE on [this:host]" 
  fi
@@ -222,29 +222,14 @@ if [ $LIOXOUT -eq 1 ] ; then
           ERROR
       fi
     else
-       if [ $last_backup_nexdate -eq 00000000 ] ; then 
-          ERROR_SUBJECT=" $EXPID must be restart from simulation start date"
-          ERROR_TEXT=" 
-            Experiment $EXPID was relaunched at $RESDATE and there is no incremental result file on IOXDIR 
-               ($IOXDIR) 
-            Further, there was yet no backup saved for this experiment. Hence, it shoud be restarted from scratch.
-            You may use script $ECLIS/scripts/xrelan to do so ('xrelan $EXPID')
-            "
-       else
-          ERROR_SUBJECT=" $EXPID cannot carry on strait from $RESDATE : no backup for that date"
-          ERROR_TEXT=" 
-            Experiment $EXPID was relaunched at $RESDATE and there is no incremental result file on IOXDIR 
-               ($IOXDIR) 
-            Further, the last backup of such files is dated $last_backup_nexdate 
-               (see [DIRREL]/iox_backups)
-            Hence, there is most probably no way to carry on properly with this experiment from that date. 
-   
-            You may use script $ECLIS/scripts/xrelan to resart from last backup ('xrelan $EXPID')
-            
-            (however, if you dare by-passing this sanity check, just create any file suffixed by '.nc' in $IOXDIR)
-            "
-       fi
-       ERROR
+      ERROR_SUBJECT=" $EXPID must be resumed using xrelan"
+      ERROR_TEXT=" 
+        Experiment $EXPID was relaunched at $RESDATE and there is no incremental result file on IOXDIR 
+           ($IOXDIR) 
+        Please type the following to resume processing :
+            \$ECLIS/scripts/xrelan 
+       "
+      ERROR
     fi
   else
     echo "No need for getting backup incremental files"
@@ -368,25 +353,31 @@ function ERROR {
    [ $RUNMAIL ] && mail -s "$EXPID post-compute error $YEAR$MONTH"  $RUNMAIL < filemssg.txt
  elif [ $launch -eq 1 ]  ; then
    collect $YYMMDATE
-   if [ $LIOXOUT -eq 1 -a ${LIOXRISKY:-0} -eq 0 ] ; then  # Must delete incremental files which may be corrupted
-      rm -f $IOXDIR/*
-      message="\n Warn !!! : Because the model crashed (and you didn't set LIOXRISKY to 1), your XIOS incremental outputs have been deleted. \nThus, you must rather use xrelan (after curing)\n"
-   fi
    echo """ 
    Execution error in running model(s) for $YEAR$MONTH : $FAULT
-
    You may look at 
    - [DIRREL]/last_run_stderr (not only at bottom; search for 'SIG' and 'error' too)
    - [DIRREL]/last_*  (model(s) listings - see bottom)
    - [DIRREL]/steps/step.02.out (useful : the list of files after run crash)
-   - [DIRREL]/${EXPID}_${YEAR}.o.... (job output for all steps)
-   Fix and then : \' relan -nc ${EXPID} \'
-   $message
+
    """>filemssg.txt
+   if [ $LIOXOUT -eq 1 -a ${LIOXRISKY:-0} -eq 0 ] ; then  # Must delete incremental files which may be corrupted
+      rm -f $IOXDIR/*
+      echo """
+      Warn !!! : Because the model crashed (and you didn't set LIOXRISKY to 1), your XIOS incremental outputs 
+      could have been corrupted, and they HAVE BEEN DELETED. Thus, you must (after curing) re-submit by using  
+      the wizzard script which will take care of restarting from a backup :
+
+         \$ECLIS/scripts/xrelan $EXPID
+
+     """>>filemssg.txt
+   else echo """ You may use plain 'relan' for re-submitting
+     """>>filemssg.txt
+   fi
    [ $RUNMAIL ] && mail -s "$EXPID compute error $YEAR$MONTH on [this:host]" $RUNMAIL < filemssg.txt
  else 
    text="preparing execution"
-   [ $launch -eq 3 ] && text="step 2 post-processing"
+   [ $launch -eq 3 ] && text="step 2 (after mpirun)"
    echo """ 
    Error in $text $YEAR$MONTH - $ERROR_CAUSE
    Look at step output ($MTOOL_STEP_DEPOT/step.[this:number].out), 
@@ -402,8 +393,9 @@ function ERROR {
   ln -sf $MTOOL_STEP_DEPOT steps 
   cd [DIRREL] ; mv $WDIR $ALTRUNDIR ; ln -sf $ALTRUNDIR . ; ln -sf $ALTRUNDIR rundir ; 
   # [ $exec_error -eq 1 ] && [ LIOXOUT -eq 1 ] && mv $IOXDIR $ALTRUNDIR 
+  if [ $LIOXOUT -eq 1 ] ; then NEXTDATE=$RESDATE  #because all months have to be re-run
+  else NEXTDATE=$YEAR$MONTH"01" ; fi
 #MTOOL include files=epilog.clean.step
-NEXTDATE=$YEAR$MONTH"01" 
 #MTOOL broadcast id=[next:id] vars=exec_error,NEXTDATE,launch
 #MTOOL submit step=[next:number] out=[this:depot]/step.[next:number].out
  exit 0
@@ -536,6 +528,8 @@ MODELSUM=0
 #     Prepare to run the model
 #
 > ${FTEXP}/ftputres.${RESDATE}
+DRSUM=0
+
 #
 # LOOP on NMONTH
 #
@@ -635,7 +629,6 @@ fi
       fi
   done
   [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVIOS:-0} ${LNISIOS:-0}
-  DRSUM=0
   if  [ $LDR -ne 0 ] && [ $MONTH -eq 01 -o $AT_START -eq 1 ] ; then 
     if [ $DO_DR2XML -ne 0 ]; then 
       rm -f dr2xml*xml
@@ -1167,13 +1160,15 @@ function ERROR {
 if [ -z "$ERROR_TEXT" ] ; then 
  ERROR_TEXT="
  Store of output and/or restart files on [this:host] has not finished properly
- Check the error in the ${EXPID}_$YEAR.o* file (or, if missing, in 
- $MTOOL_STEP_DEPOT/step.[this:number].out 
- Otherwise, it could be a problem of ELAPSFRONT too small 
- You can thereafter resume this task by relaunching (by sbatch)
- $MTOOL_STEP_DEPOT/step.[this:number] (if duly changed)
+ Check the error in $MTOOL_STEP_DEPOT/step.[this:number].out 
+ (it can be a problem of ELAPSFRONT too small) 
+ You can thereafter resume processing by :
+   \$ECLIS/scripts/xrelan $EXPID
+ 
+ Note : you may receive a second message about 'an ftput error...blocking an ftput'
+ You DO NOT need to use 'xrelan' twice, just once for both issues/messages !
  "
- ERROR_SUBJECT=${ERROR_SUBJECT:-"$EXPID ftput error $YEAR$MONTH on [this:host]"}
+ ERROR_SUBJECT=${ERROR_SUBJECT:-"$EXPID ftput error for $RESDATE on [this:host]"}
 fi
 [ $RUNMAIL ] && echo -e "$ERROR_TEXT" | mail -s "$ERROR_SUBJECT" $RUNMAIL 
 #MTOOL include files=epilog.clean.step,epilog.emergency.[this:autolog]
@@ -1230,21 +1225,20 @@ if [ $ARCHIVING != BEFORE ] ; then
          ERROR_TEXT="
          Archiving of output and restart files on [this:host] has not yet   
          finished or not finished properly for a former post-processing step 
-         for experiment [MNEMO] and date = $daterr. 
+         for date $daterr of experiment [MNEMO]. If you want to avoid headaches 
+         and spoiling CPU and elapsed time, here is what you must do : 
     
           1- Fix any error seen in $stepdir/step.03.out 
              (it can be a problem of ELAPSFRONT too small, or a temporary outage 
              of archive machine), then 
         
-          2- Rerun this failed post-pro by 
-                 (cd $stepdir ; sbatch step.03)
+          2- Invoke wizard script xrelan as a 'dry run' (in order to check what it will do) :
+                 \$ECLIS/scripts/xrelan $EXPID 
         
-          3- Check completion of that job (see slurm output in $stepdir), 
-        
-          4- Rerun the blocked ftput and carry on with simulation by either 
-                 (cd [DIRREL]/steps ; export NEXTDATE=$NEXTDATE; sbatch step.[this:number]) 
-              or relan $EXPID ' 
-             The latter is more expensive (re-run of the last period)
+          3- If this seems OK, let it work for real
+                 \$ECLIS/scripts/xrelan $EXPID -go
+
+         Note : this will resume both step.03 (for $daterr and $RESDATE)       
         
              "
          ERROR_SUBJECT="$EXPID ftput error for $daterr is blocking ftput for $RESDATE"
@@ -1258,6 +1252,7 @@ if [ $ARCHIVING != BEFORE ] ; then
     else # no pending postpro or no control for correct archiving
 
       if [ ${NEXTDATE} -gt [DATE] ] ; then 
+        rm -f [DIRREL]/steps_previous
         ln -sf $MTOOL_STEP_DEPOT [DIRREL]/steps_previous
         lrelan $relan_opt [MNEMO] ${DATFC} || \
 	    echo "Tricky case - see $MTOOL_STEP_DEPOT" | \
@@ -1506,7 +1501,8 @@ if [ -z "$OUT_PBS" ] ; then
    if [ $KEEPFT -eq 0 -a ! -z "$TO_ERASE" ] ; then rm -fR $TO_ERASE ; fi
    [ $AT_END -eq 1 ] && [ $KEEPFT -eq 0 ] && [ $LIOXOUT -eq 1 ] && [ ${LIOXPUT:-1} -eq 1 ] && rm -fR $IOXDIR
 elif [ $exec_error -eq 0 ] ; then 
-  ERROR_TEXT="This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. "
+  ERROR_TEXT="This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. 
+  You can use 'xrelan' for resuming, once issue is solved "
   ERROR_SUBJECT="$EXPID post-processing error for $OUT_PBS_DATE" 
   ERROR
 fi
@@ -1581,7 +1577,7 @@ then
 elif [ $ARCHIVING = DURING ]; then
   if [ ${ARCHIVE_RETRY:-false} = true -a ! -z "$RUNMAIL" ] ; then
      # warn user to maybe relaunch next period once archiving is fixed
-     echo -e "\nSo, the last trial at archiving $EXPID results for the job begining at $daterr finally succeeded. \n\n Now, if the compute phase for next period (beginning at $NEXTDATE - or even a later one, is not currently running, this probably means that it has (successfully) completed, and that its archiving step has been blocked until manual relaunch. \n\nIf this is the case, you should have get another mail telling you how to carry on" >filemssg.txt  
+     echo -e "\nSo, the last trial at archiving $EXPID results for the job begining at $daterr finally succeeded. \n\n What happened for next period (beginning at $NEXTDATE) should be managed according to guidelines sent in another mail, if there is such a mail (anyway, if you had used 'xrelan', you would have nothing more to do - except of course if the problem cured here also occurs for a later date)" >filemssg.txt  
      mail -s "Archiving of $EXPID finally succeeded for $daterr" $RUNMAIL < filemssg.txt
   fi
 fi 

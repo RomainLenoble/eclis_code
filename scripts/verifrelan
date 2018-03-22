@@ -464,9 +464,9 @@ else
   if [ $ARCH = DURING ] ; then regexp=$regexp_step2
   else regexp=$regexp_all; fi
 
-  qstat="squeue -u $EUSER --format=%.40j"
+  qstat="squeue -u $EUSER --format=%.100j"
   [[ $MACHINE =  vargas.idris.fr || "$*" = *ulam.idris.fr* ]]  && qstat="llq -u $EUSER -f %jn"
-  [[ $MACHINE =  beaufix || $MACHINE = prolix ]]  && qstat="squeue -u $EUSER --format=%.40j"
+  [[ $MACHINE =  beaufix || $MACHINE = prolix ]]  && qstat="squeue -u $EUSER --format=%.100j"
   alt_ssh $MACHINE -l $QUSER "$qstat" | grep $ENAM"_" > QRUN
 # 
 # .. If the model is not running: we are possibly just between two relances.
@@ -555,7 +555,7 @@ else
 			Relance : $ENAM
 			Machine : $MACHINE
 			Le modele s est arrete apres $DAFC $cause. 
-			On relance en $restart_date (essai ${nbrel}/$TRIAL, et arrêt précédent = $dateprec )
+			On relance en $restart_date (essai ${nbrel}/$TRIAL, et arret precedent = $dateprec )
 			EOG
 		  [ "$ADR" ] && mail -s "verifrelan : relance $nbrel de $ENAM en $restart_date" $ADR < ~/tmp/mail.$$ 
 		  rm ~/tmp/mail.$$ 
@@ -573,7 +573,7 @@ else
 #
 # Si le job tourne...
 #
-#          echo $DAFC relance 0 bidon > $LOGFILE # neutralisé car nuisible
+#          echo $DAFC relance 0 bidon > $LOGFILE # neutralise car nuisible
           echo " DAFC=$DAFC : running (DATF=$DATF)" >> OUTPUT
 	  rep=0
       fi
@@ -581,7 +581,7 @@ else
 #
 # Si le job tourne...
 #
-#      echo $DAFC relance 0 bidon > $LOGFILE # neutralisé car nuisible
+#      echo $DAFC relance 0 bidon > $LOGFILE # neutralise car nuisible
       echo " DAFC=$DAFC : running (DATF=$DATF)" >> OUTPUT
       rep=0
 
@@ -595,8 +595,8 @@ nettoie && exit $rep
 
 
 #
-# Created : 2004/02 - D. Salas-Mélia, Meteo-France
-# Modified: 2004/07 - Most options are now arguments (D. Salas-Mélia, MF)
+# Created : 2004/02 - D. Salas-Melia, Meteo-France
+# Modified: 2004/07 - Most options are now arguments (D. Salas-Melia, MF)
 # Modified: 2004/08 - All options, except email addresses are now arguments
 # 		    - possibility to deal with monthly relances as well.
 # Modified: 2008/03 - A. Voldoire simplification for tori 
@@ -604,14 +604,14 @@ nettoie && exit $rep
 #   - call verifrelan.sh with arguments so that several calls allow 
 #    different checks on different machines (without modifying the code).
 #   - an option for sending info email or not is also available.
-# Modified: 20091218 - S.Sénési - 
+# Modified: 20091218 - S.Senesi - 
 #   - adapt to new syntax of relance (DAFC ...)
 #   - introduce optional use of keyword arguments "user", "print"
 #   - condensed output, in file "suivi"
 #   - move relance detailed outputs to dedicated files
 #   - script invokation possible from any location
 #   - remove need for customization of output directory (default is ".")
-# Modified: 20100806 - S.Sénési -
+# Modified: 20100806 - S.Senesi -
 #   - allow to modify namelist(s) on crash, before relaunch. External scripts 
 #     may be used for analyzing the crash and modifying the namelist(s); Internal 
 #     functions are provided as default. It handles "zonal velocity is larger..."
@@ -622,7 +622,7 @@ next="
 avant
 si (arch=during et pas de step2) ou (arch != during et pas de job du tout)
    si relance_max pas atteinte
-      si (arch=during) & step3 planté : abandon
+      si (arch=during) & step3 plante : abandon
       sinon : relance
 
 apres
@@ -632,15 +632,15 @@ si (arch=during et pas de step1_ou_2 en cours) ou (arch != during et pas de job 
    
       si (arch=during)
 
-         si step3 planté (i.e. fichier verrou présent et pas de step3 en cours):
+         si step3 plante (i.e. fichier verrou present et pas de step3 en cours):
             enlever verrou 
             si mode incremental et plantage dans la phase compute du step 2: relancer par xrelan
-            sinon :  repartir de la date dont le step3 est planté
+            sinon :  repartir de la date dont le step3 est plante
 
          sinon : ne rien faire (tout va bien)
 
       sinon (i.e. arch == after) :
-        si (incrémental et plantage dans la phase compute)  :relancer par xrelan
+        si (incremental et plantage dans la phase compute)  :relancer par xrelan
 	sinon : relancer 
 "
 
