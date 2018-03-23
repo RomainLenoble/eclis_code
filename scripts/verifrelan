@@ -1,46 +1,91 @@
-#!/bin/sh
+#!/bin/bash
 # See script history at end of file
 usage () {
 echo -e "
-
 Syntax : 
     $(basename $0) -exp EXPE 
-               [-try NB] [ -machine MACHINE ] 
+               [-try NB] 
                [-mail ADRESS[,ADRESS]*] [-out DIR] 
-               [-print 1] [-back DURATION] 
-               [-user USER] 
-               [-anal ANAL -modif MODIF] 
+               [-print 1] 
+               [-machine MACHINE ] 
+               [-user USER]
+
+(  no more working:
+               [-back DURATION]  
+               [-anal ANAL -modif MODIF] )
 
 Monitors and, if necessary, re-launch CNRM-CM experiment 'EXPE', 
 running on 'MACHINE', up to 'NB' times for the same date. 
 
-Examples : 
-   $(basename $0) -exp CT0 -machine beaufix -try 1 -mail moi@mto.fr,moi@titus.fr 
+This script is supposed to be cron-ed on any server (but not on beaufixlogin 
+nor prolixlogin), in order to ensure constant progress of your simulation
+
+Example for interactive use :
    $(basename $0) -exp CT0 -machine beaufix -try 1 -mail moi@mto.fr,moi@titus.fr 
 
+Example for cron use :
+   # Save you crontab content
+   crontab -l > cron.tmp
+
+   # Add a line for monitoring experiment piControl every 3 hours at +8 minutes
+   cat >> cron.tmp <<EOF
+   08 0,3,6,9,12,15,18,21 * * * /cnrm/est/COMMON/eclis/V6.31/scripts/verifrelan -exp piControl -mail toto@meteo.fr -out mylogs/
+   EOF
+
+   # Re-install crontab
+   crontab cron.tmp ; rm cron.tmp
 
 No relaunch occurs if NB=0. Default value is 1. Default MACHINE is
-beaufix. The script uses ssh for querying MACHINEs beaufix, prolix and
-ada, and uses rsh elsewhere.
+beaufix. The script uses ssh for querying MACHINEs beaufix and prolix, 
+and uses rsh elsewhere.
 
 For the relaunch, your .profile on MACHINE (or .bash_profile on beaufix),  
-which will be sourced, and must set the relevant PATH for invoking 'relan'
+which will be sourced, and must set the relevant PATH for invoking 
+'xrelan', namely some \$ECLIS/scripts dir with ECLIS version > 6.30
 
 If ADRESS(es) is/are set, an email is sent for each re-launch, and
 also after giving up.
 
 Output information goes to DIR (default is \./), in a subdirectory
-named verif_EXPE' and is also printed if print is set to 1.
+named verif_\$EXPE' and is also printed if print is set to 1.
 
 Some internal information (such as the number of past relaunches) is
-also stored in dir OUT; hence, if you use this script with NB !=0,
-provide it with the same OUT value each time for any given experiment
+also stored in DIR; hence, if you use this script with NB != 0,
+provides it with the same OUT value each time for any given experiment
 (and you can have of course the same OUT for all your experiments).
 
-DURATION is number of months substracted to run completion date for
-defining relaunch start date in case a crash reason is identified (by
-ANAL- see below) and acted upon (by MODIF -see below). It defaults to
-1. It is always forced to zero if crash reason is not identified or
+You may verify an experiment which runs under another account, by
+quoting an alternate USER, and you can relaunch it if so authorized by
+this user's .rhosts or .ssh/authorized_keys. Also : if ssh does not
+work with MACHINE, an alternate remote username for MACHINE is seeked
+in ~/.netrc.
+
+Returns 
+  - 0 if experiment is running, 
+  - 1 for various issues, 
+  - 2 if relaunch was done
+  - 4 if NB relaunches were already done, 
+  - 5 if experiment is finished
+
+You may set some environment variables for tuning the behaviour :
+  - setx=1             for getting echo of commands executed
+
+If you use this script interactively, you can cancel the pause that
+occurs before the second queue scan by setting pause=0 in your
+environment
+
+Example : 
+   $(basename $0) -exp CT0 -machine beaufix -try 1 -mail moi@mto.fr,moi@titus.fr 
+
+
+
+For the time being, the features below are no more working 
+----------------------------------------------------------
+
+DURATION is number of months substracted to current run completion date 
+for defining relaunch start date in case a crash reason is identified 
+(by ANAL- see below) and acted upon (by MODIF -see below). It defaults 
+to 1. It is always forced to zero if crash reason is not identified or
 not searched (i.e. for handling crashes attributed to 'system'
 problems).
 
@@ -52,32 +97,12 @@ component models crashes.  See this functions in this script's code
 for designing your own script if needed. If you do not want to
 activate crash analysis feature, just don't set any value
 
-You may verify an experiment which runs under another account, by
-quoting an alternate USER, and you can relaunch it if so authorized by
-this user's .rhosts or .ssh/authorized_keys. Also : if ssh does not
-working with MACHINE, an alternate remote username for MACHINE is seeked
-in ~/.netrc.
-
-Returns 
-  - 0 if experiment is running, 
-  - 1 for various issues, 
-  - 2 if relaunch was done
-  - 3 if relaunch is impossible giving value of ARCHIVING, 
-  - 4 if NB relaunches were already done, 
-  - 5 if experiment is finished
-
 You may set some environment variables for tuning the behaviour :
-  - setx=1             for getting echo of commands executed
   - STDALL=...         name of the listing to analyze (default=last_stdall)
   - reverse_modif=yes  if you want that namelist modifications are reversed 
                        later on
 
-If you use this script interactively, you can cancel the pause that
-occurs before the second queue scan by setting pause=0 in your
-environment
 
-Example : 
-   $(basename $0) -exp CT0 -machine beaufix -try 1 -mail moi@mto.fr,moi@titus.fr 
 "
 }
 
@@ -86,8 +111,8 @@ Example :
 ##############################################################################
 ##############################################################################
 anal2args () {
-#according to known keywords, set an environment variable from two arguments
-if [ $# -eq 2 ] ; then 
+  #according to known keywords, set an environment variable from two arguments
+  if [ $# -eq 2 ] ; then 
     keyword=$1 ; 
     argument=$2
     case $keyword in
@@ -100,10 +125,10 @@ if [ $# -eq 2 ] ; then
       out)      CHKREL=$$argument ;;
       anal)     ANALSCRIPT=$argument;;
       modif)    MODIFSCRIPT=$argument;;
-      back)     BACK=$argument;
-      *) echo "Syntax error in analarg. We stop" ; nettoie && exit 1 ;;
+      back)     BACK=$argument;;
+      *) echo "Syntax error: argument '-"$keyword"' is not allowed" ; nettoie && exit 1 ;;
     esac
-fi
+  fi
 }
 
 ##############################################################################
@@ -112,17 +137,20 @@ analargs () {
     narg=$#
     mod=`expr $narg % 2`
 #
-    [ $mod -ne 0 ] && echo "Syntax error in argumen tlist (it is odd). We stop." && nettoie && exit 1
+    [ $mod -ne 0 ] && echo "Syntax error in arguments list (it is odd). We stop." && nettoie && exit 1
 #
     nvar=`expr $narg / 2`
     jvar=1
-    while [ $jvar -le $nvar ] ; do
-        let "i=jvar+1"
-        keyword=`echo "$args" | awk -v i="$i" -F- '{print $i}' | awk '{print $1}'`
-        argument=`echo "$args" | awk -v i="$i" -F- '{print $i}' | awk '{print $2}'`
-        anal2args $keyword $argument
-        let "jvar=jvar+1"
-    done
+    echo $args | tr " " "\n" > tmp.anal2args
+    while read keyword && read argument ; do anal2args ${keyword:1} $argument; done < tmp.anal2args
+    rm tmp.anal2args
+    # while [ $jvar -le $nvar ] ; do
+    #     let "i=jvar+1"
+    #     keyword=`echo "$args" | awk -v i="$i" -F- '{print $i}' | awk '{print $1}'`
+    #     argument=`echo "$args" | awk -v i="$i" -F- '{print $i}' | awk '{print $2}'`
+    #     anal2args $keyword $argument
+    #     let "jvar=jvar+1"
+    # done
   
     #
     [[ $CHKREL != *$ENAM* ]] && CHKREL=$CHKREL/verif_$ENAM ;
@@ -131,14 +159,18 @@ analargs () {
     [ $ANALSCRIPT = 'internal' ] && \
 	ANALSCRIPT=default_crash_anal_func && MODIFSCRIPT=default_crash_modif_func ;
     #
-    (( 10#$BACK > 12 )) && echo "Going backward more than 12 months is not managed" && nettoie && exit 1 ;;
+    (( 10#$BACK > 12 )) && echo "Going backward more than 12 months is not managed" && nettoie && exit 1 
 }
 
 ##############################################################################
 alt_ssh (){
-# Implements choice between rsh and ssh based on target machine name
+    # Implements choice between rsh and ssh based on target machine name
+    #echo -n "Pinging remote machine with $* ..." >&2
     if  [[ "$*" = *beaufix* || "$*" = *prolix* || "$*" = *ada*.idris.fr* ]] ;
     then ssh ${*/-n //}; else rsh $* ; fi
+    ret=$?
+    #echo "done" >&2
+    return $ret
 }
 
 local_rcp (){
@@ -169,6 +201,13 @@ check_access () {
 	    fi
 	fi
     fi
+
+    # test if xrelan returns value 31
+    alt_ssh $MACHINE -l $QUSER ". ./.${WBASH}profile >/dev/null 2>&1 && xrelan --version" >/dev/null
+    if [ $? -ne 31 ] ; then 
+	echo "xrelan is not accesible or does not have a safe version number. Exit " >&2  
+	nettoie && exit 1
+    fi
 }
 
 ##############################################################################
@@ -190,7 +229,7 @@ hisfile () {
     DATF=$(egrep "^ *DATF" $his | awk ' {print $2} ' )
     DACT=$(egrep "^ *DACT" $his | awk ' {print $2} ' )
     ARCH=$(egrep "VARI export ARCHIVING=" $his | awk -F = ' {print $2} ' )
-    [ -z "$DAFC" -o -z "DATF" -o -z "DACT" ] &&  \
+    [ -z "$DAFC" -o -z "$DATF" -o -z "$DACT" ] &&  \
 	echo "Issue with DAFC($DAFC) or DATF-$DATF) or DACT($DACT)" \
 	| tee -a OUTPUT >&2 && nettoie && exit 1
     rm -f $his
@@ -354,6 +393,25 @@ default_crash_modif_func() {
 }
 
 ##############################################################################
+send_mail() {
+    local subject=$1
+    local text=$2
+    # Send an email
+    cat <<-EOF > file.txt
+	Date    : $today
+	Relance : $ENAM 
+	Machine : $MACHINE
+	$text
+	EOF
+    [ "$ADR" ] && mail -s "$subject" $ADR < file.txt
+    rm file.txt
+}
+##############################################################################
+nettoie () {
+    cd / ; rm -fR $TEMPO
+    echo
+}
+##############################################################################
 ##############################################################################
 [ "$setx" == 1 ] && set -x
 ##
@@ -364,7 +422,7 @@ default_crash_modif_func() {
 #
 # 1.0. # Some useful parameters
 SCRIPTDIR=`dirname $0` # Directory for this script and miscellaneous scripts
-pause=${pause:-30} # Estimated maximum duration (in sec) during which a running   
+pause=${pause:-20} # Estimated maximum duration (in sec) during which a running   
 # experiment may disappear from queue status request output 
 #
 # 1.1. Set default values (modifiables)
@@ -402,7 +460,7 @@ MACHINE=${MACHINE:-beaufix}
 
 # 1.4. Argument error detection
 # ---------------------------
-[ -z "$ENAM" ] && usage && nettoie && exit 1 
+[ -z "$ENAM" ] && echo usage && exit 1 
 if [ $MACHINE != "prolix"  -a $MACHINE != "beaufix" -a $MACHINE != "ulam.idris.fr" ] ; then
     echo "Le qstat/squeue doit etre adapte pour la machine $MACHINE -- script pas assez general" 
     nettoie ; exit 1
@@ -432,10 +490,6 @@ OUTPUTG=$CHKREL/suivi # general log file
 #
 # .. Work directory
 CW=$(pwd) ; TEMPO=$CHKREL/tmp{$$} ; mkdir -p $TEMPO ; cd $TEMPO
-nettoie () {
-    cd / ; rm -fR $TEMPO
-    echo
-}
 #
 # .. Date
 today=`date "+%a %Y%m%d %0k:%0M "`
@@ -451,142 +505,103 @@ if [ $DAFC == $DATF ] ; then
 else 
 #
 # .. If necessary, initialize status file
-  [ ! -f $LOGFILE ] &&  echo 00000000 relance 0 bidon > $LOGFILE
+    [ ! -f $LOGFILE ] &&  echo 00000000 relance 0 bidon > $LOGFILE
+    log=$CHKREL/$ENAM.relan.$$
 #
 #
 # 2.2. Test if model is running (first trial)
 # ----------------------------------------------------
 #
-  regexp_all=$ENAM"_"              # Matches either step02 or step03
-  regexp_step2=$ENAM"_[^_]* "      # Matches step2
-  regexp_step3=$ENAM"_[^_]*_ftput" # Matches step3
-  
-  if [ $ARCH = DURING ] ; then regexp=$regexp_step2
-  else regexp=$regexp_all; fi
-
-  qstat="squeue -u $EUSER --format=%.100j"
-  [[ $MACHINE =  vargas.idris.fr || "$*" = *ulam.idris.fr* ]]  && qstat="llq -u $EUSER -f %jn"
-  [[ $MACHINE =  beaufix || $MACHINE = prolix ]]  && qstat="squeue -u $EUSER --format=%.100j"
-  alt_ssh $MACHINE -l $QUSER "$qstat" | grep $ENAM"_" > QRUN
+  alt_ssh $MACHINE -n -l $USER  ". ./.${WBASH}profile >/dev/null 2>&1 && xrelan $ENAM $EUSER"  >> $log
+  running=$?
 # 
-# .. If the model is not running: we are possibly just between two relances.
+# If the model is not running: we are possibly just between two relances.
 # We should make sure (after waiting a little) that the model is dead.
-  if [ ! -s QRUN ] ; then
+  if [ $running -lt 254 ] ; then
       sleep $pause
+      alt_ssh $MACHINE -n -l $USER  ". ./.${WBASH}profile >/dev/null 2>&1 && xrelan $ENAM $EUSER"  >> $log
+      running=$?
+  fi
 # 
-#
-# 2.3. Test to know if model is running (second trial)
-# -----------------------------------------------------
+  if [ $running -lt 254 ] ; then
+      #
+      read dateprec bidon nbrel bidon < $LOGFILE 
 
-      # Test if experiment (or step2, for case ARCH=DURING) is running
-      alt_ssh $MACHINE -l $QUSER "$qstat" | grep  $regexp > QRUN
-      
-      PENDING=0 ; step3_running=0 
-      if [ $ARCH = DURING ] ; then
-	  alt_ssh $MACHINE "[ -f $RELDIR/ftexp/a_postpro_is_pending ]" && PENDING=1
-	  # Test if step3 is running
-	  rm -f QRUN3 ; alt_ssh $MACHINE -l $QUSER "$qstat" | grep  $regexp_step3 > QRUN3
-	  [ -s QRUN3 ] && step3_running=1
-      fi
-      
-      if [ ! -s QRUN ] ; then # Job is not running
-          #
-          # For now only Model crash (for unknown reason) are assumed - try #1
-          read dateprec bidon nbrel bidon < $LOGFILE 
+      # Reset the re-launch number if the experiment has done some progress
+      if (( "$DAFC" > "$dateprec" )) ; then nbrel=0 ; fi
 
-          # Reset the re-launch number if the experiment has done some progress
-          if (( "$DAFC" > "$dateprec" )) ; then nbrel=0 ; fi
+      if [ $nbrel -ge $TRIAL ] ; then
+	  echo " DAFC=$DAFC !!!!!!!!!! crashed !" >> OUTPUT
+	  rep=4 ;
+	  subject="verifrelan : crash $ENAM"
+	  text="Probleme - On a relance $nbrel fois apres $DAFC. On ne relance plus"
+	  send_mail $subject $text
+      else
+	  nbrel=$(( nbrel + 1 ))
+	  log=$CHKREL/$ENAM.relan.$$
 
-          if [ $nbrel -ge $TRIAL ] ; then
-	      echo " DAFC=$DAFC !!!!!!!!!! crashed !" >> OUTPUT
-	      rep=4
-              # Send an email
-	      cat <<-EOF > file.txt
-			Date    : $today
-			Relance : $ENAM 
-			Machine : $MACHINE
-			Probleme - On a relance $nbrel fois apres $DAFC. On ne relance plus
-			EOF
-	      [ "$ADR" ] && mail -s "verifrelan : crash $ENAM" $ADR < file.txt
-	      rm file.txt
-          else
-	      if [ $PENDING -eq 1 -a $step3_running -eq 0 ] ; then
-		  echo "Cannot re-launch : a postpro has not completed" >> OUTPUT 
-		  rep=3
-		  cat <<-EOF > file.txt
-			Date    : $today
-			Relance : $ENAM 
-			Machine : $MACHINE
-			Probleme - On a ne peut relancer car un postpro est plante 
-			et ARCHIVING=DURING. DAFC=$DAFC
-			EOF
-		  [ "$ADR" ] && mail -s "verifrelan : crash $ENAM" $ADR < file.txt
-		  rm file.txt
-	      else
-		  nbrel=$(( nbrel + 1 ))
-		  log=$CHKREL/$ENAM.relan.$$
-		  
-                  # Let a user's script analyze which model has failed, and why
-                  # It should return a string stating reason for crash. Empty string 
-	          # means : no explanation, no cure
-		  [ $ANALSCRIPT != none ] && \
-		      fautif=$($ANALSCRIPT $ENAM $MACHINE $EUSER $RELDIR $CHKREL)
-		  
-                  # Launch a user's script for modifying some namelist, based 
-                  # on diagnostic of faulty model
-		  modifdone=no
- 		  if [ $fautif !=  unknown ] ; then 
-		      $MODIFSCRIPT "$fautif" $MACHINE $EUSER $RELDIR $ENAM $CHKREL && modifdone=yes
-		  fi
-		  
-            	  # Compute the date for re-starting the model
-		  restart_date=$(back_date $fautif)
-		  
-                  # Last step is to go backward in time for re-starting the experiment
-		  modif_his $restart_date 
-		  cause="pour la cause $fautif"
-		  echo """ - relance #$nbrel/$TRIAL en $restart_date sur plantage apres $DAFC $cause (relance d'avant en $dateprec  - see relance out in $log) " >> OUTPUT
-		  rep=2
-		  alt_ssh $MACHINE -n -l $EUSER  ". ./.${WBASH}profile && export FTDIR=/scratch/utmp/ftdir/$EUSER/mtool && relan -r -nc $ENAM  "  >> $log
-		  echo "$restart_date relance $nbrel $fautif" >  $LOGFILE
-                  # Send an email
-		  cat > ~/tmp/mail.$$ <<-EOG
-			Date    : $today
-			Relance : $ENAM
-			Machine : $MACHINE
-			Le modele s est arrete apres $DAFC $cause. 
-			On relance en $restart_date (essai ${nbrel}/$TRIAL, et arret precedent = $dateprec )
-			EOG
-		  [ "$ADR" ] && mail -s "verifrelan : relance $nbrel de $ENAM en $restart_date" $ADR < ~/tmp/mail.$$ 
-		  rm ~/tmp/mail.$$ 
-    	          # Launch reverse modification for some hours later
- 		  if [ $modifdone = yes -a ${reverse_modif:-no} = yes ] ; then 
-		      cat > ~/tmp/now.$$ <<-EON
+	  # Should ask xrelan which step is in error
+	  #alt_ssh $MACHINE ". ./.${WBASH}profile && xrelan $EXPID -tell"
+	  #failed_step=$?
+	  failed_step=0
+	  #
+	  modifdone=no
+	  restart_date=$DACT
+	  #
+	  if [ $failed_step == 2 ] ; then 
+              # Let a user's script analyze which model has failed, and why
+              # It should return a string stating reason for crash. Empty string 
+	      # means : no explanation, no cure
+	      [ $ANALSCRIPT != none ] && \
+		  fautif=$($ANALSCRIPT $ENAM $MACHINE $USER $RELDIR $CHKREL)
+	      cause="pour la cause $fautif"
+	      
+              # Launch a user's script for modifying some namelist, based 
+              # on diagnostic of faulty model
+ 	      if [ ${fautif:-unknown} !=  unknown ] ; then 
+		  $MODIFSCRIPT "$fautif" $MACHINE $EUSER $RELDIR $ENAM $CHKREL && modifdone=yes
+	      fi
+	      
+	      # Compute the date for re-starting the model
+	      restart_date=$(back_date $fautif)
+	      
+	      # Last step is to go backward in time for re-starting the experiment
+	      modif_his $restart_date 
+	      #
+	  fi
+	  echo """ - relance #$nbrel/$TRIAL en $restart_date sur plantage apres $DAFC $cause (relance d'avant en $dateprec  - see relance out in $log) " >> OUTPUT
+	  rep=2
+	  alt_ssh $MACHINE -n -l $USER  ". ./.${WBASH}profile && xrelan $ENAM -go -f"  >> $log
+	  success=$?
+	  if [ $success -gt 240 ] ; then 
+	      echo "$restart_date relance $nbrel $fautif" >  $LOGFILE
+	      subject="verifrelan : relance $nbrel de $ENAM en $restart_date"
+	      text="On relance en $restart_date (essai ${nbrel}/$TRIAL, et arret precedent = $dateprec )"
+	      send_mail $subject $text
+	  else
+	      echo "Not able to re-launch for $restart_date " >  $LOGFILE
+	      subject="verifrelan : impossible de relancer $ENAM en $restart_date"
+	      text="Le modele s est arrete apres $DAFC $cause. Et pas possible de relancer !"
+	      send_mail $subject $text
+	  fi
+	  
+    	  # Launch reverse modification for some hours later
+ 	  if [ $modifdone = yes -a ${reverse_modif:-no} = yes ] ; then 
+	      cat > ~/tmp/now.$$ <<-EON
 				$MODIFSCRIPT $fautif $MACHINE $EUSER $RELDIR $ENAM $CHKREL >> $OUTPUTG
 				EON
-		      echo "This will be launch in 5 hours : " >&2 ; cat ~/tmp/now.$$ >&2
-		      at now + 5 hours < ~/tmp/now.$$  #; rm ~/tmp/now.$$ 
-		  fi
-	      fi
+	      echo "This will be launch in 1 hours : " >&2 ; cat ~/tmp/now.$$ >&2
+	      at now + 1 hours < ~/tmp/now.$$  #; rm ~/tmp/now.$$ 
 	  fi
-      else 
-#
-# Si le job tourne...
-#
-#          echo $DAFC relance 0 bidon > $LOGFILE # neutralise car nuisible
-          echo " DAFC=$DAFC : running (DATF=$DATF)" >> OUTPUT
-	  rep=0
       fi
-  else
-#
-# Si le job tourne...
-#
-#      echo $DAFC relance 0 bidon > $LOGFILE # neutralise car nuisible
+  else 
+      # Si le job tourne...
+      #          echo $DAFC relance 0 bidon > $LOGFILE # neutralise car nuisible
       echo " DAFC=$DAFC : running (DATF=$DATF)" >> OUTPUT
       rep=0
-
   fi
 fi
+  
 cat OUTPUT >> $OUTPUTG
 [ $fprint -ne 0 ] && cat OUTPUT 
 rm OUTPUT ; 
@@ -616,32 +631,6 @@ nettoie && exit $rep
 #     may be used for analyzing the crash and modifying the namelist(s); Internal 
 #     functions are provided as default. It handles "zonal velocity is larger..."
 # Modified : 2011, 2012, 2013, S.Senesi : add crash analysis and curing
+# Modified : 2018, S.Senesi : improve doc, use xrelan, deprecate some ANAL and MODIF
 ##############################################################################
 #
-next="
-avant
-si (arch=during et pas de step2) ou (arch != during et pas de job du tout)
-   si relance_max pas atteinte
-      si (arch=during) & step3 plante : abandon
-      sinon : relance
-
-apres
-si (arch=during et pas de step1_ou_2 en cours) ou (arch != during et pas de job en cours du tout)
-
-   si nb_relance_max pas atteint
-   
-      si (arch=during)
-
-         si step3 plante (i.e. fichier verrou present et pas de step3 en cours):
-            enlever verrou 
-            si mode incremental et plantage dans la phase compute du step 2: relancer par xrelan
-            sinon :  repartir de la date dont le step3 est plante
-
-         sinon : ne rien faire (tout va bien)
-
-      sinon (i.e. arch == after) :
-        si (incremental et plantage dans la phase compute)  :relancer par xrelan
-	sinon : relancer 
-"
-
-
