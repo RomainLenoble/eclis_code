@@ -460,7 +460,7 @@ MACHINE=${MACHINE:-beaufix}
 
 # 1.4. Argument error detection
 # ---------------------------
-[ -z "$ENAM" ] && echo usage && exit 1 
+[ -z "$ENAM" ] && usage && exit 1 
 if [ $MACHINE != "prolix"  -a $MACHINE != "beaufix" -a $MACHINE != "ulam.idris.fr" ] ; then
     echo "Le qstat/squeue doit etre adapte pour la machine $MACHINE -- script pas assez general" 
     nettoie ; exit 1
