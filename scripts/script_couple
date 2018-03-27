@@ -348,7 +348,7 @@ function ERROR {
    echo """ 
    Execution error after running model(s) for $YEAR$MONTH : $FAULT
 
-   then, look at $MTOOL_STEP_DEPOT/step.[this:number].out, fix the issue and relan ${EXPID}
+   then, look at $MTOOL_STEP_DEPOT/step.[this:number].out, fix the issue and : xrelan ${EXPID}
    """>filemssg.txt
    [ $RUNMAIL ] && mail -s "$EXPID post-compute error $YEAR$MONTH"  $RUNMAIL < filemssg.txt
  elif [ $launch -eq 1 ]  ; then
@@ -359,6 +359,7 @@ function ERROR {
    - [DIRREL]/last_run_stderr (not only at bottom; search for 'SIG' and 'error' too)
    - [DIRREL]/last_*  (model(s) listings - see bottom)
    - [DIRREL]/steps/step.02.out (useful : the list of files after run crash)
+   Once issue is fixed , use : xrelan $EXPID
 
    """>filemssg.txt
    if [ $LIOXOUT -eq 1 -a ${LIOXRISKY:-0} -eq 0 ] ; then  # Must delete incremental files which may be corrupted
