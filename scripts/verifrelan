@@ -4,18 +4,19 @@ usage () {
 echo -e "
 Syntax : 
     $(basename $0) -exp EXPE 
-               [-try NB] 
+               [-try TRY] 
                [-mail ADRESS[,ADRESS]*] [-out DIR] 
                [-print 1] 
-               [-machine MACHINE ] 
+               [-machine MACHINE] 
                [-user USER]
+               [-period PERIOD]
 
 (  no more working:
                [-back DURATION]  
                [-anal ANAL -modif MODIF] )
 
 Monitors and, if necessary, re-launch CNRM-CM experiment 'EXPE', 
-running on 'MACHINE', up to 'NB' times for the same date. 
+running on 'MACHINE', up to 'TRY' times for the same date. 
 
 This script is supposed to be cron-ed on any server (but not on beaufixlogin 
 nor prolixlogin), in order to ensure constant progress of your simulation
@@ -35,7 +36,7 @@ Example for cron use :
    # Re-install crontab
    crontab cron.tmp ; rm cron.tmp
 
-No relaunch occurs if NB=0. Default value is 1. Default MACHINE is
+No relaunch occurs if TRY=0. Default value is 1. Default MACHINE is
 beaufix. The script uses ssh for querying MACHINEs beaufix and prolix, 
 and uses rsh elsewhere.
 
@@ -46,11 +47,14 @@ which will be sourced, and must set the relevant PATH for invoking
 If ADRESS(es) is/are set, an email is sent for each re-launch, and
 also after giving up.
 
+If PERIOD is set, an email if also sent every PERIOD simulated years
+when everything is OK
+
 Output information goes to DIR (default is \./), in a subdirectory
 named verif_\$EXPE' and is also printed if print is set to 1.
 
 Some internal information (such as the number of past relaunches) is
-also stored in DIR; hence, if you use this script with NB != 0,
+also stored in DIR; hence, if you use this script with TRY != 0,
 provides it with the same OUT value each time for any given experiment
 (and you can have of course the same OUT for all your experiments).
 
@@ -64,7 +68,7 @@ Returns
   - 0 if experiment is running, 
   - 1 for various issues, 
   - 2 if relaunch was done
-  - 4 if NB relaunches were already done, 
+  - 4 if TRY relaunches were already done, 
   - 5 if experiment is finished
 
 You may set some environment variables for tuning the behaviour :
@@ -122,10 +126,11 @@ anal2args () {
       machine)  MACHINE=$argument;;
       try)      TRIAL=$argument;;
       print)    fprint=$argument;;
-      out)      CHKREL=$$argument ;;
+      out)      CHKREL=$argument ;;
       anal)     ANALSCRIPT=$argument;;
       modif)    MODIFSCRIPT=$argument;;
       back)     BACK=$argument;;
+      period)   PERIOD=$argument;;
       *) echo "Syntax error: argument '-"$keyword"' is not allowed" ; nettoie && exit 1 ;;
     esac
   fi
@@ -167,7 +172,7 @@ alt_ssh (){
     # Implements choice between rsh and ssh based on target machine name
     #echo -n "Pinging remote machine with $* ..." >&2
     if  [[ "$*" = *beaufix* || "$*" = *prolix* || "$*" = *ada*.idris.fr* ]] ;
-    then ssh ${*/-n //}; else rsh $* ; fi
+    then ssh -x ${*/-n //}; else rsh $* ; fi
     ret=$?
     #echo "done" >&2
     return $ret
@@ -434,7 +439,8 @@ CHKREL=`pwd`
 TRIAL=1
 #Default behaviour for printing outputs on stdout
 fprint=0
-
+#Default for period of 'OK' mails
+PERIOD=0
 # Default script/function for analyzing model crash
 # See how it is called if you want to provide yours. See also example above
 ANALSCRIPT=none
@@ -505,9 +511,12 @@ if [ $DAFC == $DATF ] ; then
 else 
 #
 # .. If necessary, initialize status file
-    [ ! -f $LOGFILE ] &&  echo 00000000 relance 0 bidon > $LOGFILE
+    [ ! -f $LOGFILE ] &&  echo 00000000 init 0 bidon $DAFC > $LOGFILE
     log=$CHKREL/$ENAM.relan.$$
 #
+    # Read date for last actions : dateprec for last relance, datemail for last mail
+    read dateprec bidon nbrel bidon datemail < $LOGFILE 
+
 #
 # 2.2. Test if model is running (first trial)
 # ----------------------------------------------------
@@ -525,7 +534,6 @@ else
 # 
   if [ $running -lt 254 ] ; then
       #
-      read dateprec bidon nbrel bidon < $LOGFILE 
 
       # Reset the re-launch number if the experiment has done some progress
       if (( "$DAFC" > "$dateprec" )) ; then nbrel=0 ; fi
@@ -535,7 +543,7 @@ else
 	  rep=4 ;
 	  subject="verifrelan : crash $ENAM"
 	  text="Probleme - On a relance $nbrel fois apres $DAFC. On ne relance plus"
-	  send_mail $subject $text
+	  send_mail "$subject" "$text"
       else
 	  nbrel=$(( nbrel + 1 ))
 	  log=$CHKREL/$ENAM.relan.$$
@@ -574,15 +582,15 @@ else
 	  alt_ssh $MACHINE -n -l $USER  ". ./.${WBASH}profile && xrelan $ENAM -go -f"  >> $log
 	  success=$?
 	  if [ $success -gt 240 ] ; then 
-	      echo "$restart_date relance $nbrel $fautif" >  $LOGFILE
+	      echo "$restart_date relance $nbrel $fautif $restart_date" >  $LOGFILE
 	      subject="verifrelan : relance $nbrel de $ENAM en $restart_date"
 	      text="On relance en $restart_date (essai ${nbrel}/$TRIAL, et arret precedent = $dateprec )"
-	      send_mail $subject $text
+	      send_mail "$subject" "$text"
 	  else
-	      echo "Not able to re-launch for $restart_date " >  $LOGFILE
+	      echo "$restart_date not_able_to_re-launch $nbrel xrelan $restart_date " >  $LOGFILE
 	      subject="verifrelan : impossible de relancer $ENAM en $restart_date"
 	      text="Le modele s est arrete apres $DAFC $cause. Et pas possible de relancer !"
-	      send_mail $subject $text
+	      send_mail "$subject" "$text"
 	  fi
 	  
     	  # Launch reverse modification for some hours later
@@ -598,15 +606,23 @@ else
       # Si le job tourne...
       #          echo $DAFC relance 0 bidon > $LOGFILE # neutralise car nuisible
       echo " DAFC=$DAFC : running (DATF=$DATF)" >> OUTPUT
+      delta_years=$(( ( DAFC - datemail)/10000 ))
+      if [ $PERIOD -gt 0 -a $delta_years -ge $PERIOD ]; then
+	  echo "$dateprec mail $nbrel bidon $DAFC" >  $LOGFILE
+	  subject="verifrelan :  $ENAM has reached $DAFC"
+	  text="Verifrelan is still monitoring $ENAM, whih is still OK at $DAFC "
+	  send_mail "$subject" "$text"
+      fi
       rep=0
   fi
 fi
-  
+
 cat OUTPUT >> $OUTPUTG
 [ $fprint -ne 0 ] && cat OUTPUT 
-rm OUTPUT ; 
-cd $CW ; rm -rf $TEMPO
-nettoie && exit $rep
+cd $CW ; rm OUTPUT ; rm -rf $TEMPO
+nettoie
+[ $rep !=  2 ] && rm $log #Nothin interesting in most cases
+exit $rep
 
 
 #
