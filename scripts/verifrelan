@@ -142,13 +142,13 @@ analargs () {
     narg=$#
     mod=`expr $narg % 2`
 #
-    [ $mod -ne 0 ] && echo "Syntax error in arguments list (it is odd). We stop." && nettoie && exit 1
+    [ $mod -ne 0 ] && echo "Syntax error in arguments list (it is odd). We stop.:" $args && nettoie && exit 1
 #
     nvar=`expr $narg / 2`
     jvar=1
-    echo $args | tr " " "\n" > tmp.anal2args
-    while read keyword && read argument ; do anal2args ${keyword:1} $argument; done < tmp.anal2args
-    rm tmp.anal2args
+    echo $args | tr " " "\n" > tmp.anal2args.$$
+    while read keyword && read argument ; do anal2args ${keyword:1} $argument; done < tmp.anal2args.$$
+    rm -f tmp.anal2args.$$
     # while [ $jvar -le $nvar ] ; do
     #     let "i=jvar+1"
     #     keyword=`echo "$args" | awk -v i="$i" -F- '{print $i}' | awk '{print $1}'`
@@ -210,7 +210,7 @@ check_access () {
     # test if xrelan returns value 31
     alt_ssh $MACHINE -l $QUSER ". ./.${WBASH}profile >/dev/null 2>&1 && xrelan --version" >/dev/null
     if [ $? -ne 31 ] ; then 
-	echo "xrelan is not accesible or does not have a safe version number. Exit " >&2  
+	echo "On $MACHINE, xrelan is not accessible or does not have a safe version number. Exit " >&2  
 	nettoie && exit 1
     fi
 }
@@ -222,21 +222,21 @@ hisfile () {
 #
     relrc=$(alt_ssh $MACHINE -l $QUSER "grep" "^$ENAM=" ~$EUSER/.relances/relanrc | awk ' BEGIN {FS="="} {print $2} ' )
     [ -z "$relrc" ] && echo "Unable to locate experiment $ENAM in $MACHINE:~$EUSER/.relances/relanrc" | \
-	tee -a OUTPUT >&2 && nettoie && exit 1
+	tee -a OUTPUT.$$ >&2 && nettoie && exit 1
     RELDIR=${relrc:-~$EUSER/relances/$ENAM}
     HISFILE=$RELDIR/${ENAM}_his
     CONFILE=$RELDIR/${ENAM}.conf
 # .. Last finished relance and target end date
     his=~/tmp/$(basename $0)_hisfile_$$ ; rm -f $his
     local_rcp $QUSER@$MACHINE:$HISFILE $his 
-    [ ! -f $his ] && echo "Unable to rcp file $QUSER@$MACHINE:$HISFILE" | tee -a OUTPUT >&2 && nettoie && exit 1
+    [ ! -f $his ] && echo "Unable to rcp file $QUSER@$MACHINE:$HISFILE" | tee -a OUTPUT.$$ >&2 && nettoie && exit 1
     DAFC=$(egrep "^ *DAFC" $his | awk ' {print $2} ' )
     DATF=$(egrep "^ *DATF" $his | awk ' {print $2} ' )
     DACT=$(egrep "^ *DACT" $his | awk ' {print $2} ' )
     ARCH=$(egrep "VARI export ARCHIVING=" $his | awk -F = ' {print $2} ' )
     [ -z "$DAFC" -o -z "$DATF" -o -z "$DACT" ] &&  \
 	echo "Issue with DAFC($DAFC) or DATF-$DATF) or DACT($DACT)" \
-	| tee -a OUTPUT >&2 && nettoie && exit 1
+	| tee -a OUTPUT.$$ >&2 && nettoie && exit 1
     rm -f $his
 }
 
@@ -269,7 +269,7 @@ NDAT=$1
 [ -z "$fautif" ] && return
 alt_ssh $MACHINE -n -l $EUSER  \
     "sed -e s!^DAFC.*!DAFC\ ${NDAT}! -e s!^DACT.*!DACT\ ${NDAT}! $HISFILE > tmp_his ; mv -f tmp_his $HISFILE " \
-    >> OUTPUT
+    >> OUTPUT.$$
 }
 
 
@@ -478,7 +478,7 @@ fi
 #
 # 1.2b Identify experiment HISTORY file and CONFIGURATION file on $MACHINE
 # ------------------------------------------------------------------------
-[ $# -ne 0 ] && hisfile > OUTPUT
+[ $# -ne 0 ] && hisfile > OUTPUT.$$
 # EUSER is the user which runs the experiment
 # EUSER may have been set using script arguments and defaults to QUSER
 EUSER=${EUSER:-$QUSER}
@@ -501,12 +501,12 @@ CW=$(pwd) ; TEMPO=$CHKREL/tmp{$$} ; mkdir -p $TEMPO ; cd $TEMPO
 today=`date "+%a %Y%m%d %0k:%0M "`
 #
 # .. Write the date and experiment name
-echo -n $today >> OUTPUT ; printf " % 16s % 25s " ${MACHINE} ${ENAM} >> OUTPUT
+echo -n $today >> OUTPUT.$$ ; printf " % 16s % 25s " ${MACHINE} ${ENAM} >> OUTPUT.$$
 #
 #
 #
 if [ $DAFC == $DATF ] ; then
-   echo " DAFC=$DATF : finished." >> OUTPUT
+   echo " DAFC=$DATF : finished." >> OUTPUT.$$
    rep=5
 else 
 #
@@ -539,10 +539,14 @@ else
       if (( "$DAFC" > "$dateprec" )) ; then nbrel=0 ; fi
 
       if [ $nbrel -ge $TRIAL ] ; then
-	  echo " DAFC=$DAFC !!!!!!!!!! crashed !" >> OUTPUT
+	  echo " DAFC=$DAFC !!!!!!!!!! crashed (code=$running) !" >> OUTPUT.$$
 	  rep=4 ;
 	  subject="verifrelan : crash $ENAM"
-	  text="Probleme - On a relance $nbrel fois apres $DAFC. On ne relance plus"
+	  if [ $TRIAL -gt 0 ] ; then 
+	      text="Probleme - On a relance $nbrel fois apres $DAFC. On ne relance plus"
+	  else
+	      text="La simu est plantée (code $running) , mais verifrelan n'a pas à la relancer"
+	  fi
 	  send_mail "$subject" "$text"
       else
 	  nbrel=$(( nbrel + 1 ))
@@ -577,17 +581,17 @@ else
 	      modif_his $restart_date 
 	      #
 	  fi
-	  echo """ - relance #$nbrel/$TRIAL en $restart_date sur plantage apres $DAFC $cause (relance d'avant en $dateprec  - see relance out in $log) " >> OUTPUT
+	  echo """ - relance #$nbrel/$TRIAL en $restart_date sur plantage apres $DAFC $cause $running (relance d'avant en $dateprec  - see relance out in $log) " >> OUTPUT.$$
 	  rep=2
 	  alt_ssh $MACHINE -n -l $USER  ". ./.${WBASH}profile && xrelan $ENAM -go -f"  >> $log
 	  success=$?
 	  if [ $success -gt 240 ] ; then 
-	      echo "$restart_date relance $nbrel $fautif $restart_date" >  $LOGFILE
+	      echo "$restart_date relance $nbrel ${fautif:-$running} $restart_date" >  $LOGFILE
 	      subject="verifrelan : relance $nbrel de $ENAM en $restart_date"
 	      text="On relance en $restart_date (essai ${nbrel}/$TRIAL, et arret precedent = $dateprec )"
 	      send_mail "$subject" "$text"
 	  else
-	      echo "$restart_date not_able_to_re-launch $nbrel xrelan $restart_date " >  $LOGFILE
+	      echo "$restart_date not_able_to_re-launch $nbrel ${fautif:-$running} $restart_date " >  $LOGFILE
 	      subject="verifrelan : impossible de relancer $ENAM en $restart_date"
 	      text="Le modele s est arrete apres $DAFC $cause. Et pas possible de relancer !"
 	      send_mail "$subject" "$text"
@@ -605,7 +609,7 @@ else
   else 
       # Si le job tourne...
       #          echo $DAFC relance 0 bidon > $LOGFILE # neutralise car nuisible
-      echo " DAFC=$DAFC : running (DATF=$DATF)" >> OUTPUT
+      echo " DAFC=$DAFC : running (DATF=$DATF)" >> OUTPUT.$$
       delta_years=$(( ( DAFC - datemail)/10000 ))
       if [ $PERIOD -gt 0 -a $delta_years -ge $PERIOD ]; then
 	  echo "$dateprec mail $nbrel bidon $DAFC" >  $LOGFILE
@@ -617,9 +621,10 @@ else
   fi
 fi
 
-cat OUTPUT >> $OUTPUTG
-[ $fprint -ne 0 ] && cat OUTPUT 
-cd $CW ; rm OUTPUT ; rm -rf $TEMPO
+cat OUTPUT.$$ >> $OUTPUTG
+[ $fprint -ne 0 ] && cat OUTPUT.$$
+rm -f OUTPUT.$$ 
+cd $CW 
 nettoie
 [ $rep !=  2 ] && rm $log #Nothin interesting in most cases
 exit $rep
