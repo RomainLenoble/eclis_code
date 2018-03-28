@@ -1,0 +1,50 @@
+#!/bin/bash
+usage () {
+    echo -e "
+
+   $(basename $0) experiments_list_file mail_address period try
+
+Monitoring a list of running experiments. Useful for croning it once,
+but changing the list of monitored experiments without re-croning
+
+Iterate colocated script verif_relan on each (experiment,user,machine)
+triplet read in EXPERIMENTS_LIST_FILE
+
+verifrelan is called with arguments :
+  -mail MAIL_ADDRESS
+  -period PERIOD
+  -try TRY
+
+When called without 'period' nor 'try' : you will get a mail for crashed experiments
+When called with 'period' and no 'try' : you will get mails also for every successful PERIOD years
+When called with 'try' : the experiment can be re-launched up to RTY times for the same date
+You can also avoid quoting a mail address, and look at output dir (see below)
+
+The file listing experiments can forget about user and machine, in which case we will use 
+  user=\$(whoami)
+  machine=\$machine, or beaufix if not set
+
+The output dir for verifrelan is the same dir as for EXPERIMENTS_LIST_FILE
+
+stdout and stderr are directed to /dev/null, in order rto avoid mail messages when this script is cron-ed
+
+"
+}
+#set -x
+[ $# -eq 0 -o $1 = "-h" ] && usage && exit
+
+file=$1
+mail_address=$2 ; [ "$mail_address" ] && mail="-mail $mail_address"
+period=${3:-0}
+try=${4:-0}
+
+dirout=$(cd $(dirname $file) ; pwd)
+while read exp user rmachine ; do
+    [ "${exp:0:1}" == "#" ] && continue
+    [ -z $user ] && user=$(whoami)
+    [ -z $rmachine ] && rmachine=${machine:-beaufix}
+    [ "$exp" ] && \
+	$(cd $(dirname $0); pwd)/verifrelan -exp $exp -user $user -machine $rmachine -try $try \
+    				-out $dirout $mail -period $period  &
+    a=1
+done < $file >/dev/null 2>&1
