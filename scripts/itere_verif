@@ -28,6 +28,17 @@ The output dir for verifrelan is the same dir as for EXPERIMENTS_LIST_FILE
 
 stdout and stderr are directed to /dev/null, in order rto avoid mail messages when this script is cron-ed
 
+Example of input file 
+  # Prolix
+  CNRM-ESM2-1_piControl-spinup_r1i1p1f2     seferian prolix
+  # Beaufix
+  CNRM-CM6-1_1pctCO2_r1i1p1f2               voldoire 
+  CNRM-CM6-1_abrupt-4xCO2_r1i1p1f2          
+
+Can be cron-ed with e.g. 
+   47 0,6,12,18 * * * /scripts_dir/itere_verif /logs_dir/liste_expes senesi@meteo.fr 5 0
+
+SS - march 2018
 "
 }
 #set -x
