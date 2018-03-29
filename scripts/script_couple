@@ -225,7 +225,8 @@ if [ $LIOXOUT -eq 1 ] ; then
       ERROR_SUBJECT=" $EXPID must be resumed using xrelan"
       ERROR_TEXT=" 
         Experiment $EXPID was relaunched at $RESDATE and there is no incremental result file on IOXDIR 
-           ($IOXDIR) 
+        Last backup is dated $last_backup_nexdate
+        IOXDIR is $IOXDIR
         Please type the following to resume processing :
             \$ECLIS/scripts/xrelan 
        "
