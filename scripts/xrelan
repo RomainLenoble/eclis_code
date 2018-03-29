@@ -56,7 +56,8 @@ Next exit values are for re-launch (which actually occurs only with '-go') :
 #   - step.01 has ~zero duration
 #   - squeue will not display together a line for step.02 and for step.03 of the same RESDATE
 
-[[ $* == *--version* ]] && echo "6.31" && exit 31 
+[[ $* == *--version* ]] && echo "6.31" && exit 31 # This value is relied upon by verifrelan !
+echo -e "\nThis is xrelan version 6.31 (which may come with an Eclis version > 6.31)\n" 
 
 EXPID=$1 ; shift
 [ -z $EXPID ] && usage && exit 12
