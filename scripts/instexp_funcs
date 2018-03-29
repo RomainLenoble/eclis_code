@@ -785,10 +785,14 @@ manage_tar_restart () {
 	    mv $file $(restart_name $resg NUMPROC $file $REGEXP) ; 
 	done
 	nbpieces=$(ls $(SUBS $resg _NUMPROC "*") | wc -l)
-	[ ${REBUILD_ON_INSTALL:-0} -eq 1 -o $nbpieces -ne $NPROC -a $nbpieces -ne 1 ] && \
-	    $TOOL/rebuild_nemo_outputs.sh  
+	ret=0
+	if [ ${REBUILD_ON_INSTALL:-0} -eq 1 -o $nbpieces -ne $NPROC -a $nbpieces -ne 1 ] ; then 
+	    $TOOL/rebuild_nemo_outputs.sh
+	    ret=$?
+	fi
 	rm $RESTART/$COMP/$restartpat ; tar -cf $RESTART/$COMP/$restartpat * 
 	cd .. ; rm -fR tartmp
+	return $ret
     fi
 }
 
@@ -841,7 +845,7 @@ big_brother_cmip6 () {
 	for hdr in $HOMEDR ; do cp $hdr . ;done 
 	cp $param_file .
 	echo $INIDATE $ENDDATE $RELDIR/${EXPID}_his > dates_and_his
-	ln -sf $RELDIR/{EXPID}_his his
+	ln -sf $RELDIR/${EXPID}_his his
 	ln -sf $RELDIR             relance
     )
     chmod -R 777 $c6/$machine/$EXPID 2>/dev/null
