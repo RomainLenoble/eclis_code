@@ -108,7 +108,7 @@ use_backup () {
 }
 #----------------------------------------------------------------------------------------
 
-if [ $DATF == $DAFC ] && [ $ARCHIVING == BEFORE -o  -f $RELDIR/steps/step.04.out ]  ; then 
+if [ $DATF == $DAFC ] && [ $ARCHIVING == BEFORE -o  -f $RELDIR/steps/step.03.done ]  ; then 
 	echo -e "\nExperiment $EXPID is (fully) finished at $DATF ! \n" && exit 254
 fi
 [ ${DATF:6:2} == "01" ] && \
@@ -145,7 +145,10 @@ else
 	    echo -e "# Both step.02 and step.03 running (or queued) -> nothing to care about\n"
 	    exit 255
 	else
-	    echo "# No step.03 is running; let us look for a crash (searching for a lock file)"
+	    if [ ! -f  $lock ] ; then
+		echo "# step.02 is running and no step.03 is blocked. OK"
+		exit 255
+	    fi
 	fi
     else
 	echo "# No step2 running -> must re-launch something ..."
@@ -248,13 +251,13 @@ if [ ! -f  $lock ] ; then
 			else
 			    echo "# Assuming that step.03 for $stepdate had been blocked by a a crash of step.03  "
 			    echo "# for $prevdate and that the lock file has been deleted"
-			    if [ -f $RELDIR/steps_previous/step.04.out ] ; then
-				echo "# There is a step.04.out. Let us so guess that it is OK with  "
+			    if [ -f $RELDIR/steps_previous/step.03.done ] ; then
+				echo "# There is a step.03.done. Let us so guess that it is OK with  "
 				echo "# that previous run and re-submit step.03 for $RESDATE"
 				add_command "(cd $RELDIR/steps ; sbatch step.03)"
 				ret=250
 			    else
-				echo "# But there is no step.04.out for $prevdate, so no evidence for correct termination "
+				echo "# But there is no step.03.done for $prevdate, so no evidence for correct termination "
 				echo "# of step.03 for that date -> jumping to the processing for previous step.03"
 				RSDATE=$prevdate
 				DEPOT=$(readlink -f $RELDIR/steps_previous)
@@ -267,7 +270,7 @@ if [ ! -f  $lock ] ; then
 		fi
 	    fi
 	else
-	    echo -e "# step.02 is running -> nothing to care about\n"
+	    echo -e "# Nothing to care about\n"
 	    exit 255
 	fi
     fi
