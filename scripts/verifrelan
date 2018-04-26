@@ -146,9 +146,9 @@ analargs () {
 #
     nvar=`expr $narg / 2`
     jvar=1
-    echo $args | tr " " "\n" > tmp.anal2args.$$
-    while read keyword && read argument ; do anal2args ${keyword:1} $argument; done < tmp.anal2args.$$
-    rm -f tmp.anal2args.$$
+    echo $args | tr " " "\n" > ~/tmp.anal2args.$$
+    while read keyword && read argument ; do anal2args ${keyword:1} $argument; done < ~/tmp.anal2args.$$
+    rm -f ~/tmp.anal2args.$$
     # while [ $jvar -le $nvar ] ; do
     #     let "i=jvar+1"
     #     keyword=`echo "$args" | awk -v i="$i" -F- '{print $i}' | awk '{print $1}'`
