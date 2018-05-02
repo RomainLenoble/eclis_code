@@ -1123,11 +1123,19 @@ if [ $LIOXOUT -eq 1 ]; then
     [ ${DATF:-999999} -lt $NEXTDATE ] && LBACKUP_TS=1
     (time $POSTIOX $NEXTDATE $IOXDIR [DIRREL]/iox_index ${IOXDIR}.$RESDATE $LBACKUP_TS $AT_END $LDR $RUNDIR) || \
         { ERROR_CAUSE="in POSTIOX : $POSTIOX" ; ERROR ; }
+
+    # brought back form step03, for a parallel run and avoiding memory constraints
+    # Run PrePARE for first backup and for last job of the simulation 
+    nb_past_backups=$(cat [DIRREL]/iox_backups | wc -l)
+    if [ "$PREPARE" ] && [ $LBACKUP_TS -eq 1 -a $nb_past_backups -eq 1 -o ${AT_END:-0} -eq 1 ] ; then 
+        out_prepare=[DIRREL]/prepare.out.${RESDATE}
+        time $PREPARE ${IOXDIR}.$RESDATE $PATH_EXTRA_TABLES >$out_prepare 2>&1 || \
+        { ERROR_CAUSE="in PrePARE - see $out_prepare" ; ERROR ; }
+    fi
   fi
   # Create a dummy file in IOXDIR, in case all data files are complete and have been moved for archiving
   # or in case of run error (because the model may have generated no file)
-  # If it disappears, this will mean that system housekeeping may have also delete uncomplete files 
-  # and that step1 must fetch such files from archive machine
+  # If it disappears, this will mean that system housekeeping may have also deleted uncomplete files 
   touch $IOXDIR/dummy.nc
 fi
 CPEND=$(date +%s)
@@ -1457,18 +1465,11 @@ if [ $LIOXOUT -eq 1 ] ; then
   if [ $NEXTDATE ] ; then
     if [ $exec_error -eq 0 ] ; then 
       if [ -d ${IOXDIR}.$RESDATE ] ; then 
-        LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) 
         #
-        # Run PrePARE for first backup and for last job of the simulation 
-        nb_past_backups=$(cat [DIRREL]/iox_backups | wc -l)
-        if [ "$PREPARE" ] && [ $LBACKUP_TS -eq 1 -a $nb_past_backups -eq 1 -o ${AT_END:-0} -eq 1 ] ; then 
-           out_prepare=[DIRREL]/prepare.out.${RESDATE}
-           time $PREPARE ${IOXDIR}.$RESDATE $PATH_EXTRA_TABLES >$out_prepare 2>&1 || \
-           { OUT_PBS=" PrePARE - see $out_prepare for details" && err_prepare=1 ; }
-        fi
         if [ ${LIOXPUT:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then 
           time python $HOM_TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 || ERROR
           rm -fR ${IOXDIR}.$RESDATE 
+          LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) 
           [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $NEXTDATE >> [DIRREL]/iox_backups
         fi
       fi
