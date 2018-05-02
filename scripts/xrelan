@@ -63,6 +63,7 @@ echo
 #----------------------------------------------------------------------------------------
 add_command () {
     commands+="$1 \n"
+    #commands=$(echo -e "$commmands \n")" "$1
     echo -e $1
 }
 finit () {
@@ -71,17 +72,13 @@ finit () {
 }
 #----------------------------------------------------------------------------------------
 
-go=""
-[[ "$*" == *-go* ]] && go=go
-# This directory will be used for xrelan logs if option '-go' is used
-dirlog=$RELDIR/listings/xrelan_$(date +"%Y-%m-%dT%H:%M")
-mkdir -p $dirlog
+go="" ; [[ "$*" == *-go* ]] && go=go
 
 #----------------------------------------------------------------------------------------
 
 
 [[ $* == *--version* ]] && echo "6.31" && exit 31 # This value is relied upon by verifrelan !
-add_command "\nThis is xrelan version 6.31 at $(cd $(dirname $0); pwd)"
+add_command "# This is xrelan version 6.31 at $(cd $(dirname $0); pwd)"
 
 EXPID=$1 ; shift
 [ -z $EXPID ] && usage && exit 12
@@ -108,6 +105,8 @@ nb_ioxfiles=1 ; [ "$IOXSAVEPER" ]  && nb_ioxfiles=$(ls $IOXDIR/*nc >/dev/null 2>
 BHIS=$RELDIR/iox_backups
 
 if [ $go ] ; then
+    dirlog=$RELDIR/listings/xrelan_$(date +"%Y-%m-%dT%H:%M")
+    mkdir -p $dirlog
     cp -rf $HIS $BHIS $RELDIR/steps $RELDIR/steps_previous $dirlog 2>/dev/null
 fi
 
@@ -185,7 +184,7 @@ if [ ! -f  $lock ] ; then
     if [ $DACT == $DAFC ] && [ $DATF -gt $DAFC ]  ; then 
 	add_command "# Guess that simulation has been extended to $DATF after "
 	add_command "# initial end date $DAFC was reached -> simple 'relan' "
-	add_command "relan $EXPID"
+	add_command "relan $EXPID "
 	ret=246
     else
 	add_command "# There is no step.03 lock file - assuming any step.03 is finished or close too finish"
@@ -345,10 +344,11 @@ if [ "$RSDATE" -a -z "$step3_running" ]; then
 fi
 
 if [ $go ] ;then
-    #dir=xrelan_$(date +"%Y-%m-%dT%H:%M")
-    echo -e $commands > $dirlog/commands
-    eval $commands | tee $dir/log;
-    echo "Above output has been copid to $dirlog/log"
+    echo -e "set -x \n" $commands >> $dirlog/commands
+    chmod +x $dirlog/commands
+    $dirlog/commands | tee $dirlog/log;
+    #eval $commands 
+    echo "Above output has been copied to $dirlog/log"
     exit $ret
 else
     echo -e "\n-------------------------------------------------------------------------------------\n"
