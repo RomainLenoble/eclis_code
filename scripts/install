@@ -1204,7 +1204,8 @@ write_conf_file_common
 [ -f $plugins_dir/INSTALL ] && . $plugins_dir/INSTALL
 [ $LDR -eq 1 ] && \
     R=$(grep "realization_index" $DR_EXP_SET | sed -r -e 's/^.*: *([0-9]*).*$/\1/' ) &&\
-    big_brother_cmip6 ${LDR_EXPID:-0} $R
+    eif=$($TOOL/expid_in_filename_from_settings $DR_EXP_SET )
+    big_brother_cmip6 "$eif" $R
 instexp_epilog $*
 return $ret
 )

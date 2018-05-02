@@ -828,13 +828,19 @@ check_ldr_settings () {
 			      
     
 big_brother_cmip6 () {
-    # For CMIP6 production runs, make a copy of param_file and dr2xml settings files in 
-    # a dedicated place which is specific to this experiment and readable by everyone
-    # Also record which is the relance
-    ldr_expid=$1
+    # A production run is defined as a run with a realization idex > 90 and no specification
+    # for expid_in_filename
+    #
+    # For production runs, make a copy of param_file and dr2xml settings files in 
+    # a dedicated place which is specific to this experiment and readable/writeable
+    # by everyone. Also record which is the relance
+    #
+    # The dedicated place is under root $BIG_BROTHER_DIR, which defaults to /scratch/CMIP6/V1/actual_runs
+    #
+    expid_in_filename=$1
     R=$2
-    [ "$R" -ge 90 ] && return # Test case
-    c6=/scratch/CMIP6/V1/actual_runs
+    [ "$R" -ge 90 -o ! -z "${expid_in_filename}" ] && return # Non-production case
+    c6=${BIG_BROTHER_DIR:-/scratch/CMIP6/V1/actual_runs}
     machine=$(uname -n | sed -r -e 's/login.*//' -)
     c7=$c6/$machine/$EXPID/$(date +"%Y%m%d-%H%M")
     mkdir -p  $c7 ; 
