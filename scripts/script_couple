@@ -211,26 +211,29 @@ if [ $LIOXOUT -eq 1 ] ; then
   # and relevant (i.e. last backup date >= RESDATE)
   #
   nbioxfiles=$(ls $IOXDIR/*nc | wc -w)
-  if [ $nbioxfiles -eq 0 -a $RESDATE -gt $INIDATE ] ; then
+  #if [ $nbioxfiles -eq 0 -a $RESDATE -gt $INIDATE ] ; then
+  if [ $nbioxfiles -eq 0 ] ; then
     last_backup_nexdate=$(tail -n 1 [DIRREL]/iox_backups)
     last_backup_nexdate=${last_backup_nexdate:-"???"}
     if [ $last_backup_nexdate -ge $RESDATE ] ; then 
-      python $HOM_TOOL/giftc.py $RESDATE $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 [DIRREL]/iox_index 1  
+      python $HOM_TOOL/giftc.py $RESDATE $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 [DIRREL]/iox_index 1 
       if [ $? -ne 0 ] ; then 
-          ERROR_SUBJECT=" $EXPID : Getting incremental files to complete crash"
+          ERROR_SUBJECT=" $EXPID : Getting incremental files to complete crash or to rerun"
           ERROR_TEXT=" Experiment $EXPID has invoked giftc.py for $RESDATE. It crashed. See job output "
           ERROR
       fi
     else
-      ERROR_SUBJECT=" $EXPID must be resumed using xrelan"
-      ERROR_TEXT=" 
-        Experiment $EXPID was relaunched at $RESDATE and there is no incremental result file on IOXDIR 
-        Last backup is dated $last_backup_nexdate
-        IOXDIR is $IOXDIR
-        Please type the following to resume processing :
-            \$ECLIS/scripts/xrelan 
-       "
-      ERROR
+      if [ $RESDATE -gt $INIDATE ] ; then
+         ERROR_SUBJECT=" $EXPID must be resumed using xrelan"
+         ERROR_TEXT=" 
+           Experiment $EXPID was relaunched at $RESDATE and there is no 
+           incremental result file on $IOXDIR 
+           Last backup is dated $last_backup_nexdate, which is before the date to process ($RESDATE)
+           Please type the following to resume processing :
+               \$ECLIS/scripts/xrelan 
+          "
+         ERROR
+      fi
     fi
   else
     echo "No need for getting backup incremental files"
@@ -637,8 +640,9 @@ fi
       out=$DIR_LISTING/dr2xml_$YEAR.out
       echo "Output of dr2xml lies at $out"
       DRBEGIN=$(date +%s)
+      REAL_END_DATE=${REAL_END_DATE:-$ENDDATE}
       eval $DR2XML $EXPID [DIRREL]/dr_laboratory_settings.py [DIRREL]/dr_experiment_settings.py $YEAR \
-          $(YYYYMMDD_plus_DD $ENDDATE 1) $IOXDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
+          $(YYYYMMDD_plus_DD $REAL_END_DATE 1) $IOXDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
            { ERROR_CAUSE=" dr2xml - see $out" ; cat $out ; exec_error=1 ; exit 0; }
       DREND=$(date +%s)
       DRSUM=$(( 10#$DREND - 10#$DRBEGIN ))
@@ -1467,7 +1471,7 @@ if [ $LIOXOUT -eq 1 ] ; then
       if [ -d ${IOXDIR}.$RESDATE ] ; then 
         #
         if [ ${LIOXPUT:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then 
-          time python $HOM_TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 || ERROR
+          time python $HOM_TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 ${RERUN:-0}|| ERROR
           rm -fR ${IOXDIR}.$RESDATE 
           LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) 
           [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $NEXTDATE >> [DIRREL]/iox_backups
@@ -1553,8 +1557,8 @@ fi
 #MTOOL clean path=$FTEXP old=5 recurse=on
 
 [ $RESDATE -gt $ENDDATE ] && [ $exec_error -eq 0 ] && [ $RUNMAIL ] && \
-  echo "Congratulations " > filemsg.txt && \
-  mail -s "Experiment $EXPID is finished (at DATFC=$((RESDATE-1)) )" $RUNMAIL < filemsg.txt
+  echo "Congratulations " > filemssg.txt && \
+  mail -s "Experiment $EXPID is finished (at DATFC=$((RESDATE-1)) )" $RUNMAIL < filemssg.txt
 
 #
 # If archiving is done before next computations, it's time to launch the latter

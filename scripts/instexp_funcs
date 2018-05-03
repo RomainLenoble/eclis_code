@@ -828,7 +828,7 @@ check_ldr_settings () {
 			      
     
 big_brother_cmip6 () {
-    # A production run is defined as a run with a realization idex > 90 and no specification
+    # A production run is defined as a run with a realization index < 90 and no specification
     # for expid_in_filename
     #
     # For production runs, make a copy of param_file and dr2xml settings files in 
