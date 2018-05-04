@@ -1129,6 +1129,7 @@ if [ $LIOXOUT -eq 1 ]; then
     [ ${DATF:-999999} -lt $NEXTDATE ] && LBACKUP_TS=1
     (time $POSTIOX $NEXTDATE $IOXDIR [DIRREL]/iox_index ${IOXDIR}.$RESDATE $LBACKUP_TS $AT_END $LDR $RUNDIR) || \
         { ERROR_CAUSE="in POSTIOX : $POSTIOX" ; ERROR ; }
+    cp [DIRREL]/iox_index $DIR_LISTING/iox_index.${RESDATE}
 
     # brought back form step03, for a parallel run and avoiding memory constraints
     # Run PrePARE for first backup and for last job of the simulation 
