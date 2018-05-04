@@ -43,6 +43,7 @@ file_OK () {
     # conventions) with ps AND has a zero-sized time axis.
     #
     file=$1
+    [ $file == dummy.nc ] && return 0
     variable=$(echo $file | awk -F _ '{print $1}')
     if [ $variable == "ps" ] ; then
 	rep=0
@@ -119,8 +120,7 @@ for xios_filename in $files; do
 	content_based_name=$xios_filename
 	mv $xios_filename $ftios
 	# Store alias scheme in index
-	sed -i -e "/$content_based_name /d" \
-	    -e "\$a $xios_filename $xios_filename " $ioxinx
+	sed -i -e "\$a $xios_filename $xios_filename " $ioxinx
     else
 	# For files which are not complete, or which Xios may ~unduly 
 	# re-generate (as empty) if it doesn't find it in dir
@@ -145,8 +145,7 @@ for xios_filename in $files; do
 	    #cp $xios_filename $ftios/$content_based_name
 	    files_to_copy+=" $xios_filename $ftios/$content_based_name"
 	    # Store alias scheme in index
-	    sed -i -e "/$content_based_name /d" \
-		-e "\$a $content_based_name $xios_filename " $ioxinx
+	    sed -i -e "\$a $content_based_name $xios_filename " $ioxinx
 	fi
     fi
 done
