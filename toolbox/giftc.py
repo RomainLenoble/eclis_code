@@ -47,8 +47,9 @@ def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE='hendr
     # Select files which include date RESDATE
     for f in files :
         if f not in alias :
-            print "unknown file %s"%f
-            continue
+            print "file %s is not known in file index %s; cannot carry on as Xios would generate a brand new file"%(f,IOXINX)
+            return False
+            #continue
         if (debug) : print "checking "+f,
         regexp0=r".*_([0-9]{4,14})-([0-9]{4,14}).*"
         start=re.sub(regexp0,r'\1',alias[f])
