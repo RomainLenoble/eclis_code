@@ -69,6 +69,8 @@ NEXTEXP=${NEXTEXP:-no}
 # for upward compatibility :
 ARCHIVING=${ARCHIVING:-BEFORE} 
 RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12} 
+RERUN=${RERUN:-0}
+REAL_END_DATE=$REAL_END_DATE
 EOJ1
 
 
@@ -215,8 +217,8 @@ if [ $LIOXOUT -eq 1 ] ; then
   if [ $nbioxfiles -eq 0 ] ; then
     last_backup_nexdate=$(tail -n 1 [DIRREL]/iox_backups)
     last_backup_nexdate=${last_backup_nexdate:-"???"}
-    if [ $last_backup_nexdate -ge $RESDATE ] ; then 
-      python $HOM_TOOL/giftc.py $RESDATE $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 [DIRREL]/iox_index 1 
+    if [ $last_backup_nexdate -ge $RESDATE -o $RERUN -eq 1 ] ; then 
+      python $HOM_TOOL/giftc.py $RESDATE $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 [DIRREL]/iox_index 1 $NMONTH
       if [ $? -ne 0 ] ; then 
           ERROR_SUBJECT=" $EXPID : Getting incremental files to complete crash or to rerun"
           ERROR_TEXT=" Experiment $EXPID has invoked giftc.py for $RESDATE. It crashed. See job output "
@@ -1471,7 +1473,7 @@ if [ $LIOXOUT -eq 1 ] ; then
       if [ -d ${IOXDIR}.$RESDATE ] ; then 
         #
         if [ ${LIOXPUT:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then 
-          time python $HOM_TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 ${RERUN:-0}|| ERROR
+          time python $HOM_TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 $RERUN || ERROR
           python $HOM_TOOL/clean_index.py [DIRREL]/iox_index
           rm -fR ${IOXDIR}.$RESDATE 
           LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) 

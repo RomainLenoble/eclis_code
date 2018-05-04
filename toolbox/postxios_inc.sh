@@ -142,10 +142,14 @@ for xios_filename in $files; do
                 fi
 	        content_based_name=$(echo $xios_filename | sed -r -e "s/(.*)_([0-9]{4,14})([-_])([0-9]{8})(.*)/\1_\2\3${datefc}\5/")
 	    fi
-	    #cp $xios_filename $ftios/$content_based_name
-	    files_to_copy+=" $xios_filename $ftios/$content_based_name"
-	    # Store alias scheme in index
-	    sed -i -e "\$a $content_based_name $xios_filename " $ioxinx
+	    content_begin=$(echo $content_based_name | sed -r -e "s/(.*)_([0-9]{4,14})([-_])([0-9]{4,14})\.nc/\2/")
+	    if [ $content_begin -gt $datefc ];  then
+		echo "File $xios_filename has not yet to be copied or moved "
+	    else
+		files_to_copy+=" $xios_filename $ftios/$content_based_name"
+		# Store alias scheme in index
+		sed -i -e "\$a $content_based_name $xios_filename " $ioxinx
+	    fi
 	fi
     fi
 done
@@ -155,8 +159,6 @@ fixed_files=$(ls *_Ofx_*nc *_fx_*nc *_Efx_*nc *_AERfx_*nc *_IfxAnt_*nc *_IfxGre_
 set -e
 if [ $forced -eq 1 -o $at_end -eq 1 ] ; then 
     for fixed in $fixed_files; do
-	#cp $fixed $ftios
-	    #
 	files_to_copy+=" $fixed $ftios"
 	# Store alias scheme in index
 	sed -i -e "/$fixed /d" -e "\$a $fixed $fixed" $ioxinx

@@ -1,14 +1,13 @@
-"""
-
-giftc  : Get Incremental Files To Complement
+"""giftc  : Get Incremental Files To Complement
 
 For use in Eclis : for an experiment EXPID, check on machine ARCHIVE
-(e.g. hendrix), using ftp, if there are files which period (according to
-the translation of their name using an aliasing scheme) includes the
-start date RESDATE (year+month+day) for the current experiment run, and
-copy them to directory IOXDIR if they are not already there (no date
-comparison : assume that files on IOXDIR cannot be out-dated vs those
-on ARCHIVE)
+(e.g. hendrix), using ftp, if there are files which period (according
+to the translation of their name using an aliasing scheme) has an
+intsersection with the period beginning at start date RESDATE
+(year+month+day) and of duration NMONTH for the current experiment
+run, and copy them to directory IOXDIR if they are not already there
+(no date comparison : assume that files on IOXDIR cannot be out-dated
+vs those on ARCHIVE)
 
 Flag forced_retrieve will force the retrieve even if a local file exists
 
@@ -22,7 +21,7 @@ from ftplib import FTP as ftp
 import getpass
 import netrc
 
-def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE='hendrix',forced_retrieve=False,debug=False):
+def getIncrementalFilesToComplement(RESDATE,NMONTH,IOXDIR,ARCHDIR,IOXINX,ARCHIVE='hendrix',forced_retrieve=False,debug=False):
     #
     # Read alias table
     alias=dict()
@@ -32,6 +31,22 @@ def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE='hendr
             alias[ln[0]]=ln[1]
     #
     date=int(RESDATE)
+    NMONTH=int(NMONTH)
+    # Convert RESDATE and NMONTH in integers for run start and run end
+    runstart=int(RESDATE)
+    #
+    runstart_year=int(RESDATE[0:4])
+    runstart_month=int(RESDATE[4:6])
+    runstart_day=int(RESDATE[6:8])
+    #
+    runend_year=runstart_year
+    runend_month=runstart_month + NMONTH
+    runend_day=runstart_day
+    if runend_month > 12 :
+        runend_month -= 12
+        runstart_year += 1
+    runend=runend_year*10000 + runend_month*100 + runend_day
+    #
     # Connect to ARCHIVE
     secrets = netrc.netrc()
     login, account, password = secrets.authenticators(ARCHIVE)
@@ -52,21 +67,27 @@ def getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE='hendr
             #continue
         if (debug) : print "checking "+f,
         regexp0=r".*_([0-9]{4,14})-([0-9]{4,14}).*"
-        start=re.sub(regexp0,r'\1',alias[f])
-        end=re.sub(regexp0,r'\2',alias[f])
-        #if (debug) : print "start=%s, end=%s "%(start,end),
-        if start != alias[f] and end != alias[f] :
-            # There are dates in filename. Convert it to integers and check vs RESDATE
-            if len(start)<5 : start=start+"01"
-            if len(start)<7 : start=start+"01"
-            start6=int(start[0:6])
-            start8=int(start[0:8])
-            if len(end)<5 : end=end+"12"
-            if len(end)<7 : end=end+"31"
-            end6=int(end[0:6])
-            end8=int(end[0:8])
-            #if (debug) : print "start6=%d, end6=%d "%(start6,end6),
-            if start8<= date and date<=end8 :
+        ficstart=re.sub(regexp0,r'\1',alias[f])
+        ficend=re.sub(regexp0,r'\2',alias[f])
+        #if (debug) : print "ficstart=%s, ficend=%s "%(ficstart,ficend),
+        if ficstart != alias[f] and ficend != alias[f] :
+            # There are dates in filename. Convert it to integers and check vs RESDATE and RESDATE+NMONTH
+            if len(ficstart)<5 : ficstart=ficstart+"01"
+            if len(ficstart)<7 : ficstart=ficstart+"01"
+            ficstart8=int(ficstart[0:8])
+            if len(ficend)<5 : ficend=ficend+"12"
+            if len(ficend)<7 : ficend=ficend+"31"
+            ficend8=int(ficend[0:8])
+            #if (debug) : print "ficstart6=%d, ficend6=%d "%(ficstart6,ficend6),
+            #
+            if (ficstart8 >= runstart and ficstart8 <= runend) \
+               or \
+               (ficend8 >= runstart and ficend8 <= runend) :
+                intersects=True
+            else :
+                intersects=False
+            #    
+            if intersects :
                 # Copy the file if it does not exist locally
                 targetr=IOXDIR+"/"+f # Local filename for actual remote filename
                 targetx=IOXDIR+"/"+alias[f] # Xios-wished local filename 
@@ -119,8 +140,10 @@ else:
         FORCED=True
     else:
         FORCED=False
+    NMONTH=sys.argv[8]
+        
 
-if getIncrementalFilesToComplement(RESDATE,IOXDIR,ARCHDIR,IOXINX,ARCHIVE,FORCED,printout) is not None :
+if getIncrementalFilesToComplement(RESDATE,NMONTH,IOXDIR,ARCHDIR,IOXINX,ARCHIVE,FORCED,printout) is not None :
     sys.exit(0)
 else:
     sys.exit(1)
