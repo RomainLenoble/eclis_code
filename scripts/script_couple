@@ -214,7 +214,7 @@ if [ $LIOXOUT -eq 1 ] ; then
   #
   nbioxfiles=$(ls $IOXDIR/*nc | wc -w)
   #if [ $nbioxfiles -eq 0 -a $RESDATE -gt $INIDATE ] ; then
-  if [ $nbioxfiles -eq 0 ] ; then
+  if [ $nbioxfiles -eq 0 -o $RERUN -eq 1 ] ; then
     last_backup_nexdate=$(tail -n 1 [DIRREL]/iox_backups)
     last_backup_nexdate=${last_backup_nexdate:-"???"}
     if [ $last_backup_nexdate -ge $RESDATE -o $RERUN -eq 1 ] ; then 
