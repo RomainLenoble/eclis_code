@@ -107,6 +107,10 @@ def getIncrementalFilesToComplement(RESDATE,NMONTH,IOXDIR,ARCHDIR,IOXINX,ARCHIVE
                                 print "--> local copy renamed as %s"%(os.path.basename(targetx)),
                     else :
                         if (debug) : print "--> already available as %s"%os.path.basename(targetx),
+            else:
+                if (debug) : print "--> not relevant given its period : %d-%d"%(ficstart8,ficend8),
+        else:
+            if (debug) : print "--> not relevant (no dates)"
         if (debug) : print
     return True
     
