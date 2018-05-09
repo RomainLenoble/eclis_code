@@ -323,21 +323,27 @@ if [ "$RSDATE" -a -z "$step3_running" ]; then
 	add_command "# and then type 'xrelan $EXPID'"
 	[[ $* != *-f* ]] && finit 14
     fi
-    
-    # Carry on crashed step.03 and possibly next step.03 (depending on ARCHIVING)
-    
-    single="-J xrelan_${EXPID}_"  # This pattern fits the grep by verifrelan !!
-    add_command -e "\n# We restart crashed step.03 for $RSDATE with JobId '$single'"
-    add_command "(cd $DEPOT ; sbatch $single step.03 )"
-    if [ $ARCHIVING = DURING -a $RSDATE != $DACT ]; then
-	add_command "\n# Because ARCHIVING=DURING, and there is a blocked step.03 for $DACT, we re-submit it"
-	add_command "# but chained after step.03 for $RSDATE (chaining through sbatch option 'singleton'). "
-	add_command "# This will resume normal experiment run "
-	add_command "(cd $RELDIR/steps ; export NEXTDATE=$DACT ; sbatch $single -d singleton step.03 )"
-	ret=251
+
+    nb_files=$(cd $IOXDIR.$RSDATE ; ls | wc -l)
+    if [ nb_files -eq 0 ] ; then
+	add_command "\n# There is no more file to transfer for that step.03 (DACT=$DACT); "
+	add_command "# Assume that system house-keeping erased them --> must restart compute step "
+	use_backup	
     else
-	add_command "\n# And there is no further step.03 to re-submit"
-	ret=250
+	# Carry on crashed step.03 and possibly next step.03 (depending on ARCHIVING)
+	single="-J xrelan_${EXPID}_"  # This pattern fits the grep by verifrelan !!
+	add_command "\n# We restart crashed step.03 for $RSDATE with new JobName '$single'"
+	add_command "(cd $DEPOT ; sbatch $single step.03 )"
+	if [ $ARCHIVING = DURING -a $RSDATE != $DACT ]; then
+	    add_command "\n# Because ARCHIVING=DURING, and there is a blocked step.03 for $DACT, we re-submit it"
+	    add_command "# but chained after step.03 for $RSDATE (chaining through sbatch option 'singleton'). "
+	    add_command "# This will resume normal experiment run "
+	    add_command "(cd $RELDIR/steps ; export NEXTDATE=$DACT ; sbatch $single -d singleton step.03 )"
+	    ret=251
+	else
+	    add_command "\n# And there is no further step.03 to re-submit"
+	    ret=250
+	fi
     fi
 
 
