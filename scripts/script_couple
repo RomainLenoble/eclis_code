@@ -1243,19 +1243,20 @@ if [ $ARCHIVING != BEFORE ] ; then
          Archiving of output and restart files on [this:host] has not yet   
          finished or not finished properly for a former post-processing step 
          for date $daterr of experiment [MNEMO]. If you want to avoid headaches 
-         and spoiling CPU and elapsed time, here is what you must do : 
+         and spoiling CPU and elapsed time, here is the recipe : 
     
-          1- Fix any error seen in $stepdir/step.03.out 
-             (it can be a problem of ELAPSFRONT too small, or a temporary outage 
-             of archive machine), then 
+          1- Investigate errors $stepdir/step.03.out and fix it if any :
+               - it can be a problem of ELAPSFRONT too small, or a temporary outage 
+                 of archive machine
+               - if you don't see any error, the blocking may be due to an overlap
+                 of two consecutive step03 (for $daterr and $RESDATE); just proceed to next step
         
           2- Invoke wizard script xrelan as a 'dry run' (in order to check what it will do) :
-                 \$ECLIS/scripts/xrelan $EXPID 
+               \$ECLIS/scripts/xrelan $EXPID 
         
           3- If this seems OK, let it work for real
-                 \$ECLIS/scripts/xrelan $EXPID -go
-
-         Note : this will resume both step.03 (for $daterr and $RESDATE)       
+               \$ECLIS/scripts/xrelan $EXPID -go
+               Note : this will resume both step.03 if needed (for $daterr and $RESDATE)       
         
              "
          ERROR_SUBJECT="$EXPID ftput error for $daterr is blocking ftput for $RESDATE"

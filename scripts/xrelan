@@ -101,7 +101,13 @@ eval $(grep "IOXSAVEPER=" $RELDIR/$EXPID.conf)
 eval $(grep "ECLIS=" $RELDIR/$EXPID.conf)
 lock=$RELDIR/ftexp/a_postpro_is_pending
 IOXDIR=$RELDIR/ftexp/iox
-nb_ioxfiles=1 ; [ "$IOXSAVEPER" ]  && nb_ioxfiles=$(ls $IOXDIR/*nc >/dev/null 2>&1| wc -l)
+# Test if link 'steps' is valid (not broken)
+steps=$(eval readlink -e $RELDIR/steps)
+nb_ioxfiles=1 ;
+if [ "$IOXSAVEPER" ]  ; then
+    nb_ioxfiles=$(ls $IOXDIR/*nc 2>/dev/null | wc -l)
+    [ -z "$steps" ] && nb_ioxfiles=0
+fi
 BHIS=$RELDIR/iox_backups
 
 if [ $go ] ; then
@@ -127,9 +133,29 @@ use_backup () {
 }
 #----------------------------------------------------------------------------------------
 
-if [ $DATF == $DAFC ] && [ $ARCHIVING == BEFORE -o  -f $RELDIR/steps/step.03.done ]  ; then 
+if [ $DATF == $DAFC ] ; then 
+    if [ $ARCHIVING == BEFORE ] ; then 
 	echo -e "\nExperiment $EXPID is (fully) finished at $DATF ! \n" && exit 254
+    else
+	if [ "$steps" ]; then
+	    # No house-keeping was done yet
+	    if [ -f $RELDIR/steps/step.03.done ]  ; then 
+		echo -e "\nExperiment $EXPID is (fully) finished at $DATF ! \n" && exit 254
+	    else
+		# Last step.03 crashed or is not finished. This will be handled further down
+		a=1 # a kind of 'pass'
+	    fi
+	else
+	    if [[ "$*" != *-f* ]] ; then 
+		echo -e "\nCannot yet tell if step.03 for last launch did complete (because "
+		echo -e "  system house keeping erased some dirs)"
+		echo -e "Assuming it did -> do nothing - Otherwise, rerun with argument '-f' "
+		exit 254
+	    fi
+	fi
+    fi
 fi
+
 [ ${DATF:6:2} == "01" ] && \
     echo -e "Because of an Eclis shortcoming, Xrelan cannot manage experiments ending on a first of January ($DATF)\n" &&\
     exit 12
@@ -187,19 +213,27 @@ if [ ! -f  $lock ] ; then
 	add_command "relan $EXPID "
 	ret=246
     else
-	add_command "# There is no step.03 lock file - assuming any step.03 is finished or close too finish"
-	# Read step link and check consistency
-	#stepdate=$(readlink -f $RELDIR/steps | awk -F "_" '{print $NF}' | sed -e "s/$EXPID//")
-	stepdate=$(grep ^RESDATE= $RELDIR/steps/step.01 | cut -d "=" -f 2)
-	[ ${stepdate:0:4} != ${DACT:0:4} ] && \
-	    add_command "# link 'steps' in $RELDIR is for date $stepdate, which is inconsistent " &&
-	    add_command "# with DACT ($DACT) in his file. Giving up"  &&\
-	    finit 12
-
+	[ "$steps" ] && add_command "# There is no step.03 lock file - assuming any step.03 is finished or close too finish"
 	if [ ! "$step2_running" ] ; then 
+	    if [ "$steps" ] ; then
+		# Read step link and check consistency
+		stepdate=$(grep ^RESDATE= $RELDIR/steps/step.01 | cut -d "=" -f 2)
+		if [ ${stepdate:0:4} != ${DACT:0:4} ] ; then 
+		    add_command "# link 'steps' in $RELDIR is for date $stepdate, which is inconsistent " 
+		    add_command "# with DACT ($DACT) in his file --> Cannot (yet) decide what's best"  
+		    if [[ $* != *-f* ]] ; then
+			add_command "# You may force re-starting from backup with arg ' -f '"
+			finit 12
+		    else
+			add_command "# but argument ' -f ' drives to restart anyway, using a backup"
+			use_backup ;
+		    fi
+		fi
+	    fi
 	    s2out=$RELDIR/steps/step.02.out
 	    if [ ! -f $s2out  ] ; then
-		if [ $nb_ioxfiles -ne 0 ]; then 
+		if [ $nb_ioxfiles -ne 0 ]; then
+		    # Here we assume that s2out missing is not due to house-keeping
 		    add_command "# step.01 (ftget) did not end correctly; re-launch experiment"
 		    add_command "relan $EXPID -r -nc"
 		    ret=247
@@ -211,10 +245,11 @@ if [ ! -f  $lock ] ; then
 		fi
 	    else
 		add_command "# step.02 did start. Looking at exec_error in step.02.out"
-		
+		#
 		# Read step.02 output and check for time limit
 		if grep -q -i "cancel.*time limit" $s2out && [ $s2out -nt $HIS ] ; then
 		    add_command  "# The compute step has hit time limit. Please change ELAPS in $HIS and then xrelan"
+		    add_command  "# (you may however overcome this check on ELAPS using argument ' -f ')"
 		    [[ $* != *-f* ]] && finit 13
 		fi
 
@@ -235,7 +270,7 @@ if [ ! -f  $lock ] ; then
 			if [ ! -d $IOXDIR ] ; then echo "# Warn : no incremental files directory $IOXDIR">&2
 			else
 			    add_command "# Cleaning possibly corrupted files at $IOXDIR" ;
-			    add_command "rm -fR $IOXDIR/*"  ;
+			    add_command 'rm -fR $IOXDIR/*'  ;
 			fi
 			#
 			use_backup
@@ -268,7 +303,8 @@ if [ ! -f  $lock ] ; then
 			    fi
 			fi
 			if [ ! -d $RELDIR/steps_previous -o ${relevant:-yes} == no ] ; then
-			    add_command "# There is no relevant 'previous_steps' link in RELDIR -> assuming this is a simple step03.crash. Re-submit"
+			    add_command "# There is no relevant 'previous_steps' link in RELDIR;  assuming this is a "
+			    add_command "#   simple step03 crash or (hold due to an overlap with previous one) --> re-submit\n"
 			    add_command "(cd $RELDIR/steps ; sbatch step.03)"
 			    ret=250
 			else
