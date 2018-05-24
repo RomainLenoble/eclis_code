@@ -206,7 +206,8 @@ if [ $LIOXOUT -eq 1 ] ; then
   # Get Xios restart 
   [ $LIOXREST -eq 1 -o $RESDATE -gt $INIDATE ] && \
       RECUP $( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE}) $RESTART/iox ${IOXRESARCH} ftres
-  mkdir -p $IOXDIR ; 
+  mkdir -p $IOXDIR 
+  [ $LIOXKEEP -eq 1 ] && mkdir -p $IOXKEEPDIR && ln -sf $IOXKEEPDIR $RELDIR/iox_keep
   rm -fR ${IOXDIR}.$RESDATE  
   #
   # Get backup-ed Xios incremental files if needed (i.e. no file available locally)
@@ -1477,6 +1478,10 @@ if [ $LIOXOUT -eq 1 ] ; then
         if [ ${LIOXPUT:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then 
           time python $HOM_TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 $RERUN || ERROR
           python $HOM_TOOL/clean_index.py [DIRREL]/iox_index
+          cfiles=${IOXDIR}.$RESDATE/complete_files 
+          if [ $LIOXKEEP -eq 1 -a -s $cfiles ] ; then 
+             while read file ; do mv ${IOXDIR}.$RESDATE/$file $IOXKEEPDIR ; done < $cfiles
+          fi
           rm -fR ${IOXDIR}.$RESDATE 
           LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) 
           [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $NEXTDATE >> [DIRREL]/iox_backups

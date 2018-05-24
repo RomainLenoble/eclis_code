@@ -23,9 +23,14 @@ rundir=${8}
 # For files which are not complete, this script tells how
 # the filename should be changed at remote location to represent the
 # actual content (based on NEXTDATE)
+
 # The local->remote renaming scheme is written in IOXINX
 
-# Also : some check on model-level data with time index of size zero and with 'ps'
+# Also :
+#  - some check on model-level data with time index of size zero and with 'ps'
+#  - the list of files which are complete is also written in file
+#      $FTIOS/complete_files, for use by further processing, as e.g.
+#      saving a copy of all complete files in a single, permanent, directory
 
 normalize_date () {
     date=$1
@@ -121,6 +126,8 @@ for xios_filename in $files; do
 	mv $xios_filename $ftios
 	# Store alias scheme in index
 	sed -i -e "\$a $xios_filename $xios_filename " $ioxinx
+	# Record the name of the complete file
+	echo $xios_filename >> $ftios/complete_files
     else
 	# For files which are not complete, or which Xios may ~unduly 
 	# re-generate (as empty) if it doesn't find it in dir

@@ -88,6 +88,9 @@ def putFiles(SOURCEDIR,ARCHDIR,ARCHIVE,debug=False,rerun=False):
     #
     for filename in file_list :
         f=os.path.basename(filename)
+        # Don't want to send some ancilliary files
+        if (f=='complete_files') : continue
+        #
         if (debug) : print "sending %s"%f,
         with open(SOURCEDIR+"/"+filename, "rb") as locfile :
             connection.storbinary("STOR " + f+".tmp", locfile)

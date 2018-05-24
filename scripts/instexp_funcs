@@ -344,6 +344,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	IOXRESIO=$IOXRESIO
 	LIOXREST=$LIOXREST
 	IOXSAVEPER=$IOXSAVEPER
+	LIOXKEEP=$LIOXKEEP
+	IOXKEEPDIR=$IOXKEEPDIR
 	#
 	LDR=$LDR
 	# At install, we had : 
@@ -810,9 +812,10 @@ check_ldr_settings () {
 	echo ; err=1 ; exit
     else
 	if [ $R -ge 90 ] ; then
-	    echo -e "\nCannot have both realization index above 90 and LDR_EXPID > 0"
-	    echo -e "\tRealization index above 90 (here $R) are for test runs"
-	    echo -e "\tLDR_EXPID > 0 (here $LDR_EXPID > 0 )are for production runs"
+	    echo -e "\nCannot have both realization index above 90 and LDR_EXPID = 1"
+	    echo -e "\tRealization index above 90 (here $R, according to experiment_settings file) indicate test runs"
+	    echo -e "\tLDR_EXPID = 1 are for production runs, as then EXPID == CMIP6 id"
+	    echo -e "Note : LDR_EXPID=0 ensures that EXPID is derived from param file name"
 	    echo ; err=1 ; exit
 	fi
 	if [ $LDR_EXPID -eq 1 ] ; then 
