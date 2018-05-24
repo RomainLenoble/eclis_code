@@ -1203,10 +1203,11 @@ write_conf_file_common
 # echo " ****** Sourcing the plugins INSTALL commands "
 # 
 [ -f $plugins_dir/INSTALL ] && . $plugins_dir/INSTALL
-[ $LDR -eq 1 ] && \
-    R=$(grep "realization_index" $DR_EXP_SET | sed -r -e 's/^.*: *([0-9]*).*$/\1/' ) &&\
+if [ $LDR -eq 1 ] ; then
+    R=$(grep "realization_index" $DR_EXP_SET | sed -r -e 's/^.*: *([0-9]*).*$/\1/' ) 
     eif=$($TOOL/expid_in_filename_from_settings $DR_EXP_SET )
     big_brother_cmip6 "$eif" $R
+fi
 instexp_epilog $*
 return $ret
 )
