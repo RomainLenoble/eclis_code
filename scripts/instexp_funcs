@@ -840,7 +840,7 @@ big_brother_cmip6 () {
     expid_in_filename=$1
     R=$2
     [ "$R" -ge 90 -o ! -z "${expid_in_filename}" ] && return # Non-production case
-    c6=${BIG_BROTHER_DIR:-/scratch/CMIP6/V1/actual_runs}
+    c6=${BIG_BROTHER_DIR:-/scratch/CMIP6/V2/actual_runs}
     machine=$(uname -n | sed -r -e 's/login.*//' -)
     c7=$c6/$machine/$EXPID/$(date +"%Y%m%d-%H%M")
     mkdir -p  $c7 ; 
