@@ -646,7 +646,7 @@ fi
       REAL_END_DATE=${REAL_END_DATE:-$ENDDATE}
       eval $DR2XML $EXPID [DIRREL]/dr_laboratory_settings.py [DIRREL]/dr_experiment_settings.py $YEAR \
           $(YYYYMMDD_plus_DD $REAL_END_DATE 1) $IOXDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
-           { ERROR_CAUSE=" dr2xml - see $out" ; cat $out ; exec_error=1 ; exit 0; }
+           { ERROR_CAUSE=" dr2xml - see $out" ; cat $out ; ERROR; }
       DREND=$(date +%s)
       DRSUM=$(( 10#$DREND - 10#$DRBEGIN ))
       cat $out

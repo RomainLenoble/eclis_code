@@ -2,12 +2,12 @@
 
 For use in Eclis : for an experiment EXPID, check on machine ARCHIVE
 (e.g. hendrix), using ftp, if there are files which period (according
-to the translation of their name using an aliasing scheme) has an
-intsersection with the period beginning at start date RESDATE
-(year+month+day) and of duration NMONTH for the current experiment
-run, and copy them to directory IOXDIR if they are not already there
-(no date comparison : assume that files on IOXDIR cannot be out-dated
-vs those on ARCHIVE)
+to their target name on local machine using the aliasing table from
+IOXINX) has an intersection with the period beginning at start date
+RESDATE (year+month+day) and of duration NMONTH for the current
+experiment run, and copy them to directory IOXDIR under this target
+name if they are not already there (no last write date comparison :
+assume that files on IOXDIR cannot be out-dated vs those on ARCHIVE)
 
 Flag forced_retrieve will force the retrieve even if a local file exists
 

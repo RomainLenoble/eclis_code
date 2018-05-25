@@ -86,6 +86,7 @@ regexpday="(.*)_([0-9]{4,14})([-_])([0-9]{6})([0-9]{2})(.*)"
 #
 mkdir -p $ftios ; rm -f $ftios/*
 cd $ioxdir ; files=$(ls) ; files_to_copy=""
+> $ftios/complete_files
 init_file_OK
 for xios_filename in $files; do
     #
