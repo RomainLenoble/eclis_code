@@ -40,6 +40,7 @@ if [ ${LDR:=0} -ne 0 ]; then
     LDR_EXPID=${LDR_EXPID:-1}
     DO_DR2XML=${DO_DR2XML:-1}
     #PREPARE=~senesi/SAVE/dr2xml/do_prepare.sh
+    eif=$($TOOL/expid_in_filename_from_settings $DR_EXP_SET )
 fi
 LDR_EXPID=${LDR_EXPID:-0}
 if [ ${LDR_EXPID:=0} -ne 1  ] ; then
@@ -58,7 +59,7 @@ if [ ${LDR_EXPID} -ne 0 ] ; then  # May lead to change EXPID
     fi
 fi
 
-[ $LDR -ne 0 ] && check_ldr_settings $DR_EXP_SET 
+[ $LDR -ne 0 ] && check_ldr_settings $DR_EXP_SET $eif
 
 [[  "$*"  == *-tdr* ]] && . $INSTALLER_DIR/run_dr2xml && return 0
 
@@ -1206,7 +1207,6 @@ write_conf_file_common
 [ -f $plugins_dir/INSTALL ] && . $plugins_dir/INSTALL
 if [ $LDR -eq 1 ] ; then
     R=$(grep "realization_index" $DR_EXP_SET | sed -r -e 's/^.*: *([0-9]*).*$/\1/' ) 
-    eif=$($TOOL/expid_in_filename_from_settings $DR_EXP_SET )
     big_brother_cmip6 "$eif" $R
 fi
 instexp_epilog $*

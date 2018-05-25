@@ -802,9 +802,11 @@ check_ldr_settings () {
     # 
     settings=$1
     R=$(grep "realization_index" $settings | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
+    expid_in_filename=$2
     if [ $LDR_EXPID -eq 0 ] ; then 
-	if [ $R -lt 90 ] ; then
-	    echo -e "\nRealization index below 90 (here $R) are reserved for production runs (i.e. LDR_EXPID >0)"
+	if [ $R -lt 90 -a -z "$expid_in_filename" ] ; then
+	    echo -e "\nRealization index below 90 (here $R) are reserved for CMIP6 production runs (i.e. LDR_EXPID >0), "
+	    echo -e "Bypass is possible by providing a value for experiment's setting 'expid_in_filename' "
 	    echo ; err=1 ; exit
 	fi
     elif [ $LDR_EXPID -gt 2 ] ; then 
@@ -820,11 +822,11 @@ check_ldr_settings () {
 	fi
 	if [ $LDR_EXPID -eq 1 ] ; then 
 	    year=$(grep "branch_year_in_child" $settings | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
-	    if [ $year -ne ${INIDATE:0:4} ] ; then
-		echo "INIDATE ($INIDATE) is not consistent with branch_year_in_child ($year)"
-		echo "Did you carefully check all experiment settings in $settings ?"
-		echo ; err=1; exit
-	    fi
+	    #if [ $year -ne ${INIDATE:0:4} ] ; then
+	    #echo "INIDATE ($INIDATE) is not consistent with branch_year_in_child ($year)"
+	    #echo "Did you carefully check all experiment settings in $settings ?"
+	    #echo ; err=1; exit
+	    #fi
 	fi
     fi
 }
