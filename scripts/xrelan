@@ -270,7 +270,7 @@ if [ ! -f  $lock ] ; then
 			if [ ! -d $IOXDIR ] ; then echo "# Warn : no incremental files directory $IOXDIR">&2
 			else
 			    add_command "# Cleaning possibly corrupted files at $IOXDIR" ;
-			    add_command 'rm -fR $IOXDIR/*'  ;
+			    add_command "IOXDIR=$IOXDIR ; rm -fR \$IOXDIR/*"  ;
 			fi
 			#
 			use_backup
