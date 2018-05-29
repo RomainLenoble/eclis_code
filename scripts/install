@@ -499,7 +499,12 @@ if [ $LIOXOUT -eq 1 ] ; then
     [ $SFXOUTARCH ] && [ $LSFXIOS -eq 1 ] && SFXOUTARCH=""
     [ $OCEOUTARCH ] && [ $LOCEIOS -eq 1 ] && OCEOUTARCH=""
     [ $ICEOUTARCH ] && [ $LICEIOS -eq 1 ] && ICEOUTARCH=""
-    [ ${LIOXKEEP:=0} -eq 1 ] && IOXKEEPDIR=${IOXKEEPDIR:-$WORKDIR/outputs/${GROUP%/}/$EXPID}
+    if [ ${LIOXKEEP:=0} -eq 1 ] ; then
+	IOXKEEPDIR=${IOXKEEPDIR:-$WORKDIR/outputs/${GROUP%/}/$EXPID}
+	mkdir -p $IOXKEEPDIR 
+	rm -f $IOXKEEPDIR/*
+	ln -sf $IOXKEEPDIR $RELDIR/iox_keep
+    fi
     IOXSAVEPER=${IOXSAVEPER:-0} # Period for output files backup (in months)
     if  [ "$IOXSAVEPER" != 0 ] ; then
 	if [ "$SAVE_RESTART_PER" != "all" ] ; then 

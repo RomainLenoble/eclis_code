@@ -63,7 +63,7 @@ def getIncrementalFilesToComplement(RESDATE,NMONTH,IOXDIR,ARCHDIR,IOXINX,ARCHIVE
     for f in files :
         if f not in alias :
             print "file %s is not known in file index %s; cannot carry on as Xios would generate a brand new file"%(f,IOXINX)
-            return False
+            return None
             #continue
         if (debug) : print "checking "+f,
         regexp0=r".*_([0-9]{4,14})-([0-9]{4,14}).*"
@@ -80,12 +80,8 @@ def getIncrementalFilesToComplement(RESDATE,NMONTH,IOXDIR,ARCHDIR,IOXINX,ARCHIVE
             ficend8=int(ficend[0:8])
             #if (debug) : print "ficstart6=%d, ficend6=%d "%(ficstart6,ficend6),
             #
-            if (ficstart8 >= runstart and ficstart8 <= runend) \
-               or \
-               (ficend8 >= runstart and ficend8 <= runend) :
-                intersects=True
-            else :
-                intersects=False
+            intersects=True
+            if (ficend8 < runstart or runend < ficstart8): intersects=False
             #    
             if intersects :
                 # Copy the file if it does not exist locally
@@ -108,7 +104,7 @@ def getIncrementalFilesToComplement(RESDATE,NMONTH,IOXDIR,ARCHDIR,IOXINX,ARCHIVE
                     else :
                         if (debug) : print "--> already available as %s"%os.path.basename(targetx),
             else:
-                if (debug) : print "--> not relevant given its period : %d-%d"%(ficstart8,ficend8),
+                if (debug) : print "--> not relevant given its period after renaming: %d-%d"%(ficstart8,ficend8),
         else:
             if (debug) : print "--> not relevant (no dates)"
         if (debug) : print

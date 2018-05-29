@@ -121,7 +121,9 @@ for xios_filename in $files; do
     if [ $n -eq 12 ] ; then xios_end=$end ; next=$nextdate"0000"  ; file_endday=$(echo $xios_filename |  sed -r -e "s/${regexpday}/\5/") ; fi
     if [ $n -eq 14 ] ; then xios_end=$end ; next=$nextdate"000000" ; file_endday=$(echo $xios_filename |  sed -r -e "s/${regexpday}/\5/") ; fi
     #
-    if [ $xios_end -lt $next ] || [ $xios_end -eq $next -a $at_end -eq 1 ]; then
+    #if [ $xios_end -lt $next ] || [ $xios_end -eq $next -a $at_end -eq 1 ]; then
+    # For handling rerun case, change 2nd comparison
+    if [ $xios_end -lt $next ] || [ $xios_end -ge $next -a $at_end -eq 1 ]; then
 	# For files which are definitely completed
 	content_based_name=$xios_filename
 	mv $xios_filename $ftios
