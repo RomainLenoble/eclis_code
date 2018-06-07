@@ -27,7 +27,7 @@ def getIncrementalFilesToComplement(RESDATE,NMONTH,IOXDIR,ARCHDIR,IOXINX,ARCHIVE
     alias=dict()
     with open(IOXINX,'r') as f:
         for l in f.readlines() :
-            ln=l.split(' ')
+            ln=l.split('')
             alias[ln[0]]=ln[1]
     #
     date=int(RESDATE)
@@ -104,7 +104,7 @@ def getIncrementalFilesToComplement(RESDATE,NMONTH,IOXDIR,ARCHDIR,IOXINX,ARCHIVE
                     else :
                         if (debug) : print "--> already available as %s"%os.path.basename(targetx),
             else:
-                if (debug) : print "--> not relevant given its period after renaming: %d-%d"%(ficstart8,ficend8),
+                if (debug) : print "--> not relevant given its period after renaming: %d-%d vs run %d-%d"%(ficstart8,ficend8,runstart,runend),
         else:
             if (debug) : print "--> not relevant (no dates)"
         if (debug) : print
