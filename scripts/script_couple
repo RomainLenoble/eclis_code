@@ -1133,12 +1133,18 @@ if [ $LIOXOUT -eq 1 ]; then
     cp [DIRREL]/iox_index $DIR_LISTING/iox_index.${RESDATE}
 
     # brought back form step03, for a parallel run and avoiding memory constraints
-    # Run PrePARE for first backup and for last job of the simulation 
     nb_past_backups=$(cat [DIRREL]/iox_backups | wc -l)
-    if [ "$PREPARE" ] && [ $LBACKUP_TS -eq 1 -a $nb_past_backups -eq 1 -o ${AT_END:-0} -eq 1 ] ; then 
-        out_prepare=[DIRREL]/prepare.out.${RESDATE}
-        time $PREPARE ${IOXDIR}.$RESDATE $PATH_EXTRA_TABLES >$out_prepare 2>&1 || \
+    # Run PrePARE for first backup # (used to be also for last job of the simulation )
+    if [ "$PREPARE" ] && [ $LBACKUP_TS -eq 1 -a $nb_past_backups -eq 1 ] ; then 
+        out_prepare=[DIRREL]/last_prepare.out
+        time $PREPARE ${IOXDIR}.$RESDATE  >$out_prepare 2>&1 || \
         { ERROR_CAUSE="in PrePARE - see $out_prepare" ; ERROR ; }
+    fi
+    # QC systematically using nctime 
+    if [ "$NCTIME" ]  ; then 
+        out_nctime=[DIRREL]/last_nctime.out
+        time nctime_option=axis $NCTIME ${IOXDIR}.$RESDATE >$out_nctime 2>&1 || \
+        { ERROR_CAUSE="in nctime - see $out_nctime" ; ERROR ; }
     fi
   fi
   # Create a dummy file in IOXDIR, in case all data files are complete and have been moved for archiving
@@ -1478,14 +1484,14 @@ if [ $LIOXOUT -eq 1 ] ; then
         if [ ${LIOXPUT:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then 
           time python $HOM_TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 $RERUN || ERROR
           python $HOM_TOOL/clean_index.py [DIRREL]/iox_index
-          cfiles=${IOXDIR}.$RESDATE/complete_files 
-          if [ $LIOXKEEP -eq 1 -a -s $cfiles ] ; then 
-             while read file ; do mv ${IOXDIR}.$RESDATE/$file $IOXKEEPDIR ; done < $cfiles
-          fi
-          rm -fR ${IOXDIR}.$RESDATE 
           LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) 
           [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $NEXTDATE >> [DIRREL]/iox_backups
         fi
+        cfiles=${IOXDIR}.$RESDATE/complete_files 
+        if [ $LIOXKEEP -eq 1 -a -s $cfiles ] ; then 
+           while read file ; do mv ${IOXDIR}.$RESDATE/$file $IOXKEEPDIR ; done < $cfiles
+        fi
+        rm -fR ${IOXDIR?}.$RESDATE 
       fi
     else
       # When using incremental XIos outputs, cannot tell from outputs that a crashed run is OK for outputs
@@ -1568,7 +1574,28 @@ fi
 
 if [ $RESDATE -gt $ENDDATE ] && [ $exec_error -eq 0 ] && [ $RUNMAIL ] ; then 
   echo "Congratulations " > filemssg.txt 
-  [ $LIOXKEEP -eq 1 ] && echo "All run outputs are in $IOXKEEPDIR, don't forget house-keeping there !" >> filemssg.txt 
+  if [ $LIOXKEEP -eq 1 ] ; then 
+     if [ "$NCTIME" ]  ; then 
+         sbatch --partition=normal64 --ntasks=40 --cpus-per-task=1 --mem=60gb -J $EXPID"_nctime" \
+             --export=EXPID=$EXPID,RUNMAIL=$RUNMAIL --out=[DIRREL]/listings/nctime_overlap.out --time=119 \
+             $NCTIME $RELDIR/iox_keep $(dirname $NCTIME)
+         echo -e "\nFinal QC by nctime in 'overlap' has been launched, you will get a mail" >> filemssg.txt
+         echo -e "Otherwise see [DIRREL]/listings/nctime_overlap.out\n" >> filemssg.txt
+     fi
+     if [ ${LFINAL_PREPARE:-0} -eq 1 ] && [ "$PREPARE" ]  ; then 
+         sbatch --partition=normal64 --ntasks=40 --cpus-per-task=1 --mem=60gb -J $EXPID"_prepare" \
+             --export=EXPID=$EXPID,RUNMAIL=$RUNMAIL --out=[DIRREL]/listings/prepare.out --time=119 \
+             $PREPARE $RELDIR/iox_keep $(dirname $PREPARE)
+         echo "Final QC by PrePARE has been launched, wait for a mail or see [DIRREL]/listings/prepare.out" >> filemssg.txt
+     fi
+     if [ "$PNQC" ]  ; then 
+         sbatch --partition=normal64 --ntasks=40 --cpus-per-task=1 --mem=60gb -J $EXPID"_pnqc" \
+             --export=EXPID=$EXPID,RUNMAIL=$RUNMAIL --out=[DIRREL]/listings/pnqc.out --time=119 \
+             $PREPARE $RELDIR/iox_keep $(dirname $PNQC)
+         echo "Final QC by PrePARE has been launched, see [DIRREL]/listings/prepare.out" >> filemssg.txt
+     fi
+     echo "!! All run outputs are in $IOXKEEPDIR, don't forget house-keeping there !!" >> filemssg.txt 
+  fi
   mail -s "Experiment $EXPID is finished (at DATFC=$((RESDATE-1)) )" $RUNMAIL < filemssg.txt
 fi
 
