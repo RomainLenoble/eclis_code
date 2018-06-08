@@ -27,7 +27,7 @@ def getIncrementalFilesToComplement(RESDATE,NMONTH,IOXDIR,ARCHDIR,IOXINX,ARCHIVE
     alias=dict()
     with open(IOXINX,'r') as f:
         for l in f.readlines() :
-            ln=l.split('')
+            ln=l.split()
             alias[ln[0]]=ln[1]
     #
     date=int(RESDATE)
