@@ -61,7 +61,12 @@ fi
 
 [ $LDR -ne 0 ] && check_ldr_settings $DR_EXP_SET $eif
 
-[[  "$*"  == *-tdr* ]] && . $INSTALLER_DIR/run_dr2xml && return 0
+if [[  "$*"  == *-tdr* ]]; then
+   # can use arg -fyear for testing only for year of INIDATE
+   [[  "$*"  == *-fyear* ]] && TDR_MODE=on_expt_and_year
+   . $INSTALLER_DIR/run_dr2xml
+   return 0
+fi
 
 RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
 #mkdir -p $RELDIR
