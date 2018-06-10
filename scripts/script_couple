@@ -1141,7 +1141,7 @@ if [ $LIOXOUT -eq 1 ]; then
         { ERROR_CAUSE="in PrePARE - see $out_prepare" ; ERROR ; }
     fi
     # QC systematically using nctime 
-    if [ "$NCTIME" ]  ; then 
+    if [ "$NCTIME" ] && [ -s ${IOXDIR}.$RESDATE/complete_files ]  ; then 
         out_nctime=[DIRREL]/last_nctime.out
         time nctime_option=axis $NCTIME ${IOXDIR}.$RESDATE >$out_nctime 2>&1 || \
         { ERROR_CAUSE="in nctime - see $out_nctime" ; ERROR ; }
