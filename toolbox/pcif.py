@@ -60,7 +60,7 @@ def putFiles(SOURCEDIR,ARCHDIR,ARCHIVE,debug=False,rerun=False):
             time.sleep(10)
     if not connected :
         if debug : print "Cannot connect after max trial number"
-        return False
+        return None
     #
     # Create remote dir if needed, and read remote dir content 
     #
