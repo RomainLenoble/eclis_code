@@ -361,7 +361,7 @@ if [ "$RSDATE" -a -z "$step3_running" ]; then
     fi
 
     nb_files=$(cd $IOXDIR.$RSDATE ; ls | wc -l)
-    if [ nb_files -eq 0 ] ; then
+    if [ $nb_files -eq 0 ] ; then
 	add_command "\n# There is no more file to transfer for that step.03 (DACT=$DACT); "
 	add_command "# Assume that system house-keeping erased them --> must restart compute step "
 	use_backup	
