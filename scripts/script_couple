@@ -207,7 +207,6 @@ if [ $LIOXOUT -eq 1 ] ; then
   [ $LIOXREST -eq 1 -o $RESDATE -gt $INIDATE ] && \
       RECUP $( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE}) $RESTART/iox ${IOXRESARCH} ftres
   mkdir -p $IOXDIR 
-  [ $LIOXKEEP -eq 1 ] && mkdir -p $IOXKEEPDIR && ln -sf $IOXKEEPDIR $RELDIR/iox_keep
   rm -fR ${IOXDIR}.$RESDATE  
   #
   # Get backup-ed Xios incremental files if needed (i.e. no file available locally)
@@ -1122,6 +1121,7 @@ CPBEGIN=$(date +%s)
 #if [ $LIOXOUT -eq 1 -a ${LIOXPUT:-1} -eq 1 ]; then 
 if [ $LIOXOUT -eq 1 ]; then 
   if [ $exec_error -eq 0 ] ; then 
+
     mkdir -p ${IOXDIR}.$RESDATE
     LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) # defined in run_functions.sh
     [ $AT_END -eq 1 ] && LBACKUP_TS=1
@@ -1132,7 +1132,6 @@ if [ $LIOXOUT -eq 1 ]; then
         { ERROR_CAUSE="in POSTIOX : $POSTIOX" ; ERROR ; }
     cp [DIRREL]/iox_index $DIR_LISTING/iox_index.${RESDATE}
 
-    # brought back form step03, for a parallel run and avoiding memory constraints
     nb_past_backups=$(cat [DIRREL]/iox_backups | wc -l)
     # Run PrePARE for first backup # (used to be also for last job of the simulation )
     if [ "$PREPARE" ] && [ $LBACKUP_TS -eq 1 -a $nb_past_backups -eq 1 ] ; then 

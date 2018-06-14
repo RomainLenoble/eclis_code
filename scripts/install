@@ -507,7 +507,7 @@ if [ $LIOXOUT -eq 1 ] ; then
     if [ ${LIOXKEEP:=0} -eq 1 ] ; then
 	IOXKEEPDIR=${IOXKEEPDIR:-$WORKDIR/outputs/${GROUP%/}/$EXPID}
 	mkdir -p $IOXKEEPDIR 
-	rm -f $IOXKEEPDIR/*
+	rm -f $IOXKEEPDIR/* $RELDIR/iox_keep
 	ln -sf $IOXKEEPDIR $RELDIR/iox_keep
     fi
     IOXSAVEPER=${IOXSAVEPER:-0} # Period for output files backup (in months)
