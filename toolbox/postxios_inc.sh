@@ -134,9 +134,9 @@ for xios_filename in $files; do
     else
 	# For files which are not complete, or which Xios may ~unduly 
 	# re-generate (as empty) if it doesn't find it in dir
-	if [ $forced -eq 1 ] ; then
+	if [ $forced -eq 1 -o $xios_end -eq $next ] ; then
 	    # If it's time to backup (or if experiment is finished)
-	    
+	    # or (file is 'just' finished and its period includes 1st day 00h of nextdate)
 	    # set relevant end date in the backup/remote filename and copy
 	    if [ $n -le 8 ] ; then
 		# Must use previous day
