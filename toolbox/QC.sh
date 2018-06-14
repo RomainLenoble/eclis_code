@@ -22,6 +22,7 @@
 #SBATCH --export=ALL
 #SBATCH --partition=normal64
 #SBATCH --qos=normal
+#SBATCH --no-requeue
 
 #Set maxproc to 1 if not launched by sbatch
 [[ $0 != *slurm* ]] && maxproc=1
@@ -42,14 +43,14 @@ if [ $NCTIME ] ;then
     nctime_maxproc=${maxproc:-40} $NCTIME $IOXKEEP > $RELDIR/listings/nctime_overlap.out 2>&1
     repnctime=$?
     echo -e "\n----------------------------------------------------------------------------------" >> $out
-    echo "Nctime QC results is $repnctime  see $RELDIR/listings/nctime_overlap.out for details" >> $out
+    echo "Nctime QC exit code is $repnctime - see $RELDIR/listings/nctime_overlap.out for details" >> $out
     echo -e "----------------------------------------------------------------------------------------\n" >> $out
 fi
 if [ $PREPARE ] ; then
     maxproc=${maxproc:-40} $PREPARE $IOXKEEP > $RELDIR/listings/prepare.out 2>&1
     repprepare=$?
     echo -e "\n----------------------------------------------------------------------------------" >> $out
-    echo "PrePARE QC results is $repprepare - see $RELDIR/listings/prepare.out for details" >> $out
+    echo "PrePARE QC exit code is $repprepare - see $RELDIR/listings/prepare.out for details" >> $out
     echo -e "---------------------------------------------------------------------------------------\n" >> $out
 fi
 if [ $PNQC ] ; then

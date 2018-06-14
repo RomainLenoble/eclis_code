@@ -1564,7 +1564,8 @@ rm -f $FTEXP/a_postpro_is_pending [DIRREL]/steps_previous
 
 if [ $exec_error -ne 0  -a ${launch:-1} -eq 1 ] ; then # error occurred during model(s) run 
    (set -e ; cd $RUNDIR"_errors" ; cd $(ls -rt | tail -n 1) ; \
-    $ECLIS/scripts/desosse [DIRREL]/rundir/run_stderr >> [DIRREL]/last_run_stderr )
+    $ECLIS/scripts/desosse [DIRREL]/rundir/run_stderr > [DIRREL]/rundir/stack
+    cat [DIRREL]/rundir/stack > [DIRREL]/stack.${RESDATE} )&
 fi
 
 
@@ -1625,7 +1626,7 @@ if [ $RESTE -eq 0 -o ${RESDATE} -eq [DATF] ]; then
   if [ $((RESDATE - INIDATE)) -gt 50000 ] ; then
    set +e
    cd [DIRREL]
-   if [ 1 -eq 1 -o ${SAVE_LISTING} != "all" ] ; then 
+   if [ ${SAVE_LISTING} != "all" ] ; then 
      \rm [MNEMO]_$((RESYEAR-1))*.o* 
      \rm [MNEMO]_$((RESYEAR-2))*.o* 
      \rm [MNEMO]_$((RESYEAR-3))*.o* 
