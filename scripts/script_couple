@@ -1141,10 +1141,12 @@ if [ $LIOXOUT -eq 1 ]; then
         { ERROR_CAUSE="in PrePARE - see $out_prepare" ; ERROR ; }
     fi
     # QC systematically using nctime 
-    if [ "$NCTIME" ] && [ -s ${IOXDIR}.$RESDATE/complete_files ]  ; then 
+    if [ "$NCTIME" ]  ; then 
         out_nctime=[DIRREL]/last_nctime.out
-        time nctime_option=axis $NCTIME ${IOXDIR}.$RESDATE >$out_nctime 2>&1 || \
-        { ERROR_CAUSE="in nctime - see $out_nctime" ; ERROR ; }
+        time nctime_option="axis --on-fly" $NCTIME ${IOXDIR} >${out_nctime}_uncomplete 2>&1 || \
+        { ERROR_CAUSE="in nctime - see ${out_nctime}_uncomplete" ; ERROR ; }
+        time nctime_option="axis" $NCTIME ${IOXDIR}.$RESDATE >>${out_nctime}_complete 2>&1 || \
+        { ERROR_CAUSE="in nctime - see ${out_nctime}_complete" ; ERROR ; }
     fi
   fi
   # Create a dummy file in IOXDIR, in case all data files are complete and have been moved for archiving
