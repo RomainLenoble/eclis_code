@@ -1577,26 +1577,14 @@ fi
 if [ $RESDATE -gt $ENDDATE ] && [ $exec_error -eq 0 ] && [ $RUNMAIL ] ; then 
   echo "Congratulations " > filemssg.txt 
   if [ $LIOXKEEP -eq 1 ] ; then 
-     if [ "$NCTIME" ]  ; then 
-         sbatch --partition=normal64 --ntasks=40 --cpus-per-task=1 --mem=60gb -J $EXPID"_nctime" \
-             --export=EXPID=$EXPID,RUNMAIL=$RUNMAIL --out=[DIRREL]/listings/nctime_overlap.out --time=119 \
-             $NCTIME $RELDIR/iox_keep $(dirname $NCTIME)
-         echo -e "\nFinal QC by nctime in 'overlap' has been launched, you will get a mail" >> filemssg.txt
-         echo -e "Otherwise see [DIRREL]/listings/nctime_overlap.out\n" >> filemssg.txt
+     if [ "$NCTIME$PREPARE$PNQC" ]  ; then 
+         sbatch --partition=normal64 -N 1 --mem=60gb \
+             -J $EXPID"_QC" --out=[DIRREL]/listings/QC.out --time=30 \
+             --export=EXPID=$EXPID,RELDIR=$RELDIR,IOXKEEP=$IOXKEEPDIR,RUNMAIL=$RUNMAIL,NCTIME=$NCTIME,PREPARE=$PREPARE,PNQC=$PNQC \
+             $HOM_TOOL/QC.sh
+         echo -e "\nFinal QC has been launched, you will get a mail." >> filemssg.txt
+         echo -e "Otherwise see [DIRREL]/listings/QC.out and *.out\n" >> filemssg.txt
      fi
-     if [ ${LFINAL_PREPARE:-0} -eq 1 ] && [ "$PREPARE" ]  ; then 
-         sbatch --partition=normal64 --ntasks=40 --cpus-per-task=1 --mem=60gb -J $EXPID"_prepare" \
-             --export=EXPID=$EXPID,RUNMAIL=$RUNMAIL --out=[DIRREL]/listings/prepare.out --time=119 \
-             $PREPARE $RELDIR/iox_keep $(dirname $PREPARE)
-         echo "Final QC by PrePARE has been launched, wait for a mail or see [DIRREL]/listings/prepare.out" >> filemssg.txt
-     fi
-     if [ "$PNQC" ]  ; then 
-         sbatch --partition=normal64 --ntasks=40 --cpus-per-task=1 --mem=60gb -J $EXPID"_pnqc" \
-             --export=EXPID=$EXPID,RUNMAIL=$RUNMAIL --out=[DIRREL]/listings/pnqc.out --time=119 \
-             $PREPARE $RELDIR/iox_keep $(dirname $PNQC)
-         echo "Final QC by PrePARE has been launched, see [DIRREL]/listings/prepare.out" >> filemssg.txt
-     fi
-     echo "!! All run outputs are in $IOXKEEPDIR, don't forget house-keeping there !!" >> filemssg.txt 
   fi
   mail -s "Experiment $EXPID is finished (at DATFC=$((RESDATE-1)) )" $RUNMAIL < filemssg.txt
 fi

@@ -1,0 +1,70 @@
+#!/bin/bash
+
+# Quality control step at end of a CNRM-CM CMIP6 simulation
+# Must have exported environment varianbles EXPID, RUNMAIL, RELDIR, IOXKEEP, PREPARE, PNQC, NCTIME
+#    Last three are dedicated QC scripts, and can be empty strings, if not wished
+# Can run as batch job or interactively
+# Can also export $maxproc , e.g. maxproc=1 for running interactively
+
+# Synthetic output is mailed ot RUNMAIL if set, otherwise goes to stdout
+# Detailed listings goes to $RELDIR/listings/*out
+
+# Example of sbatch launch :
+# EXPID=nctime2 RUNMAIL=senesi@meteo.fr IOXKEEP=/scratch/work/senesi/outputs/TECH/nctime2 \
+#    RELDIR=$(pwd) NCTIME=~/d/externals/nctime/nctime_wrapper.sh PREPARE=~/d/externals/prepare/do_prepare.sh \
+#    PNQC=~/eclis/new_dev/toolbox/pnqc.sh sbatch QC.sh
+
+#SBATCH --ntasks=40
+#SBATCH --ntasks-per-core=1
+#SBATCH --time=15
+#SBATCH --mem=60gb
+#SBATCH --exclusive
+#SBATCH --export=ALL
+#SBATCH --partition=normal64
+#SBATCH --qos=normal
+
+#Set maxproc to 1 if not launched by sbatch
+[[ $0 != *slurm* ]] && maxproc=1
+
+set -x
+set -e
+env
+out=QC.out.tmp.$$ ; > $out
+
+QCMAIL=$RUNMAIL
+# Avoid next scripts to send a mail
+export RUNMAIL=
+
+# In case RELDIR is not an experiment relance directory
+mkdir -p $RELDIR/listings/
+
+if [ $NCTIME ] ;then
+    nctime_maxproc=${maxproc:-40} $NCTIME $IOXKEEP > $RELDIR/listings/nctime_overlap.out 2>&1
+    repnctime=$?
+    echo -e "\n----------------------------------------------------------------------------------" >> $out
+    echo "Nctime QC results is $repnctime  see $RELDIR/listings/nctime_overlap.out for details" >> $out
+    echo -e "----------------------------------------------------------------------------------------\n" >> $out
+fi
+if [ $PREPARE ] ; then
+    maxproc=${maxproc:-40} $PREPARE $IOXKEEP > $RELDIR/listings/prepare.out 2>&1
+    repprepare=$?
+    echo -e "\n----------------------------------------------------------------------------------" >> $out
+    echo "PrePARE QC results is $repprepare - see $RELDIR/listings/prepare.out for details" >> $out
+    echo -e "---------------------------------------------------------------------------------------\n" >> $out
+fi
+if [ $PNQC ] ; then
+    maxproc=1 $PNQC $IOXKEEP > $RELDIR/listings/pnqc.out 2>&1
+    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
+    echo -e "PNQC results (also available at $RELDIR/listings/pnqc.out) " >> $out
+    echo -e "----------------------------------------------------------------------------------------\n" >> $out
+    cat $RELDIR/listings/pnqc.out   >> $out
+fi
+
+if [ $QCMAIL ] ; then
+    subject="Experiment ${EXPID:-unknown} - QC results"
+    [[ $(uname -n) =~ beaufix* ]] && relais="ssh beaufixtransfert7"
+    [[ $(uname -n) =~ prolix*  ]] && relais="ssh prolixtransfert7"
+    $relais mail -s \"$subject\" $QCMAIL < $out
+fi
+cat $out
+rm $out
