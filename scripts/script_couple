@@ -1007,7 +1007,7 @@ fi
   # If all Arpege restart need to be saved, rename and save. Must copy in it some fields from 
   # Surfex diagnostic files, if Surfex is ran and an executable (ASCEXE) is provided for that
   # Must include also the intput restart (-> arg13 to REDATE set to -1)
-  if [ $LATM -eq 1 -a $WRITE_RESTART -eq 1 ] ; then
+  if [ $LATM -eq 1 -a $WRITE_RESTART -eq 1 -a ${LTHROW_RESTARTS:-0} -eq 0 ] ; then
     mkdir -p $FTRES
     if [ $LLSM -eq 0 -o "$ASCEXE" = no ] ; then
         REDATE ICMSH0123+IECH $FTRES/$ATMRESGEN $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT -1

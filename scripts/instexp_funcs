@@ -412,6 +412,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	LATMOUT=$LATMOUT
 	NHH=${NHH:-6}
 	IECH_FORMAT="$IECH_FORMAT"  # If using a number of digits <> 4 for Arpege output filenames
+	LTHROW_RESTARTS=${LTHROW_RESTARTS:-0} 
 	EOF
 
 if [ $LCPL -eq 1 ] ;  then 
