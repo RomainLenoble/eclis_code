@@ -2,7 +2,7 @@
 ; valid_range_simu.ncl
 ;
 ; Pierre Nabat - 06/2018
-; Adapted by S.Senesi
+; Adapted by S.Senesi (system interface, parallel run)
 ;*******************************************
 
 ; works on beaufix with NCARG_ROOT=$NCL_DIR
@@ -86,7 +86,6 @@ begin
 ;       the third od550ss by od550ss_bin2       )
 
 ; ************* SIMULATION, its DIR, and possibly its files ****************
-  name_simu=getenv("EXPID")
   ; must receive a directory name 
   dir_simu=getenv("pnqc_dir")+"/"
   ; can receive a list of filenames (otherwise process whole dir)
@@ -101,12 +100,18 @@ begin
     tab       = str_get_tab()
     delimiter = space + tab
     files_in=str_split(files,delimiter)
-    ;print("'"+files_in+"'")
+    ; We want to generate an output filename which is unique in the context
+    ; where this script is launched in parallel on various file sets
+    ; We use some parts of the first filename : fields 1, 2, 7 of e.g.
+    ; abs550aer_AERmon_CNRM-CM6-1_amip_r98i1p1f2_gr_197901-197902.nc
+    fields=str_split(files_in(0),"_")
+    outfn="pnqcout_"+fields(0)+"_"+fields(1)+"_"+fields(6)+".txt"
   end if
     
   nvar=dimsizes(files_in)
   
   do k=0,nvar(0)-1
+    ;print("processing "+files_in(k))
     f = addfile(dir_simu+files_in(k),"r")
     var_in=systemfunc("echo "+files_in(k)+" | sed -e 's/_.*$//'")
     tmp = f->$var_in$
@@ -130,8 +135,12 @@ begin
         write_table(fileout,"a",[/"Attention !"/],"%s")
       end if
     end if
-    
-    print_table([/avgval,minval,maxval,units,files_in(k)/],"avg : %10.3f   min : %10.3f   max : %10.3f %10s | %s")
+
+    if ismissing(files) then 
+      print_table([/avgval,minval,maxval,units,files_in(k)/],"avg : %10.3f   min : %10.3f   max : %10.3f %10s | %s")
+    else
+      write_table(outfn,"a",[/avgval,minval,maxval,units,files_in(k)/],"avg : %10.3f   min : %10.3f   max : %10.3f %10s | %s")
+    end if
     delete(tmp)
     delete(minval)
     delete(maxval)

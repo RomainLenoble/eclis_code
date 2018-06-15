@@ -1579,11 +1579,12 @@ if [ $RESDATE -gt $ENDDATE ] && [ $exec_error -eq 0 ] && [ $RUNMAIL ] ; then
   if [ $LIOXKEEP -eq 1 ] ; then 
      if [ "$NCTIME$PREPARE$PNQC" ]  ; then 
          sbatch --partition=normal64 -N 1 --mem=60gb \
-             -J $EXPID"_QC" --out=[DIRREL]/listings/QC.out --time=30 \
+             -J $EXPID"_QC" --out=[DIRREL]/listings/QC.out --time=480 \
              --export=EXPID=$EXPID,RELDIR=$RELDIR,IOXKEEP=$IOXKEEPDIR,RUNMAIL=$RUNMAIL,NCTIME=$NCTIME,PREPARE=$PREPARE,PNQC=$PNQC \
              $HOM_TOOL/QC.sh
          echo -e "\nFinal QC has been launched, you will get a mail." >> filemssg.txt
          echo -e "Otherwise see [DIRREL]/listings/QC.out and *.out\n" >> filemssg.txt
+         echo -e "\nAlso, intermediate results can be seen in $(pwd)/pnqcout*.txt" >> filemssg.txt
      fi
   fi
   mail -s "Experiment $EXPID is finished (at DATFC=$((RESDATE-1)) )" $RUNMAIL < filemssg.txt

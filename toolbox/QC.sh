@@ -54,7 +54,8 @@ if [ $PREPARE ] ; then
     echo -e "---------------------------------------------------------------------------------------\n" >> $out
 fi
 if [ $PNQC ] ; then
-    maxproc=1 $PNQC $IOXKEEP > $RELDIR/listings/pnqc.out 2>&1
+    # Sur un run d'un mois, avec 570 fichiers de l'ordre de 2Go maxi, on utilise 13 Go et 8 minutes avec 10 procs
+    maxproc=10 $PNQC $IOXKEEP > $RELDIR/listings/pnqc.out 2>&1
     echo -e "\n-----------------------------------------------------------------------------------"  >> $out
     echo -e "PNQC results (also available at $RELDIR/listings/pnqc.out) " >> $out
     echo -e "----------------------------------------------------------------------------------------\n" >> $out
