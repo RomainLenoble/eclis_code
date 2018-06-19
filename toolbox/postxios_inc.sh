@@ -37,7 +37,14 @@ normalize_date () {
     year=${date:0:4}
     month=${date:4:2}
     day=${date:6:2}
-    [ $day == 00 ] && day=31 && month=$((10#$month - 1))
+    if [ $day == 00 ] ; then
+	month=$((10#$month - 1))
+	case $month in 
+	    1|3|5|7|8|10|12) day=31 ;;
+	    4|6|9|11) day=30 ;;
+	    2) day=28 ;; #leap years are not handled !
+	esac
+    fi
     [ $month -eq 0 ] && month=12 && year=$(( 10#$year - 1))
     printf "%4d%02d%02d" $year $((10#$month)) $((10#$day))
 }
