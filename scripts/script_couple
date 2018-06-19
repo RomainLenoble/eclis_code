@@ -148,7 +148,7 @@ set -e
 mkdir -p $RESTART ; 
 (cd $RESTART ; 
  [ $LATM -eq 1 ] && mkdir -p atm ; [ $LOCE -eq 1 ] && mkdir -p oce ; [ $LICE -eq 1 ] && mkdir -p ice 
- [ $LLSM -eq 1 ] && mkdir -p sfx ; [ $LRIV -eq 1 ] && mkdir -p riv ; [ $LCPL -eq 1 ] && mkdir -p cpl 
+ [ $LLSM -eq 1 ] && mkdir -p Sfx ; [ $LRIV -eq 1 ] && mkdir -p riv ; [ $LCPL -eq 1 ] && mkdir -p cpl 
  [ $LNIS -eq 1 ] && mkdir -p nis ; [ $LIOXOUT -eq 1 ] && mkdir -p iox ; : )
 mkdir -p ${FTEXP?} # Exits if FTEXP is not set
 cd $FTEXP 
@@ -204,7 +204,7 @@ fi
 
 if [ $LIOXOUT -eq 1 ] ; then 
   # Get Xios restart 
-  [ $LIOXREST -eq 1 -o $RESDATE -gt $INIDATE ] && \
+  [ $LIOXREST -eq 1 -o $RESDATE -gt $INIDATE ] && [ $LIOXYEARLY -ne 1 ] && \
       RECUP $( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE}) $RESTART/iox ${IOXRESARCH} ftres
   mkdir -p $IOXDIR 
   rm -fR ${IOXDIR}.$RESDATE  
@@ -410,6 +410,15 @@ function ERROR {
 trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 touch [this:depot]/step.[this:number].begin
 #
+# When step1 is skipped, some dirs have not been created :
+mkdir -p $RESTART ; 
+(cd $RESTART ; 
+ [ $LATM -eq 1 ] && mkdir -p atm ; [ $LOCE -eq 1 ] && mkdir -p oce ; [ $LICE -eq 1 ] && mkdir -p ice 
+ [ $LLSM -eq 1 ] && mkdir -p sfx ; [ $LRIV -eq 1 ] && mkdir -p riv ; [ $LCPL -eq 1 ] && mkdir -p cpl 
+ [ $LNIS -eq 1 ] && mkdir -p nis ; [ $LIOXOUT -eq 1 ] && mkdir -p iox ; : )
+mkdir -p ${FTEXP?} # Exits if FTEXP is not set
+
+
 # For efficient I/O, choose node-local file system ${TMP_LOC} if no more than one node used
 # Next include may define TMP_LOC, if necessary, and may define RUNDIR (as $WORKDIR of $FTDIR)
 #MTOOL include files=arch.tmploc.[this:cpunodes] 
@@ -577,7 +586,7 @@ fi
  
 # Linking Xios restart (from $RESTART) at first iteration
 [ $LIOXOUT -eq 1 ] && [ $LIOXREST -eq 1 -o $RUNDATE -gt $INIDATE ] && [ $IMONTH -eq 1 ] &&\
-    $CPRST $RESTART/iox/$( SUBS ${IOXRESGEN} _DDDD_ ${RUNDATE}) ${IOXRESIO} 
+    [ $LIOXYEARLY -ne 1 ] && $CPRST $RESTART/iox/$( SUBS ${IOXRESGEN} _DDDD_ ${RUNDATE}) ${IOXRESIO} 
 
 
   # Getting base namelists
@@ -642,9 +651,13 @@ fi
       out=$DIR_LISTING/dr2xml_$YEAR.out
       echo "Output of dr2xml lies at $out"
       DRBEGIN=$(date +%s)
-      REAL_END_DATE=${REAL_END_DATE:-$ENDDATE}
+      if [ $LIOXYEARLY -eq 1 ] ; then ACTUAL_END_DATE=$(YYYYMMDD_plus_MM $RESDATE $NMONTH)
+      else 
+          ACTUAL_END_DATE=${REAL_END_DATE:-$ENDDATE}
+          ACTUAL_END_DATE=$(YYYYMMDD_plus_DD $ACTUAL_END_DATE 1)
+      fi
       eval $DR2XML $EXPID [DIRREL]/dr_laboratory_settings.py [DIRREL]/dr_experiment_settings.py $YEAR \
-          $(YYYYMMDD_plus_DD $REAL_END_DATE 1) $IOXDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
+          $ACTUAL_END_DATE $IOXDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
            { ERROR_CAUSE=" dr2xml - see $out" ; cat $out ; ERROR; }
       DREND=$(date +%s)
       DRSUM=$(( 10#$DREND - 10#$DRBEGIN ))
@@ -970,7 +983,7 @@ fi
     [ $LNIS -eq 1 ] && [ $CPLNISRESGEN ] && [ "$CPLNISRESGEN" ] && TOPUT cp ${CPLNISRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLNISRESGEN} _DDDD_ ${NEXTDATE})
   fi
   if [ $LIOXOUT -eq 1 ]; then 
-    if [ -f $IOXRESIO ] ; then
+    if [ -f $IOXRESIO ] && [ $LIOXYEARLY -ne 1 ]; then
        TOPUT cp ${IOXRESIO} $RESTART/iox $IOXRESARCH ftputres.${RESDATE} $( SUBS ${IOXRESGEN} _DDDD_ ${NEXTDATE})
     #else
     #   echo "Xios restart file is missing; this means that Xios did not write any incremental file; so, check your file_defs or the value of Eclis parameter LIOXOUT"
@@ -1118,7 +1131,6 @@ fi
 launch=3
 CPBEGIN=$(date +%s)
 # Copy or move Xios incremental files to another dir (for transfer during step 3)
-#if [ $LIOXOUT -eq 1 -a ${LIOXPUT:-1} -eq 1 ]; then 
 if [ $LIOXOUT -eq 1 ]; then 
   if [ $exec_error -eq 0 ] ; then 
 
@@ -1488,9 +1500,20 @@ if [ $LIOXOUT -eq 1 ] ; then
           LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) 
           [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $NEXTDATE >> [DIRREL]/iox_backups
         fi
-        cfiles=${IOXDIR}.$RESDATE/complete_files 
-        if [ $LIOXKEEP -eq 1 -a -s $cfiles ] ; then 
-           while read file ; do mv ${IOXDIR}.$RESDATE/$file $IOXKEEPDIR ; done < $cfiles
+        if [ $LIOXKEEP -eq 1 ] ; then 
+          if [ $LIOXYEARLY -eq 0 ] ; then 
+              cfiles=${IOXDIR}.$RESDATE/complete_files 
+              if [ -s $cfiles] ; then 
+                while read file ; do mv ${IOXDIR}.$RESDATE/$file $IOXKEEPDIR ; done < $cfiles
+             fi
+          else 
+             # If the target dir already exists, move all files, else move dir
+             if [ -d $IOXKEEPDIR/$RESDATE ] ; then 
+                 mv -f ${IOXDIR}.$RESDATE/* $IOXKEEPDIR/$RESDATE
+             else
+                 mv ${IOXDIR}.$RESDATE $IOXKEEPDIR/$RESDATE
+             fi
+          fi
         fi
         rm -fR ${IOXDIR?}.$RESDATE 
       fi

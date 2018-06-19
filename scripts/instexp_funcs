@@ -340,6 +340,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	LIOXPUT=$LIOXPUT  #disable ftput of IOX outputs if set to 0 - for dev purpose
 	IOXDIR=$IOXDIR
 	POSTIOX=$POSTIOX
+	LIOXYEARLY=${LIOXYEARLY:-0} # Ask dr2xml that diag files do finish at each run end
 	IOXOUTPATT="$IOXOUTPATT"
 	IOXOUTARCH="$IOXOUTARCH"
 	IOXRESARCH="${IOXRESARCH}"
