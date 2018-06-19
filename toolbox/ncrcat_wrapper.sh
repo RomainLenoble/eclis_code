@@ -1,39 +1,79 @@
 #!/bin/bash
 set -x 
-# Applies ncrcat across files scattered in all subdirs of a dir, taking on file per dir
-# Files must have a regular naming pattern with begin and end date at filename end (see regexp)
+# Applies ncrcat across files scattered in all subdirs of a dir, taking as much
+# file as exists in each dir
+# Files must have a regular naming pattern with begin and end date at filename end (see $regexp)
+# Files that do not match the pattern (e.g. fixed files) are simply copied 
 
-# Assumes that ls can list these dirs in adequate order
+# Assumes that ls can list these dirs in adequate order, and that a break for a
+# pattern existence along dirs sequence must translate in a break in ncrcat inputs
+# (and that no other break is needed)
 
-# For now,
-#  - does not handle holes in time sequences
+# Using xargs, works on thread number given by third arg (defaults to 1 or 40 depending on launch method) 
+# Use an auxilliary script for using xargs
+
+# For now :
 #  - does not create new uuids for output files
-#  - works sequentially
+#  - does not put a limit on assembled file size
+#  - does not erase input files
 
-files=$(cd $1 ; ls */*nc)
-mkdir -p $2 ; out=$(cd $2; pwd) ; 
+# Not yet tested at scale (e.g. 150 dirs * 600 files per dir)
+# On 10 dirs of yearly toy (25*12*L9) amip outputs with ~500 files each :
+#    takes 15 minutes on a node with 40 threads
 
-patterns=ncrcat.patterns.tmp.$$
+# Example of sbatch launch :
+# sbatch -J ncrcat $ECLIS/toolbox/ncrcat_wrapper.sh input_dir output_dir 
+
+#SBATCH --ntasks=40
+#SBATCH --ntasks-per-core=1
+#SBATCH --time=59
+#SBATCH --mem=60gb
+#SBATCH --exclusive
+#SBATCH --export=ALL
+#SBATCH --partition=normal64
+#SBATCH --qos=normal
+#SBATCH --no-requeue
+
+dir=$1
+out=${2:-$dir} ; mkdir -p $out ; out=$(cd $out; pwd)
+
+#Set maxproc to 1 if not launched by sbatch and not instructed otherwise
+if [[ $0 != *slurm* ]] ; then maxproc=${maxproc:-1} ; else maxproc=40 ; fi
+
+# A trick for the case when this script is launched by sbatch
+if [[ $0 == *slurm_script ]] ; then
+    Path=$(scontrol show job ${SLURM_JOB_ID}|grep -i Command|sed -e 's/Command=//'| awk '{print $1}')
+    here=$(dirname $Path)
+else here=$(cd $(dirname $0); pwd) ; fi
+
+patterns=$out/ncrcat.patterns.tmp.$$
+fixed=$out/ncrcat.fixed.tmp.$$
+
+# A regular expression to match various parts of filenames
 regexp=".*/(.*)_([0-9]{4,14})([-_])([0-9]{4,14}).nc"
 
+# List the various filename patterns
+files=$(cd $dir ; ls */*nc)
+> $patterns ; >$fixed
 for f in $files ; do
     pattern=$(echo $f | sed -r "s%$regexp%\1%")
-    echo $pattern > $patterns
+    if [ $pattern != $f ] ; then
+	echo $pattern >> $patterns
+    else
+	# Fixed field
+	echo $(basename $f) > $fixed
+    fi
 done
-sort -u $patterns > $out/${patterns}.sorted
-rm $patterns
-
+sort -u $patterns > ${patterns}.sorted 
+sort -u $patterns > ${fixed}.sorted 
 module load nco
-
-cd $1
-while read pattern; do
-    dirs=$(ls -d *)
-    files=$(ls */${pattern}*.nc)
-    first=$(echo $files | awk '{print $1}')
-    begin=$(echo $first | sed -r "s%$regexp%\2%")
-    last=$(echo $files | awk '{print $NF}')
-    end=$(echo $last | sed -r "s%$regexp%\4%")
-    ncrcat -h -H -O $files $out/${pattern}_${begin}-${end}.nc
-done < $out/${patterns}.sorted
-
-rm $out/${patterns}.sorted
+cd $dir
+cat ${patterns}.sorted | xargs -P$maxproc -n1 $here/ncrcat_internal.sh $out $regexp
+cd $dir
+while read f ; do
+    for d in $(ls) ; do
+	[ ! -d $d ] && continue
+	[ -f $d/$f ] && cp $d/$f $out && break
+    done
+done < ${fixed}.sorted
+rm $patterns ${patterns}.sorted $fixed ${fixed}.sorted
