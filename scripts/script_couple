@@ -654,7 +654,7 @@ fi
       if [ $LIOXSAFE -eq 1 ] ; then 
           ACTUAL_END_DATE=$(YYYYMMDD_plus_MM $RESDATE $NMONTH)
           [ $ACTUAL_END_DATE -gt $(YYYYMMDD_plus_DD $ENDDATE 1) ] && \
-               $ACTUAL_END_DATE=$(YYYYMMDD_plus_DD $ENDDATE 1)  
+               ACTUAL_END_DATE=$(YYYYMMDD_plus_DD $ENDDATE 1)  
           IOXOUTDIR=${IOXKEEPDIR}/${RESDATE}
           mkdir -p $IOXOUTDIR
       else 
