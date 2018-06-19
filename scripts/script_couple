@@ -653,15 +653,15 @@ fi
       DRBEGIN=$(date +%s)
       if [ $LIOXSAFE -eq 1 ] ; then 
           ACTUAL_END_DATE=$(YYYYMMDD_plus_MM $RESDATE $NMONTH)
-          OUTDIR=${IOXKEEP}.${RESDATE}
-          mkdir -p $OUTDIR
+          IOXOUTDIR=${IOXKEEPDIR}/${RESDATE}
+          mkdir -p $IOXOUTDIR
       else 
           ACTUAL_END_DATE=${REAL_END_DATE:-$ENDDATE}
           ACTUAL_END_DATE=$(YYYYMMDD_plus_DD $ACTUAL_END_DATE 1)
-          OUTDIR=$IOXDIR
+          IOXOUTDIR=$IOXDIR
       fi
       eval $DR2XML $EXPID [DIRREL]/dr_laboratory_settings.py [DIRREL]/dr_experiment_settings.py $YEAR \
-          $ACTUAL_END_DATE $OUTDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
+          $ACTUAL_END_DATE $IOXOUTDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
            { ERROR_CAUSE=" dr2xml - see $out" ; cat $out ; ERROR; }
       DREND=$(date +%s)
       DRSUM=$(( 10#$DREND - 10#$DRBEGIN ))
@@ -1137,30 +1137,40 @@ CPBEGIN=$(date +%s)
 # Copy or move Xios incremental files to another dir (for transfer during step 3)
 if [ $LIOXOUT -eq 1 ]; then 
   if [ $exec_error -eq 0 ] ; then 
+     if [ $LIOXSAFE -eq 0 ] ; then 
 
-    mkdir -p ${IOXDIR}.$RESDATE
-    LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) # defined in run_functions.sh
-    [ $AT_END -eq 1 ] && LBACKUP_TS=1
-    # Check if ENDDATE has been changed during job run
-    DATF=$(grep ^DATF [DIRREL]/${EXPID}_his | head -n 1 | awk '{print $2}')
-    [ ${DATF:-999999} -lt $NEXTDATE ] && LBACKUP_TS=1
-    (time $POSTIOX $NEXTDATE $IOXDIR [DIRREL]/iox_index ${IOXDIR}.$RESDATE $LBACKUP_TS $AT_END $LDR $RUNDIR) || \
-        { ERROR_CAUSE="in POSTIOX : $POSTIOX" ; ERROR ; }
-    cp [DIRREL]/iox_index $DIR_LISTING/iox_index.${RESDATE}
+       mkdir -p ${IOXDIR}.$RESDATE
+       LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) # defined in run_functions.sh
+       [ $AT_END -eq 1 ] && LBACKUP_TS=1
+       # Check if ENDDATE has been changed during job run
+       DATF=$(grep ^DATF [DIRREL]/${EXPID}_his | head -n 1 | awk '{print $2}')
+       [ ${DATF:-999999} -lt $NEXTDATE ] && LBACKUP_TS=1
+       (time $POSTIOX $NEXTDATE $IOXDIR [DIRREL]/iox_index ${IOXDIR}.$RESDATE $LBACKUP_TS $AT_END $LDR $RUNDIR) || \
+           { ERROR_CAUSE="in POSTIOX : $POSTIOX" ; ERROR ; }
+       cp [DIRREL]/iox_index $DIR_LISTING/iox_index.${RESDATE}
+
+       if [ "$NCTIME" ]  ; then 
+           out_nctime=[DIRREL]/last_nctime.out
+           time nctime_option="axis --on-fly" $NCTIME ${IOXDIR} >${out_nctime}_uncomplete 2>&1 || \
+           { ERROR_CAUSE="in nctime - see ${out_nctime}_uncomplete" ; ERROR ; }
+       fi
+       dir_to_check=${IOXDIR}.$RESDATE
+       
+    else 
+       dir_to_check=$IOXKEEPDIR/$RESDATE
+    fi
 
     nb_past_backups=$(cat [DIRREL]/iox_backups | wc -l)
     # Run PrePARE for first backup # (used to be also for last job of the simulation )
-    if [ "$PREPARE" ] && [ $LBACKUP_TS -eq 1 -a $nb_past_backups -eq 1 ] ; then 
+    if [ "$PREPARE" ] && [ ${LBACKUP_TS:-0} -eq 1 -a $nb_past_backups -eq 1 ] ; then 
         out_prepare=[DIRREL]/last_prepare.out
-        time $PREPARE ${IOXDIR}.$RESDATE  >$out_prepare 2>&1 || \
+        time $PREPARE $dir_to_check  >$out_prepare 2>&1 || \
         { ERROR_CAUSE="in PrePARE - see $out_prepare" ; ERROR ; }
     fi
     # QC systematically using nctime 
     if [ "$NCTIME" ]  ; then 
         out_nctime=[DIRREL]/last_nctime.out
-        time nctime_option="axis --on-fly" $NCTIME ${IOXDIR} >${out_nctime}_uncomplete 2>&1 || \
-        { ERROR_CAUSE="in nctime - see ${out_nctime}_uncomplete" ; ERROR ; }
-        time nctime_option="axis" $NCTIME ${IOXDIR}.$RESDATE >>${out_nctime}_complete 2>&1 || \
+        time nctime_option="axis" $NCTIME $dir_to_check >>${out_nctime}_complete 2>&1 || \
         { ERROR_CAUSE="in nctime - see ${out_nctime}_complete" ; ERROR ; }
     fi
   fi
@@ -1506,7 +1516,7 @@ if [ $LIOXOUT -eq 1 ] ; then
         fi
         if [ $LIOXKEEP -eq 1 -a $LIOXSAFE -eq 0 ] ; then 
            cfiles=${IOXDIR}.$RESDATE/complete_files 
-           if [ -s $cfiles] ; then 
+           if [ -s $cfiles ] ; then 
              while read file ; do mv ${IOXDIR}.$RESDATE/$file $IOXKEEPDIR ; done < $cfiles
           fi
         fi
@@ -1599,7 +1609,7 @@ if [ $RESDATE -gt $ENDDATE ] && [ $exec_error -eq 0 ] && [ $RUNMAIL ] ; then
          sbatch --partition=normal64 -N 1 --mem=60gb \
              -J $EXPID"_QC" --out=[DIRREL]/listings/QC.out --time=480 \
              --export=EXPID=$EXPID,RELDIR=$RELDIR,IOXKEEP=$IOXKEEPDIR,RUNMAIL=$RUNMAIL,NCTIME=$NCTIME,PREPARE=$PREPARE,PNQC=$PNQC \
-             $HOM_TOOL/QC.sh
+             $HOM_TOOL/QC.sh $LIOXSAFE
          echo -e "\nFinal QC has been launched, you will get a mail." >> filemssg.txt
          echo -e "Otherwise see [DIRREL]/listings/QC.out and *.out\n" >> filemssg.txt
          echo -e "\nAlso, intermediate results can be seen in $(pwd)/pnqcout*.txt" >> filemssg.txt

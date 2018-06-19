@@ -3,6 +3,8 @@
 # Quality control step at end of a CNRM-CM CMIP6 simulation
 # Must have exported environment varianbles EXPID, RUNMAIL, RELDIR, IOXKEEP, PREPARE, PNQC, NCTIME
 #    Last three are dedicated QC scripts, and can be empty strings, if not wished
+# If first arg is 1, will first assemble output files using ncrcnat_wrapper.sh
+
 # Can run as batch job or interactively
 # Can also export $maxproc , e.g. maxproc=1 for running interactively
 
@@ -27,6 +29,13 @@
 #Set maxproc to 1 if not launched by sbatch
 [[ $0 != *slurm* ]] && maxproc=1
 
+# A trick for the case when this script is launched by sbatch
+if [[ $0 == *slurm_script ]] ; then
+    Path=$(scontrol show job ${SLURM_JOB_ID}|grep -i Command|sed -e 's/Command=//'| awk '{print $1}')
+    here=$(dirname $Path)
+else here=$(cd $(dirname $0); pwd) ; fi
+
+
 set -x
 set -e
 env
@@ -35,6 +44,17 @@ out=QC.out.tmp.$$ ; > $out
 QCMAIL=$RUNMAIL
 # Avoid next scripts to send a mail
 export RUNMAIL=
+
+HAS_TO_NCRCAT=${1:-0}
+if [ $HAS_TO_NCRCAT -eq 1 ] ; then
+    echo "Cannot yet perform QC when LIOXSAFE=1" >>$out
+    exit 0
+    mkdir ${IOXKEEP}.tmp
+    $here/ncrcat_wrapper.sh $IOXKEEP ${IOXKEEP}.tmp 40
+    mv ${IOXKEEP} ${IOXKEEP]}.old
+    mv ${IOXKEEP}.tmp ${IOXKEEP}
+fi
+
 
 # In case RELDIR is not an experiment relance directory
 mkdir -p $RELDIR/listings/
