@@ -1170,7 +1170,7 @@ if [ $LIOXOUT -eq 1 ]; then
     # QC systematically using nctime 
     if [ "$NCTIME" ]  ; then 
         out_nctime=[DIRREL]/last_nctime.out
-        time nctime_option="axis" $NCTIME $dir_to_check >>${out_nctime}_complete 2>&1 || \
+        time nctime_option="axis" $NCTIME $dir_to_check >${out_nctime}_complete 2>&1 || \
         { ERROR_CAUSE="in nctime - see ${out_nctime}_complete" ; ERROR ; }
     fi
   fi
