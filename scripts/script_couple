@@ -204,7 +204,7 @@ fi
 
 if [ $LIOXOUT -eq 1 ] ; then 
   # Get Xios restart 
-  [ $LIOXREST -eq 1 -o $RESDATE -gt $INIDATE ] && [ $LIOXYEARLY -ne 1 ] && \
+  [ $LIOXREST -eq 1 -o $RESDATE -gt $INIDATE ] && [ $LIOXSAFE -ne 1 ] && \
       RECUP $( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE}) $RESTART/iox ${IOXRESARCH} ftres
   mkdir -p $IOXDIR 
   rm -fR ${IOXDIR}.$RESDATE  
@@ -586,7 +586,7 @@ fi
  
 # Linking Xios restart (from $RESTART) at first iteration
 [ $LIOXOUT -eq 1 ] && [ $LIOXREST -eq 1 -o $RUNDATE -gt $INIDATE ] && [ $IMONTH -eq 1 ] &&\
-    [ $LIOXYEARLY -ne 1 ] && $CPRST $RESTART/iox/$( SUBS ${IOXRESGEN} _DDDD_ ${RUNDATE}) ${IOXRESIO} 
+    [ $LIOXSAFE -ne 1 ] && $CPRST $RESTART/iox/$( SUBS ${IOXRESGEN} _DDDD_ ${RUNDATE}) ${IOXRESIO} 
 
 
   # Getting base namelists
@@ -651,13 +651,17 @@ fi
       out=$DIR_LISTING/dr2xml_$YEAR.out
       echo "Output of dr2xml lies at $out"
       DRBEGIN=$(date +%s)
-      if [ $LIOXYEARLY -eq 1 ] ; then ACTUAL_END_DATE=$(YYYYMMDD_plus_MM $RESDATE $NMONTH)
+      if [ $LIOXSAFE -eq 1 ] ; then 
+          ACTUAL_END_DATE=$(YYYYMMDD_plus_MM $RESDATE $NMONTH)
+          OUTDIR=${IOXKEEP}.${RESDATE}
+          mkdir -p $OUTDIR
       else 
           ACTUAL_END_DATE=${REAL_END_DATE:-$ENDDATE}
           ACTUAL_END_DATE=$(YYYYMMDD_plus_DD $ACTUAL_END_DATE 1)
+          OUTDIR=$IOXDIR
       fi
       eval $DR2XML $EXPID [DIRREL]/dr_laboratory_settings.py [DIRREL]/dr_experiment_settings.py $YEAR \
-          $ACTUAL_END_DATE $IOXDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
+          $ACTUAL_END_DATE $OUTDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
            { ERROR_CAUSE=" dr2xml - see $out" ; cat $out ; ERROR; }
       DREND=$(date +%s)
       DRSUM=$(( 10#$DREND - 10#$DRBEGIN ))
@@ -983,7 +987,7 @@ fi
     [ $LNIS -eq 1 ] && [ $CPLNISRESGEN ] && [ "$CPLNISRESGEN" ] && TOPUT cp ${CPLNISRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLNISRESGEN} _DDDD_ ${NEXTDATE})
   fi
   if [ $LIOXOUT -eq 1 ]; then 
-    if [ -f $IOXRESIO ] && [ $LIOXYEARLY -ne 1 ]; then
+    if [ -f $IOXRESIO ] && [ $LIOXSAFE -ne 1 ]; then
        TOPUT cp ${IOXRESIO} $RESTART/iox $IOXRESARCH ftputres.${RESDATE} $( SUBS ${IOXRESGEN} _DDDD_ ${NEXTDATE})
     #else
     #   echo "Xios restart file is missing; this means that Xios did not write any incremental file; so, check your file_defs or the value of Eclis parameter LIOXOUT"
@@ -1500,19 +1504,10 @@ if [ $LIOXOUT -eq 1 ] ; then
           LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) 
           [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $NEXTDATE >> [DIRREL]/iox_backups
         fi
-        if [ $LIOXKEEP -eq 1 ] ; then 
-          if [ $LIOXYEARLY -eq 0 ] ; then 
-              cfiles=${IOXDIR}.$RESDATE/complete_files 
-              if [ -s $cfiles] ; then 
-                while read file ; do mv ${IOXDIR}.$RESDATE/$file $IOXKEEPDIR ; done < $cfiles
-             fi
-          else 
-             # If the target dir already exists, move all files, else move dir
-             if [ -d $IOXKEEPDIR/$RESDATE ] ; then 
-                 mv -f ${IOXDIR}.$RESDATE/* $IOXKEEPDIR/$RESDATE
-             else
-                 mv ${IOXDIR}.$RESDATE $IOXKEEPDIR/$RESDATE
-             fi
+        if [ $LIOXKEEP -eq 1 -a $LIOXSAFE -eq 0 ] ; then 
+           cfiles=${IOXDIR}.$RESDATE/complete_files 
+           if [ -s $cfiles] ; then 
+             while read file ; do mv ${IOXDIR}.$RESDATE/$file $IOXKEEPDIR ; done < $cfiles
           fi
         fi
         rm -fR ${IOXDIR?}.$RESDATE 
