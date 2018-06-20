@@ -771,6 +771,23 @@ done
 echo $REP
 }
 
+delete_redundant_tar ()
+{
+    local COMP=$1
+    local RESGEN=$2
+    local pattern
+    cd $RESTART/$COMP
+    pattern=${RESGEN/_DDDD_/*}
+    #
+    pattern_tar=${pattern/_NUMPROC/}
+    nbtar=$(ls $pattern_tar | wc -w)
+    #
+    pattern_pieces=${pattern/_NUMPROC/_*}
+    pattern_pieces=${pattern_pieces/.tar/}
+    nbp=$(ls $pattern_pieces | wc -w)
+    [ $nbtar -eq 1 -a $nbp -gt 1 ] && rm $(ls $pattern_tar)
+}
+
 manage_tar_restart () {
     # auxilliary function : create a restart tar file with right number of well-named components
     # from file $REST, and put it in directory $RESTART/$COMP
@@ -788,7 +805,8 @@ manage_tar_restart () {
 	    tar -cf ocres.tmp ${restartpat/.tar/} ; mv -f ocres.tmp $restartpat; )
     else # Must rename component files according to current experiment. And optionnaly rebuild 
 	echo " ****** Renaming $COMP restart pieces "
-	mkdir -p tartmp ; cd tartmp ; tar -xf $RESTART/$COMP/$restartpat ; 
+	( cd $RESTART/$COMP
+	mkdir -p tartmp ; cd tartmp ;	tar -xf $RESTART/$COMP/$restartpat ; 
 	resg=$(SUBM $RESGEN _DDDD_ ${INIDATE} ".tar" "")
 	for file in $(ls) ; do 
 	    mv $file $(restart_name $resg NUMPROC $file $REGEXP) ; 
@@ -799,8 +817,9 @@ manage_tar_restart () {
 	    $TOOL/rebuild_nemo_outputs.sh
 	    ret=$?
 	fi
-	rm $RESTART/$COMP/$restartpat ; tar -cf $RESTART/$COMP/$restartpat * 
-	cd .. ; rm -fR tartmp
+	rm $RESTART/$COMP/$restartpat ; tar -cf $RESTART/$COMP/$restartpat *
+	mv * .. ; cd .. ; rm -fR tartmp
+	)
 	return $ret
     fi
 }

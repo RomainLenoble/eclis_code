@@ -148,7 +148,7 @@ set -e
 mkdir -p $RESTART ; 
 (cd $RESTART ; 
  [ $LATM -eq 1 ] && mkdir -p atm ; [ $LOCE -eq 1 ] && mkdir -p oce ; [ $LICE -eq 1 ] && mkdir -p ice 
- [ $LLSM -eq 1 ] && mkdir -p Sfx ; [ $LRIV -eq 1 ] && mkdir -p riv ; [ $LCPL -eq 1 ] && mkdir -p cpl 
+ [ $LLSM -eq 1 ] && mkdir -p sfx ; [ $LRIV -eq 1 ] && mkdir -p riv ; [ $LCPL -eq 1 ] && mkdir -p cpl 
  [ $LNIS -eq 1 ] && mkdir -p nis ; [ $LIOXOUT -eq 1 ] && mkdir -p iox ; : )
 mkdir -p ${FTEXP?} # Exits if FTEXP is not set
 cd $FTEXP 
@@ -364,7 +364,7 @@ function ERROR {
    You may look at 
    - [DIRREL]/last_run_stderr (not only at bottom; search for 'SIG' and 'error' too)
    - [DIRREL]/last_*  (model(s) listings - see bottom)
-   - [DIRREL]/steps/step.02.out (useful : the list of files after run crash)
+   - [DIRREL]/steps/step.[this:number].out (useful : the list of files after run crash)
    Once issue is fixed , use : xrelan $EXPID
 
    """>filemssg.txt
@@ -384,7 +384,7 @@ function ERROR {
    [ $RUNMAIL ] && mail -s "$EXPID compute error $YEAR$MONTH on [this:host]" $RUNMAIL < filemssg.txt
  else 
    text="preparing execution"
-   [ $launch -eq 3 ] && text="step 2 (after mpirun)"
+   [ $launch -eq 3 ] && text="step [this:number] (after mpirun)"
    echo """ 
    Error in $text $YEAR$MONTH - $ERROR_CAUSE
    Look at step output ($MTOOL_STEP_DEPOT/step.[this:number].out), 
@@ -1243,19 +1243,19 @@ if [ $ARCHIVING != BEFORE ] ; then
   if [ -z $NEXTDATE ] ; then # this step3 has been launched directly by sbatch (and not by step2)
      # assume it is a re-launch 
      if [ ${LCHKARCH:-1} -eq 0 ] ; then 
-          ERROR_SUBJECT="$EXPID : can do nothing for this step3 - relaunch !" 
+          ERROR_SUBJECT="$EXPID : can do nothing for this post-pro step - relaunch !" 
           ERROR_TEXT="$ERROR_SUBJECT" && ERROR
      fi
      if [ ! -f $FTEXP/a_postpro_is_pending ] ; then
-       ERROR_SUBJECT="$EXPID : cannot re-run step 3" 
+       ERROR_SUBJECT="$EXPID : cannot re-run post-pro step " 
        ERROR_TEXT="No lock file nor NEXTDATE, better relaunch from [DATE]"
        ERROR
      fi
      # It is a re-run after a blocking by a step3 issue for a former date. Find NEXTDATE
      read RSDATE DEPOT NEXTDATE exec_error < $FTEXP/a_postpro_is_pending 
      if [ -z $NEXTDATE -o $RSDATE -ne $RESDATE ] ; then 
-       ERROR_SUBJECT="$EXPID : cannot re-run step 3" 
-       ERROR_TEXT="$EXPID : crashed step 3 cannot be relaunched : wrong info in lock file, see Eclis wizard"
+       ERROR_SUBJECT="$EXPID : cannot re-run post-pro step " 
+       ERROR_TEXT="$EXPID : crashed post-pro step cannot be relaunched : wrong info in lock file, see Eclis wizard"
        cat $FTEXP/a_postpro_is_pending 2>/dev/null
        rm -f $FTEXP/a_postpro_is_pending 
        ERROR
@@ -1281,18 +1281,18 @@ if [ $ARCHIVING != BEFORE ] ; then
          for date $daterr of experiment [MNEMO]. If you want to avoid headaches 
          and spoiling CPU and elapsed time, here is the recipe : 
     
-          1- Investigate errors $stepdir/step.03.out and fix it if any :
+          1- Investigate errors $stepdir/step.[this:number].out and fix it if any :
                - it can be a problem of ELAPSFRONT too small, or a temporary outage 
                  of archive machine
                - if you don't see any error, the blocking may be due to an overlap
-                 of two consecutive step03 (for $daterr and $RESDATE); just proceed to next step
+                 of two consecutive postpro steps (for $daterr and $RESDATE); just proceed to next step
         
           2- Invoke wizard script xrelan as a 'dry run' (in order to check what it will do) :
                \$ECLIS/scripts/xrelan $EXPID 
         
           3- If this seems OK, let it work for real
                \$ECLIS/scripts/xrelan $EXPID -go
-               Note : this will resume both step.03 if needed (for $daterr and $RESDATE)       
+               Note : this will resume both postpro steps if needed (for $daterr and $RESDATE)       
         
              "
          ERROR_SUBJECT="$EXPID ftput error for $daterr is blocking ftput for $RESDATE"

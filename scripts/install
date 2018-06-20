@@ -1151,6 +1151,10 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    cat putrest && err=1
 	rm -f $$.ftputout putrest 
     fi
+    # For restart directories having both a tar file and restart pieces files, delete former
+    [ $LOCE -eq 1 ] &&  [ $LOCEREST -eq 1 ] && delete_redundant_tar oce $OCERESGEN
+    [ $LICE -eq 1 ] &&  [ $LICEREST -eq 1 ] && delete_redundant_tar ice $ICERESGEN
+    [ $LNIS -eq 1 ] &&  [ $LNISREST -eq 1 ] && delete_redundant_tar nis $NISRESGEN
     
 else echo " ****** WARN : Skipping restarts install " ; fi
 #
