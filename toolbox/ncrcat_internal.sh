@@ -11,12 +11,13 @@ pattern=$3
 dirs=$(ls -d *)
 first="" ; tocat=""; nb=0
 for d in $dirs padding_dirname ; do
-    files=$(ls $d/${pattern}*.nc 2>/dev/null)
+    patt=$(echo $pattern | sed -r -e 's/YYYYMMDD/*/')
+    echo patt=$patt
+    files=$(ls $d/${patt}.nc 2>/dev/null)
     if [ "$files" ] ; then
         # no break in pattern existing along consecutive dirs
 	if [ -z "$first" ] ; then
 	    first=$(echo $files | awk '{print $1}')
-	    begin=$(echo $first | sed -r "s%$regexp%\2%")
 	fi
 	last=$(echo $files | awk '{print $NF}')
 	tocat+=" $files"
@@ -25,8 +26,10 @@ for d in $dirs padding_dirname ; do
         # We have a break. Use ncrcat on the past files sequence
         if [ $last ] ; then 
   	    if [ $nb -gt 1 ] ; then 
- 	        end=$(echo $last | sed -r "s%$regexp%\4%")
-	     	ncrcat -h -H -O $tocat $out/${pattern}_${begin}-${end}.nc
+		begin=$(echo $first | sed -r -e "s%$regexp%\2%")
+ 	        end=$(echo $last | sed -r -e "s%$regexp%\4%")
+		name=$(echo $pattern | sed -r -e "s/YYYYMMDD/_${begin}-${end}/")
+	     	ncrcat -h -H -O $tocat $out/${name}.nc
 	    else cp $last $out; fi
 	    first="" ; last=""; tocat=""; nb=0
         fi

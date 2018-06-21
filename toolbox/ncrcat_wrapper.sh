@@ -50,13 +50,13 @@ patterns=$out/ncrcat.patterns.tmp.$$
 fixed=$out/ncrcat.fixed.tmp.$$
 
 # A regular expression to match various parts of filenames
-regexp=".*/(.*)_([0-9]{4,14})([-_])([0-9]{4,14}).nc"
+regexp=".*/(.*)_([0-9]{4,14})([-_])([0-9]{4,14})(.*).nc"
 
 # List the various filename patterns
-files=$(cd $dir ; ls */*nc)
+files=$(cd $dir ; ls */*.nc)
 > $patterns ; >$fixed
 for f in $files ; do
-    pattern=$(echo $f | sed -r "s%$regexp%\1%")
+    pattern=$(echo $f | sed -r -e "s%$regexp%\1YYYYMMDD\5%")
     if [ $pattern != $f ] ; then
 	echo $pattern >> $patterns
     else
@@ -64,16 +64,19 @@ for f in $files ; do
 	echo $(basename $f) > $fixed
     fi
 done
-sort -u $patterns > ${patterns}.sorted 
-sort -u $patterns > ${fixed}.sorted 
+sort -u $patterns > ${patterns}.sorted
+cat  ${patterns}.sorted
+sort -u $fixed > ${fixed}.sorted
+cat ${fixed}.sorted 
 module load nco
 cd $dir
-cat ${patterns}.sorted | xargs -P$maxproc -n1 $here/ncrcat_internal.sh $out $regexp
+cat ${patterns}.sorted | head -n 10000 | xargs -P$maxproc -n1 $here/ncrcat_internal.sh $out $regexp
 cd $dir
 while read f ; do
     for d in $(ls) ; do
 	[ ! -d $d ] && continue
-	[ -f $d/$f ] && cp $d/$f $out && break
+	[ -f $d/$f ] && cp $d/$f $out && break 1
     done
 done < ${fixed}.sorted
-rm $patterns ${patterns}.sorted $fixed ${fixed}.sorted
+#rm $patterns ${patterns}.sorted $fixed ${fixed}.sorted
+exit 0
