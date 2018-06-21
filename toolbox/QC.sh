@@ -28,6 +28,7 @@
 
 #Set maxproc to 1 if not launched by sbatch
 [[ $0 != *slurm* ]] && maxproc=1
+HAS_TO_NCRCAT=${1:-0}
 
 # A trick for the case when this script is launched by sbatch
 if [[ $0 == *slurm_script ]] ; then
@@ -38,50 +39,48 @@ else here=$(cd $(dirname $0); pwd) ; fi
 
 set -x
 set -e
-env
-out=QC.out.tmp.$$ ; > $out
 
+out=QC.out.tmp.$$ ; > $out
 QCMAIL=$RUNMAIL
 # Avoid next scripts to send a mail
 export RUNMAIL=
 
-HAS_TO_NCRCAT=${1:-0}
 if [ $HAS_TO_NCRCAT -eq 1 ] ; then
     echo "Cannot yet perform QC when LIOXSAFE=1" >>$out
     exit 0
     mkdir ${IOXKEEP}.tmp
     $here/ncrcat_wrapper.sh $IOXKEEP ${IOXKEEP}.tmp 40
-    mv ${IOXKEEP} ${IOXKEEP]}.old
+    mv ${IOXKEEP} ${IOXKEEP}.old
     mv ${IOXKEEP}.tmp ${IOXKEEP}
-fi
 
+else 
+    # In case RELDIR is not an experiment relance directory
+    mkdir -p $RELDIR/listings/
 
-# In case RELDIR is not an experiment relance directory
-mkdir -p $RELDIR/listings/
+    if [ $NCTIME ] ;then
+	nctime_maxproc=${maxproc:-40} $NCTIME $IOXKEEP > $RELDIR/listings/nctime_overlap.out 2>&1
+	repnctime=$?
+	echo -e "\n----------------------------------------------------------------------------------" >> $out
+	echo "Nctime QC exit code is $repnctime - see $RELDIR/listings/nctime_overlap.out for details" >> $out
+	echo -e "----------------------------------------------------------------------------------------\n" >> $out
+    fi
+    if [ $PREPARE ] ; then
+	maxproc=${maxproc:-40} $PREPARE $IOXKEEP > $RELDIR/listings/prepare.out 2>&1
+	repprepare=$?
+	echo -e "\n----------------------------------------------------------------------------------" >> $out
+	echo "PrePARE QC exit code is $repprepare - see $RELDIR/listings/prepare.out for details" >> $out
+	echo -e "---------------------------------------------------------------------------------------\n" >> $out
+    fi
+    if [ $PNQC ] ; then
+	# Sur un run d'un mois, avec 570 fichiers de l'ordre de 2Go maxi, on utilise 13 Go et 8 minutes avec 10 procs
+	maxproc=10 $PNQC $IOXKEEP > $RELDIR/listings/pnqc.out 2>&1
+	echo -e "\n-----------------------------------------------------------------------------------"  >> $out
+	echo -e "PNQC results (also available at $RELDIR/listings/pnqc.out) " >> $out
+	echo -e "----------------------------------------------------------------------------------------\n" >> $out
+	cat $RELDIR/listings/pnqc.out   >> $out
+    fi
 
-if [ $NCTIME ] ;then
-    nctime_maxproc=${maxproc:-40} $NCTIME $IOXKEEP > $RELDIR/listings/nctime_overlap.out 2>&1
-    repnctime=$?
-    echo -e "\n----------------------------------------------------------------------------------" >> $out
-    echo "Nctime QC exit code is $repnctime - see $RELDIR/listings/nctime_overlap.out for details" >> $out
-    echo -e "----------------------------------------------------------------------------------------\n" >> $out
 fi
-if [ $PREPARE ] ; then
-    maxproc=${maxproc:-40} $PREPARE $IOXKEEP > $RELDIR/listings/prepare.out 2>&1
-    repprepare=$?
-    echo -e "\n----------------------------------------------------------------------------------" >> $out
-    echo "PrePARE QC exit code is $repprepare - see $RELDIR/listings/prepare.out for details" >> $out
-    echo -e "---------------------------------------------------------------------------------------\n" >> $out
-fi
-if [ $PNQC ] ; then
-    # Sur un run d'un mois, avec 570 fichiers de l'ordre de 2Go maxi, on utilise 13 Go et 8 minutes avec 10 procs
-    maxproc=10 $PNQC $IOXKEEP > $RELDIR/listings/pnqc.out 2>&1
-    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
-    echo -e "PNQC results (also available at $RELDIR/listings/pnqc.out) " >> $out
-    echo -e "----------------------------------------------------------------------------------------\n" >> $out
-    cat $RELDIR/listings/pnqc.out   >> $out
-fi
-
 if [ $QCMAIL ] ; then
     subject="Experiment ${EXPID:-unknown} - QC results"
     [[ $(uname -n) =~ beaufix* ]] && relais="ssh beaufixtransfert7"

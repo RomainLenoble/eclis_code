@@ -203,42 +203,44 @@ if [ $LCPL -eq 1 ] ; then
 fi
 
 if [ $LIOXOUT -eq 1 ] ; then 
-  # Get Xios restart 
-  [ $LIOXREST -eq 1 -o $RESDATE -gt $INIDATE ] && [ $LIOXSAFE -ne 1 ] && \
-      RECUP $( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE}) $RESTART/iox ${IOXRESARCH} ftres
   mkdir -p $IOXDIR 
   rm -fR ${IOXDIR}.$RESDATE  
-  #
-  # Get backup-ed Xios incremental files if needed (i.e. no file available locally)
-  # and relevant (i.e. last backup date >= RESDATE)
-  #
-  nbioxfiles=$(ls $IOXDIR/*nc | wc -w)
-  #if [ $nbioxfiles -eq 0 -a $RESDATE -gt $INIDATE ] ; then
-  if [ $nbioxfiles -eq 0 -o $RERUN -eq 1 ] ; then
-    last_backup_nexdate=$(tail -n 1 [DIRREL]/iox_backups)
-    last_backup_nexdate=${last_backup_nexdate:-"???"}
-    if [ $last_backup_nexdate -ge $RESDATE -o $RERUN -eq 1 ] ; then 
-      python $HOM_TOOL/giftc.py $RESDATE $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 [DIRREL]/iox_index 1 $NMONTH
-      if [ $? -ne 0 ] ; then 
-          ERROR_SUBJECT=" $EXPID : Getting incremental files to complete crash or to rerun"
-          ERROR_TEXT=" Experiment $EXPID has invoked giftc.py for $RESDATE. It crashed. See job output "
-          ERROR
-      fi
-    else
-      if [ $RESDATE -gt $INIDATE ] ; then
-         ERROR_SUBJECT=" $EXPID must be resumed using xrelan"
-         ERROR_TEXT=" 
-           Experiment $EXPID was relaunched at $RESDATE and there is no 
-           incremental result file on $IOXDIR 
-           Last backup is dated $last_backup_nexdate, which is before the date to process ($RESDATE)
-           Please type the following to resume processing :
-               \$ECLIS/scripts/xrelan 
-          "
-         ERROR
-      fi
-    fi
-  else
-    echo "No need for getting backup incremental files"
+  if [ $LIOXSAFE -ne 1 ] ; then 
+     # Get Xios restart 
+     [ $LIOXREST -eq 1 -o $RESDATE -gt $INIDATE ] && \
+         RECUP $( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE}) $RESTART/iox ${IOXRESARCH} ftres
+     #
+     # Get backup-ed Xios incremental files if needed (i.e. no file available locally)
+     # and relevant (i.e. last backup date >= RESDATE)
+     #
+     nbioxfiles=$(ls $IOXDIR/*nc | wc -w)
+     #if [ $nbioxfiles -eq 0 -a $RESDATE -gt $INIDATE ] ; then
+     if [ $nbioxfiles -eq 0 -o $RERUN -eq 1 ] ; then
+       last_backup_nexdate=$(tail -n 1 [DIRREL]/iox_backups)
+       last_backup_nexdate=${last_backup_nexdate:-"???"}
+       if [ $last_backup_nexdate -ge $RESDATE -o $RERUN -eq 1 ] ; then 
+         python $HOM_TOOL/giftc.py $RESDATE $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 [DIRREL]/iox_index 1 $NMONTH
+         if [ $? -ne 0 ] ; then 
+             ERROR_SUBJECT=" $EXPID : Getting incremental files to complete crash or to rerun"
+             ERROR_TEXT=" Experiment $EXPID has invoked giftc.py for $RESDATE. It crashed. See job output "
+             ERROR
+         fi
+       else
+         if [ $RESDATE -gt $INIDATE ] ; then
+            ERROR_SUBJECT=" $EXPID must be resumed using xrelan"
+            ERROR_TEXT=" 
+              Experiment $EXPID was relaunched at $RESDATE and there is no 
+              incremental result file on $IOXDIR 
+              Last backup is dated $last_backup_nexdate, which is before the date to process ($RESDATE)
+              Please type the following to resume processing :
+                  \$ECLIS/scripts/xrelan 
+             "
+            ERROR
+         fi
+       fi
+     else
+       echo "No need for getting backup incremental files"
+     fi
   fi
 fi
 
@@ -1505,7 +1507,7 @@ cd $FTEXP
 #MTOOL include files=PUT
 
 # Backup Xios incremental outputs (with a check by PrePARE if applicable)
-if [ $LIOXOUT -eq 1 ] ; then 
+if [ $LIOXOUT -eq 1 -a $LIOXSAFE -ne 1 ] ; then 
   if [ $NEXTDATE ] ; then
     if [ $exec_error -eq 0 ] ; then 
       if [ -d ${IOXDIR}.$RESDATE ] ; then 
@@ -1516,7 +1518,7 @@ if [ $LIOXOUT -eq 1 ] ; then
           LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) 
           [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $NEXTDATE >> [DIRREL]/iox_backups
         fi
-        if [ $LIOXKEEP -eq 1 -a $LIOXSAFE -eq 0 ] ; then 
+        if [ $LIOXKEEP -eq 1 ] ; then 
            cfiles=${IOXDIR}.$RESDATE/complete_files 
            if [ -s $cfiles ] ; then 
              while read file ; do mv ${IOXDIR}.$RESDATE/$file $IOXKEEPDIR ; done < $cfiles
@@ -1562,6 +1564,7 @@ elif [ $exec_error -eq 0 ] ; then
 fi
 
 RESYEAR=$NEXTYEAR
+PREVIOUS_RESDATE=$RESDATE
 RESDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
 
 if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
@@ -1595,7 +1598,7 @@ rm -f $FTEXP/a_postpro_is_pending [DIRREL]/steps_previous
 if [ $exec_error -ne 0  -a ${launch:-1} -eq 1 ] ; then # error occurred during model(s) run 
    (set -e ; cd $RUNDIR"_errors" ; cd $(ls -rt | tail -n 1) ; \
     $ECLIS/scripts/desosse [DIRREL]/rundir/run_stderr > [DIRREL]/rundir/stack
-    cat [DIRREL]/rundir/stack > [DIRREL]/stack.${RESDATE} )&
+    cat [DIRREL]/rundir/stack > [DIRREL]/stack.${PREVIOUS_RESDATE} )&
 fi
 
 
