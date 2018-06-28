@@ -371,7 +371,7 @@ function ERROR {
 
    """>filemssg.txt
    if [ $LIOXOUT -eq 1 -a ${LIOXRISKY:-0} -eq 0 ] ; then  # Must delete incremental files which may be corrupted
-      rm -f $IOXDIR/*
+      rm -f $IOXOUTDIR/*
       echo """
       Warn !!! : Because the model crashed (and you didn't set LIOXRISKY to 1), your XIOS incremental outputs 
       could have been corrupted, and they HAVE BEEN DELETED. Thus, you must (after curing) re-submit by using  
