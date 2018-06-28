@@ -3,11 +3,12 @@
 #
 # (Must have a separate script in order to use xargs there for easy parallel execution)
 
-set -x
+#set -x
+set -e
 out=$1
-processed=$2
-sizes=$3
-dir=$4
+sizes=$2
+dir=$3
+log=$out/log/$dir ; mkdir -p $out/log ; > $log
 
 # A regular expression to match various parts of filenames
 regexp="(.*)_([0-9]{4,14})([-_])([0-9]{4,14})(.*).nc"
@@ -18,15 +19,15 @@ size_ok () {
     local begin=$1
     local end=$2
     l=${#begin}
-    if [ $l == 4 ] ; then duration=$(( (end-begin+1) *12 )) ;
+    if [ $l == 4 ] ; then duration=$(( (10#$end-10#$begin+1) *12 )) ;
     else
 	ybegin=${begin:0:4} ; yend=${end:0:4} ;
 	mbegin=${begin:4:2} ; mend=${end:4:2}
 	if [ $l == 6 ] ; then
-	    duration=$(( (yend-ybegin) *12 + mend - mbegin+1)) 
+	    duration=$(( (10#$yend-10#$ybegin) *12 + 10#$mend - 10#$mbegin+1)) 
 	else
 	    dbegin=${begin:6:2}; dend=${end:6:2}
-	    duration=$(( (yend-ybegin) *12 + mend - mbegin))
+	    duration=$(( (10#$yend-10#$ybegin) *12 + 10#$mend - 10#$mbegin))
 	fi
     fi
     [ $duration -le $maxduration ]
@@ -43,21 +44,21 @@ proche () {
     l=${#begin}
     if [ $l == 4 ] ; then [ $begin = $((end+1)) ]
     else
-	ybegin=10#${begin:0:4} ; yend=10#${end:0:4} ;
-	mbegin=10#${begin:4:2} ; mend=10#${end:4:2}
+	ybegin=${begin:0:4} ; yend=${end:0:4} ;
+	mbegin=${begin:4:2} ; mend=${end:4:2}
 	if [ $l == 6 ] ; then
-	    if [ $((ybegin)) -eq $((yend)) ]; then
-		[ $((mbegin)) -eq $((mend+1)) ]
+	    if [ $ybegin -eq $yend ]; then
+		[ $mbegin -eq $((10#$mend+1)) ]
 	    else
-		[ $((ybegin)) -eq $((yend+1)) -a $((mend)) -eq 12 -a $((mbegin)) -eq 1 ]
+		[ $ybegin -eq $((10#$yend+1)) -a $mend -eq 12 -a $mbegin -eq 1 ]
 	    fi
 	else
-	    dbegin=10#${begin:6:2}; dend=10#${end:6:2}
-	    if [ $((ybegin)) -eq $((yend)) ]; then
-		if [ $((mbegin)) -eq $((mend)) ]; then 
-		    [  $((dbegin)) -eq $((dend)) -o $((dbegin)) -eq $((dend+1)) ]
+	    dbegin=${begin:6:2}; dend=${end:6:2}
+	    if [ $ybegin -eq $yend ]; then
+		if [ $mbegin -eq $mend ]; then 
+		    [  $dbegin -eq $dend -o $dbegin -eq $((10#$dend+1)) ]
 		else
-		    [ $((mbegin)) -eq $((mend+1)) -a $((dbegin)) -eq 1 -a $((dend)) -ge 28 ]
+		    [ $mbegin -eq $((10#$mend+1)) -a 10#$dbegin -eq 1 -a 10#$dend -ge 28 ]
 		fi
 	    fi
 	fi
@@ -69,6 +70,7 @@ proche () {
 cd $dir
 var=$(echo $dir | cut -d "_" -f 2)
 table=$(echo $dir | cut -d "_" -f 3)
+grid=$(echo $dir | cut -d "_" -f 4)
 maxduration=$(grep -E "^$var *$table " $sizes | awk '
     {
        # returns duration in month when $3 =e.g. 6mo or 10y
@@ -76,17 +78,20 @@ maxduration=$(grep -E "^$var *$table " $sizes | awk '
        if ( u=="mo" ) print substr($3,1,length($3)-2) ; 
        else print substr($3,1,length($3)-1)*12 
     }' )
-echo "for $var and $table, maxduration=$maxduration"
-mkdir -p $processed/$dir
+#echo "for $var and $table, maxduration=$maxduration"
 
 do_cat () {
     # A piece of code useful at two places, further below
     [ -z "$tocat" ] && return
+    echo "Cat-ing these files of $(pwd) : $tocat "
     if [ $nb -gt 1 ] ; then 
-	name=$(echo $lastfile | sed -r -e "s/$regexp/\1_${verybegin}\3\4\5.nc/")
-	ncrcat -h -H -O $tocat $out/${name}.nc
-    else cp $tocat $out; fi
-    mv $tocat $processed/$dir
+	name=$(echo $lastfile | sed -r -e "s/$regexp/\1_${verybegin}\3\4\5/")
+	ncrcat -h -H -O $tocat $out/${name}.nc 
+	ncatted -O -a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $out/${name}.nc 
+    else
+	cp $tocat $out 
+    fi
+    rm $tocat 
 }
 
 
@@ -108,7 +113,7 @@ for file in $files ; do
 	    tocat+=" $file"
 	else
 	    # Must break the series==create cat file
-	    do_cat
+	    do_cat >> $log 2>&1
 	    # init new series of files
 	    tocat=" $file" ; verybegin=$begin ; nb=1
 	fi
@@ -116,14 +121,16 @@ for file in $files ; do
     previousend=$end
     lastfile=$file
 done
-do_cat
+do_cat >> $log 2>&1
 
 if [ $(echo $(ls) | wc -w) -gt 0 ] ; then
     echo -n "some files remaining in $dir ! : "
     ls
     exit 1
 else
+    rm $log
     cd .. ; rmdir $dir
+    echo "processed var/table/grid : $var $table $grid"
     exit 0
 fi
 

@@ -1,37 +1,49 @@
 #!/bin/bash
-set -x 
+#
+# transpose_and_ncrcat.sh
+#
 # Applies ncrcat across files scattered in all subdirs of a dir, taking as much
-# file as exists in each dir
-
-# Can be re-run after some failures , e.g. dtimeout
-
-# Searched dirs have an 8-digit name (YYYYMMDD)
+# file as exists in each dir. Searched dirs have an 8-digit name (YYYYMMDD)
+# Input files are kept at their original location
+#
 # Files must have a regular naming pattern with begin and end date at filename end 
-# Files that do not match the pattern (e.g. fixed files) are simply copied 
+# Files matching 'fx_g' are considered fixed files and are processed by simple copy
+# Other files end up in directory $out/outliers
 
-# Files are first grouped (by 'mv') by var+table in dirs named tocat_<var>_<table>
-# then ncrcat-ed from these dirs to $out/series ; after each ncrcat operation,
-# its inputs are moved to dir processed/tocat_var_tab (in order to recover in case
-# of failure or logic error, and to carry on an interrupted operation)
+# In 1st step, files are grouped (by 'ln -s') by var+table+grid in dirs named
+#   $out/tocat_<var>_<table>_<grid>
+# In 2nd step, they are ncrcat-ed from these dirs to $out/series ;
 
+# Error recovery :
+#-----------------
+# After each ncrcat operations, the symlinks processed are erased
+# After the successful processing of a dir of symlinks, this dir is erased, and the corresponding log too
+# The last date processed is written in file 'last_date-processed', and, depending
+# on value of arg 'raz', step1 does process only dirs after that date 
+#
+# ALL THAT COMBINED, ONE CAN ITERATE IN CASE OF FAILURE AND IN CASE OF COMPLEMENTING
+# THE DURATION, WITHOUT RE-PROCESSING WHAT HAS ALREADY BEEN CORRECTLY PROCESSED.
+# BY SETTING ARG RAZ to 0
+
+# Issue investigation : have a look at $out/log to identify which field has an issue
+
+# Parallel operations
+#--------------------
 # Use xargs to work on a thread number given by env variable maxproc (defaults
 # to 1 or 40 depending on launch method) 
 
-# Use an auxilliary script for using xargs : ncrcat_dir.sh
+# Use two auxilliary scripts for the benefit of using xargs : transpose.sh and ncrcat_dir.sh
 
-# For now :
-#  - not optimized for Lustre
-#  - does not create new uuids for output files
-#  - does not erase input files
+# For now, not optimized for Lustre
 
-# Not yet tested at scale (e.g. 150 dirs * 600 files per dir)
-# On 10 dirs of yearly toy (25*12*L9) amip outputs with ~500 files each :
-#    takes 15 minutes on a node with 40 threads
+# On 37 dirs of yearly outputs for experiment 'historical' with ~500 files each :
+#    takes 35 minutes on a node with 40 threads
 
 # Examples of sbatch launch :
 # sbatch -J ncrcat $ECLIS/toolbox/transpose_and_ncrcat.sh input_dir split_freqs output_dir
 #
 # sbatch -J ncrcat --partition=pptparty --export=maxproc=1 $ECLIS/toolbox/transpose_and_ncrcat.sh ~/dev/toy_sous_eclis/toy_dr/nmonth/relance_nmonth1/iox_keep 
+# sbatch /home/gmgec/mrgu/senesi/SAVE/eclis/new_dev/toolbox/transpose_and_ncrcat.sh /scratch/work/stmartin/outputs/CMIP6/DECK/CNRM-CM6-1_historical_r4i1p1f2 /scratch/work/senesi/outputs/TECH/CNRM-CM6-1_historical_r4i1p1f2 1 1 # for a running simulation
 
 #SBATCH --ntasks=40
 #SBATCH --ntasks-per-core=1
@@ -43,9 +55,13 @@ set -x
 #SBATCH --qos=normal
 #SBATCH --no-requeue
 
-dir=$1
-split_freqs=${2:-/scratch/CMIP6/V2/data/dr2xml/tl127/splitfreqs.dat}
-out=${3:-$dir} ; mkdir -p $out ; out=$(cd $out; pwd)
+#set -x 
+
+dir=$1  # Input directory, containing subdirs anmes YYYYMMDD
+out=${2:-$dir} ; mkdir -p $out ; out=$(cd $out; pwd)  # Output directory
+raz=${3:-1}  # Do you want to start from scratch (default) or to complement a previous run
+on_fly=${4:-0} # If set to 1, last dir is skipped (useful if simulation is still running and files are not complete in last dir)
+split_freqs=${5:-/scratch/CMIP6/V2/data/dr2xml/tl127/splitfreqs.dat} # To drive file sizes
 
 #Set maxproc to 1 if not launched by sbatch and not instructed otherwise
 if [[ $0 != *slurm* ]] ; then maxproc=${maxproc:-1} ; else maxproc=${maxproc:-40}  ; fi
@@ -57,36 +73,46 @@ if [[ $0 == *slurm_script ]] ; then
 else here=$(cd $(dirname $0); pwd) ; fi
 
 cd $dir
-# List subdirs which name matches pattern YYYYMMDD
-dirs1=$(cd $dir ; ls -d *)
-dirs="" ; for d in $dirs1 ; do [ -d $d ] && [[ $d =~ [0-9]{8} ]] && dirs+=" $d" ; done
-
-# Loop on subdirs, moving each file in a new subdir named tocat_variable_table
-mkdir -p outliers 
-for d in $dirs ; do
-    cd $d
-    pwd
-    ls
-    for file in $(ls *nc) ; do
-	vartab=$(echo $file | cut -d "_" -f 1-2)
-	[ $vartab == $file ] && echo "Issue with $file" && mv $file ../outliers && continue
-	mkdir -p ../tocat_$vartab
-	mv $file ../tocat_$vartab
-    done
-    cd ..
-done
-
-# In each variable_table subdir (except ending with 'fx'), ncrcat all files
-# using a constraint on max size or duration. This is done in parallel thanks to xargs
-vtdirs1=$(ls -d tocat_*_*)
-vtdirs="" ; for d in $vtdirs1 ; do [ -d $d ] && [[ ! $d == *fx ]] && vtdirs+=" $d" ; done
-if [ "$vtdirs" ] ; then 
-    mkdir -p series processed 
-    echo $vtdirs | cut -f 1-1600  | \
-	xargs -P$maxproc -n1 $here/ncrcat_dir.sh $(cd series; pwd) $(cd processed ; pwd) $split_freqs
+#
+transpose_last_date=0
+if [ $raz -eq 0 ] && [ -f $out/transpose_last_date ] ; then
+    transpose_last_date=$(cat $out/transpose_last_date)
 fi
 
-# Handle fixed files
-for dfx in $(ls -d *fx) ; do cp $dfx/* series ; done
+# List subdirs which name matches pattern YYYYMMDD and which are not yet processed
+dirs1=$(cd $dir ; ls -d *)
+dirs="" ;
+for d in $dirs1 ; do
+    if [ -d $d ] && [[ $d =~ [0-9]{8} ]] && [ $d -gt ${transpose_last_date:-0} ]; then
+	dirs+=" $d" ;
+    fi
+done
 
-exit 0
+# Discard last dir if applicable
+[ $on_fly -eq 1 ] && dirs=$(echo $dirs | awk '{for (i=1 ; i<=NF-1 ; i++) print $i}')
+last=$(echo $dirs | awk '{print $NF}')
+
+# Loop on subdirs, linking each file in a new subdir named $out/tocat_variable_table_grid
+# This is done in parallel thanks to xargs
+mkdir -p $out/outliers
+prefix=toncrcat  # Prefix for symlink dirs ; must have no '_' !
+echo $dirs | xargs -P$maxproc -n1 $here/transpose.sh $prefix $out $out/outliers 
+
+cd $out
+
+# Record which date has been reached in step1 
+echo $last > transpose_last_date
+
+# Handle fixed files
+for dfx in $(ls -d ${prefix}*fx_g*) ; do cp $dfx/* $out ; rm -fR ${dfx?} ; done
+
+# In each variable_table_grid subdir (except those with with 'fx_'), ncrcat all files
+# using a constraint on max size or duration. This is done in parallel thanks to xargs
+vtdirs1=$(ls -d ${prefix}_*_*_*)
+vtdirs="" ; for d in $vtdirs1 ; do [ -d $d ] && [[ ! $d == *fx ]] && [[ $d == *tos_O* ]] && vtdirs+=" $d" ; done
+if [ "$vtdirs" ] ; then 
+#   echo $vtdirs | cut -d " " -f 1-1  | \
+     echo $vtdirs | \
+	 xargs -P$maxproc -n1 $here/ncrcat_dir.sh $out $split_freqs
+     [ $? -ne 0 ] && echo "Some error(s) occured, see reports in $(ls $out/log)" && exit 1
+fi
