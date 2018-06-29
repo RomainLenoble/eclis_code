@@ -647,6 +647,7 @@ fi
       fi
   done
   [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVIOS:-0} ${LNISIOS:-0}
+  IOXOUTDIR=$IOXDIR
   if  [ $LDR -ne 0 ] && [ $MONTH -eq 01 -o $AT_START -eq 1 ] ; then 
     if [ $DO_DR2XML -ne 0 ]; then 
       rm -f dr2xml*xml
@@ -662,7 +663,6 @@ fi
       else 
           ACTUAL_END_DATE=${REAL_END_DATE:-$ENDDATE}
           ACTUAL_END_DATE=$(YYYYMMDD_plus_DD $ACTUAL_END_DATE 1)
-          IOXOUTDIR=$IOXDIR
       fi
       eval $DR2XML $EXPID [DIRREL]/dr_laboratory_settings.py [DIRREL]/dr_experiment_settings.py $YEAR \
           $ACTUAL_END_DATE $IOXOUTDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
