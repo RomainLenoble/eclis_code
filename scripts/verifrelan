@@ -44,8 +44,8 @@ and uses rsh elsewhere.
 For the relaunch, your .profile on MACHINE (or .bash_profile on beaufix),  
 which will be sourced, and must set the relevant PATH for invoking 
 'xrelan', namely some \$ECLIS/scripts dir with ECLIS version > 6.30
-When using BRUTE=1, the executable invoked is 'brelan', which exists 
-from ECLIS version > 6.33
+When using BRUTE=1 (which is the default), the executable invoked is 
+'brelan', which exists from ECLIS version > 6.33
 
 If ADRESS(es) is/are set, an email is sent for each re-launch, and
 also after giving up.
@@ -460,7 +460,7 @@ STDALL=${STDALL:-last_stdall}
 # Minimum length of backward step on relaunch (in months) when a crash reason is fixed. 
 BACK=${BACK:-1}
 
-BRUTE=0
+BRUTE=1
 #
 # 1.1b. Get input arguments 
 #-----------------------------
@@ -469,7 +469,7 @@ BRUTE=0
 analargs $*
 MACHINE=${MACHINE:-beaufix}
 [ $MACHINE = beaufix -o $MACHINE = prolix ] && WBASH=bash_  # Prefix for .profile
-xrelan=xrelan ; [ $BRUTE -eq 1 ] && xrelan=brelan
+xrelan=brelan ; [ $BRUTE -eq 0 ] && xrelan=brelan
 
 # 1.4. Argument error detection
 # ---------------------------
@@ -528,14 +528,14 @@ else
 # 2.2. Test if model is running (first trial)
 # ----------------------------------------------------
 #
-  alt_ssh $MACHINE -n -l $USER  ". ./.${WBASH}profile >/dev/null 2>&1 && xrelan $ENAM $EUSER"  >> $log
+  alt_ssh $MACHINE -n -l $USER  ". ./.${WBASH}profile >/dev/null 2>&1 && $xrelan $ENAM $EUSER"  >> $log
   running=$?
 # 
 # If the model is not running: we are possibly just between two relances.
 # We should make sure (after waiting a little) that the model is dead.
   if [ $running -lt 254 ] ; then
       sleep $pause
-      alt_ssh $MACHINE -n -l $USER  ". ./.${WBASH}profile >/dev/null 2>&1 && xrelan $ENAM $EUSER"  >> $log
+      alt_ssh $MACHINE -n -l $USER  ". ./.${WBASH}profile >/dev/null 2>&1 && $xrelan $ENAM $EUSER"  >> $log
       running=$?
   fi
 # 
@@ -590,7 +590,7 @@ else
 	  fi
 	  echo """ - relance #$nbrel/$TRIAL en $restart_date sur plantage apres $DAFC $cause $running (relance d'avant en $dateprec  - see relance out in $log) " >> OUTPUT.$$
 	  rep=2
-	  alt_ssh $MACHINE -n -l $USER  ". ./.${WBASH}profile && xrelan $ENAM -go -f"  >> $log
+	  alt_ssh $MACHINE -n -l $USER  ". ./.${WBASH}profile && $xrelan $ENAM -go -f"  >> $log
 	  success=$?
 	  if [ $success -gt 240 ] ; then 
 	      echo "$restart_date relance $nbrel ${fautif:-$running} $restart_date" >  $LOGFILE
@@ -660,5 +660,6 @@ exit $rep
 #     functions are provided as default. It handles "zonal velocity is larger..."
 # Modified : 2011, 2012, 2013, S.Senesi : add crash analysis and curing
 # Modified : 2018, S.Senesi : improve doc, use xrelan, deprecate some ANAL and MODIF
+# Modified, june 2018 : can call brelan 
 ##############################################################################
 #

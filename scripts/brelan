@@ -75,13 +75,13 @@ fi
 #----------------------------------------------------------------------------------------
 if [ $DATF == $DAFC ] ; then 
     if [ $ARCHIVING == BEFORE ] || ( [ "$steps" ] && [ -f $RELDIR/steps/step.03.done ])  ; then 
-	    echo -e "\nExperiment $EXPID is (fully) finished at $DATF ! \n" #&& exit 254
+	    echo -e "\nExperiment $EXPID is (fully) finished at $DATF ! \n" && exit 254
     fi
 fi
 #----------------------------------------------------------------------------------------
 
 if [[ "$*" != *-go* ]] ; then 
-    echo -e "\n# This a dry run, i.e. just showing what would be done if argument '-go' was provided"
+    echo -e "# This is a dry run, i.e. just showing what would be done if argument '-go' was provided"
     echo -e    "-------------------------------------------------------------------------------------\n"
 fi
 add_command "# Experiment is not finished, was last launched for $DACT, and should end at $DATF"
@@ -93,7 +93,7 @@ add_command "# ECLIS=$ECLIS"
 
 # Check if any step is running or queued
 who=$(whoami) ; [ $home = $althome ] && who=$1
-any_running=$(squeue -u $who --format="%i %.100j" | grep -E "${EXPID}_" | sed -r -e 's/  */ /g')
+any_running=$(squeue -u $who --format="%i %.100j" | grep -E "${EXPID}_" | grep -v " CG " | sed -r -e 's/  */ /g')
 if [ "$any_running" ] ; then  
     add_command  "# a step is running (or queued) ! (JobId=${any_running}) \n" 
     exit 255
@@ -115,7 +115,7 @@ use_backup () {
     add_command "sed -i \
            	       -e \"s/^DACT .*/DACT $((dat - 1))/g\"\
    	               -e \"s/^DAFC .*/DAFC $((dat - 1))/g\" $HIS "
-    add_command "relan $EXPID -nc "
+    add_command "relan -r -nc $EXPID "
     ret=249
 }
 
@@ -130,11 +130,12 @@ if [ $IOXSAVEPER ] ; then
     if  [ $LIOXSAFE -eq 0 ]; then
 	# This is the only case where backup matters
 	# Clean any corrupted file (this should have occur after crash)
-	add_command "rm -f IOXDIR/"'*'
+	add_command "# LIOXSAFE=0   => Erase shared Xios output dir"
+	add_command "rm -f $IOXDIR/"'*'
 	use_backup
 	ret=248
     else
-	add_command "# LIOXSAFE=$LIOXSAFE"
+	add_command "# LIOXSAFE=1   => Erase job-dedicated output dir for date $DACT"
 	# The per-run Xios output dir must be cleaned before relaunch
 	add_command "rm -f ${IOXKEEPDIR}/${DACT}/"'*'
 	add_command "relan -r -nc $EXPID "
