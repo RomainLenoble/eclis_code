@@ -1,0 +1,168 @@
+#!/bin/bash
+
+usage () {
+    
+echo -e " 
+
+Usage : $0 EXPID [user] [-go] 
+
+Wrapper for relan, which handles all cases the brute way: either 
+legacy relan (for cases which are not actually incremental) or 
+relan from a backup date (for other cases)
+
+Without argument '-go', brelan will only tell what it would do.
+( and in that case, you can diagnose the experiment of another user)
+
+Exit value:
+ 254 simulation is finished
+ 255 simulation is running
+
+Next exit values are for re-launch (which actually occurs only with '-go') :
+ 246  by simple relan after that user extends simulation period
+ 247  relan after per-run output directory cleaning (LIOXSAFE=1)
+ 248  relan after incremental output directory cleaning (LIOXSAFE=0)
+"
+}
+
+
+commands=""
+echo 
+#----------------------------------------------------------------------------------------
+add_command () {
+    commands+="$1 \n"
+    echo -e $1
+}
+#----------------------------------------------------------------------------------------
+
+go="" ; [[ "$*" == *-go* ]] && go=go
+
+
+[[ $* == *--version* ]] && echo "1.0" && exit 31 # This value is relied upon by verifrelan !
+add_command "# This is brelan version 1.0 at $(cd $(dirname $0); pwd)"
+
+EXPID=$1 ; shift
+[ -z $EXPID ] && usage && exit 12
+
+[[ $* = *setx* ]] && set -x
+export PATH=$(dirname $0)/../Ext_tools/relan:$PATH
+home=~/ ; eval althome=~$1 ; [ $1 ] && [ -d $althome ] && home=$althome 
+[ $go ] && [ $home = $althome ] && echo "Cannot work with another USER and option -go" && exit 12
+RELDIR=$(grep -m 1 ^$EXPID= $home/.relances/relanrc | awk ' BEGIN {FS="="} {print $2} ' ) ;
+RELDIR=${RELDIR:-$home/relances/$EXPID} ;
+[ ! -d $RELDIR ]  && echo -e "\nExperiment $EXPID not found for $(basename $home)\n">&2 && exit 12
+HIS=$RELDIR/$EXPID"_his"
+[ ! -f $HIS ] && echo -e "\nNo history file at $RELDIR\n">&2 && exit 2
+
+DACT=$(grep "^DACT" $HIS | cut -d " " -f 2)
+DATF=$(grep "^DATF" $HIS | cut -d " " -f 2)
+DAFC=$(grep "^DAFC" $HIS | cut -d " " -f 2)
+eval $(grep "VARI export ARCHIVING=" $HIS | cut -d " " -f 3)
+eval $(grep "IOXSAVEPER=" $RELDIR/$EXPID.conf)
+eval $(grep "LIOXSAFE=" $RELDIR/$EXPID.conf)
+eval $(grep "IOXKEEPDIR=" $RELDIR/$EXPID.conf)
+eval $(grep "ECLIS=" $RELDIR/$EXPID.conf)
+IOXDIR=$RELDIR/ftexp/iox
+# Test if link 'steps' is valid (not broken)
+steps=$(eval readlink -e $RELDIR/steps)
+BHIS=$RELDIR/iox_backups
+
+if [ $go ] ; then
+    dirlog=$RELDIR/listings/brelan_$(date +"%Y-%m-%dT%H:%M")
+    mkdir -p $dirlog
+    cp -rf $HIS $BHIS $RELDIR/steps $RELDIR/steps_previous $dirlog 2>/dev/null
+fi
+
+#----------------------------------------------------------------------------------------
+if [ $DATF == $DAFC ] ; then 
+    if [ $ARCHIVING == BEFORE ] || ( [ "$steps" ] && [ -f $RELDIR/steps/step.03.done ])  ; then 
+	    echo -e "\nExperiment $EXPID is (fully) finished at $DATF ! \n" #&& exit 254
+    fi
+fi
+#----------------------------------------------------------------------------------------
+
+if [[ "$*" != *-go* ]] ; then 
+    echo -e "\n# This a dry run, i.e. just showing what would be done if argument '-go' was provided"
+    echo -e    "-------------------------------------------------------------------------------------\n"
+fi
+add_command "# Experiment is not finished, was last launched for $DACT, and should end at $DATF"
+add_command "# ECLIS=$ECLIS"
+
+
+#set -x
+#----------------------------------------------------------------------------------------
+
+# Check if any step is running or queued
+who=$(whoami) ; [ $home = $althome ] && who=$1
+any_running=$(squeue -u $who --format="%i %.100j" | grep -E "${EXPID}_" | sed -r -e 's/  */ /g')
+if [ "$any_running" ] ; then  
+    add_command  "# a step is running (or queued) ! (JobId=${any_running}) \n" 
+    exit 255
+fi
+
+#----------------------------------------------------------------------------------------
+
+# Must relaunch, either simply or going back to a backup date
+
+use_backup () {
+    # Edit history file for going back to a backup date and init relevant exit code
+    dat=$(tail -n 1 $BHIS)
+    if [ $dat -eq "0000000" ] ; then
+	dat=$(grep "INIDATE=" $RELDIR/$EXPID.conf | cut -d "=" -f 2)
+	add_command "# No backup available. Setting _his to restart from INIDATE ($dat) "
+    else
+	add_command "# Setting _his to restart from last available backup ($dat) "
+    fi
+    add_command "sed -i \
+           	       -e \"s/^DACT .*/DACT $((dat - 1))/g\"\
+   	               -e \"s/^DAFC .*/DAFC $((dat - 1))/g\" $HIS "
+    add_command "relan $EXPID -nc "
+    ret=249
+}
+
+
+# Discard any lock file 
+rm -f lock=$RELDIR/ftexp/a_postpro_is_pending
+
+#----------------------------------------------------------------------------------------
+
+if [ $IOXSAVEPER ] ; then
+    add_command "# IOXSAVEPER=$IOXSAVEPER"
+    if  [ $LIOXSAFE -eq 0 ]; then
+	# This is the only case where backup matters
+	# Clean any corrupted file (this should have occur after crash)
+	add_command "rm -f IOXDIR/"'*'
+	use_backup
+	ret=248
+    else
+	add_command "# LIOXSAFE=$LIOXSAFE"
+	# The per-run Xios output dir must be cleaned before relaunch
+	add_command "rm -f ${IOXKEEPDIR}/${DACT}/"'*'
+	add_command "relan -r -nc $EXPID "
+	ret=247
+    fi
+else
+    # Simple relan
+    add_command "relan -r -nc $EXPID "
+    ret=246
+fi
+
+#----------------------------------------------------------------------------------------
+# Final steps
+#----------------------------------------------------------------------------------------
+
+if [ $go ] ;then
+    echo -e "set -x \n" $commands >> $dirlog/commands
+    chmod +x $dirlog/commands
+    $dirlog/commands | tee $dirlog/log;
+    #eval $commands 
+    echo "Above output has been copied to $dirlog/log"
+    exit $ret
+else
+    echo -e "\n-------------------------------------------------------------------------------------\n"
+    echo -e "The commands that would be executed end just above"
+    echo -e "If the analysis above seems OK, just rerun as :\n\n\t$0 $EXPID -go\n" ;
+    echo -e "BUT REMEMBER THAT YOU MAY HAVE TO CURE THE BASIC PROBLEM BEFOREHAND !"
+    exit 0
+fi
+			     
+

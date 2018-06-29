@@ -10,6 +10,7 @@ Syntax :
                [-machine MACHINE] 
                [-user USER]
                [-period PERIOD]
+               [-brute 0/1]
 
 (  no more working:
                [-back DURATION]  
@@ -43,6 +44,8 @@ and uses rsh elsewhere.
 For the relaunch, your .profile on MACHINE (or .bash_profile on beaufix),  
 which will be sourced, and must set the relevant PATH for invoking 
 'xrelan', namely some \$ECLIS/scripts dir with ECLIS version > 6.30
+When using BRUTE=1, the executable invoked is 'brelan', which exists 
+from ECLIS version > 6.33
 
 If ADRESS(es) is/are set, an email is sent for each re-launch, and
 also after giving up.
@@ -131,6 +134,7 @@ anal2args () {
       modif)    MODIFSCRIPT=$argument;;
       back)     BACK=$argument;;
       period)   PERIOD=$argument;;
+      brute)    BRUTE=$argument;;
       *) echo "Syntax error: argument '-"$keyword"' is not allowed" ; nettoie && exit 1 ;;
     esac
   fi
@@ -208,9 +212,9 @@ check_access () {
     fi
 
     # test if xrelan returns value 31
-    alt_ssh $MACHINE -l $QUSER ". ./.${WBASH}profile >/dev/null 2>&1 && xrelan --version" >/dev/null
-    if [ $? -ne 31 ] ; then 
-	echo "On $MACHINE, xrelan is not accessible or does not have a safe version number. Exit " >&2  
+    alt_ssh $MACHINE -l $QUSER ". ./.${WBASH}profile >/dev/null 2>&1 && $xrelan --version" >/dev/null
+    if [ $? -le 31 ] ; then 
+	echo "On $MACHINE, $xrelan is not accessible or does not have a safe version number. Exit " >&2  
 	nettoie && exit 1
     fi
 }
@@ -455,6 +459,8 @@ STDALL=${STDALL:-last_stdall}
 
 # Minimum length of backward step on relaunch (in months) when a crash reason is fixed. 
 BACK=${BACK:-1}
+
+BRUTE=0
 #
 # 1.1b. Get input arguments 
 #-----------------------------
@@ -462,7 +468,8 @@ BACK=${BACK:-1}
 # and possibly EUSER.
 analargs $*
 MACHINE=${MACHINE:-beaufix}
-[ $MACHINE = beaufix -o $MACHINE = prolix ] && WBASH=bash_  # Prefix for .profile 
+[ $MACHINE = beaufix -o $MACHINE = prolix ] && WBASH=bash_  # Prefix for .profile
+xrelan=xrelan ; [ $BRUTE -eq 1 ] && xrelan=brelan
 
 # 1.4. Argument error detection
 # ---------------------------
