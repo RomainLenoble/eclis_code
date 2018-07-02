@@ -52,11 +52,11 @@ ok=1
 DATADIR=$IOXKEEPDIR
 
 if [ $HAS_TO_NCRCAT -eq 1 ] ; then
-    maxproc=${maxproc:-40} $here/transpose_and_ncrcat.sh $IOXKEEPDIR ${IOXKEEPDIR}.tmp
+    maxproc=${maxproc:-40} $here/transpose_and_ncrcat.sh $IOXKEEPDIR ${IOXKEEPDIR}/assembled
     if [ $? -eq 0 ] ; then 
 	DATADIR=${IOXKEEPDIR}.tmp
 	echo -e "\n----------------------------------------------------------------------------------" >> $out
-	echo "ncrcat-ing expeiment outputs was successful. Output is at $DATADIR " >> $out
+	echo "ncrcat-ing experiment outputs was successful. Output is at $DATADIR " >> $out
 	echo -e "----------------------------------------------------------------------------------------\n" >> $out
 
     else

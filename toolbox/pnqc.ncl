@@ -105,7 +105,16 @@ begin
     ; We use some parts of the first filename : fields 1, 2, 7 of e.g.
     ; abs550aer_AERmon_CNRM-CM6-1_amip_r98i1p1f2_gr_197901-197902.nc
     fields=str_split(files_in(0),"_")
-    outfn="pnqcout_"+fields(0)+"_"+fields(1)+"_"+fields(6)+".txt"
+    if (dimsizes(fields) .gt. 6 ) then
+      outfn="pnqcout_"+fields(0)+"_"+fields(1)+"_"+fields(5)+"_"+fields(6)+".txt"
+    else
+      if (dimsizes(fields) .gt. 5 ) then
+        outfn="pnqcout_"+fields(0)+"_"+fields(1)+"_"+fields(5)+".txt"
+      else
+        print("!!! pnqc : Issue finding filename segments in"+files_in(0))
+        exit
+      end if
+    end if
   end if
     
   nvar=dimsizes(files_in)
