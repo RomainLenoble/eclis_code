@@ -42,30 +42,44 @@ set -e
 
 out=QC.out.tmp.$$ ; > $out
 QCMAIL=$RUNMAIL
+[[ $(uname -n) =~ beaufix* ]] && relais="ssh beaufixtransfert7"
+[[ $(uname -n) =~ prolix*  ]] && relais="ssh prolixtransfert7"
+
 # Avoid next scripts to send a mail
 export RUNMAIL=
 
-if [ $HAS_TO_NCRCAT -eq 1 ] ; then
-    echo "Cannot yet perform QC when LIOXSAFE=1" >>$out
-    exit 0
-    mkdir ${IOXKEEP}.tmp
-    $here/ncrcat_wrapper.sh $IOXKEEP ${IOXKEEP}.tmp 40
-    mv ${IOXKEEP} ${IOXKEEP}.old
-    mv ${IOXKEEP}.tmp ${IOXKEEP}
+ok=1
+DATADIR=$IOXKEEPDIR
 
-else 
+if [ $HAS_TO_NCRCAT -eq 1 ] ; then
+    maxproc=${maxproc:-40} $here/transpose_and_ncrcat.sh $IOXKEEPDIR ${IOXKEEPDIR}.tmp
+    if [ $? -eq 0 ] ; then 
+	DATADIR=${IOXKEEPDIR}.tmp
+	echo -e "\n----------------------------------------------------------------------------------" >> $out
+	echo "ncrcat-ing expeiment outputs was successful. Output is at $DATADIR " >> $out
+	echo -e "----------------------------------------------------------------------------------------\n" >> $out
+
+    else
+	ok=0
+	subject="Experiment ${EXPID:-unknown} - final ncrcat has issues ! "
+	echo "See $(ls $DATADIR/log/*)" >> $out
+    fi
+fi
+
+if [ $ok -eq 1 ] ; then
+    
     # In case RELDIR is not an experiment relance directory
     mkdir -p $RELDIR/listings/
 
     if [ $NCTIME ] ;then
-	nctime_maxproc=${maxproc:-40} $NCTIME $IOXKEEP > $RELDIR/listings/nctime_overlap.out 2>&1
+	nctime_maxproc=${maxproc:-40} $NCTIME $DATADIR > $RELDIR/listings/nctime_overlap.out 2>&1
 	repnctime=$?
 	echo -e "\n----------------------------------------------------------------------------------" >> $out
 	echo "Nctime QC exit code is $repnctime - see $RELDIR/listings/nctime_overlap.out for details" >> $out
 	echo -e "----------------------------------------------------------------------------------------\n" >> $out
     fi
     if [ $PREPARE ] ; then
-	maxproc=${maxproc:-40} $PREPARE $IOXKEEP > $RELDIR/listings/prepare.out 2>&1
+	maxproc=${maxproc:-40} $PREPARE $DATADIR > $RELDIR/listings/prepare.out 2>&1
 	repprepare=$?
 	echo -e "\n----------------------------------------------------------------------------------" >> $out
 	echo "PrePARE QC exit code is $repprepare - see $RELDIR/listings/prepare.out for details" >> $out
@@ -73,7 +87,7 @@ else
     fi
     if [ $PNQC ] ; then
 	# Sur un run d'un mois, avec 570 fichiers de l'ordre de 2Go maxi, on utilise 13 Go et 8 minutes avec 10 procs
-	maxproc=10 $PNQC $IOXKEEP > $RELDIR/listings/pnqc.out 2>&1
+	maxproc=10 $PNQC $DATADIR > $RELDIR/listings/pnqc.out 2>&1
 	echo -e "\n-----------------------------------------------------------------------------------"  >> $out
 	echo -e "PNQC results (also available at $RELDIR/listings/pnqc.out) " >> $out
 	echo -e "----------------------------------------------------------------------------------------\n" >> $out
@@ -81,10 +95,9 @@ else
     fi
 
 fi
+
 if [ $QCMAIL ] ; then
-    subject="Experiment ${EXPID:-unknown} - QC results"
-    [[ $(uname -n) =~ beaufix* ]] && relais="ssh beaufixtransfert7"
-    [[ $(uname -n) =~ prolix*  ]] && relais="ssh prolixtransfert7"
+    subject=${subject:-"Experiment ${EXPID:-unknown} - QC results"}
     $relais mail -s \"$subject\" $QCMAIL < $out
 fi
 cat $out

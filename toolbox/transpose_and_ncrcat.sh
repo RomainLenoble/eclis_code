@@ -36,8 +36,8 @@
 
 # For now, not optimized for Lustre
 
-# On 37 dirs of yearly outputs for experiment 'historical' with ~500 files each :
-#    takes 35 minutes on a node with 40 threads
+# On 42 dirs of yearly outputs for experiment 'historical' with ~500 files each :
+#    takes 50 minutes on a node with 40 threads
 
 # Examples of sbatch launch :
 # sbatch -J ncrcat $ECLIS/toolbox/transpose_and_ncrcat.sh input_dir split_freqs output_dir
@@ -47,7 +47,7 @@
 
 #SBATCH --ntasks=40
 #SBATCH --ntasks-per-core=1
-#SBATCH --time=300
+#SBATCH --time=600
 #SBATCH --mem=60gb
 #SBATCH --exclusive
 #SBATCH --export=ALL
@@ -94,6 +94,7 @@ last=$(echo $dirs | awk '{print $NF}')
 
 # Loop on subdirs, linking each file in a new subdir named $out/tocat_variable_table_grid
 # This is done in parallel thanks to xargs
+echo "Creating symlink dirs transposing these dirs : $dirs"
 mkdir -p $out/outliers
 prefix=toncrcat  # Prefix for symlink dirs ; must have no '_' !
 echo $dirs | xargs -P$maxproc -n1 $here/transpose.sh $prefix $out $out/outliers 
@@ -104,15 +105,20 @@ cd $out
 echo $last > transpose_last_date
 
 # Handle fixed files
+echo "Handling fixed files"
 for dfx in $(ls -d ${prefix}*fx_g*) ; do cp $dfx/* $out ; rm -fR ${dfx?} ; done
 
 # In each variable_table_grid subdir (except those with with 'fx_'), ncrcat all files
 # using a constraint on max size or duration. This is done in parallel thanks to xargs
 vtdirs1=$(ls -d ${prefix}_*_*_*)
-vtdirs="" ; for d in $vtdirs1 ; do [ -d $d ] && [[ ! $d == *fx ]] && [[ $d == *tos_O* ]] && vtdirs+=" $d" ; done
+vtdirs="" ; for d in $vtdirs1 ; do [ -d $d ] && [[ ! $d == *fx ]] && vtdirs+=" $d" ; done
+echo "ncrcat-ing these dirs : $vtdirs"
 if [ "$vtdirs" ] ; then 
 #   echo $vtdirs | cut -d " " -f 1-1  | \
      echo $vtdirs | \
 	 xargs -P$maxproc -n1 $here/ncrcat_dir.sh $out $split_freqs
-     [ $? -ne 0 ] && echo "Some error(s) occured, see reports in $(ls $out/log)" && exit 1
+     if [ $? -ne 0 ] ; then
+	 echo "Some error(s) occured, see reports in $(ls $out/log)"
+	 exit 1
+     fi
 fi

@@ -124,13 +124,12 @@ done
 do_cat >> $log 2>&1
 
 if [ $(echo $(ls) | wc -w) -gt 0 ] ; then
-    echo -n "some files remaining in $dir ! : "
-    ls
+    echo "Issue with $var $table $grid, see $log"
     exit 1
 else
     rm $log
     cd .. ; rmdir $dir
-    echo "processed var/table/grid : $var $table $grid"
+    #echo "processed var/table/grid : $var $table $grid"
     exit 0
 fi
 
