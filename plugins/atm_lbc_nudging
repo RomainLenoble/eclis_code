@@ -2,6 +2,8 @@
 # First version : S.Senesi - April-August 2012
 # Second version : M.Michou - dec 2012 - fix issue with 
 # date convention in GRE and GRED naming scheme
+#
+# Modification : juillet 2017 - to deal with LBC tarfile starting at 06tu and not 00TU.
 
 "This file is the set of commands that have to be included by CNRM-CM
 in a forced or coupled experiment job in order to provide lateral
@@ -174,7 +176,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 		    else
 			# In that case, allow for selecting files from 
 			# the start day, and rename files accordingly
-			if [ ${i:${#i}-3} -gt $(( (DAY-1) * 4)) ] ; then 
+			if [ ${i:${#i}-3} -ge $(( (DAY-1) * 4)) ] ; then 
   			    mv $i $ATM_NUDLBC_GEN$(printf "%03d" $stamp) 
 			    stamp=$((stamp+1))
 			fi
