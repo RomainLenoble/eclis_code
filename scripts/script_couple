@@ -205,7 +205,7 @@ fi
 if [ $LIOXOUT -eq 1 ] ; then 
   mkdir -p $IOXDIR 
   rm -fR ${IOXDIR}.$RESDATE  
-  if [ $LIOXSAFE -ne 1 ] ; then 
+  if [ ${LIOXSAFE:-0} -ne 1 ] ; then 
      # Get Xios restart 
      [ $LIOXREST -eq 1 -o $RESDATE -gt $INIDATE ] && \
          RECUP $( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE}) $RESTART/iox ${IOXRESARCH} ftres
@@ -588,7 +588,7 @@ fi
  
 # Linking Xios restart (from $RESTART) at first iteration
 [ $LIOXOUT -eq 1 ] && [ $LIOXREST -eq 1 -o $RUNDATE -gt $INIDATE ] && [ $IMONTH -eq 1 ] &&\
-    [ $LIOXSAFE -ne 1 ] && $CPRST $RESTART/iox/$( SUBS ${IOXRESGEN} _DDDD_ ${RUNDATE}) ${IOXRESIO} 
+    [ ${LIOXSAFE:-0} -ne 1 ] && $CPRST $RESTART/iox/$( SUBS ${IOXRESGEN} _DDDD_ ${RUNDATE}) ${IOXRESIO} 
 
 
   # Getting base namelists
@@ -654,7 +654,7 @@ fi
       out=$DIR_LISTING/dr2xml_$YEAR.out
       echo "Output of dr2xml lies at $out"
       DRBEGIN=$(date +%s)
-      if [ $LIOXSAFE -eq 1 ] ; then 
+      if [ ${LIOXSAFE:-0} -eq 1 ] ; then 
           ACTUAL_END_DATE=$(YYYYMMDD_plus_MM $RESDATE $NMONTH)
           [ $ACTUAL_END_DATE -gt $(YYYYMMDD_plus_DD $ENDDATE 1) ] && \
                ACTUAL_END_DATE=$(YYYYMMDD_plus_DD $ENDDATE 1)  
@@ -991,7 +991,7 @@ fi
     [ $LNIS -eq 1 ] && [ $CPLNISRESGEN ] && [ "$CPLNISRESGEN" ] && TOPUT cp ${CPLNISRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RESDATE} $( SUBS ${CPLNISRESGEN} _DDDD_ ${NEXTDATE})
   fi
   if [ $LIOXOUT -eq 1 ]; then 
-    if [ -f $IOXRESIO ] && [ $LIOXSAFE -ne 1 ]; then
+    if [ -f $IOXRESIO ] && [ ${LIOXSAFE:-0} -ne 1 ]; then
        TOPUT cp ${IOXRESIO} $RESTART/iox $IOXRESARCH ftputres.${RESDATE} $( SUBS ${IOXRESGEN} _DDDD_ ${NEXTDATE})
     #else
     #   echo "Xios restart file is missing; this means that Xios did not write any incremental file; so, check your file_defs or the value of Eclis parameter LIOXOUT"
@@ -1141,7 +1141,7 @@ CPBEGIN=$(date +%s)
 # Copy or move Xios incremental files to another dir (for transfer during step 3)
 if [ $LIOXOUT -eq 1 ]; then 
   if [ $exec_error -eq 0 ] ; then 
-     if [ $LIOXSAFE -eq 0 ] ; then 
+     if [ ${LIOXSAFE:-0} -eq 0 ] ; then 
 
        mkdir -p ${IOXDIR}.$RESDATE
        LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) # defined in run_functions.sh
@@ -1507,7 +1507,7 @@ cd $FTEXP
 #MTOOL include files=PUT
 
 # Backup Xios incremental outputs (with a check by PrePARE if applicable)
-if [ $LIOXOUT -eq 1 -a $LIOXSAFE -ne 1 ] ; then 
+if [ $LIOXOUT -eq 1 -a ${LIOXSAFE:-0} -ne 1 ] ; then 
   if [ $NEXTDATE ] ; then
     if [ $exec_error -eq 0 ] ; then 
       if [ -d ${IOXDIR}.$RESDATE ] ; then 
@@ -1613,11 +1613,11 @@ if [ $RESDATE -gt $ENDDATE ] && [ $exec_error -eq 0 ] && [ $RUNMAIL ] ; then
      if [ "$NCTIME$PREPARE$PNQC" ]  ; then 
          sbatch --partition=normal64 -N 1 --mem=60gb \
              -J $EXPID"_QC" --out=[DIRREL]/listings/QC.out --time=480 \
-             --export=EXPID=$EXPID,RELDIR=$RELDIR,IOXKEEP=$IOXKEEPDIR,RUNMAIL=$RUNMAIL,NCTIME=$NCTIME,PREPARE=$PREPARE,PNQC=$PNQC \
-             $HOM_TOOL/QC.sh $LIOXSAFE
+             --export=EXPID=$EXPID,RELDIR=$RELDIR,IOXKEEPDIR=$IOXKEEPDIR,RUNMAIL=$RUNMAIL,NCTIME=$NCTIME,PREPARE=$PREPARE,PNQC=$PNQC \
+             $HOM_TOOL/QC.sh ${LIOXSAFE:-0}
          echo -e "\nFinal QC has been launched, you will get a mail." >> filemssg.txt
-         echo -e "Otherwise see [DIRREL]/listings/QC.out and *.out\n" >> filemssg.txt
-         echo -e "\nAlso, intermediate results can be seen in $(pwd)/pnqcout*.txt" >> filemssg.txt
+         echo -e "If you don't, see [DIRREL]/listings/QC.out and *.out\n" >> filemssg.txt
+         #echo -e "\nAlso, intermediate results can be seen in $(pwd)/pnqcout*.txt" >> filemssg.txt
      fi
   fi
   mail -s "Experiment $EXPID is finished (at DATFC=$((RESDATE-1)) )" $RUNMAIL < filemssg.txt
