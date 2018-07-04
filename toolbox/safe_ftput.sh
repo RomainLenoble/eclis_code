@@ -1,0 +1,41 @@
+#!/bin/bash
+# transfer all files of a dir matching a pattern (default= *.nc) to ARCHIVE,
+# with a check on correct transfer report
+#
+#  - works only with ftput
+#  - relies on report "FT_OK" for each correct transfer in ftput output
+#  - does not (yet) check file size after transfer
+#  - retry number is limited to value of arg #3 (defaults to 5)
+#  - exit code is the number of non-transfered files 
+
+#set -x
+source=$1
+dest=$2
+maxtrials=${3:-5}
+pattern=${4:-"*.nc"}
+#
+list=safe.list.$$
+log=safe.log.$$
+logok=safe.logOK.$$
+#
+machine=beaufixtransfert7 ; [[ $(uname -n) == prolix* ]] && machine=prolixtransfert7
+#
+# Init loop on max trials
+files=$(cd $source; ls $pattern) ; trials=1 ; nb=$(echo $files | wc -w )
+#
+while [ $nb -gt 0 -a $trials -le $maxtrials ] ; do
+    for f in $files; do echo $source/$f $dest/$f ; done |\
+	ssh ${machine} ftput -o mkdir | tee $log 2>&1
+    grep FT_OK $log | awk '{print $11}' | sed -r -e "s%.*:$dest/%%" > $logok
+    rest=""
+    for f in $files ; do if ! grep -q "^$f$" $logok ; then rest+=" $f"; fi; done
+    files=$rest ; trials=$(( trials + 1 )) ; nb=$(echo $files | wc -w )
+done
+#
+if [ $nb -gt 0 ] ; then
+    echo "After $maxtrials transfer trials, transfer failure for files $rest of directory $source" >&2
+else
+    echo "Transfer successful after $trials trial(s) for directory $source" >&2
+fi
+rm -f $log $list $logok
+exit $nb

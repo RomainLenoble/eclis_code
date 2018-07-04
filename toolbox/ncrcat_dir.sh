@@ -58,7 +58,7 @@ proche () {
 		if [ $mbegin -eq $mend ]; then 
 		    [  $dbegin -eq $dend -o $dbegin -eq $((10#$dend+1)) ]
 		else
-		    [ $mbegin -eq $((10#$mend+1)) -a 10#$dbegin -eq 1 -a 10#$dend -ge 28 ]
+		    [ $mbegin -eq $((10#$mend+1)) -a $dbegin -eq 1 -a $dend -ge 28 ]
 		fi
 	    fi
 	fi

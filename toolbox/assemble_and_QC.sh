@@ -1,15 +1,16 @@
 #!/bin/bash
 
-# Quality control step at end of a CNRM-CM CMIP6 simulation
-# Must have exported environment varianbles EXPID, RUNMAIL, RELDIR, IOXKEEP, PREPARE, PNQC, NCTIME
+# Assembly, quality control and output archival at end of a CNRM-CM CMIP6 simulation
+# Must have exported environment varianbles EXPID, RUNMAIL, RELDIR, IOXKEEPDIR, IOXOUTARCH, PREPARE, PNQC, NCTIME 
 #    Last three are dedicated QC scripts, and can be empty strings, if not wished
 # If first arg is 1, will first assemble output files using ncrcnat_wrapper.sh
 
 # Can run as batch job or interactively
 # Can also export $maxproc , e.g. maxproc=1 for running interactively
 
-# Synthetic output is mailed ot RUNMAIL if set, otherwise goes to stdout
-# Detailed listings goes to $RELDIR/listings/*out
+# Synthetic output is mailed to $RUNMAIL if set, otherwise goes to stdout
+# Detailed listings goes to $RELDIR/listings/*out :
+#        assemble_and_QC.out, nctime_overlap.out, prepare.out, pnqc.out
 
 # Example of sbatch launch :
 # EXPID=nctime2 RUNMAIL=senesi@meteo.fr IOXKEEP=/scratch/work/senesi/outputs/TECH/nctime2 \
@@ -28,7 +29,7 @@
 
 #Set maxproc to 1 if not launched by sbatch
 [[ $0 != *slurm* ]] && maxproc=1
-HAS_TO_NCRCAT=${1:-0}
+MUST_NCRCAT=${1:-0}
 
 # A trick for the case when this script is launched by sbatch
 if [[ $0 == *slurm_script ]] ; then
@@ -38,7 +39,7 @@ else here=$(cd $(dirname $0); pwd) ; fi
 
 
 set -x
-set -e
+#set -e
 
 out=QC.out.tmp.$$ ; > $out
 QCMAIL=$RUNMAIL
@@ -51,7 +52,7 @@ export RUNMAIL=
 ok=1
 DATADIR=$IOXKEEPDIR
 
-if [ $HAS_TO_NCRCAT -eq 1 ] ; then
+if [ $MUST_NCRCAT -eq 1 ] ; then
     maxproc=${maxproc:-40} $here/transpose_and_ncrcat.sh $IOXKEEPDIR ${IOXKEEPDIR}/assembled
     if [ $? -eq 0 ] ; then 
 	DATADIR=${IOXKEEPDIR}/assembled
@@ -65,6 +66,7 @@ if [ $HAS_TO_NCRCAT -eq 1 ] ; then
 	echo "See $(ls $DATADIR/log/*)" >> $out
     fi
 fi
+repnctime=1
 
 if [ $ok -eq 1 ] ; then
     
@@ -74,6 +76,10 @@ if [ $ok -eq 1 ] ; then
     if [ $NCTIME ] ;then
 	nctime_maxproc=${maxproc:-40} $NCTIME $DATADIR > $RELDIR/listings/nctime_overlap.out 2>&1
 	repnctime=$?
+	if [ $MUST_NCRCAT -eq 1 ] ; then
+	    nctime_maxproc=${maxproc:-40} nctime_option=axis $NCTIME $DATADIR >> $RELDIR/listings/nctime_overlap.out 2>&1
+	    repnctime=$(( repnctime + $? ))
+	fi
 	echo -e "\n----------------------------------------------------------------------------------" >> $out
 	echo "Nctime QC exit code is $repnctime - see $RELDIR/listings/nctime_overlap.out for details" >> $out
 	echo -e "----------------------------------------------------------------------------------------\n" >> $out
@@ -90,14 +96,41 @@ if [ $ok -eq 1 ] ; then
 	maxproc=10 $PNQC $DATADIR > $RELDIR/listings/pnqc.out 2>&1
 	echo -e "\n-----------------------------------------------------------------------------------"  >> $out
 	echo -e "PNQC results (also available at $RELDIR/listings/pnqc.out) " >> $out
-	echo -e "----------------------------------------------------------------------------------------\n" >> $out
+	echo -e "----------------------------------------------------------------------------------------\n\n\n" >> $out
 	cat $RELDIR/listings/pnqc.out   >> $out
+    fi
+
+    if [ $repnctime -eq 0 ]; then 
+	# Copy outputs to archive machine
+	$here/safe_ftput.sh $DATADIR $IOXOUTARCH 2>&1
+	ftput_exit=$?
+	if [ $ftput_exit -eq 0 ] ; then
+	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
+	    echo " All outputs have been duly transfered on archive at $IOXOUTARCH" >> $out
+	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
+	    if [ ${LCAN_ERASE_AFTER_TRANSFER:-0} -eq 1 ] ; then
+		rm -fR $IOXKEEPDIR
+		echo -e "\n-----------------------------------------------------------------------------------"  >> $out
+		echo "All outputs have been erased from $IOXKEEPDIR" >> $out
+		echo -e "\n-----------------------------------------------------------------------------------"  >> $out
+	    else
+		echo -e "\n-----------------------------------------------------------------------------------"  >> $out
+		echo "You have to perform house-keeping of $(cd $IOXKEEPDIR ; du -sh) of data in $IOXKEEPDIR" >> $out
+		echo -e "\n-----------------------------------------------------------------------------------"  >> $out
+	    fi
+	else
+	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
+	    echo "Issue with outputs transfer to archive. Please retry later by : " >> $out
+	    echo "      $here/safe_ftput.sh $DATADIR $IOXOUTARCH" >> $out
+	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
+	fi
     fi
 
 fi
 
+
 if [ $QCMAIL ] ; then
-    subject=${subject:-"Experiment ${EXPID:-unknown} - QC results"}
+    subject=${subject:-"Experiment ${EXPID:-unknown} - results for final steps"}
     $relais mail -s \"$subject\" $QCMAIL < $out
 fi
 cat $out
