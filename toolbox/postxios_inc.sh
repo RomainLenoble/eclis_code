@@ -32,20 +32,40 @@ rundir=${8}
 #      $FTIOS/complete_files, for use by further processing, as e.g.
 #      saving a copy of all complete files in a single, permanent, directory
 
+
+MONTH_LENGTH () {
+# ========
+  local year=$1
+  local month=$2
+  local leap=${3:-1}
+  declare month_ann=(31 28 31 30 31 30 31 31 30 31 30 31)
+  declare month_bis=(31 29 31 30 31 30 31 31 30 31 30 31)
+  local reste=$(( 10#$year % 4 ))
+  local reste100=$(( 10#$year % 100 ))
+  local reste400=$(( 10#$year % 400 ))
+  if [ $reste -eq 0 ] ; then
+     if [ $reste100 -ne 0 ] ; then biss=1
+     else
+        if [ $reste400 -ne 0 ] ; then biss=0
+        else biss=1 ; fi
+     fi
+  else biss=0 ; fi
+  if [ $biss -eq 0 -o $leap -eq 0 ] ; then
+     nday=${month_ann[$((10#$month-1))]}
+  else 
+     nday=${month_bis[$((10#$month-1))]}
+  fi 
+  echo $nday ;
+} 
+
 normalize_date () {
-    date=$1
-    year=${date:0:4}
-    month=${date:4:2}
-    day=${date:6:2}
-    if [ $day == 00 ] ; then
-	month=$((10#$month - 1))
-	case $month in 
-	    1|3|5|7|8|10|12) day=31 ;;
-	    4|6|9|11) day=30 ;;
-	    2) day=28 ;; #leap years are not handled !
-	esac
-    fi
+    local date=$1
+    local year=${date:0:4}
+    local month=${date:4:2}
+    local day=${date:6:2}
+    [ $day == 00 ] && month=$((10#$month - 1))
     [ $month -eq 0 ] && month=12 && year=$(( 10#$year - 1))
+    [ $day == 00 ] && day=$(MONTH_LENGTH $year $month)
     printf "%4d%02d%02d" $year $((10#$month)) $((10#$day))
 }
 #
