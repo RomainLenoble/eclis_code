@@ -170,6 +170,7 @@ for xios_filename in $files; do
 		datefc=$(normalize_date $((nextdate - 1)))
                 datefc=${datefc:0:$n}
 	        content_based_name=$(echo $xios_filename | sed -r -e "s/(.*)_([0-9]{4,14})([-_])([0-9]{$n})(.*)/\1_\2\3${datefc}\5/")
+		nd=$n
 	    else
                 if [ ${file_endday} -gt 1 ] ; then
 		  datefc=$(normalize_date $((nextdate - 1)))
@@ -178,9 +179,10 @@ for xios_filename in $files; do
 		  datefc=$nextdate
                 fi
 	        content_based_name=$(echo $xios_filename | sed -r -e "s/(.*)_([0-9]{4,14})([-_])([0-9]{8})(.*)/\1_\2\3${datefc}\5/")
+		nd=8
 	    fi
 	    content_begin=$(echo $content_based_name | sed -r -e "s/(.*)_([0-9]{4,14})([-_])([0-9]{4,14})\.nc/\2/")
-	    if [ $content_begin -gt $datefc ];  then
+	    if [ ${content_begin:0:$nd} -gt ${datefc:0:$nd} ];  then
 		echo "File $xios_filename has not yet to be copied or moved "
 	    else
 		files_to_copy+=" $xios_filename $ftios/$content_based_name"

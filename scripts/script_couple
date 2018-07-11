@@ -539,6 +539,14 @@ if [ $LCPL -eq 1 ] ; then
  [ $LNIS -eq 1 ] && [ $CPLNISRESGEN ] && $CPRST $RESTART/cpl/$( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE}) ${CPLNISRESIO}
 fi
 
+IOXOUTDIR=$IOXDIR
+# In LIOXSAFE mode, the xios output dir is specific to the job
+if [ ${LIOXSAFE:-0} -eq 1 ] ; then 
+  IOXOUTDIR=${IOXKEEPDIR}/${RESDATE}
+  mkdir -p $IOXOUTDIR
+  rm $IOXOUTDIR/*
+fi
+
 #MTOOL include files=COMPUTE_INIT
 cd $WDIR #in case the plugin made a 'cd'
 MODELSUM=0
@@ -611,7 +619,6 @@ fi
   rm -fR $FTSFXOUT $FTRES $FTATMOUT $FTICEOUT $FTOCEOUT $FTRIVOUT $FTNISOUT $FTIOSOUT
   [ $LIOSOUT -eq 1 ] && mkdir -p $FTIOSOUT
   [ $LIOXOUT -eq 1 ] && mkdir -p $IOXDIR
-
   #
   # Data and exe files -linking datafiles each month is due to house-keeping above
   #
@@ -647,7 +654,6 @@ fi
       fi
   done
   [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVIOS:-0} ${LNISIOS:-0}
-  IOXOUTDIR=$IOXDIR
   if  [ $LDR -ne 0 ] && [ $MONTH -eq 01 -o $AT_START -eq 1 ] ; then 
     if [ $DO_DR2XML -ne 0 ]; then 
       rm -f dr2xml*xml
@@ -656,10 +662,7 @@ fi
       DRBEGIN=$(date +%s)
       if [ ${LIOXSAFE:-0} -eq 1 ] ; then 
           ACTUAL_END_DATE=$(YYYYMMDD_plus_MM $RESDATE $NMONTH)
-          [ $ACTUAL_END_DATE -gt $(YYYYMMDD_plus_DD $ENDDATE 1) ] && \
-               ACTUAL_END_DATE=$(YYYYMMDD_plus_DD $ENDDATE 1)  
-          IOXOUTDIR=${IOXKEEPDIR}/${RESDATE}
-          mkdir -p $IOXOUTDIR
+          [ $ACTUAL_END_DATE -gt $(YYYYMMDD_plus_DD $ENDDATE 1) ] && ACTUAL_END_DATE=$(YYYYMMDD_plus_DD $ENDDATE 1)  
       else 
           ACTUAL_END_DATE=${REAL_END_DATE:-$ENDDATE}
           ACTUAL_END_DATE=$(YYYYMMDD_plus_DD $ACTUAL_END_DATE 1)
