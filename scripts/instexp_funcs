@@ -801,13 +801,14 @@ manage_tar_restart () {
     restartpat=$(SUBM $RESGEN _DDDD_ ${INIDATE} _NUMPROC '') 
     if [[ $REST != *.tar ]] ; then 
 	# If restart is not a tar file, tar it (for homogeneity with standard case)
-	( cd $RESTART/$COMP/ ; mv $restartpat ${restartpat/.tar/} ;
-	    tar -cf ocres.tmp ${restartpat/.tar/} ; mv -f ocres.tmp $restartpat; )
+	( cd $RESTART/$COMP/ ; mv $restartpat ${restartpat/%.tar/} ;
+	    tar -cf ocres.tmp ${restartpat/%.tar/} ; mv -f ocres.tmp $restartpat; )
     else # Must rename component files according to current experiment. And optionnaly rebuild 
 	echo " ****** Renaming $COMP restart pieces "
 	( cd $RESTART/$COMP
 	mkdir -p tartmp ; cd tartmp ;	tar -xf $RESTART/$COMP/$restartpat ; 
-	resg=$(SUBM $RESGEN _DDDD_ ${INIDATE} ".tar" "")
+	resg=$(SUBM $RESGEN _DDDD_ ${INIDATE})
+	resg=${resg/%.tar/}
 	for file in $(ls) ; do 
 	    mv $file $(restart_name $resg NUMPROC $file $REGEXP) ; 
 	done
