@@ -13,9 +13,9 @@
 #        assemble_and_QC.out, nctime_overlap.out, prepare.out, pnqc.out
 
 # Example of sbatch launch :
-# EXPID=nctime2 RUNMAIL=senesi@meteo.fr IOXKEEP=/scratch/work/senesi/outputs/TECH/nctime2 \
+# EXPID=nctime2 RUNMAIL=senesi@meteo.fr IOXKEEPDIR=/scratch/work/senesi/outputs/TECH/nctime2 \
 #    RELDIR=$(pwd) NCTIME=~/d/externals/nctime/nctime_wrapper.sh PREPARE=~/d/externals/prepare/do_prepare.sh \
-#    PNQC=~/eclis/new_dev/toolbox/pnqc.sh sbatch QC.sh
+#    PNQC=~/eclis/new_dev/toolbox/pnqc.sh sbatch assemble_and_QC.sh
 
 #SBATCH --ntasks=40
 #SBATCH --ntasks-per-core=1
@@ -100,7 +100,7 @@ if [ $ok -eq 1 ] ; then
 	cat $RELDIR/listings/pnqc.out   >> $out
     fi
 
-    if [ $repnctime -eq 0 ]; then 
+    if [ $repnctime -eq 0 ] && [ $IOXOUTARCH ]; then 
 	# Copy outputs to archive machine
 	$here/safe_ftput.sh $DATADIR $IOXOUTARCH 2>&1
 	ftput_exit=$?
