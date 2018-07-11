@@ -16,7 +16,16 @@ eval IOSNAMREF2=$IOSNAMREF
 cp $IOSNAMREF2 iodef.xml
 $ECLIS/toolbox/update_namios.sh iodef.xml 1 $LCPL $LOCE $LSFXIOS $LRIVIOS $LNISIOS  2>/dev/null
 export CMIP6=$CMIP6   # In case that dr2xml instance would need it
-eval select=${TDR_MODE:-on_expt} $DR2XML $EXPID $DR_LAB_SET $DR_EXP_SET ${INIDATE:0:4} $ENDDATE \
+#set -x
+. $TOOL/run_functions.sh
+if [ ${LIOXSAFE:-0} -eq 1 ] ; then 
+    ACTUAL_END_DATE=$(YYYYMMDD_plus_MM $INIDATE $NMONTH)
+    [ $ACTUAL_END_DATE -gt $(YYYYMMDD_plus_DD $ENDDATE 1) ] && \
+        ACTUAL_END_DATE=$(YYYYMMDD_plus_DD $ENDDATE 1)  
+else 
+    ACTUAL_END_DATE=$(YYYYMMDD_plus_DD $ENDDATE 1)
+fi
+eval select=${TDR_MODE:-on_expt} $DR2XML $EXPID $DR_LAB_SET $DR_EXP_SET ${INIDATE:0:4} $ACTUAL_END_DATE \
      IOXDIR 1 \"$HOMEDR\" $PATH_EXTRA_TABLES | tee dr2xml_$EXPID.out
 echo 
 echo "-----------------------------------------------------------------------------------------"
