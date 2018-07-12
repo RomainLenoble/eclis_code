@@ -122,3 +122,6 @@ if [ "$vtdirs" ] ; then
 	 exit 1
      fi
 fi
+
+# Remove memory if OK 
+rm transpose_last_date

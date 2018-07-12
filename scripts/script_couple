@@ -544,7 +544,7 @@ IOXOUTDIR=$IOXDIR
 if [ ${LIOXSAFE:-0} -eq 1 ] ; then 
   IOXOUTDIR=${IOXKEEPDIR}/${RESDATE}
   mkdir -p $IOXOUTDIR
-  rm $IOXOUTDIR/*
+  rm -f $IOXOUTDIR/*
 fi
 
 #MTOOL include files=COMPUTE_INIT
@@ -1685,7 +1685,7 @@ cd [DIRREL]
 # Mise en place de l'environnement ECLIS pour choisir la version de mtool
 # et la methode de submit, et mettre en place l'environnement de mtool. 
 # La version ECLIS est lue dans le fichier .conf. Si on ne la trouve pas, on marche à l'ancienne
-export $(grep "ECLIS=" [MNEMO].conf)
+eval $(grep "^ECLIS=" [MNEMO].conf)
 if [ ! -z $ECLIS ] ; then 
     if [ ! -d $ECLIS ] ; then 
 	echo "The version of ECLIS scripts used at experiment setup is no more available !"
