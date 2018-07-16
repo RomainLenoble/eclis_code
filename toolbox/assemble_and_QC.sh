@@ -100,7 +100,7 @@ if [ $ok -eq 1 ] ; then
 	cat $RELDIR/listings/pnqc.out   >> $out
     fi
 
-    if [ $repnctime -eq 0 ] && [ $IOXOUTARCH ]; then 
+    if [ $repnctime -eq 0 ] && [ $MUST_NCRCAT -eq 1 ] && [ $IOXOUTARCH ]; then 
 	# Copy outputs to archive machine
 	$here/safe_ftput.sh $DATADIR $IOXOUTARCH 2>&1
 	ftput_exit=$?
