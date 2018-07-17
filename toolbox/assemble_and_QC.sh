@@ -3,13 +3,13 @@
 # Assembly, quality control and output archival at end of a CNRM-CM CMIP6 simulation
 # Must have exported environment varianbles EXPID, RUNMAIL, RELDIR, IOXKEEPDIR, IOXOUTARCH, PREPARE, PNQC, NCTIME 
 #    Last three are dedicated QC scripts, and can be empty strings, if not wished
-# If first arg is 1, will first assemble output files using ncrcnat_wrapper.sh
+# If first arg is 1, will first assemble output files using ncrcat_wrapper.sh
 
 # Can run as batch job or interactively
 # Can also export $maxproc , e.g. maxproc=1 for running interactively
 
 # Synthetic output is mailed to $RUNMAIL if set, otherwise goes to stdout
-# Detailed listings goes to $RELDIR/listings/*out :
+# Detailed listings go to $RELDIR/listings/*out :
 #        assemble_and_QC.out, nctime_overlap.out, prepare.out, pnqc.out
 
 # Example of sbatch launch :
