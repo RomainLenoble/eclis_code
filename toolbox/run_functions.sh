@@ -755,7 +755,6 @@ echo -e "/&$nam/\n+1 ,/&/p" | ed $namfile 2>/dev/null | grep sn_$var \
 YYYYMMDD_plus_MM () {
 # Adds a number of months to a date YYYYMMD or YYYYMM. 
 # Do not check for month length (i.e. can provide a result such as feb 31st)
-# Assume that shift is more than -13 and less than +13 months
 set +x
 typeset YYYYMMDD=$1
 typeset YYYY
@@ -765,8 +764,8 @@ ADD=$2
 #YYYY=${YYYYMMDD:0:4} ; MM=${YYYYMMDD:4:2} ; DD=${YYYYMMDD:6:2} 
 YYYY=$(echo $YYYYMMDD| cut -c 1-4)  MM=$(echo $YYYYMMDD|cut -c 5-6) ; DD=$(echo $YYYYMMDD| cut -c 7-8) 
 MM=$(( 10#$MM + 10#$ADD ))
-[ $MM -gt 12 ] && MM=$(( 10#$MM - 12 )) && YYYY=$(( 10#$YYYY + 1 ))
-[ $MM -lt 0  ] && MM=$(( 10#$MM + 12 )) && YYYY=$(( 10#$YYYY - 1 ))
+while [ $MM -gt 12 ] ; do MM=$(( 10#$MM - 12 )) && YYYY=$(( 10#$YYYY + 1 )) ; done
+while [ $MM -lt 0  ] ; do MM=$(( 10#$MM + 12 )) && YYYY=$(( 10#$YYYY - 1 )) ; done
 if [ "$DD" ] ; then printf "%04d%02d%02d\n" $YYYY $((10#$MM)) $((10#$DD))
 else printf "%04d%02d\n" $YYYY $((10#$MM)) ; fi
 set -x
