@@ -51,7 +51,6 @@ QCMAIL=$RUNMAIL
 export RUNMAIL=
 
 ok=1
-DATADIR=$IOXKEEPDIR
 
 if [ $MUST_NCRCAT -eq 1 ] ; then
     DATADIR=${DATADIR:-$IOXKEEPDIR/assembled}
@@ -66,6 +65,8 @@ if [ $MUST_NCRCAT -eq 1 ] ; then
 	subject="Experiment ${EXPID:-unknown} - final ncrcat has issues ! "
 	echo "See $(ls $DATADIR/log/*)" >> $out
     fi
+else
+    DATADIR=$IOXKEEPDIR
 fi
 repnctime=1
 
