@@ -9,6 +9,7 @@ out=$1
 sizes=$2
 dir=$3
 log=$out/log/$dir ; mkdir -p $out/log ; > $log
+module load nco
 
 # A regular expression to match various parts of filenames
 regexp="(.*)_([0-9]{4,14})([-_])([0-9]{4,14})(.*).nc"

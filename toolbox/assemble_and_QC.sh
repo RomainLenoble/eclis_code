@@ -3,6 +3,7 @@
 # Assembly, quality control and output archival at end of a CNRM-CM CMIP6 simulation
 # Must have exported environment varianbles EXPID, RUNMAIL, RELDIR, IOXKEEPDIR, IOXOUTARCH, PREPARE, PNQC, NCTIME 
 #    Last three are dedicated QC scripts, and can be empty strings, if not wished
+# Can also export DATADIR, as name of output dir (default is $IOXKEEPDIR/assembled)
 # If first arg is 1, will first assemble output files using ncrcat_wrapper.sh
 
 # Can run as batch job or interactively
@@ -53,9 +54,9 @@ ok=1
 DATADIR=$IOXKEEPDIR
 
 if [ $MUST_NCRCAT -eq 1 ] ; then
-    maxproc=${maxproc:-40} $here/transpose_and_ncrcat.sh $IOXKEEPDIR ${IOXKEEPDIR}/assembled
+    DATADIR=${DATADIR:-$IOXKEEPDIR/assembled}
+    maxproc=${maxproc:-40} $here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR
     if [ $? -eq 0 ] ; then 
-	DATADIR=${IOXKEEPDIR}/assembled
 	echo -e "\n----------------------------------------------------------------------------------" >> $out
 	echo "ncrcat-ing experiment outputs was successful. Output is at $DATADIR " >> $out
 	echo -e "----------------------------------------------------------------------------------------\n" >> $out

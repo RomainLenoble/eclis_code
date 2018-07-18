@@ -55,7 +55,7 @@
 #SBATCH --qos=normal
 #SBATCH --no-requeue
 
-#set -x 
+set -e
 
 dir=$1  # Input directory, containing subdirs anmes YYYYMMDD
 out=${2:-$dir} ; mkdir -p $out ; out=$(cd $out; pwd)  # Output directory
@@ -113,7 +113,7 @@ for dfx in $(ls -d ${prefix}*fx_g*) ; do cp $dfx/* $out ; rm -fR ${dfx?} ; done
 vtdirs1=$(ls -d ${prefix}_*_*_*)
 vtdirs="" ; for d in $vtdirs1 ; do [ -d $d ] && [[ ! $d == *fx ]] && vtdirs+=" $d" ; done
 echo "ncrcat-ing these dirs : $vtdirs"
-if [ "$vtdirs" ] ; then 
+if [ "$vtdirs" ] ; then
 #   echo $vtdirs | cut -d " " -f 1-1  | \
      echo $vtdirs | \
 	 xargs -P$maxproc -n1 $here/ncrcat_dir.sh $out $split_freqs
@@ -125,3 +125,4 @@ fi
 
 # Remove memory if OK 
 rm transpose_last_date
+if [ $(ls $out/*.nc | wc -w) -eq 0 ] ; then echo "Issue : no output in $out" ; exit 1 ; fi
