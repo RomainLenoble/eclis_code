@@ -66,49 +66,47 @@ if [ $MUST_NCRCAT -eq 1 ] ; then
 	echo "See $(ls $DATADIR/log/*)" >> $out
     fi
 else
-    DATADIR=$IOXKEEPDIR
+    DATADIR=${DATADIR:-$IOXKEEPDIR}
 fi
 repnctime=1
 
+
 if [ $ok -eq 1 ] ; then
     
-    # In case RELDIR is not an experiment relance directory
-    mkdir -p $RELDIR/listings/
-
     if [ $NCTIME ] ;then
-	nctime_maxproc=${maxproc:-40} $NCTIME $DATADIR > $RELDIR/listings/nctime_overlap.out 2>&1
+	nctime_maxproc=${maxproc:-40} $NCTIME $DATADIR > $LISTINGS/nctime_overlap.out 2>&1
 	repnctime=$?
 	if [ $MUST_NCRCAT -eq 1 ] ; then
-	    nctime_maxproc=${maxproc:-40} nctime_option=axis $NCTIME $DATADIR >> $RELDIR/listings/nctime_overlap.out 2>&1
+	    nctime_maxproc=${maxproc:-40} nctime_option=axis $NCTIME $DATADIR >> $LISTINGS/nctime_overlap.out 2>&1
 	    repnctime=$(( repnctime + $? ))
 	fi
 	echo -e "\n----------------------------------------------------------------------------------" >> $out
-	echo "Nctime QC exit code is $repnctime - see $RELDIR/listings/nctime_overlap.out for details" >> $out
+	echo "Nctime QC exit code is $repnctime - see $LISTINGS/nctime_overlap.out for details" >> $out
 	echo -e "----------------------------------------------------------------------------------------\n" >> $out
     fi
     if [ $PREPARE ] ; then
-	maxproc=${maxproc:-40} $PREPARE $DATADIR > $RELDIR/listings/prepare.out 2>&1
+	maxproc=${maxproc:-40} $PREPARE $DATADIR > $LISTINGS/prepare.out 2>&1
 	repprepare=$?
 	echo -e "\n----------------------------------------------------------------------------------" >> $out
-	echo "PrePARE QC exit code is $repprepare - see $RELDIR/listings/prepare.out for details" >> $out
+	echo "PrePARE QC exit code is $repprepare - see $LISTINGS/prepare.out for details" >> $out
 	echo -e "---------------------------------------------------------------------------------------\n" >> $out
     fi
     if [ $PNQC ] ; then
 	# Sur un run d'un mois, avec 570 fichiers de l'ordre de 2Go maxi, on utilise 13 Go et 8 minutes avec 10 procs
-	maxproc=10 $PNQC $DATADIR > $RELDIR/listings/pnqc.out 2>&1
+	maxproc=10 $PNQC $DATADIR > $LISTINGS/pnqc.out 2>&1
 	echo -e "\n-----------------------------------------------------------------------------------"  >> $out
-	echo -e "PNQC results (also available at $RELDIR/listings/pnqc.out) " >> $out
+	echo -e "PNQC results (also available at $LISTINGS/pnqc.out) " >> $out
 	echo -e "----------------------------------------------------------------------------------------\n\n\n" >> $out
-	cat $RELDIR/listings/pnqc.out   >> $out
+	cat $LISTINGS/pnqc.out   >> $out
     fi
 
     if [ $repnctime -eq 0 ] && [ $MUST_NCRCAT -eq 1 ] && [ $IOXOUTARCH ]; then 
 	# Copy outputs to archive machine
-	$here/safe_ftput.sh $DATADIR $IOXOUTARCH 2>&1
+	nb=$($here/safe_ftput.sh $DATADIR $IOXOUTARCH 2>&1)
 	ftput_exit=$?
 	if [ $ftput_exit -eq 0 ] ; then
 	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
-	    echo " All outputs have been duly transfered on archive at $IOXOUTARCH" >> $out
+	    echo " $nb files have been transfered on archive at $IOXOUTARCH" >> $out
 	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
 	    if [ ${LCAN_ERASE_AFTER_TRANSFER:-0} -eq 1 ] ; then
 		rm -fR $IOXKEEPDIR
