@@ -9,7 +9,7 @@
 #  - exit code is the number of non-transfered files 
 
 #set -x
-source=$1
+source=$(cd $1; pwd)
 dest=$2
 maxtrials=${3:-5}
 pattern=${4:-"*.nc"}
@@ -30,7 +30,10 @@ while [ $nb -gt 0 -a $trials -le $maxtrials ] ; do
     grep FT_OK $log | awk '{print $11}' | sed -r -e "s%.*:$dest/%%" > $logok
     rest=""
     for f in $files ; do
-	if ! grep -q "^$f$" $logok ; then rest+=" $f"; else nbOK=$((nbOK + 1)) fi;
+	if ! grep -q "^$f$" $logok 
+	then rest+=" $f";
+	else nbOK=$((nbOK + 1))
+	fi;
     done
     files=$rest ; trials=$(( trials + 1 )) ; nb=$(echo $files | wc -w )
 done

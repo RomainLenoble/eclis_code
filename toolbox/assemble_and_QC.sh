@@ -18,8 +18,8 @@
 #    RELDIR=$(pwd) NCTIME=~/d/externals/nctime/nctime_wrapper.sh PREPARE=~/d/externals/prepare/do_prepare.sh \
 #    PNQC=~/eclis/new_dev/toolbox/pnqc.sh sbatch assemble_and_QC.sh
 
-#SBATCH --ntasks=40
-#SBATCH --ntasks-per-core=1
+##SBATCH --ntasks=40
+##SBATCH --ntasks-per-core=1
 #SBATCH --time=15
 #SBATCH --mem=60gb
 #SBATCH --exclusive
