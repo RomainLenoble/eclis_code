@@ -10,7 +10,7 @@
 # Can also export $maxproc , e.g. maxproc=1 for running interactively
 
 # Synthetic output is mailed to $RUNMAIL if set, otherwise goes to stdout
-# Detailed listings go to $RELDIR/listings/*out :
+# Detailed listings go to $RELDIR/listings/*out (orRELDIR/*out if RELDIR ends with "/listings"):
 #        assemble_and_QC.out, nctime_overlap.out, prepare.out, pnqc.out
 
 # Example of sbatch launch :
@@ -49,6 +49,10 @@ QCMAIL=$RUNMAIL
 
 # Avoid next scripts to send a mail
 export RUNMAIL=
+
+if [[ $RELDIR == */listings ]] ; then LISTINGS=$RELDIR ; else LISTINGS=$RELDIR/listings ; fi 
+# In case RELDIR is not an experiment relance directory
+mkdir -p $LISTINGS
 
 ok=1
 

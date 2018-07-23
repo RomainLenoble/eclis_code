@@ -23,19 +23,23 @@ machine=beaufixtransfert7 ; [[ $(uname -n) == prolix* ]] && machine=prolixtransf
 # Init loop on max trials
 files=$(cd $source; ls $pattern) ; trials=1 ; nb=$(echo $files | wc -w )
 #
+nbOK=0
 while [ $nb -gt 0 -a $trials -le $maxtrials ] ; do
     for f in $files; do echo $source/$f $dest/$f ; done |\
 	ssh ${machine} ftput -o mkdir | tee $log 2>&1
     grep FT_OK $log | awk '{print $11}' | sed -r -e "s%.*:$dest/%%" > $logok
     rest=""
-    for f in $files ; do if ! grep -q "^$f$" $logok ; then rest+=" $f"; fi; done
+    for f in $files ; do
+	if ! grep -q "^$f$" $logok ; then rest+=" $f"; else nbOK=$((nbOK + 1)) fi;
+    done
     files=$rest ; trials=$(( trials + 1 )) ; nb=$(echo $files | wc -w )
 done
 #
 if [ $nb -gt 0 ] ; then
     echo "After $maxtrials transfer trials, transfer failure for files $rest of directory $source" >&2
 else
-    echo "Transfer successful after $trials trial(s) for directory $source" >&2
+    echo "Transfer successful for $nbOK files from directory $source [ after $trials trial(s) ] " >&2
 fi
 rm -f $log $list $logok
+echo $nbOK
 exit $nb
