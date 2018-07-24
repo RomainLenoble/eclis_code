@@ -146,7 +146,11 @@ analargs () {
     narg=$#
     mod=`expr $narg % 2`
 #
-    [ $mod -ne 0 ] && echo "Syntax error in arguments list (it is odd). We stop.:" $args && nettoie && exit 1
+    if [ $mod -ne 0 ] ; then
+	echo "Syntax error in arguments list (it is odd). We stop.:" $args
+	nettoie
+	exit 1
+    fi
 #
     nvar=`expr $narg / 2`
     jvar=1
@@ -168,7 +172,11 @@ analargs () {
     [ $ANALSCRIPT = 'internal' ] && \
 	ANALSCRIPT=default_crash_anal_func && MODIFSCRIPT=default_crash_modif_func ;
     #
-    (( 10#$BACK > 12 )) && echo "Going backward more than 12 months is not managed" && nettoie && exit 1 
+    if (( 10#$BACK > 12 )) ; then
+	echo "Going backward more than 12 months is not managed"
+	nettoie
+	exit 1
+    fi
 }
 
 ##############################################################################
@@ -199,14 +207,14 @@ check_access () {
 	if [ -z $OTHER_QUSER ] ; then 
 	    echo "rsh/ssh not possible on $MACHINE with user $QUSER " 
 	    echo "and no alternate account name found in .netrc">&2 
-	    nettoie && exit 1
+	    nettoie ; exit 1
 	else
             # Check this username (and also deal with e.g. synonyms like
 	    # mrgu548 -> senesi on tori)
 	    QUSER=$(alt_ssh $MACHINE -l $OTHER_QUSER whoami) 
 	    if [ $? -ne 0 ] ; then 
 		echo "Check that $OTHER_QUSER on $MACHINE allows $(whoami) from $(uname -n). Exit " >&2  
-		nettoie && exit 1
+		nettoie ; exit 1
 	    fi
 	fi
     fi
@@ -215,7 +223,7 @@ check_access () {
     alt_ssh $MACHINE -l $QUSER ". ./.${WBASH}profile >/dev/null 2>&1 && $xrelan --version" >/dev/null
     if [ $? -le 31 ] ; then 
 	echo "On $MACHINE, $xrelan is not accessible or does not have a safe version number. Exit " >&2  
-	nettoie && exit 1
+	nettoie ; exit 1
     fi
 }
 
@@ -225,15 +233,22 @@ hisfile () {
 # Locate history and configuration file on $MACHINE, and get DAFC, DACT, DATF from it
 #
     relrc=$(alt_ssh $MACHINE -l $QUSER "grep" "^$ENAM=" ~$EUSER/.relances/relanrc | awk ' BEGIN {FS="="} {print $2} ' )
-    [ -z "$relrc" ] && echo "Unable to locate experiment $ENAM in $MACHINE:~$EUSER/.relances/relanrc" | \
-	tee -a OUTPUT.$$ >&2 && nettoie && exit 1
+    if [ -z "$relrc" ] ; then
+	echo "Unable to locate experiment $ENAM in $MACHINE:~$EUSER/.relances/relanrc" | tee -a OUTPUT.$$ >&2
+	nettoie
+	exit 1
+    fi
     RELDIR=${relrc:-~$EUSER/relances/$ENAM}
     HISFILE=$RELDIR/${ENAM}_his
     CONFILE=$RELDIR/${ENAM}.conf
 # .. Last finished relance and target end date
     his=~/tmp/$(basename $0)_hisfile_$$ ; rm -f $his
     local_rcp $QUSER@$MACHINE:$HISFILE $his 
-    [ ! -f $his ] && echo "Unable to rcp file $QUSER@$MACHINE:$HISFILE" | tee -a OUTPUT.$$ >&2 && nettoie && exit 1
+    if [ ! -f $his ] ; then
+	echo "Unable to rcp file $QUSER@$MACHINE:$HISFILE" | tee -a OUTPUT.$$ >&2
+	nettoie
+	exit 1
+    fi
     DAFC=$(egrep "^ *DAFC" $his | awk ' {print $2} ' )
     DATF=$(egrep "^ *DATF" $his | awk ' {print $2} ' )
     DACT=$(egrep "^ *DACT" $his | awk ' {print $2} ' )
@@ -280,8 +295,11 @@ alt_ssh $MACHINE -n -l $EUSER  \
 ##############################################################################
 modif_namelist() {
     op=$1
-    [ $1 != "multiply" ] && [ $1 != "switch" ] && \
-        echo "Cannot do anything else than multiply or switch a namelist parameter, yet" && nettoie && exit 1
+    if [ $1 != "multiply" ] && [ $1 != "switch" ] ; then 
+        echo "Cannot do anything else than multiply or switch a namelist parameter, yet"
+	nettoie
+	exit 1
+    fi
     namelist=$2
     para=$3 
     [ $1 = "multiply" ] && fact=$4 && sep=${5:-=}
