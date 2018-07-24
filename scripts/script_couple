@@ -1158,7 +1158,7 @@ if [ $LIOXOUT -eq 1 ]; then
 
        if [ "$NCTIME" ]  ; then 
            out_nctime=[DIRREL]/last_nctime.out
-           time nctime_option="axis --on-fly" $NCTIME ${IOXDIR} >${out_nctime}_uncomplete 2>&1 || \
+           time nctime_option="axis --on-fly" eval $NCTIME ${IOXDIR} >${out_nctime}_uncomplete 2>&1 || \
            { ERROR_CAUSE="in nctime - see ${out_nctime}_uncomplete" ; ERROR ; }
        fi
        dir_to_check=${IOXDIR}.$RESDATE
@@ -1177,7 +1177,7 @@ if [ $LIOXOUT -eq 1 ]; then
     # QC systematically using nctime 
     if [ "$NCTIME" ]  ; then 
         out_nctime=[DIRREL]/last_nctime.out
-        time nctime_option="axis" $NCTIME $dir_to_check >${out_nctime}_complete 2>&1 || \
+        time nctime_option="axis" eval $NCTIME $dir_to_check >${out_nctime}_complete 2>&1 || \
         { ERROR_CAUSE="in nctime - see ${out_nctime}_complete" ; ERROR ; }
     fi
   fi
@@ -1616,7 +1616,7 @@ if [ $RESDATE -gt $ENDDATE ] && [ $exec_error -eq 0 ] && [ $RUNMAIL ] ; then
      if [ "$NCTIME$PREPARE$PNQC" ] || [ ${LIOXSAFE:-0} -eq 1 ]  ; then 
          sbatch --partition=normal64 -N 1 --mem=60gb \
              -J $EXPID"_final" --out=[DIRREL]/listings/assemble_and_QC.out --time=480 \
-             --export=EXPID=$EXPID,RELDIR=$RELDIR,IOXKEEPDIR=$IOXKEEPDIR,RUNMAIL=$RUNMAIL,NCTIME=$NCTIME,PREPARE=$PREPARE,PNQC=$PNQC,IOXOUTARCH=$IOXOUTARCH \
+             --export=EXPID=$EXPID,RELDIR=$RELDIR,IOXKEEPDIR=$IOXKEEPDIR,RUNMAIL=$RUNMAIL,NCTIME="$NCTIME",PREPARE=$PREPARE,PNQC=$PNQC,IOXOUTARCH=$IOXOUTARCH \
              $HOM_TOOL/assemble_and_QC.sh ${LIOXSAFE:-0}
          echo -e "\nFinal assembly and QC has been launched, you will get a mail." >> filemssg.txt
          echo -e "If you don't, see [DIRREL]/listings/assemble_and_QC.out and *.out\n" >> filemssg.txt
