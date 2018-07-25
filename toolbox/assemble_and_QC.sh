@@ -61,7 +61,7 @@ if [ $MUST_NCRCAT -eq 1 ] ; then
     maxproc=${maxproc:-40} $here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR
     if [ $? -eq 0 ] ; then 
 	echo -e "\n----------------------------------------------------------------------------------" >> $out
-	echo "ncrcat-ing experiment outputs was successful. Output is at $DATADIR " >> $out
+	echo "ncrcat-ing experiment outputs was successful. Output files are at $DATADIR " >> $out
 	echo -e "----------------------------------------------------------------------------------------\n" >> $out
 
     else
@@ -72,21 +72,22 @@ if [ $MUST_NCRCAT -eq 1 ] ; then
 else
     DATADIR=${DATADIR:-$IOXKEEPDIR}
 fi
+
 repnctime=1
-
-
 if [ $ok -eq 1 ] ; then
     
-    if [ $NCTIME ] ;then
-	nctime_maxproc=${maxproc:-40} $NCTIME $DATADIR > $LISTINGS/nctime_overlap.out 2>&1
+    if [ "$NCTIME" ] ;then
+	nctime_maxproc=${maxproc:-40} eval $NCTIME $DATADIR > $LISTINGS/nctime_overlap.out 2>&1
 	repnctime=$?
 	if [ $MUST_NCRCAT -eq 1 ] ; then
-	    nctime_maxproc=${maxproc:-40} nctime_option=axis $NCTIME $DATADIR >> $LISTINGS/nctime_overlap.out 2>&1
+	    nctime_maxproc=${maxproc:-40} nctime_option=axis eval $NCTIME $DATADIR >> $LISTINGS/nctime_overlap.out 2>&1
 	    repnctime=$(( repnctime + $? ))
 	fi
 	echo -e "\n----------------------------------------------------------------------------------" >> $out
 	echo "Nctime QC exit code is $repnctime - see $LISTINGS/nctime_overlap.out for details" >> $out
 	echo -e "----------------------------------------------------------------------------------------\n" >> $out
+    else
+	repnctime=0
     fi
     if [ $PREPARE ] ; then
 	maxproc=${maxproc:-40} $PREPARE $DATADIR > $LISTINGS/prepare.out 2>&1
@@ -128,8 +129,11 @@ if [ $ok -eq 1 ] ; then
 	    echo "      $here/safe_ftput.sh $DATADIR $IOXOUTARCH" >> $out
 	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
 	fi
+    else
+	if [ $MUST_NCRCAT -eq 1 ] ; then 
+	    echo "No file was archived, repnctime=$repnctime, IOXOUTARCH=$IOXOUTARCH"
+	fi
     fi
-
 fi
 
 
