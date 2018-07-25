@@ -316,7 +316,7 @@ function collect {
                      [[ $SAVE_LISTING == all || $SAVE_LISTING == *R* ]] && LISTINGS+=" $RIVLISTOUT" 
                      [[ $SAVE_LISTING == all || $SAVE_LISTING == *N* ]] && LISTINGS+=" $NISLISTOUT" 
   for listout in $LISTINGS ; do
-     [ -f $listout ] && cp ${listout} $DIR_LISTING/${listout}_$1 >/dev/null 2>&1
+     [ -f $listout ] && cp ${listout} $DIR_LISTING/$1/${listout}_$1 >/dev/null 2>&1
   done
   for listout in $(ls ${ATMLISTOUT} ${SFXLISTOUT} ${OCELISTOUT} ${CPLLISTOUT} ${ICELISTOUT} \
                       ${RIVLISTOUT} $NISLISTOUT ); do
@@ -324,7 +324,7 @@ function collect {
   done
   if [ $LIOS -eq 1 ] && [[ $SAVE_LISTING = all || $SAVE_LISTING == *X* ]]  ; then 
      outs=$(ls $IOSLISTOUT)
-     [ $(echo "$outs" | wc -w ) -ge 1 ] && tar -czf [DIRREL]/listings/xioslogs_${1}.tgz $outs 
+     [ $(echo "$outs" | wc -w ) -ge 1 ] && tar -czf $LISTING/$RESDATE/xioslogs_${1}.tgz $outs 
   fi
   for namout in ${ATMNAM} ${ICENAM} ${CPLNAM} ${OCENAM} ${RIVNAM} ${SFXNAM} ${IOSNAM} ${IOXNAM} ${NISNAM} fort.10 ; do
      [ -f $namout ] && cp ${namout} [DIRREL]/last_${namout} >/dev/null 2>&1
@@ -463,6 +463,8 @@ else
   SAVE_PER=$SAVE_RESTART_PER
   WRITE_RESTART=0
 fi
+#
+mkdir -p $DIR_LISTING/$RESDATE
 #
 if [ $RESDATE -eq $INIDATE ] ; then
    rm -f $FTEXP/a_postpro_is_pending
@@ -657,7 +659,7 @@ fi
   if  [ $LDR -ne 0 ] && [ $MONTH -eq 01 -o $AT_START -eq 1 ] ; then 
     if [ $DO_DR2XML -ne 0 ]; then 
       rm -f dr2xml*xml
-      out=$DIR_LISTING/dr2xml_$YEAR.out
+      out=$DIR_LISTING/$RESDATE/dr2xml_$YEAR.out
       echo "Output of dr2xml lies at $out"
       DRBEGIN=$(date +%s)
       if [ ${LIOXSAFE:-0} -eq 1 ] ; then 
@@ -674,7 +676,7 @@ fi
       DRSUM=$(( 10#$DREND - 10#$DRBEGIN ))
       cat $out
       for x in $(ls dr2xml*xml) ; do 
-         cp $x $DIR_LISTING/${x/.xml/_${YEAR}.xml}; 
+         cp $x $DIR_LISTING/$RESDATE/${x/.xml/_${YEAR}.xml}; 
          cp $x [DIRREL]/last_$x 
       done 
     else
@@ -1019,7 +1021,7 @@ fi
   if [ $LATM -eq 1 ] ; then 
     mkdir -p $FTATMOUT
     cp ${ATMNAM} $FTATMOUT/NAM${EXPID}${YYMMDATE}
-    cp ${ATMNAM} $DIR_LISTING/NAMATM.${EXPID}.${YYMMDATE}
+    cp ${ATMNAM} $DIR_LISTING/$RESDATE/NAMATM.${EXPID}.${YYMMDATE}
     if [ $LATMOUT -eq 1 ] ; then
        REDATE "PF0123*+IECH" ${FTATMOUT}/"PL"${EXPID}_DDDD_ $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
        rm -f PF0123*+$(printf "${IECH_FORMAT:-'%04d'}" 0)
@@ -1045,7 +1047,7 @@ fi
   # Rename and mv surfex output files and namelist
   #
   if [ $LLSM -eq 1 ] ; then
-     cp ${SFXNAM} $DIR_LISTING/NAMSFX.${EXPID}.${YYMMDATE}
+     cp ${SFXNAM} $DIR_LISTING/$RESDATE/NAMSFX.${EXPID}.${YYMMDATE}
      LSFXSPINSAVE=1
      [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && \
          LSFXSPINSAVE=0 && touch ${FTEXP}/nosfxdiagspin.${YYMMDATE}
@@ -1087,7 +1089,7 @@ fi
   #
   # mv sea-ice diagnostics files
   #
-  [ $LICE -eq 1 ] && cp ${ICENAM} $DIR_LISTING/NAMICE.${EXPID}.${YYMMDATE}
+  [ $LICE -eq 1 ] && cp ${ICENAM} $DIR_LISTING/$RESDATE/NAMICE.${EXPID}.${YYMMDATE}
 
   if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then
     mkdir -p $FTICEOUT
@@ -1101,14 +1103,14 @@ fi
   #
   # mv ocean diagnostics files
   #
-  [ $LOCE -eq 1 ] && cp ${OCENAM} $DIR_LISTING/NAMOCE.${EXPID}.${YYMMDATE}
+  [ $LOCE -eq 1 ] && cp ${OCENAM} $DIR_LISTING/$RESDATE/NAMOCE.${EXPID}.${YYMMDATE}
   if [ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] ; then
     mkdir -p $FTOCEOUT
     for file in $($LS ${EXPID}_*_$YEAR$MONTH${DAY}_${DATEF}_*) ; do mv $file $FTOCEOUT/; done
   fi
   #
   # mv trip diagnostics files after monthly average
-  [ $LRIV -eq 1 ] && cp ${RIVNAM} $DIR_LISTING/NAMRIV.${EXPID}.${YYMMDATE}
+  [ $LRIV -eq 1 ] && cp ${RIVNAM} $DIR_LISTING/$RESDATE/NAMRIV.${EXPID}.${YYMMDATE}
   if [ $LRIV -eq 1 ] ; then
      LRIVSPINSAVE=1
      [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && LRIVSPINSAVE=0
@@ -1128,7 +1130,7 @@ fi
      fi
   fi
   #
-  [ $LNIS -eq 1 ] && cp ${NISNAM} $DIR_LISTING/NAMNIS.${EXPID}.${YYMMDATE}
+  [ $LNIS -eq 1 ] && cp ${NISNAM} $DIR_LISTING/$RESDATE/NAMNIS.${EXPID}.${YYMMDATE}
   if [ $LNIS -eq 1 ] && [ $LNISOUT -eq 1 ] ; then 
     mkdir -p $FTNISOUT
     for nisoutfile in $( $POSTNIS $EXPID $YYMMDATE 2>/dev/null) ; do 
@@ -1154,7 +1156,7 @@ if [ $LIOXOUT -eq 1 ]; then
        [ ${DATF:-999999} -lt $NEXTDATE ] && LBACKUP_TS=1
        (time $POSTIOX $NEXTDATE $IOXDIR [DIRREL]/iox_index ${IOXDIR}.$RESDATE $LBACKUP_TS $AT_END $LDR $RUNDIR) || \
            { ERROR_CAUSE="in POSTIOX : $POSTIOX" ; ERROR ; }
-       cp [DIRREL]/iox_index $DIR_LISTING/iox_index.${RESDATE}
+       cp [DIRREL]/iox_index $DIR_LISTING/$RESDATE/iox_index.${RESDATE}
 
        if [ "$NCTIME" ]  ; then 
            out_nctime=[DIRREL]/last_nctime.out
@@ -1379,7 +1381,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       TOPUT noop $(SUBS $ATMRESGEN _DDDD_ ${YEAR}${MONTH}15${HOUR}00 ) ""  \
         $ATMRESARCH $FTEXP/ftputout.${RESDATE} $(SUBS $ATMRESGEN _DDDD_ ${YEAR}${MONTH}15)
    fi
-  if [ $LATM -eq 1 -a $SAVE_RESTART_PER = "all" -a $LTHROW_RESTARTS -eq 0 ] ; then
+  if [ $LATM -eq 1 -a $SAVE_RESTART_PER = "all" -a ${LTHROW_RESTARTS:-0} -eq 0 ] ; then
     cd resdir.$YEAR$MONTH
     tar -cf ../RE${EXPID}${YEAR}${MONTH}.tar ${CM_TAR_OPTIONS} *
     TO_ERASE=$TO_ERASE" "$(pwd)
@@ -1658,26 +1660,14 @@ fi
 trap 0
 # cleaning RELANCES
 #
-RESTE=$((RESYEAR % 5))
-if [ $RESTE -eq 0 -o ${RESDATE} -eq [DATF] ]; then
-  if [ $((RESDATE - INIDATE)) -gt 50000 ] ; then
-   set +e
-   cd [DIRREL]
-   if [ ${SAVE_LISTING} != "all" ] ; then 
-     \rm [MNEMO]_$((RESYEAR-1))*.o* 
-     \rm [MNEMO]_$((RESYEAR-2))*.o* 
-     \rm [MNEMO]_$((RESYEAR-3))*.o* 
-     \rm [MNEMO]_$((RESYEAR-4))*.o* 
-     \rm [MNEMO]_$((RESYEAR-5))*.o* 
-   else
-     mv -f [MNEMO]_$((RESYEAR-1))*.o* $DIR_LISTING
-     mv -f [MNEMO]_$((RESYEAR-2))*.o* $DIR_LISTING
-     mv -f [MNEMO]_$((RESYEAR-3))*.o* $DIR_LISTING
-     mv -f [MNEMO]_$((RESYEAR-4))*.o* $DIR_LISTING
-     mv -f [MNEMO]_$((RESYEAR-5))*.o* $DIR_LISTING
-   fi
-  fi
-fi
+set +e
+cd [DIRREL]
+# want to keep last 2
+outs=$(ls -t [MNEMO]_*.o* | tail -n +2 )
+for out in $outs ; do
+     rdate=$(echo $out | awk -F "_" '{print $NF}' | cut -d "." -f 1)
+     mv -f $out $DIR_LISTING/$rdate*/
+done
 EOJ_rest
 
 # Placement dans le repertoire ok pour le retour des listings
