@@ -50,9 +50,12 @@ QCMAIL=$RUNMAIL
 # Avoid next scripts to send a mail
 export RUNMAIL=
 
-if [[ $RELDIR == */listings ]] ; then LISTINGS=$RELDIR ; else LISTINGS=$RELDIR/listings ; fi 
-# In case RELDIR is not an experiment relance directory
-mkdir -p $LISTINGS
+if [[ -d $RELDIR/listings ]] ; then
+    LISTINGS=$RELDIR/listings ;
+else
+    LISTINGS=$RELDIR ; mkdir -p $LISTINGS 
+fi 
+
 
 ok=1
 
@@ -63,7 +66,6 @@ if [ $MUST_NCRCAT -eq 1 ] ; then
 	echo -e "\n----------------------------------------------------------------------------------" >> $out
 	echo "ncrcat-ing experiment outputs was successful. Output files are at $DATADIR " >> $out
 	echo -e "----------------------------------------------------------------------------------------\n" >> $out
-
     else
 	ok=0
 	subject="Experiment ${EXPID:-unknown} - final ncrcat has issues ! "
@@ -86,6 +88,7 @@ if [ $ok -eq 1 ] ; then
 	echo -e "\n----------------------------------------------------------------------------------" >> $out
 	echo "Nctime QC exit code is $repnctime - see $LISTINGS/nctime_overlap.out for details" >> $out
 	echo -e "----------------------------------------------------------------------------------------\n" >> $out
+	$here/safe_ftput.sh $LISTINGS $IOXOUTARCH/../.. "" nctime_overlap.out &
     else
 	repnctime=0
     fi
@@ -103,15 +106,17 @@ if [ $ok -eq 1 ] ; then
 	echo -e "PNQC results (also available at $LISTINGS/pnqc.out) " >> $out
 	echo -e "----------------------------------------------------------------------------------------\n\n\n" >> $out
 	cat $LISTINGS/pnqc.out   >> $out
+	$here/safe_ftput.sh $LISTINGS $IOXOUTARCH/../.. "" pnqc.out &
     fi
 
     if [ $repnctime -eq 0 ] && [ $MUST_NCRCAT -eq 1 ] && [ $IOXOUTARCH ]; then 
 	# Copy outputs to archive machine
-	nb=$($here/safe_ftput.sh $DATADIR $IOXOUTARCH 2>&1)
+	$here/safe_ftput.sh $DATADIR $IOXOUTARCH "" "*.nc" > $LISTINGS/safe_ftput.out 2>&1
 	ftput_exit=$?
+	nb=$(ls $DATADIR/*.nc | wc -w)
 	if [ $ftput_exit -eq 0 ] ; then
 	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
-	    echo " $nb files have been transfered on archive at $IOXOUTARCH" >> $out
+	    echo " All files ($nb) have been transfered on archive at $IOXOUTARCH - see $LISTINGS/safe_ftput.out"  >> $out
 	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
 	    if [ ${LCAN_ERASE_AFTER_TRANSFER:-0} -eq 1 ] ; then
 		rm -fR $IOXKEEPDIR
@@ -120,18 +125,21 @@ if [ $ok -eq 1 ] ; then
 		echo -e "\n-----------------------------------------------------------------------------------"  >> $out
 	    else
 		echo -e "\n-----------------------------------------------------------------------------------"  >> $out
-		echo "You have to perform house-keeping of $(cd $IOXKEEPDIR ; du -sh) of data in $IOXKEEPDIR" >> $out
-		echo -e "\n-----------------------------------------------------------------------------------"  >> $out
+		echo "You have to perform house-keeping for $(cd $IOXKEEPDIR ; du -sh | cut -d " " -f 1 ) of data in $IOXKEEPDIR" >> $out
+		echo -e "-----------------------------------------------------------------------------------"  >> $out
 	    fi
 	else
 	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
 	    echo "Issue with outputs transfer to archive. Please retry later by : " >> $out
 	    echo "      $here/safe_ftput.sh $DATADIR $IOXOUTARCH" >> $out
-	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
+	    echo -e "-----------------------------------------------------------------------------------"  >> $out
 	fi
+	$here/safe_ftput.sh $LISTINGS $IOXOUTARCH/../.. "" safe_ftput.out &
     else
 	if [ $MUST_NCRCAT -eq 1 ] ; then 
-	    echo "No file was archived, repnctime=$repnctime, IOXOUTARCH=$IOXOUTARCH"
+	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
+	    echo "No file was archived, repnctime=$repnctime, IOXOUTARCH=$IOXOUTARCH" >> $out
+	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
 	fi
     fi
 fi
@@ -142,4 +150,5 @@ if [ $QCMAIL ] ; then
     $relais mail -s \"$subject\" $QCMAIL < $out
 fi
 cat $out
+$here/safe_ftput.sh $(pwd) $IOXOUTARCH/../.. "" $out
 rm $out

@@ -8,7 +8,7 @@
 #  - retry number is limited to value of arg #3 (defaults to 5)
 #  - exit code is the number of non-transfered files 
 
-#set -x
+set -x
 source=$(cd $1; pwd)
 dest=$2
 maxtrials=${3:-5}

@@ -114,6 +114,7 @@ vtdirs1=$(ls -d ${prefix}_*_*_*)
 vtdirs="" ; for d in $vtdirs1 ; do [ -d $d ] && [[ ! $d == *fx ]] && vtdirs+=" $d" ; done
 echo "ncrcat-ing these dirs : $vtdirs"
 if [ "$vtdirs" ] ; then
+    module clear
     module load intel netcdf nco
 #   echo $vtdirs | cut -d " " -f 1-1  | \
      echo $vtdirs | \
