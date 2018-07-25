@@ -56,6 +56,6 @@ while read exp user rmachine ; do
     [ -z $rmachine ] && rmachine=${machine:-beaufix}
     [ "$exp" ] && \
 	$(cd $(dirname $0); pwd)/verifrelan -exp $exp -user $user -machine $rmachine -try $try \
-    				-out $dirout $mail -period $period  &
+    				-out $dirout $mail -period $period -brute 1 &
     a=1
 done < $file >/dev/null 2>&1

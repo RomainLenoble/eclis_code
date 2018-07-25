@@ -221,7 +221,7 @@ check_access () {
 
     # test if xrelan returns value 31
     alt_ssh $MACHINE -l $QUSER ". ./.${WBASH}profile >/dev/null 2>&1 && $xrelan --version" >/dev/null
-    if [ $? -le 31 ] ; then 
+    if [ $? -lt 31 ] ; then 
 	echo "On $MACHINE, $xrelan is not accessible or does not have a safe version number. Exit " >&2  
 	nettoie ; exit 1
     fi
