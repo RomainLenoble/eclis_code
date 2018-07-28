@@ -316,7 +316,7 @@ function collect {
                      [[ $SAVE_LISTING == all || $SAVE_LISTING == *R* ]] && LISTINGS+=" $RIVLISTOUT" 
                      [[ $SAVE_LISTING == all || $SAVE_LISTING == *N* ]] && LISTINGS+=" $NISLISTOUT" 
   for listout in $LISTINGS ; do
-     [ -f $listout ] && cp ${listout} $DIR_LISTING/$1/${listout}_$1 >/dev/null 2>&1
+     [ -f $listout ] && cp ${listout} $DIR_LISTING/$RESDATE/${listout}_$1 >/dev/null 2>&1
   done
   for listout in $(ls ${ATMLISTOUT} ${SFXLISTOUT} ${OCELISTOUT} ${CPLLISTOUT} ${ICELISTOUT} \
                       ${RIVLISTOUT} $NISLISTOUT ); do
@@ -324,7 +324,7 @@ function collect {
   done
   if [ $LIOS -eq 1 ] && [[ $SAVE_LISTING = all || $SAVE_LISTING == *X* ]]  ; then 
      outs=$(ls $IOSLISTOUT)
-     [ $(echo "$outs" | wc -w ) -ge 1 ] && tar -czf $LISTING/$RESDATE/xioslogs_${1}.tgz $outs 
+     [ $(echo "$outs" | wc -w ) -ge 1 ] && tar -czf $DIR_LISTING/$RESDATE/xioslogs_${1}.tgz $outs 
   fi
   for namout in ${ATMNAM} ${ICENAM} ${CPLNAM} ${OCENAM} ${RIVNAM} ${SFXNAM} ${IOSNAM} ${IOXNAM} ${NISNAM} fort.10 ; do
      [ -f $namout ] && cp ${namout} [DIRREL]/last_${namout} >/dev/null 2>&1
@@ -1033,7 +1033,7 @@ fi
   # If all Arpege restart need to be saved, rename and save. Must copy in it some fields from 
   # Surfex diagnostic files, if Surfex is ran and an executable (ASCEXE) is provided for that
   # Must include also the intput restart (-> arg13 to REDATE set to -1)
-  if [ $LATM -eq 1 -a $WRITE_RESTART -eq 1 -a $LTHROW_RESTARTS -eq 0 ] ; then
+  if [ $LATM -eq 1 -a $WRITE_RESTART -eq 1 -a ${LTHROW_RESTARTS:-0} -eq 0 ] ; then
     mkdir -p $FTRES
     if [ $LLSM -eq 0 -o "$ASCEXE" = no ] ; then
         REDATE ICMSH0123+IECH $FTRES/$ATMRESGEN $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT -1
