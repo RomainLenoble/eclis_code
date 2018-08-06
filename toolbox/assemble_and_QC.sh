@@ -39,7 +39,7 @@
 MUST_NCRCAT=${1:-0}
 MUST_SEND=${2:-0}
 CARRY_ON_NCRCAT=${3:-0}
-FIX_OZONE=${4:-0}
+FIX_OZONE=${4:-1}
 
 # A trick for the case when this script is launched by sbatch
 if [[ $0 == *slurm_script ]] ; then
@@ -69,7 +69,7 @@ fi
 ok=1
 
 if [ $FIX_OZONE -eq 1 ] ; then
-    o3files=$(ls $DATADIR/*_o3_*nc)
+    o3files=$(ls $DATADIR/o3_*_CNRM-CM6-1_*nc)
     mkdir -p $DATADIR/ozone_originals
     module clear
     module load intel netcdf/4.4.0 nco
