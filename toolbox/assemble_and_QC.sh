@@ -1,11 +1,17 @@
 #!/bin/bash
 
 # Assembly, quality control and output archival at end of a CNRM-CM CMIP6 simulation
+
 # Must have exported environment varianbles EXPID, RUNMAIL, RELDIR, IOXKEEPDIR, IOXOUTARCH, PREPARE, PNQC, NCTIME 
 #    Last three are dedicated QC scripts, and can be empty strings, if not wished
 # Can also export DATADIR, as name of local output dir for assembled data (default is $IOXKEEPDIR/assembled)
+
 # If first arg is 1, will first assemble output files using ncrcat_wrapper.sh and send file to archive machine. 
 # If second arg is 1, will send file to archive machine anyway. 
+# If third arg is 1, we assume we are going on assembling files after a first run, which undergoes
+#    e.g. a time limit, and so, the 'transpose' and other initial steps of transpose_and_ncrcat.sh
+#    are not done
+# If fourth arg is 1, apply a multiplicative factor to ozone files (and move original files to $DATADIR/ozone_originals)
 
 # Can run as batch job or interactively
 # Can also export $maxproc , e.g. maxproc=1 for running interactively (default is 40)
@@ -29,10 +35,11 @@
 #SBATCH --partition=normal64
 #SBATCH --qos=normal
 
-#Set maxproc to 1 if not launched by sbatch
 [[ $0 != *slurm* ]] && maxproc=1
 MUST_NCRCAT=${1:-0}
 MUST_SEND=${2:-0}
+CARRY_ON_NCRCAT=${3:-0}
+FIX_OZONE=${4:-0}
 
 # A trick for the case when this script is launched by sbatch
 if [[ $0 == *slurm_script ]] ; then
@@ -61,9 +68,24 @@ fi
 
 ok=1
 
+if [ $FIX_OZONE -eq 1 ] ; then
+    o3files=$(ls $DATADIR/*_o3_*nc)
+    mkdir -p $DATADIR/ozone_originals
+    module clear
+    module load intel netcdf/4.4.0 nco
+    for ofile in $o3files ; do
+	# fix values only if not already done
+	ncdump -h $ofile | grep fixed_for_unit && continue
+	cp -f $ofile $DATADIR/ozone_originals
+	ncap2 -O -s 'o3=o3*28.9644/47.9942' $ofile $ofile
+	ncatted -O -a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $ofile
+	ncatted -O -a fixed_for_unit,global,o,i,1 $ofile
+    done					  
+fi >> $out
+
 if [ $MUST_NCRCAT -eq 1 ] ; then
     DATADIR=${DATADIR:-$IOXKEEPDIR/assembled}
-    maxproc=${maxproc:-40} $here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR
+    maxproc=${maxproc:-40} $here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR $CARRY_ON_NCRCAT
     if [ $? -eq 0 ] ; then 
 	echo -e "\n----------------------------------------------------------------------------------" >> $out
 	echo "ncrcat-ing experiment outputs was successful. Output files are at $DATADIR " >> $out

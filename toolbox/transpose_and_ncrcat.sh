@@ -19,11 +19,12 @@
 # After each ncrcat operations, the symlinks processed are erased
 # After the successful processing of a dir of symlinks, this dir is erased, and the corresponding log too
 # The last date processed is written in file 'last_date-processed', and, depending
-# on value of arg 'raz', step1 does process only dirs after that date 
+# on value of arg 'raz', step1 does process only dirs after that date
+# step2 (actually ncrcating) is done unconditionnaly, while step1 is done only if arg carry_on == 0
 #
-# ALL THAT COMBINED, ONE CAN ITERATE IN CASE OF FAILURE AND IN CASE OF COMPLEMENTING
-# THE DURATION, WITHOUT RE-PROCESSING WHAT HAS ALREADY BEEN CORRECTLY PROCESSED.
-# BY SETTING ARG RAZ to 0
+# ALL THAT COMBINED, ONE CAN re-launch :
+#  - IN CASE OF FAILURE in first step AND IN CASE OF COMPLEMENTING duration, BY SETTING ARG RAZ to 0
+#  - in case of failure durins step2 (e.g. time limit), by setting carry_on to 1
 
 # Issue investigation : have a look at $out/log to identify which field has an issue
 
@@ -62,6 +63,7 @@ out=${2:-$dir} ; mkdir -p $out ; out=$(cd $out; pwd)  # Output directory
 raz=${3:-1}  # Do you want to start from scratch (default) or to complement a previous run
 on_fly=${4:-0} # If set to 1, last dir is skipped (useful if simulation is still running and files are not complete in last dir)
 split_freqs=${5:-/scratch/CMIP6/V2/data/dr2xml/tl127/splitfreqs.dat} # To drive file sizes
+carry_on=${6:-0} # if set to 1, no transpose step, no intital steps, only ncrcat-ing on remaining link dirs
 
 #Set maxproc to 1 if not launched by sbatch and not instructed otherwise
 if [[ $0 != *slurm* ]] ; then maxproc=${maxproc:-1} ; else maxproc=${maxproc:-40}  ; fi
@@ -79,34 +81,42 @@ if [ $raz -eq 0 ] && [ -f $out/transpose_last_date ] ; then
     transpose_last_date=$(cat $out/transpose_last_date)
 fi
 
-# List subdirs which name matches pattern YYYYMMDD and which are not yet processed
-dirs1=$(cd $dir ; ls -d *)
-dirs="" ;
-for d in $dirs1 ; do
-    if [ -d $d ] && [[ $d =~ [0-9]{8} ]] && [ $d -gt ${transpose_last_date:-0} ]; then
-	dirs+=" $d" ;
-    fi
-done
-
-# Discard last dir if applicable
-[ $on_fly -eq 1 ] && dirs=$(echo $dirs | awk '{for (i=1 ; i<=NF-1 ; i++) print $i}')
-last=$(echo $dirs | awk '{print $NF}')
-
-# Loop on subdirs, linking each file in a new subdir named $out/tocat_variable_table_grid
-# This is done in parallel thanks to xargs
-echo "Creating symlink dirs transposing these dirs : $dirs"
-mkdir -p $out/outliers
 prefix=toncrcat  # Prefix for symlink dirs ; must have no '_' !
-echo $dirs | xargs -P$maxproc -n1 $here/transpose.sh $prefix $out $out/outliers 
 
-cd $out
+if [ $carry_on -eq 0 ] ; then
+    # This is step 1
+    # List subdirs which name matches pattern YYYYMMDD and which are not yet processed
+    dirs1=$(cd $dir ; ls -d *)
+    dirs="" ;
+    for d in $dirs1 ; do
+	if [ -d $d ] && [[ $d =~ [0-9]{8} ]] && [ $d -gt ${transpose_last_date:-0} ]; then
+	    dirs+=" $d" ;
+	fi
+    done
 
-# Record which date has been reached in step1 
-echo $last > transpose_last_date
+    # Discard last dir if applicable
+    [ $on_fly -eq 1 ] && dirs=$(echo $dirs | awk '{for (i=1 ; i<=NF-1 ; i++) print $i}')
+    last=$(echo $dirs | awk '{print $NF}')
 
-# Handle fixed files
-echo "Handling fixed files"
-for dfx in $(ls -d ${prefix}*fx_g*) ; do cp $dfx/* $out ; rm -fR ${dfx?} ; done
+    # Loop on subdirs, linking each file in a new subdir named $out/tocat_variable_table_grid
+    # This is done in parallel thanks to xargs
+    echo "Creating symlink dirs transposing these dirs : $dirs"
+    mkdir -p $out/outliers
+    echo $dirs | xargs -P$maxproc -n1 $here/transpose.sh $prefix $out $out/outliers 
+
+    cd $out
+
+    # Record which date has been reached in step1 
+    echo $last > transpose_last_date
+
+    # Handle fixed files
+    echo "Handling fixed files"
+    for dfx in $(ls -d ${prefix}*fx_g*) ; do cp $dfx/* $out ; rm -fR ${dfx?} ; done
+else
+    cd $out
+fi
+
+# step 2 : actually ncrcating
 
 # In each variable_table_grid subdir (except those with with 'fx_'), ncrcat all files
 # using a constraint on max size or duration. This is done in parallel thanks to xargs
