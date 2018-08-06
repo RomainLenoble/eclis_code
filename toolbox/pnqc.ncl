@@ -146,9 +146,9 @@ begin
     end if
 
     if ismissing(files) then 
-      print_table([/avgval,minval,maxval,units,files_in(k)/],"avg : %10.3f   min : %10.3f   max : %10.3f %10s | %s")
+      print_table([/avgval,minval,maxval,units,files_in(k)/],"avg : %10.4g   min : %10.4g   max : %10.4g %10s | %s")
     else
-      write_table(outfn,"a",[/avgval,minval,maxval,units,files_in(k)/],"avg : %10.3f   min : %10.3f   max : %10.3f %10s | %s")
+      write_table(outfn,"a",[/avgval,minval,maxval,units,files_in(k)/],"avg : %10.4g   min : %10.4g   max : %10.4g %10s | %s")
     end if
     delete(tmp)
     delete(minval)
