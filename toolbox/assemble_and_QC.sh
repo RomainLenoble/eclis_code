@@ -3,14 +3,16 @@
 # Assembly, quality control and output archival at end of a CNRM-CM CMIP6 simulation
 # Must have exported environment varianbles EXPID, RUNMAIL, RELDIR, IOXKEEPDIR, IOXOUTARCH, PREPARE, PNQC, NCTIME 
 #    Last three are dedicated QC scripts, and can be empty strings, if not wished
-# Can also export DATADIR, as name of output dir (default is $IOXKEEPDIR/assembled)
-# If first arg is 1, will first assemble output files using ncrcat_wrapper.sh
+# Can also export DATADIR, as name of local output dir for assembled data (default is $IOXKEEPDIR/assembled)
+# If first arg is 1, will first assemble output files using ncrcat_wrapper.sh and send file to archive machine. 
+# If second arg is 1, will send file to archive machine anyway. 
 
 # Can run as batch job or interactively
-# Can also export $maxproc , e.g. maxproc=1 for running interactively
+# Can also export $maxproc , e.g. maxproc=1 for running interactively (default is 40)
+# Can also export $nctime_maxproc for setting a distinct value of proc number for nctime
 
-# Synthetic output is mailed to $RUNMAIL if set, otherwise goes to stdout
-# Detailed listings go to $RELDIR/listings/*out (orRELDIR/*out if RELDIR ends with "/listings"):
+# Summary output is mailed to $RUNMAIL if set, otherwise goes to stdout
+# Detailed listings go to $RELDIR/listings/*out (or RELDIR/*out if RELDIR ends with "/listings"):
 #        assemble_and_QC.out, nctime_overlap.out, prepare.out, pnqc.out
 
 # Example of sbatch launch :
@@ -20,17 +22,17 @@
 
 ##SBATCH --ntasks=40
 ##SBATCH --ntasks-per-core=1
-#SBATCH --time=15
+#SBATCH --time=1440
 #SBATCH --mem=60gb
 #SBATCH --exclusive
 #SBATCH --export=ALL
 #SBATCH --partition=normal64
 #SBATCH --qos=normal
-#SBATCH --no-requeue
 
 #Set maxproc to 1 if not launched by sbatch
 [[ $0 != *slurm* ]] && maxproc=1
 MUST_NCRCAT=${1:-0}
+MUST_SEND=${2:-0}
 
 # A trick for the case when this script is launched by sbatch
 if [[ $0 == *slurm_script ]] ; then
@@ -77,12 +79,22 @@ fi
 
 repnctime=1
 if [ $ok -eq 1 ] ; then
-    
+    #
     if [ "$NCTIME" ] ;then
-	nctime_maxproc=${maxproc:-40} eval $NCTIME $DATADIR > $LISTINGS/nctime_overlap.out 2>&1
+	if [ -z $nctime_maxproc ] ; then
+	    if [ $maxproc -eq 1 ] ; then
+		nctime_maxproc=1
+	    else
+		if [ $maxproc -le 10 ] ;
+		then nctime_maxproc=$maxproc
+		else nctime_maxproc=10; fi
+	    fi
+	fi
+	#
+	nctime_maxproc=$nctime_maxproc eval $NCTIME $DATADIR > $LISTINGS/nctime_overlap.out 2>&1
 	repnctime=$?
 	if [ $MUST_NCRCAT -eq 1 ] ; then
-	    nctime_maxproc=${maxproc:-40} nctime_option=axis eval $NCTIME $DATADIR >> $LISTINGS/nctime_overlap.out 2>&1
+	    nctime_maxproc=$nctime_maxproc nctime_option=axis eval $NCTIME $DATADIR >> $LISTINGS/nctime_overlap.out 2>&1
 	    repnctime=$(( repnctime + $? ))
 	fi
 	echo -e "\n----------------------------------------------------------------------------------" >> $out
@@ -92,6 +104,7 @@ if [ $ok -eq 1 ] ; then
     else
 	repnctime=0
     fi
+    #
     if [ $PREPARE ] ; then
 	maxproc=${maxproc:-40} $PREPARE $DATADIR > $LISTINGS/prepare.out 2>&1
 	repprepare=$?
@@ -99,6 +112,7 @@ if [ $ok -eq 1 ] ; then
 	echo "PrePARE QC exit code is $repprepare - see $LISTINGS/prepare.out for details" >> $out
 	echo -e "---------------------------------------------------------------------------------------\n" >> $out
     fi
+    #
     if [ $PNQC ] ; then
 	# Sur un run d'un mois, avec 570 fichiers de l'ordre de 2Go maxi, on utilise 13 Go et 8 minutes avec 10 procs
 	maxproc=10 $PNQC $DATADIR > $LISTINGS/pnqc.out 2>&1
@@ -108,8 +122,8 @@ if [ $ok -eq 1 ] ; then
 	cat $LISTINGS/pnqc.out   >> $out
 	$here/safe_ftput.sh $LISTINGS $IOXOUTARCH/../.. "" pnqc.out &
     fi
-
-    if [ $repnctime -eq 0 ] && [ $MUST_NCRCAT -eq 1 ] && [ $IOXOUTARCH ]; then 
+    #
+    if [ $repnctime -eq 0 ] && [ $MUST_NCRCAT -eq 1 -o $MUST_SEND -eq 1 ] && [ $IOXOUTARCH ]; then 
 	# Copy outputs to archive machine
 	$here/safe_ftput.sh $DATADIR $IOXOUTARCH "" "*.nc" > $LISTINGS/safe_ftput.out 2>&1
 	ftput_exit=$?
@@ -136,7 +150,7 @@ if [ $ok -eq 1 ] ; then
 	fi
 	$here/safe_ftput.sh $LISTINGS $IOXOUTARCH/../.. "" safe_ftput.out &
     else
-	if [ $MUST_NCRCAT -eq 1 ] ; then 
+	if [ $MUST_NCRCAT -eq 1 -o $MUST_SEND -eq 1 ] ; then 
 	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
 	    echo "No file was archived, repnctime=$repnctime, IOXOUTARCH=$IOXOUTARCH" >> $out
 	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
