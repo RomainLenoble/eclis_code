@@ -68,20 +68,6 @@ fi
 
 ok=1
 
-if [ $FIX_OZONE -eq 1 ] ; then
-    o3files=$(ls $DATADIR/o3_*_CNRM-CM6-1_*nc)
-    mkdir -p $DATADIR/ozone_originals
-    module clear
-    module load intel netcdf/4.4.0 nco
-    for ofile in $o3files ; do
-	# fix values only if not already done
-	ncdump -h $ofile | grep fixed_for_unit && continue
-	cp -f $ofile $DATADIR/ozone_originals
-	ncap2 -O -s 'o3=o3*28.9644/47.9942' $ofile $ofile
-	ncatted -O -a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $ofile
-	ncatted -O -a fixed_for_unit,global,o,i,1 $ofile
-    done					  
-fi >> $out
 
 if [ $MUST_NCRCAT -eq 1 ] ; then
     DATADIR=${DATADIR:-$IOXKEEPDIR/assembled}
@@ -98,6 +84,21 @@ if [ $MUST_NCRCAT -eq 1 ] ; then
 else
     DATADIR=${DATADIR:-$IOXKEEPDIR}
 fi
+
+if [ $FIX_OZONE -eq 1 ] ; then
+    o3files=$(ls $DATADIR/o3_*_CNRM-CM6-1_*nc)
+    mkdir -p $DATADIR/ozone_originals
+    module clear
+    module load intel netcdf/4.4.0 nco
+    for ofile in $o3files ; do
+	# fix values only if not already done
+	ncdump -h $ofile | grep fixed_for_unit && continue
+	cp -f $ofile $DATADIR/ozone_originals
+	ncap2 -O -s 'o3=o3*28.9644/47.9942' $ofile $ofile
+	ncatted -O -a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $ofile
+	ncatted -O -a fixed_for_unit,global,o,i,1 $ofile
+    done					  
+fi >> $out
 
 repnctime=1
 if [ $ok -eq 1 ] ; then
