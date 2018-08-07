@@ -1616,10 +1616,11 @@ if [ $RESDATE -gt $ENDDATE ] && [ $exec_error -eq 0 ] && [ $RUNMAIL ] ; then
   echo "Congratulations " > filemssg.txt 
   if [ $LIOXKEEP -eq 1 ] ; then 
      if [ "$NCTIME$PREPARE$PNQC" ] || [ ${LIOXSAFE:-0} -eq 1 ]  ; then 
+         MUST_SEND=1 ; [ ${LIOXPUT:-1} -eq 1 ] && MUST_SEND=0
          sbatch --partition=normal64 -N 1 --mem=60gb \
              -J $EXPID"_final" --out=[DIRREL]/listings/assemble_and_QC.out --time=1440 \
              --export=EXPID=$EXPID,RELDIR=$RELDIR,IOXKEEPDIR=$IOXKEEPDIR,RUNMAIL=$RUNMAIL,NCTIME="$NCTIME",PREPARE=$PREPARE,PNQC=$PNQC,IOXOUTARCH=$IOXOUTARCH \
-             $HOM_TOOL/assemble_and_QC.sh ${LIOXSAFE:-0}
+             $HOM_TOOL/assemble_and_QC.sh ${LIOXSAFE:-0} $MUST_SEND 0 ${FIX_OZONE:-1}
          echo -e "\nFinal assembly and QC has been launched, you will get a mail." >> filemssg.txt
          echo -e "If you don't, see [DIRREL]/listings/assemble_and_QC.out and *.out\n" >> filemssg.txt
          #echo -e "\nAlso, intermediate results can be seen in $(pwd)/pnqcout*.txt" >> filemssg.txt
