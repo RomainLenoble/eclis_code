@@ -134,6 +134,8 @@ if [ $ok -eq 1 ] ; then
 	echo -e "\n----------------------------------------------------------------------------------" >> $out
 	echo "PrePARE QC exit code is $repprepare - see $LISTINGS/prepare.out for details" >> $out
 	echo -e "---------------------------------------------------------------------------------------\n" >> $out
+    else
+	repprepare=0
     fi
     #
     if [ $PNQC ] ; then
@@ -146,14 +148,14 @@ if [ $ok -eq 1 ] ; then
 	$here/safe_ftput.sh $LISTINGS $IOXOUTARCH/../.. "" pnqc.out &
     fi
     #
-    if [ $repnctime -eq 0 ] && [ $MUST_NCRCAT -eq 1 -o $MUST_SEND -eq 1 ] && [ $IOXOUTARCH ]; then 
+    if [ $repnctime -eq 0 ] && [ $repprepare -eq 0 ] && [ $MUST_NCRCAT -eq 1 -o $MUST_SEND -eq 1 ] && [ $IOXOUTARCH ]; then 
 	# Copy outputs to archive machine
 	$here/safe_ftput.sh $DATADIR $IOXOUTARCH "" "*.nc" > $LISTINGS/safe_ftput.out 2>&1
 	ftput_exit=$?
 	nb=$(ls $DATADIR/*.nc | wc -w)
 	if [ $ftput_exit -eq 0 ] ; then
 	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
-	    echo " All files ($nb) have been transfered on archive at $IOXOUTARCH - see $LISTINGS/safe_ftput.out"  >> $out
+	    echo " All ($nb) files have been transfered on archive at $IOXOUTARCH - see $LISTINGS/safe_ftput.out"  >> $out
 	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
 	    if [ ${LCAN_ERASE_AFTER_TRANSFER:-0} -eq 1 ] ; then
 		rm -fR $IOXKEEPDIR
@@ -175,7 +177,7 @@ if [ $ok -eq 1 ] ; then
     else
 	if [ $MUST_NCRCAT -eq 1 -o $MUST_SEND -eq 1 ] ; then 
 	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
-	    echo "No file was archived, repnctime=$repnctime, IOXOUTARCH=$IOXOUTARCH" >> $out
+	    echo "No file was archived, repnctime=$repnctime, repprepare=$repprepare, IOXOUTARCH=$IOXOUTARCH" >> $out
 	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
 	fi
     fi
