@@ -6,7 +6,10 @@
 #    Last three are dedicated QC scripts, and can be empty strings, if not wished
 # Can also export DATADIR, as name of local output dir for assembled data (default is $IOXKEEPDIR/assembled)
 
-# If first arg is 1, will first assemble output files using ncrcat_wrapper.sh and send file to archive machine. 
+# If first arg is 1, will first assemble output files using ncrcat_wrapper.sh and send file to archive machine.
+#      In that case, steps after assembling will use DATADIR=IOXKEEPDIR/assembled, except if set in environment
+#      Otherwise, will use DATADIR=IOXKEEPDIR, except if set in environment
+#      So, when re-launching after succesful assembling, you should set yourself DATADIR=$IOXKEEPDIR/assembled
 # If second arg is 1, will send file to archive machine anyway. 
 # If third arg is 1, we assume we are going on assembling files after a first run, which undergoes
 #    e.g. a time limit, and so, the 'transpose' and other initial steps of transpose_and_ncrcat.sh
