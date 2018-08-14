@@ -115,7 +115,7 @@ use_backup () {
     add_command "sed -i \
            	       -e \"s/^DACT .*/DACT $((dat - 1))/g\"\
    	               -e \"s/^DAFC .*/DAFC $((dat - 1))/g\" $HIS "
-    add_command "relan -r -nc $EXPID "
+    add_command "relan $EXPID "
     ret=249
 }
 

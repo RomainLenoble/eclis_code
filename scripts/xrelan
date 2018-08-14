@@ -39,6 +39,7 @@ Exit value:
  13 step.02 hit time limit (don't occur only if called with '-f')
  14 step.03 hit time limit (don't occur only if called with '-f')
  15 cannot relaunch incremental simulation, due to lack of backup index
+ 16 don't want to relaunch because relan can do the job
  31 if called with '--version'
   0 called without '-go' and none of the above applies
 
@@ -98,6 +99,8 @@ DATF=$(grep "^DATF" $HIS | cut -d " " -f 2)
 DAFC=$(grep "^DAFC" $HIS | cut -d " " -f 2)
 eval $(grep "VARI export ARCHIVING=" $HIS | cut -d " " -f 3)
 eval $(grep "IOXSAVEPER=" $RELDIR/$EXPID.conf)
+eval $(grep "LIOXSAFE=" $RELDIR/$EXPID.conf)
+[ $LIOXSAFE -eq 1 ] && echo "For experiments with LIOXSAFE=1, please use relan" && exit 16
 eval $(grep "ECLIS=" $RELDIR/$EXPID.conf)
 lock=$RELDIR/ftexp/a_postpro_is_pending
 IOXDIR=$RELDIR/ftexp/iox
