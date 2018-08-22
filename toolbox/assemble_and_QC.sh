@@ -131,6 +131,11 @@ if [ $ok -eq 1 ] ; then
 	repnctime=0
     fi
     #
+    # Fix branch_times for some experiments that were launched with wrong parameters
+    if [[ $EXPID =~ CNRM-ESM2-1_ssp.* ]] || [[ $EXPID =~ CNRM-ESM2-hist.*-1950HC.* ]] ; then 
+	$here/fix_branch_times.sh $DATADIR
+    fi
+    #
     if [ $PREPARE ] ; then
 	maxproc=${maxproc:-40} $PREPARE $DATADIR > $LISTINGS/prepare.out 2>&1
 	repprepare=$?
