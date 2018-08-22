@@ -132,7 +132,7 @@ if [ $ok -eq 1 ] ; then
     fi
     #
     # Fix branch_times for some experiments that were launched with wrong parameters
-    if [[ $EXPID =~ CNRM-ESM2-1_ssp.* ]] || [[ $EXPID =~ CNRM-ESM2-hist.*-1950HC.* ]] ; then 
+    if [[ $EXPID =~ CNRM-ESM2-1_ssp.* ]] || [[ $EXPID =~ CNRM-ESM2-1_hist.*-1950HC.* ]] ; then 
 	$here/fix_branch_times.sh $DATADIR
     fi
     #
