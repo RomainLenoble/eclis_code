@@ -15,6 +15,7 @@
 #    e.g. a time limit, and so, the 'transpose' and other initial steps of transpose_and_ncrcat.sh
 #    are not done
 # If fourth arg is 1, apply a multiplicative factor to ozone files (and move original files to $DATADIR/ozone_originals)
+# For some experiments, fix the branch_time_* attributes in all files
 
 # Can run as batch job or interactively
 # Can also export $maxproc , e.g. maxproc=1 for running interactively (default is 40)
@@ -97,7 +98,7 @@ if [ $FIX_OZONE -eq 1 ] ; then
 	# fix values only if not already done
 	ncdump -h $ofile | grep fixed_for_unit && continue
 	cp -f $ofile $DATADIR/ozone_originals
-	ncap2 -O -s 'o3=o3*28.9644/47.9942' $ofile $ofile
+	ncap2 -O -h -s 'o3=o3*28.9644/47.9942' $ofile $ofile
 	ncatted -O -a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $ofile
 	ncatted -O -a fixed_for_unit,global,o,i,1 $ofile
     done					  
