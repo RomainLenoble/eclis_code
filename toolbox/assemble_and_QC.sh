@@ -99,8 +99,8 @@ if [ $FIX_OZONE -eq 1 ] ; then
 	ncdump -h $ofile | grep fixed_for_unit && continue
 	cp -f $ofile $DATADIR/ozone_originals
 	ncap2 -O -h -s 'o3=o3*28.9644/47.9942' $ofile $ofile
-	ncatted -O -a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $ofile
-	ncatted -O -a fixed_for_unit,global,o,i,1 $ofile
+	ncatted -O -h -a fixed_for_unit,global,o,i,1 $ofile
+	ncatted -O -h -a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $ofile
     done					  
 fi >> $out
 
