@@ -1,6 +1,7 @@
 #!/bin/bash
 set -ex
 
+cd $1
 script=fix_history_internal.sh
 cat <<'EOF' > $script
 	for file in $*
@@ -12,6 +13,6 @@ cat <<'EOF' > $script
 EOF
 chmod +x $script
 
-ls *.nc | xargs -P$maxproc ./$script
+ls *.nc | xargs -P${maxproc:-40} ./$script
 
 rm $script
