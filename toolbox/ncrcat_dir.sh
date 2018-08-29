@@ -88,7 +88,7 @@ do_cat () {
     if [ $nb -gt 1 ] ; then 
 	name=$(echo $lastfile | sed -r -e "s/$regexp/\1_${verybegin}\3\4\5/")
 	ncrcat -h -H -O $tocat $out/${name}.nc 
-	ncatted -O -a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $out/${name}.nc 
+	ncatted -h -O -a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $out/${name}.nc 
     else
 	cp $tocat $out 
     fi

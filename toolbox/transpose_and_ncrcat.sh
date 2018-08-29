@@ -124,8 +124,8 @@ vtdirs1=$(ls -d ${prefix}_*_*_*)
 vtdirs="" ; for d in $vtdirs1 ; do [ -d $d ] && [[ ! $d == *fx ]] && vtdirs+=" $d" ; done
 echo "ncrcat-ing these dirs : $vtdirs"
 if [ "$vtdirs" ] ; then
-    module clear
-    module load intel netcdf nco
+    module purge
+    module load intel netcdf/4.4.0 nco >/dev/null 
 #   echo $vtdirs | cut -d " " -f 1-1  | \
      echo $vtdirs | \
 	 xargs -P$maxproc -n1 $here/ncrcat_dir.sh $out $split_freqs

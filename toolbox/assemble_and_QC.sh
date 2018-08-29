@@ -1,21 +1,46 @@
 #!/bin/bash
 
-# Assembly, quality control and output archival at end of a CNRM-CM CMIP6 simulation
+# Assembly, post-pro, quality control and output archival at end of a CNRM-CM CMIP6 simulation
 
-# Must have exported environment varianbles EXPID, RUNMAIL, RELDIR, IOXKEEPDIR, IOXOUTARCH, PREPARE, PNQC, NCTIME 
-#    Last three are dedicated QC scripts, and can be empty strings, if not wished
-# Can also export DATADIR, as name of local output dir for assembled data (default is $IOXKEEPDIR/assembled)
+# Peut etre utilisé en fin de simu, ou ultérieurement depuis données sur scratch, ou sur
+# données sur hendrix qu'il rapatrie par ftget depuis le répertoire IOXOUTARCH
 
-# If first arg is 1, will first assemble output files using ncrcat_wrapper.sh and send file to archive machine.
+# Ce dernier cas est piloté par la condition IOXKEEPDIR="" et permet de spécifier par 
+# PATTERNS une liste de regexp restreignant les données qu'on veut rapatrier. Par ailleurs, 
+# on  peut alors itérer le lancement pour finir le rapatriement des données
+
+# Si demandé, fait d'abord l'assemblage des fichiers présents, dans un répertoire assembled,
+# et travaille ensuite sur ce répertoire. (pas applicable au cas où on récupère les données depuis
+# hendrix)
+
+# Force une sauvegarde des fichiers vers IOXOUTARCH/../output_originals si :
+#  - on ne travaille pas avec des fichiers rapatriés d'hendrix
+#  - et on travaille sur des fichiers assemblés (détecté par MUST_NCRCAT=1 ou DATADIR=*/assembled)
+#  - et LSAVEORIGINALS (arg#4) n'a pas été explicitement mis à 0
+#  - et il n'y a pas dans le répertoire IOXKEEPDIR de fichier témoin 'originals_were_saved',
+# (cette dernière condition permet de ne pas sauver de multiples fois les originaux)
+
+# Comme la sauvegarde décrite ci-dessus n'est pas active quand on rapatrie les inputs d'hendrix, il
+# vaut mieux pouvoir mettre les outputs ailleurs que dans IOXOUTARCH; ca se fait alors via ALTOUTARCH
+# (et concerne bien sur uniquement les fichiers matchant un des PATTERNS)
+
+# Ensuite, le script enchaine des post-traitements / corrections, avant de passer aux scripts de 
+# QC et à la sauvegarde des output, qu'on peut désactiver en mettant DONT_SEND (arg#2) à 1
+
+# Must have exported environment variables EXPID, RUNMAIL, RELDIR, IOXKEEPDIR, IOXOUTARCH,
+# And, if some  QC are wished, must also export values for PREPARE, PNQC, NCTIME 
+# Can also export DATADIR, as name of local output dir for pre-existing assembled data (default is
+# $IOXKEEPDIR/assembled)
+
+# If first arg is 1, will first assemble output files using ncrcat_wrapper.sh 
 #      In that case, steps after assembling will use DATADIR=IOXKEEPDIR/assembled, except if set in environment
 #      Otherwise, will use DATADIR=IOXKEEPDIR, except if set in environment
 #      So, when re-launching after succesful assembling, you should set yourself DATADIR=$IOXKEEPDIR/assembled
-# If second arg is 1, will send file to archive machine anyway. 
+# If second arg is not set to 0, will send file to archive machine. 
 # If third arg is 1, we assume we are going on assembling files after a first run, which undergoes
 #    e.g. a time limit, and so, the 'transpose' and other initial steps of transpose_and_ncrcat.sh
 #    are not done
-# If fourth arg is 1, apply a multiplicative factor to ozone files (and move original files to $DATADIR/ozone_originals)
-# For some experiments, fix the branch_time_* attributes in all files
+# fourth arg is LSAVEORIGINALS (see above) and defaults to 1
 
 # Can run as batch job or interactively
 # Can also export $maxproc , e.g. maxproc=1 for running interactively (default is 40)
@@ -30,6 +55,10 @@
 #    RELDIR=$(pwd) NCTIME=~/d/externals/nctime/nctime_wrapper.sh PREPARE=~/d/externals/prepare/do_prepare.sh \
 #    PNQC=~/eclis/new_dev/toolbox/pnqc.sh sbatch assemble_and_QC.sh
 
+# Other example, for postprocessing data that are on hendrix :
+#
+# sbatch --partition=normal64 -N 1 --mem=60gb -J CNRM-ESM2-1_sspfix_postpro --out=$(pwd)/assemble_and_QC.out --time=1440 "--export=EXPID=CNRM-ESM2-1_sspfix,RELDIR=$(pwd),RUNMAIL=senesi@meteo.fr,IOXOUTARCH=~/CMIP6/CNRM-ESM2-1_sspfix/iox/output" /home/gmgec/mrgu/senesi/eclis/new_dev/toolbox/assemble_and_QC.sh 0 0 0 1
+
 ##SBATCH --ntasks=40
 ##SBATCH --ntasks-per-core=1
 #SBATCH --time=1440
@@ -38,12 +67,30 @@
 #SBATCH --export=ALL
 #SBATCH --partition=normal64
 #SBATCH --qos=normal
-
+set -x
 [[ $0 != *slurm* ]] && maxproc=1
-MUST_NCRCAT=${1:-0}
-MUST_SEND=${2:-0}
+maxproc=${maxproc:-40} ; export maxproc
+MUST_NCRCAT=${1:-0} # should we assemble data from subdirs before any other task
+DONT_SEND=${2:-0} # for the rare case one doesn't want to archive post-processed files
 CARRY_ON_NCRCAT=${3:-0}
-FIX_OZONE=${4:-1}
+LSAVEORIGINALS=${4:-1} # if working with data from local dir, default is to
+                       # save a copy after assembling (if any) and before post-pro
+PATTERNS=${PATTERNS:-'.*'}  # filter when getting data from hendrix
+echo IOXOUTARCH=$IOXOUTARCH  # hendrix input dir (if IOXKEEPDIR) and default output dir
+echo ALTOUTARCH=$ALTOUTARCH # hendrix output dir (optional, default is IOXOUTARCH)
+echo IOXKEEPDIR=$IOXKEEPDIR # local dir containing simulation output (can be "" -> get data from IOXOUTARCH)
+
+echo LFIX_UA7H=${LFIX_UA7H:-1} # toggles for various post-processing
+echo LFIX_HISTORY=${LFIX_HISTORY:-1}
+echo LFIX_OZONE=${LFIX_OZONE:-1}
+echo LFIX_BGCHEM=${LFIX_BGCHEM:-1}
+echo LFIX_STDNAMES=${LFIX_STDNAMES:-1}
+
+echo NCTIME=$NCTIME # quality control scripts
+echo PREPARE=$PREPARE
+echo PNQC=$PNQC
+
+[ -z $IOXOUTARCH ] && echo "Cannot work without an IOXOUTARCH" && exit 1
 
 # A trick for the case when this script is launched by sbatch
 if [[ $0 == *slurm_script ]] ; then
@@ -51,152 +98,234 @@ if [[ $0 == *slurm_script ]] ; then
     here=$(dirname $Path)
 else here=$(cd $(dirname $0); pwd) ; fi
 
+sji=${SLURM_JOB_ID}
+set -e
 
-set -x
-#set -e
-
-out=QC.out.tmp.$$ ; > $out
 QCMAIL=$RUNMAIL
-[[ $(uname -n) =~ beaufix* ]] && relais="ssh beaufixtransfert7"
-[[ $(uname -n) =~ prolix*  ]] && relais="ssh prolixtransfert7"
-
 # Avoid next scripts to send a mail
 export RUNMAIL=
 
-if [[ -d $RELDIR/listings ]] ; then
-    LISTINGS=$RELDIR/listings ;
-else
-    LISTINGS=$RELDIR ; mkdir -p $LISTINGS 
+[[ $(uname -n) =~ beaufix* ]] && relais="ssh beaufixtransfert7"
+[[ $(uname -n) =~ prolix*  ]] && relais="ssh prolixtransfert7"
+
+if [[ -d $RELDIR/listings ]] ; then LISTINGS=$RELDIR/listings ;
+else LISTINGS=$RELDIR ; mkdir -p $LISTINGS ; fi
+
+if [ $IOXKEEPDIR ] ; then # means data is already on the file system
+    #
+    if [ $MUST_NCRCAT -eq 1 ] ; then
+	DATADIR=${DATADIR:-$IOXKEEPDIR/assembled}
+	$here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR $CARRY_ON_NCRCAT > $LISTINGS/ncrcat.out.$sji 2>&1
+
+	if [ $? -eq 0 ] ; then 
+	    echo -e "\n----------------------------------------------------------------------------------" 
+	    echo "ncrcat-ing experiment outputs was successful. Output files are at $DATADIR " 
+	    echo -e "----------------------------------------------------------------------------------------\n" 
+	else
+	    subject="Experiment ${EXPID:-unknown} - final ncrcat has issues ! "
+	    echo "See $(ls $DATADIR/log/*)" 
+	    exit 1
+	fi
+    else
+	DATADIR=${DATADIR:-$IOXKEEPDIR}
+    fi
+    #
+    if [ $LSAVEORIGINALS -eq 1 ] && [[ $DATADIR == */assembled ]] ; then
+	if [ -f $DATADIR/originals_were_saved ] ; then
+	    echo "Not saving original files because already done earlier, according to flag file 'originals_were_saved'"
+	else
+	    # Copy orginal model outputs to archive machine, in a subdir of IOXOUTARCH, with no write permission
+	    $here/safe_ftput.sh $DATADIR $IOXOUTARCH/../output_originals "" "*.nc" 1 > $LISTINGS/safe_ftput_orig.out.$sji 2>&1
+	    ftput_exit=$?
+	    date > $DATADIR/originals_were_saved
+	    nb=$(ls $DATADIR/*.nc | wc -w)
+	    if [ $ftput_exit -eq 0 ] ; then
+		echo -e "\n-----------------------------------------------------------------------------------"  
+		echo -e  " All ($nb) original files have been saved on archive at $IOXOUTARCH/originals"  
+		echo -e " see $LISTINGS/safe_ftput_orig.out.$sji"  
+		echo -e "-----------------------------------------------------------------------------------"  
+	    else
+		echo -e "\n-----------------------------------------------------------------------------------"  
+		echo -e "Issue with orginal outputs transfer to archive.  " 
+		echo -e "-----------------------------------------------------------------------------------"  
+		exit 1
+	    fi
+	fi 
+    fi
+#
+else # Must get data from hendrix
+    #
+    # Create the workdir
+    [ ${IOXOUTARCH:0:1} = "~" ] && IOXOUTARCH=${IOXOUTARCH/\~/\~"$user"}
+    DATADIR=$WORKDIR/postpro$(echo $IOXOUTARCH| tr "/" "%")
+    MUST_ERASE_DATADIR=1
+    mkdir -p $DATADIR ; cd $DATADIR
+    [ ${RAZ_DATADIR:-0} -eq 1 ] && rm -f patterns *nc *files_to_get
+    # if this dir has already been used for a transfer, test if for same patterns
+    if [ -f patterns ] ; then 
+	read lastpatterns < patterns
+	if [ "$lastpatterns" != "$PATTERNS" ] ; then
+	    rm -f patterns *nc *files_to_get
+	fi
+    fi
+    echo "$PATTERNS" > patterns
+    if [ ! -f files_to_get ] ; then
+	# Compute list of files_to_get
+	# List files on $IOXOUTARCH , filter by PATTERNS 
+	echo -e "cd $IOXOUTARCH\nls \*nc" | $relais ftp hendrix | awk '{print $9}' > all_files_to_get
+	while read file ; do
+	    for pat in "$PATTERNS" ; do
+		[ $file ] && [[ $file =~ $pat ]] && echo $file && break
+	    done
+	done < all_files_to_get > files_to_get
+    fi
+    # Filter existing files out of list in files_to_get
+    while read file ; do
+	[ ! -f $file ] && echo $IOXOUTARCH/$file $(pwd)/$file 
+    done < files_to_get > ftget.in
+    #
+    nbtoget=$(cat ftget.in | wc -l)
+    time  cat $(pwd)/ftget.in | $relais ftget > $LISTINGS/ftget.out.$sji 2>&1
+    if [ $? -eq 0 ] ; then
+	set +x ; nbnc=$(ls *.nc | wc -w) ; set -x
+	[ $nbnc -lt $nbtoget ] && echo "Issue getting datafiles" && exit 1
+	cat /dev/null > files_to_get
+    else
+	echo "Issue getting files from $IOXOUTARCH"; exit 1;
+    fi
+fi
+
+########################################################################################
+# Launch all postpros
+########################################################################################
+
+module purge
+module load intel netcdf/4.4.0 nco >/dev/null
+
+time if [ $LFIX_UA7H -eq 1 ] ; then
+    echo -e"\nFixing ua7h & Co.\n"
+    $here/fix_ua7h_and_co.sh  > $LISTINGS/fix_ua7h_and_co.out.$sji 2>&1
+fi
+
+time if [ $LFIX_HISTORY -eq 1 ] ; then
+    echo -e"\nFixing/deleting  history\n"
+    maxproc=$maxproc $here/fix_history.sh  > $LISTINGS/fix_history.out.$sji 2>&1
+fi
+
+time if [ $LFIX_OZONE -eq 1 ] ; then
+    echo -e"\nFixing  ozone\n"
+    (cd $DATADIR ; echo $(ls o3_*_CNRM-CM6-1_*nc 2>/dev/null)| \
+	 xargs -P$maxproc $here/fix_ozone.sh ) > \
+	$LISTINGS/fix_ozone.out.$sji 2>&1
 fi 
 
+time if  [[ $EXPID =~ CNRM-ESM2-1.* ]] &&  [ $LFIX_BGCHEM -eq 1 ] ; then
+    echo -e"\nFixing  ocnBgChem -> oncBgchem\n"
+    (cd $DATADIR ; echo $(ls *_O???_CNRM-ESM2-1*.nc *_HOMO???_CNRM-ESM2-1*.nc 2>/dev/null) | \
+	 xargs -P$maxproc $here/fix_ocnBgChem.sh) >\
+	$LISTINGS/fix_ocnBgChem_names.out.$sji 2>&1
+fi 
 
-ok=1
+time if [ $LFIX_STDNAMES -eq 1 ] ; then
+    echo -e"\nFixing  standard names\n"
+    $here/fix_standard_names.sh $DATADIR > $LISTINGS/fix_standard_names.out.$sji 2>&1
+fi 
+
+# Fix branch_times for some experiments that were launched with wrong parameters
+time if [[ $EXPID =~ CNRM-ESM2-1_ssp.* ]] || [[ $EXPID =~ CNRM-ESM2-1_hist.*-1950HC.* ]] ; then 
+    echo -e"\nFixing  branch times\n"
+    $here/fix_branch_times.sh $DATADIR > $LISTINGS/fix_branch_time.out.$sji 2>&1 
+fi 
+echo $?
+#
 
 
-if [ $MUST_NCRCAT -eq 1 ] ; then
-    DATADIR=${DATADIR:-$IOXKEEPDIR/assembled}
-    maxproc=${maxproc:-40} $here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR $CARRY_ON_NCRCAT
-    if [ $? -eq 0 ] ; then 
-	echo -e "\n----------------------------------------------------------------------------------" >> $out
-	echo "ncrcat-ing experiment outputs was successful. Output files are at $DATADIR " >> $out
-	echo -e "----------------------------------------------------------------------------------------\n" >> $out
-    else
-	ok=0
-	subject="Experiment ${EXPID:-unknown} - final ncrcat has issues ! "
-	echo "See $(ls $DATADIR/log/*)" >> $out
-    fi
-else
-    DATADIR=${DATADIR:-$IOXKEEPDIR}
-fi
-
-if [ $FIX_OZONE -eq 1 ] ; then
-    o3files=$(ls $DATADIR/o3_*_CNRM-CM6-1_*nc)
-    mkdir -p $DATADIR/ozone_originals
-    module clear
-    module load intel netcdf/4.4.0 nco
-    for ofile in $o3files ; do
-	# fix values only if not already done
-	ncdump -h $ofile | grep fixed_for_unit && continue
-	cp -f $ofile $DATADIR/ozone_originals
-	ncap2 -O -h -s 'o3=o3*28.9644/47.9942' $ofile $ofile
-	ncatted -O -h -a fixed_for_unit,global,o,i,1 $ofile
-	ncatted -O -h -a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $ofile
-    done					  
-fi >> $out
-
+########################################################################################
+# QC steps
+########################################################################################
 repnctime=1
-if [ $ok -eq 1 ] ; then
-    #
-    if [ "$NCTIME" ] ;then
-	if [ -z $nctime_maxproc ] ; then
-	    if [ $maxproc -eq 1 ] ; then
-		nctime_maxproc=1
-	    else
-		if [ $maxproc -le 10 ] ;
-		then nctime_maxproc=$maxproc
-		else nctime_maxproc=10; fi
-	    fi
-	fi
-	#
-	nctime_maxproc=$nctime_maxproc eval $NCTIME $DATADIR > $LISTINGS/nctime_overlap.out 2>&1
-	repnctime=$?
-	if [ $MUST_NCRCAT -eq 1 ] ; then
-	    nctime_maxproc=$nctime_maxproc nctime_option=axis eval $NCTIME $DATADIR >> $LISTINGS/nctime_overlap.out 2>&1
-	    repnctime=$(( repnctime + $? ))
-	fi
-	echo -e "\n----------------------------------------------------------------------------------" >> $out
-	echo "Nctime QC exit code is $repnctime - see $LISTINGS/nctime_overlap.out for details" >> $out
-	echo -e "----------------------------------------------------------------------------------------\n" >> $out
-	$here/safe_ftput.sh $LISTINGS $IOXOUTARCH/../.. "" nctime_overlap.out &
-    else
-	repnctime=0
-    fi
-    #
-    # Fix branch_times for some experiments that were launched with wrong parameters
-    if [[ $EXPID =~ CNRM-ESM2-1_ssp.* ]] || [[ $EXPID =~ CNRM-ESM2-1_hist.*-1950HC.* ]] ; then 
-	$here/fix_branch_times.sh $DATADIR
-    fi
-    #
-    if [ $PREPARE ] ; then
-	maxproc=${maxproc:-40} $PREPARE $DATADIR > $LISTINGS/prepare.out 2>&1
-	repprepare=$?
-	echo -e "\n----------------------------------------------------------------------------------" >> $out
-	echo "PrePARE QC exit code is $repprepare - see $LISTINGS/prepare.out for details" >> $out
-	echo -e "---------------------------------------------------------------------------------------\n" >> $out
-    else
-	repprepare=0
-    fi
-    #
-    if [ $PNQC ] ; then
-	# Sur un run d'un mois, avec 570 fichiers de l'ordre de 2Go maxi, on utilise 13 Go et 8 minutes avec 10 procs
-	maxproc=10 $PNQC $DATADIR > $LISTINGS/pnqc.out 2>&1
-	echo -e "\n-----------------------------------------------------------------------------------"  >> $out
-	echo -e "PNQC results (also available at $LISTINGS/pnqc.out) " >> $out
-	echo -e "----------------------------------------------------------------------------------------\n\n\n" >> $out
-	cat $LISTINGS/pnqc.out   >> $out
-	$here/safe_ftput.sh $LISTINGS $IOXOUTARCH/../.. "" pnqc.out &
-    fi
-    #
-    if [ $repnctime -eq 0 ] && [ $repprepare -eq 0 ] && [ $MUST_NCRCAT -eq 1 -o $MUST_SEND -eq 1 ] && [ $IOXOUTARCH ]; then 
-	# Copy outputs to archive machine
-	$here/safe_ftput.sh $DATADIR $IOXOUTARCH "" "*.nc" > $LISTINGS/safe_ftput.out 2>&1
-	ftput_exit=$?
-	nb=$(ls $DATADIR/*.nc | wc -w)
-	if [ $ftput_exit -eq 0 ] ; then
-	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
-	    echo " All ($nb) files have been transfered on archive at $IOXOUTARCH - see $LISTINGS/safe_ftput.out"  >> $out
-	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
-	    if [ ${LCAN_ERASE_AFTER_TRANSFER:-0} -eq 1 ] ; then
-		rm -fR $IOXKEEPDIR
-		echo -e "\n-----------------------------------------------------------------------------------"  >> $out
-		echo "All outputs have been erased from $IOXKEEPDIR" >> $out
-		echo -e "\n-----------------------------------------------------------------------------------"  >> $out
-	    else
-		echo -e "\n-----------------------------------------------------------------------------------"  >> $out
-		echo "You have to perform house-keeping for $(cd $IOXKEEPDIR ; du -sh | cut -d " " -f 1 ) of data in $IOXKEEPDIR" >> $out
-		echo -e "-----------------------------------------------------------------------------------"  >> $out
-	    fi
+#
+if [ "$NCTIME" ] ;then
+    if [ -z $nctime_maxproc ] ; then
+	if [ $maxproc -eq 1 ] ; then
+	    nctime_maxproc=1
 	else
-	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
-	    echo "Issue with outputs transfer to archive. Please retry later by : " >> $out
-	    echo "      $here/safe_ftput.sh $DATADIR $IOXOUTARCH" >> $out
-	    echo -e "-----------------------------------------------------------------------------------"  >> $out
-	fi
-	$here/safe_ftput.sh $LISTINGS $IOXOUTARCH/../.. "" safe_ftput.out &
-    else
-	if [ $MUST_NCRCAT -eq 1 -o $MUST_SEND -eq 1 ] ; then 
-	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
-	    echo "No file was archived, repnctime=$repnctime, repprepare=$repprepare, IOXOUTARCH=$IOXOUTARCH" >> $out
-	    echo -e "\n-----------------------------------------------------------------------------------"  >> $out
+	    if [ $maxproc -le 10 ] ;
+	    then nctime_maxproc=$maxproc
+	    else nctime_maxproc=10; fi
 	fi
     fi
+    #
+    nctime_maxproc=$nctime_maxproc eval $NCTIME $DATADIR > $LISTINGS/nctime_overlap.out.$sji 2>&1
+    repnctime=$?
+    [ $repnctime -ne 0 ] && exit 1
+    if [ $MUST_NCRCAT -eq 1 ] ; then
+	nctime_maxproc=$nctime_maxproc nctime_option=axis eval $NCTIME $DATADIR >> $LISTINGS/nctime_overlap.out.$sji 2>&1
+	repnctime=$(( repnctime + $? ))
+    fi
+    [ $repnctime -ne 0 ] && exit 1
+    echo -e "\n----------------------------------------------------------------------------------" 
+    echo "Nctime QC exit code is $repnctime - see $LISTINGS/nctime_overlap.out.$sji for details" 
+    echo -e "----------------------------------------------------------------------------------------\n" 
+    $here/safe_ftput.sh $LISTINGS $IOXOUTARCH/.. "" nctime_overlap.out.$sji >/dev/null 2>&1
+else
+    repnctime=0
+fi
+#
+if [ $PREPARE ] ; then
+    echo "Launching PrePARE"
+    maxproc=${maxproc:-40} $PREPARE $DATADIR > $LISTINGS/prepare.out.$sji 2>&1
+    repprepare=$?
+    echo -e "\n----------------------------------------------------------------------------------" 
+    echo "PrePARE QC exit code is $repprepare - see $LISTINGS/prepare.out.$sji for details" 
+    echo -e "---------------------------------------------------------------------------------------\n" 
+    [ $repprepare -ne 0 ] && exit 1
+else
+    repprepare=0
+fi
+#
+if [ $PNQC ] ; then
+    # Sur un run d'un mois, avec 570 fichiers de l'ordre de 2Go maxi, on utilise 13 Go et 8 minutes avec 10 procs
+    maxproc=10 $PNQC $DATADIR > $LISTINGS/pnqc.out.$sji 2>&1
+    echo -e "\n-----------------------------------------------------------------------------------"  
+    echo -e "PNQC results (also available at $LISTINGS/pnqc.out) " 
+    echo -e "----------------------------------------------------------------------------------------\n\n\n" 
+    cat $LISTINGS/pnqc.out   
+    $here/safe_ftput.sh $LISTINGS $IOXOUTARCH/.. "" pnqc.out.$sji >/dev/null 2>&1
+fi
+#
+if [ $DONT_SEND -ne 1 ] ; then 
+    # Copy outputs to archive machine
+    OUTARCH=${ALTOUTARCH:-$IOXOUTARCH}
+    $here/safe_ftput.sh $DATADIR $OUTARCH "" "*.nc" > $LISTINGS/safe_ftput.out.$sji 2>&1
+    ftput_exit=$?
+    set +x
+    nb=$(ls $DATADIR/*.nc | wc -w)
+    set -x
+    if [ $ftput_exit -eq 0 ] ; then
+	if [ ${MUST_ERASE_DATADIR:-0} -eq 0 ]; then 
+	    echo -e "\n-----------------------------------------------------------------------------------"  
+	    echo " All ($nb) files have been transfered on archive at $OUTARCH - see $LISTINGS/safe_ftput.out.$sji"  
+	    echo "You have to perform house-keeping for $(cd $IOXKEEPDIR ; du -sh | cut -d " " -f 1 ) of data in $IOXKEEPDIR" 
+	    echo -e "-----------------------------------------------------------------------------------"
+	fi
+    else
+	echo -e "\n-----------------------------------------------------------------------------------"  
+	echo "Issue with outputs transfer to archive. Please retry later by : " 
+	echo "      $here/safe_ftput.sh $DATADIR $OUTARCH" 
+	echo -e "-----------------------------------------------------------------------------------"  
+    fi
+    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" safe_ftput.out.$sji >/dev/null 2>&1
 fi
 
+# On success, erase DATADIR if it was created by this script 
+[ ${MUST_ERASE_DATADIR:-0} -eq 1 ] && ( cd / ; rm -fR $DATADIR )
 
 if [ $QCMAIL ] ; then
-    subject=${subject:-"Experiment ${EXPID:-unknown} - results for final steps"}
-    $relais mail -s \"$subject\" $QCMAIL < $out
+    if [ $IOXKEEPDIR ] ; then 
+	subject=${subject:-"Experiment ${EXPID:-unknown} - final steps succeeded"}
+    else
+	subject=${subject:-"Experiment ${EXPID:-unknown} - reprocessing succeeded for $IOXOUTARCH with patterns $PATTERNS "}
+    fi
+    echo " See $LISTINGS/assemble_and_QC.out.$sji " | $relais mail -s \"$subject\" $QCMAIL 
 fi
-cat $out
-$here/safe_ftput.sh $(pwd) $IOXOUTARCH/../.. "" $out
-rm $out

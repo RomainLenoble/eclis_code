@@ -1,0 +1,17 @@
+#!/bin/bash
+set -ex
+
+script=fix_history_internal.sh
+cat <<'EOF' > $script
+	for file in $*
+	do
+	      ncatted -Oh \
+		      -a history,global,o,c,"none" \
+		      -a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $file 
+	done
+EOF
+chmod +x $script
+
+ls *.nc | xargs -P$maxproc ./$script
+
+rm $script
