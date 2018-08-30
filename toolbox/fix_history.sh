@@ -8,6 +8,7 @@ cat <<'EOF' > $script
 	do
 	      ncatted -Oh \
 		      -a history,global,o,c,"none" \
+		      -a name,global,d,c,  \
 		      -a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $file 
 	done
 EOF

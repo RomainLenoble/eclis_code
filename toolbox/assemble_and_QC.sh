@@ -33,9 +33,7 @@
 # $IOXKEEPDIR/assembled)
 
 # If first arg is 1, will first assemble output files using ncrcat_wrapper.sh 
-#      In that case, steps after assembling will use DATADIR=IOXKEEPDIR/assembled, except if set in environment
-#      Otherwise, will use DATADIR=IOXKEEPDIR, except if set in environment
-#      So, when re-launching after succesful assembling, you should set yourself DATADIR=$IOXKEEPDIR/assembled
+#      Steps after assembling will use DATADIR=IOXKEEPDIR/assembled, except if DATADIR is set in environment
 # If second arg is not set to 0, will send file to archive machine. 
 # If third arg is 1, we assume we are going on assembling files after a first run, which undergoes
 #    e.g. a time limit, and so, the 'transpose' and other initial steps of transpose_and_ncrcat.sh
@@ -50,14 +48,32 @@
 # Detailed listings go to $RELDIR/listings/*out (or RELDIR/*out if RELDIR ends with "/listings"):
 #        assemble_and_QC.out, nctime_overlap.out, prepare.out, pnqc.out
 
-# Example of sbatch launch :
-# EXPID=nctime2 RUNMAIL=senesi@meteo.fr IOXKEEPDIR=/scratch/work/senesi/outputs/TECH/nctime2 \
-#    RELDIR=$(pwd) NCTIME=~/d/externals/nctime/nctime_wrapper.sh PREPARE=~/d/externals/prepare/do_prepare.sh \
-#    PNQC=~/eclis/new_dev/toolbox/pnqc.sh sbatch assemble_and_QC.sh
+# Examples for postprocessing data
 
-# Other example, for postprocessing data that are on hendrix :
-#
-# sbatch --partition=normal64 -N 1 --mem=60gb -J CNRM-ESM2-1_sspfix_postpro --out=$(pwd)/assemble_and_QC.out --time=1440 "--export=EXPID=CNRM-ESM2-1_sspfix,RELDIR=$(pwd),RUNMAIL=senesi@meteo.fr,IOXOUTARCH=~/CMIP6/CNRM-ESM2-1_sspfix/iox/output" /home/gmgec/mrgu/senesi/eclis/new_dev/toolbox/assemble_and_QC.sh 0 0 0 1
+# (1) if pre-existing assembled data are available @beaufix/prolix:$IOXKEEPDIR/assembled ,
+# ==> export IOXKEEPDIR and specify '0 0 0 1' arguments
+# example : sbatch --partition=normal64 -N 1 --mem=60gb -J CNRM-CM6-1_ssp245_r7i1p1f2_postpro --out=/home/gmgec/mrgc/stmartin/relances/CMIP6/ScenarioMIP/CNRM-CM6-1_ssp245_r7i1p1f2/listings/assemble_and_QC_postpro.out --time=1440 '--export=EXPID=CNRM-CM6-1_ssp245_r7i1p1f2,RELDIR=/home/gmgec/mrgc/stmartin/relances/CMIP6/ScenarioMIP/CNRM-CM6-1_ssp245_r7i1p1f2,RUNMAIL=david.saint-martin@meteo.fr,IOXOUTARCH=~/CMIP6/ScenarioMIP/CNRM-CM6-1_ssp245_r7i1p1f2/iox/output,IOXKEEPDIR=/scratch/work/stmartin/outputs/CMIP6/ScenarioMIP/CNRM-CM6-1_ssp245_r7i1p1f2' /home/gmgec/mrgu/senesi/eclis/new_dev/toolbox/assemble_and_QC.sh 0 0 0 1
+
+# Note that, in this case, pre-existing assembled data are archived @hendrix:$IOXOUTARCH/../output_originals and the directory $IOXKEEPDIR/assembled is modified (it is the working directory).
+
+
+# (2) if pre-existing assembled data are not available @beaufix/prolix, but available @hendrix ,
+# => don't specify IOXKEEPDIR and specify '0 0 0 1' arguments
+# example : sbatch --partition=normal64 -N 1 --mem=60gb -J CNRM-CM6-1_ssp245_r8i1p1f2_postpro --out=/home/gmgec/mrgc/stmartin/relances/CMIP6/ScenarioMIP/CNRM-CM6-1_ssp245_r8i1p1f2/listings/assemble_and_QC_postpro.out --time=1440 '--export=EXPID=CNRM-CM6-1_ssp245_r8i1p1f2,RELDIR=/home/gmgec/mrgc/stmartin/relances/CMIP6/ScenarioMIP/CNRM-CM6-1_ssp245_r8i1p1f2,RUNMAIL=david.saint-martin@meteo.fr,IOXOUTARCH=~/CMIP6/ScenarioMIP/CNRM-CM6-1_ssp245_r8i1p1f2/iox/output' /home/gmgec/mrgu/senesi/eclis/new_dev/toolbox/assemble_and_QC.sh 0 0 0 1
+
+# Note that, in this case, the working directory is /scratch/work/stmartin/postpro~%CMIP6%ScenarioMIP%CNRM-CM6-1_ssp245_r8i1p1f2%iox%output. iti is erased on succesful termination
+
+
+# (2') Same as (2), but you don't have a copy of original data, so you want to use another output dir on hendrix rather than replacing your orginal data with modified data
+# => add ALTOUTARCH=<my_other_dir_on_hendrix>
+
+
+# (3) if pre-existing assembled data are not available, but yearly data directories still available
+# ==> export IOXKEEPDIR and specify '1 0 0 1' arguments
+# example : sbatch --partition=normal64 -N 1 --mem=60gb -J CNRM-CM6-1_ssp245_r9i1p1f2_postpro --out=/home/gmgec/mrgc/stmartin/relances/CMIP6/ScenarioMIP/CNRM-CM6-1_ssp245_r9i1p1f2/listings/assemble_and_QC_postpro.out --time=1440 '--export=EXPID=CNRM-CM6-1_ssp245_r9i1p1f2,RELDIR=/home/gmgec/mrgc/stmartin/relances/CMIP6/ScenarioMIP/CNRM-CM6-1_ssp245_r9i1p1f2,RUNMAIL=david.saint-martin@meteo.fr,IOXOUTARCH=~/CMIP6/ScenarioMIP/CNRM-CM6-1_ssp245_r9i1p1f2/iox/output,IOXKEEPDIR=/scratch/work/stmartin/outputs/CMIP6/ScenarioMIP/CNRM-CM6-1_ssp245_r9i1p1f2' /home/gmgec/mrgu/senesi/eclis/new_dev/toolbox/assemble_and_QC.sh 1 0 0 1
+
+# Note that, in this case, the directory $IOXKEEPDIR/assembled will be created (it is the working directory), assembled data will be archived @hendrix:$IOXOUTARCH/../output_originals, and the post-processed data will be availabe on $IOXKEEPDIR/assembled and @hendrix:$IOXOUTARCH/output
+
 
 ##SBATCH --ntasks=40
 ##SBATCH --ntasks-per-core=1
@@ -74,9 +90,9 @@ MUST_NCRCAT=${1:-0} # should we assemble data from subdirs before any other task
 DONT_SEND=${2:-0} # for the rare case one doesn't want to archive post-processed files
 CARRY_ON_NCRCAT=${3:-0}
 LSAVEORIGINALS=${4:-1} # if working with data from local dir, default is to
-# save a copy after assembling (if any) and before post-pro
+                       # save a copy after assembling (if any) and before post-pro
 PATTERNS=${PATTERNS:-'.*'}  # filter when getting data from hendrix
-echo IOXOUTARCH=$IOXOUTARCH  # hendrix input dir (if IOXKEEPDIR) and default output dir
+echo IOXOUTARCH=$IOXOUTARCH  # hendrix input dir (if IOXKEEPDIR is empty) and default output dir
 echo ALTOUTARCH=$ALTOUTARCH # hendrix output dir (optional, default is IOXOUTARCH)
 echo IOXKEEPDIR=$IOXKEEPDIR # local dir containing simulation output (can be "" -> get data from IOXOUTARCH)
 echo RAZ_DATADIR=${RAZ_DATADIR:=0} # when getting files from hendrix, default is to re-use already dowloaded data
@@ -114,8 +130,8 @@ else LISTINGS=$RELDIR ; mkdir -p $LISTINGS ; fi
 
 if [ $IOXKEEPDIR ] ; then # means data is already on the file system
     #
+    DATADIR=${DATADIR:-$IOXKEEPDIR/assembled}
     if [ $MUST_NCRCAT -eq 1 ] ; then
-	DATADIR=${DATADIR:-$IOXKEEPDIR/assembled}
 	$here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR $CARRY_ON_NCRCAT > $LISTINGS/ncrcat.out.$sji 2>&1
 
 	if [ $? -eq 0 ] ; then 
@@ -127,8 +143,6 @@ if [ $IOXKEEPDIR ] ; then # means data is already on the file system
 	    echo "See $(ls $DATADIR/log/*)" 
 	    exit 1
 	fi
-    else
-	DATADIR=${DATADIR:-$IOXKEEPDIR}
     fi
     #
     if [ $LSAVEORIGINALS -eq 1 ] && [[ $DATADIR == */assembled ]] ; then
