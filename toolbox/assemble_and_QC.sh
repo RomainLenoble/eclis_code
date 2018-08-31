@@ -322,7 +322,7 @@ if [ $DONT_SEND -ne 1 ] ; then
 	echo "      $here/safe_ftput.sh $DATADIR $OUTARCH" 
 	echo -e "-----------------------------------------------------------------------------------"  
     fi
-    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" safe_ftput.out.$sji >/dev/null 2>&1
+    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" $LISTINGS/safe_ftput.out.$sji >/dev/null 2>&1
 fi
 
 # On success, erase DATADIR if it was created by this script 
