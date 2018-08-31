@@ -27,5 +27,5 @@ while read var stdname27 rest ; do
 	to_process+=" $file $stdname27"
     done
 done < $list
-echo $to_process | xargs -n2 -P$maxproc $script
+[ ! -z $to_process ] && echo $to_process | xargs -n2 -P$maxproc $script
 rm $script

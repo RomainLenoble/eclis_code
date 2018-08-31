@@ -75,8 +75,6 @@
 # Note that, in this case, the directory $IOXKEEPDIR/assembled will be created (it is the working directory), assembled data will be archived @hendrix:$IOXOUTARCH/../output_originals, and the post-processed data will be availabe on $IOXKEEPDIR/assembled and @hendrix:$IOXOUTARCH/output
 
 
-##SBATCH --ntasks=40
-##SBATCH --ntasks-per-core=1
 #SBATCH --time=1440
 #SBATCH --mem=60gb
 #SBATCH --exclusive
@@ -102,6 +100,7 @@ echo LFIX_HISTORY=${LFIX_HISTORY:=1}
 echo LFIX_OZONE=${LFIX_OZONE:=1}
 echo LFIX_BGCHEM=${LFIX_BGCHEM:=1}
 echo LFIX_STDNAMES=${LFIX_STDNAMES:=1}
+echo LFIX_PARENT_LABEL=${LFIX_PARENT_LABEL:=1}
 
 echo NCTIME=$NCTIME # quality control scripts
 echo PREPARE=$PREPARE
@@ -188,16 +187,22 @@ else # Must get data from hendrix
 	# Compute list of files_to_get
 	# List files on $IOXOUTARCH , filter by PATTERNS 
 	echo -e "cd $IOXOUTARCH\nls \*nc" | $relais ftp hendrix | awk '{print $9}' > all_files_to_get
+	set +x
+	echo "Filtering silently using $PATTERNS"
 	while read file ; do
 	    for pat in "$PATTERNS" ; do
 		[ $file ] && [[ $file =~ $pat ]] && echo $file && break
 	    done
 	done < all_files_to_get > files_to_get
+	set -x
     fi
     # Filter existing files out of list in files_to_get
+    set +x
+    echo "Filtering silently exisitng files"
     while read file ; do
 	[ ! -f $file ] && echo $IOXOUTARCH/$file $(pwd)/$file 
     done < files_to_get > ftget.in
+    set -x
     #
     nbtoget=$(cat ftget.in | wc -l)
     time  cat $(pwd)/ftget.in | $relais ftget > $LISTINGS/ftget.out.$sji 2>&1
@@ -215,7 +220,8 @@ fi
 ########################################################################################
 
 module purge
-module load intel netcdf/4.4.0 nco-4.5.5 >/dev/null
+module load intel netcdf/4.4.0 nco/4.5.5 #>/dev/null
+
 
 if [ $LFIX_UA7H -eq 1 ] ; then
     echo -e "\nFixing ua7h & Co.\n"
@@ -245,6 +251,12 @@ fi
 if [[ $EXPID =~ CNRM-ESM2-1_ssp.* ]] || [[ $EXPID =~ CNRM-ESM2-1_hist.*-1950HC.* ]] ; then 
     echo -e "\nFixing  branch times\n"
     time $here/fix_branch_times.sh $DATADIR > $LISTINGS/fix_branch_time.out.$sji 2>&1 
+fi 
+
+# Fix parent_variant_label
+if [[ $EXPID == *hist* ]] && [ $LFIX_PARENT_LABEL -eq 1 ] ; then
+    echo -e "\nFixing  standard names\n"
+    time $here/fix_parent_label.sh $DATADIR > $LISTINGS/fix_parent_label.out.$sji 2>&1
 fi 
 
 if [ $LFIX_HISTORY -eq 1 ] ; then
