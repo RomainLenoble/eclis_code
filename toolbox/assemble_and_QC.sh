@@ -215,7 +215,7 @@ fi
 ########################################################################################
 
 module purge
-module load intel netcdf/4.4.0 nco >/dev/null
+module load intel netcdf/4.4.0 nco-4.5.5 >/dev/null
 
 if [ $LFIX_UA7H -eq 1 ] ; then
     echo -e "\nFixing ua7h & Co.\n"
@@ -322,7 +322,7 @@ if [ $DONT_SEND -ne 1 ] ; then
 	echo "      $here/safe_ftput.sh $DATADIR $OUTARCH" 
 	echo -e "-----------------------------------------------------------------------------------"  
     fi
-    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" $LISTINGS/safe_ftput.out.$sji >/dev/null 2>&1
+    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" safe_ftput.out.$sji >/dev/null 2>&1
 fi
 
 # On success, erase DATADIR if it was created by this script 
