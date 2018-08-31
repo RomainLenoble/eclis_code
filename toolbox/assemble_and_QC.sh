@@ -127,6 +127,8 @@ export RUNMAIL=
 if [[ -d $RELDIR/listings ]] ; then LISTINGS=$RELDIR/listings ;
 else LISTINGS=$RELDIR ; mkdir -p $LISTINGS ; fi
 
+OUTARCH=${ALTOUTARCH:-$IOXOUTARCH}
+
 if [ $IOXKEEPDIR ] ; then # means data is already on the file system
     #
     DATADIR=${DATADIR:-$IOXKEEPDIR/assembled}
@@ -292,7 +294,7 @@ if [ "$NCTIME" ] ;then
     echo -e "\n----------------------------------------------------------------------------------" 
     echo "Nctime QC exit code is $repnctime - see $LISTINGS/nctime_overlap.out.$sji for details" 
     echo -e "----------------------------------------------------------------------------------------\n" 
-    $here/safe_ftput.sh $LISTINGS $IOXOUTARCH/.. "" nctime_overlap.out.$sji >/dev/null 2>&1
+    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" nctime_overlap.out.$sji >/dev/null 2>&1
 fi
 #
 if [ $PREPARE ] ; then
@@ -312,12 +314,11 @@ if [ $PNQC ] ; then
     echo -e "PNQC results (also available at $LISTINGS/pnqc.out) " 
     echo -e "----------------------------------------------------------------------------------------\n\n\n" 
     cat $LISTINGS/pnqc.out   
-    $here/safe_ftput.sh $LISTINGS $IOXOUTARCH/.. "" pnqc.out.$sji >/dev/null 2>&1
+    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" pnqc.out.$sji >/dev/null 2>&1
 fi
 #
 if [ $DONT_SEND -ne 1 ] ; then 
     # Copy outputs to archive machine
-    OUTARCH=${ALTOUTARCH:-$IOXOUTARCH}
     $here/safe_ftput.sh $DATADIR $OUTARCH "" "*.nc" > $LISTINGS/safe_ftput.out.$sji 2>&1
     ftput_exit=$?
     set +x ; nb=$(ls $DATADIR/*.nc | wc -w) ; set -x
