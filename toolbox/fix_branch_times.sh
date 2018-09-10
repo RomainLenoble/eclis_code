@@ -18,8 +18,8 @@ btime=$(ncdump -h $dir/$firstfile | grep branch_time_in_child | cut -d " " -f 3)
 [ -z $btime ] && echo "There is no branch time to change (as shown by $firstfile)" && exit 0
 
 # Compute relevant values to set
-[[ $exp =~ CNRM-ESM2-1_ssp.* ]]         && newbtime=60265. # 1850->2016 : 165 years, Gregorian
-[[ $exp =~ CNRM-ESM2-1_hist.*-1950HC.* ]] && newbtime=36524. # 1850->1950 : 100 years, Gregorian
+[[ $exp =~ CNRM-ESM2-1_ssp.* ]]         && newbtime="60265." # 1850->2016 : 165 years, Gregorian
+[[ $exp =~ CNRM-ESM2-1_hist.*-1950HC.* ]] && newbtime="36524." # 1850->1950 : 100 years, Gregorian
 [ -z $newbtime ] && echo "Don't know branch_time value to use" && exit 1
 
 

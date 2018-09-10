@@ -35,4 +35,3 @@ newpvl=$(echo $pvl | sed -r -e 's/r[0-9]*(.*)/r1\1/')
 
 echo $files | xargs -P$maxproc bash -c " for f ; do ncatted -O -h -a parent_variant_label,global,m,c,${newpvl} -a tracking_id,global,m,c,\"hdl:21.14100/\$(uuidgen)\" $dir/\$f ; done ; " bash
 
-# Fix all files : 4 minutes on one proc for 500 files

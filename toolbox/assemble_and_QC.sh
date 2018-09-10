@@ -105,6 +105,7 @@ echo LFIX_PARENT_LABEL=${LFIX_PARENT_LABEL:=1}
 echo NCTIME=$NCTIME # quality control scripts
 echo PREPARE=$PREPARE
 echo PNQC=$PNQC
+echo QC_is_blocking=${QC_is_blocking:=1} # Change to 0 under your own responsibility
 
 [ -z $IOXOUTARCH ] && echo "Cannot work without an IOXOUTARCH" && exit 1
 
@@ -290,7 +291,7 @@ if [ "$NCTIME" ] ;then
 	nctime_maxproc=$nctime_maxproc nctime_option=axis eval $NCTIME $DATADIR >> $LISTINGS/nctime_overlap.out.$sji 2>&1
 	repnctime=$(( repnctime + $? ))
     fi
-    [ $repnctime -ne 0 ] && exit 1
+    [ $repnctime -ne 0 ] && [ $QC_is_blocking -eq 1 ] && exit 1
     echo -e "\n----------------------------------------------------------------------------------" 
     echo "Nctime QC exit code is $repnctime - see $LISTINGS/nctime_overlap.out.$sji for details" 
     echo -e "----------------------------------------------------------------------------------------\n" 
@@ -304,7 +305,7 @@ if [ $PREPARE ] ; then
     echo -e "\n----------------------------------------------------------------------------------" 
     echo "PrePARE QC exit code is $repprepare - see $LISTINGS/prepare.out.$sji for details" 
     echo -e "---------------------------------------------------------------------------------------\n" 
-    [ $repprepare -ne 0 ] && exit 1
+    [ $repprepare -ne 0 ] && [ $QC_is_blocking -eq 1 ] && exit 1
 fi
 #
 if [ $PNQC ] ; then
