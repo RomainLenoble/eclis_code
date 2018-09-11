@@ -2,7 +2,7 @@
 set -ex
 
 cd $1
-script=fix_history_internal.sh
+script=~/tmp/fix_history_internal.sh
 cat <<'EOF' > $script
 	for file in $*
 	do
@@ -14,6 +14,6 @@ cat <<'EOF' > $script
 EOF
 chmod +x $script
 
-ls *.nc | xargs -P${maxproc:-40} ./$script
+ls *.nc | xargs -P${maxproc:-40} $script
 
 rm $script

@@ -158,7 +158,7 @@ if [ $IOXKEEPDIR ] ; then # means data is already on the file system
 	    set +x ; nb=$(ls $DATADIR/*.nc | wc -w) ; set -x
 	    if [ $ftput_exit -eq 0 ] ; then
 		echo -e "\n-----------------------------------------------------------------------------------"  
-		echo -e  " All ($nb) original files have been saved on archive at $IOXOUTARCH/originals"  
+		echo -e  " All ($nb) original files have been saved on archive at $IOXOUTARCH/../output_originals"  
 		echo -e " see $LISTINGS/safe_ftput_orig.out.$sji"  
 		echo -e "-----------------------------------------------------------------------------------"  
 	    else
@@ -297,6 +297,8 @@ if [ "$NCTIME" ] ;then
     echo -e "----------------------------------------------------------------------------------------\n" 
     $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" nctime_overlap.out.$sji >/dev/null 2>&1
 fi
+#
+[ $QC_is_blocking -ne 1 ] && set +e
 #
 if [ $PREPARE ] ; then
     echo "Launching PrePARE"

@@ -27,25 +27,21 @@ export RUNMAIL=senesi@meteo.fr
 if [ $user = $(whoami) ] ; then
     export RELDIR=/home/gmgec/mrgu/${user}/relances/CMIP6/${MIPS}/${EXPID}
 else
-    [ $from_hendrix -eq 0 ] && \
-	echo "Cannot work in a dir owned by another user, try with from_hendrix=1" && exit 1
+    [ $from_hendrix -eq 0 ] && [ $NCRCAT -ne 0 ] && \
+	echo "Cannot assemble in a dir owned by another user, try with from_hendrix=1" && exit 1
     export RELDIR=/scratch/utmp/$(whoami)/postpros ; mkdir -p $RELDIR $RELDIR/listings
 fi
 
 if [ $from_hendrix -eq 0 ] ; then
-
     # if data are still stored on beaufix/prolix
     export IOXKEEPDIR=/scratch/work/${user}/outputs/CMIP6/${MIPS}/${EXPID}
     [ "$NCRCAT" = 0 ] && export DATADIR=${IOXKEEPDIR}
+fi
 
-else
-
-    # data are taken from hendrix; want to set another output dir
-    if [ $user = $(whoami) ] ; then 
-	export ALTOUTARCH=/home/${user}/CMIP6/${MIPS}/${EXPID}/iox/output_postprocessed
-    else
-	export ALTOUTARCH=/home/$(whoami)/CMIP6/${MIPS}/${EXPID}/iox/output_postprocessed
-    fi
+if [ $from_hendrix -ne 0 ] || [ $user != $(whoami) ] ; then
+    # data are taken from hendrix or IOXOUTARCH belongs to another user ->
+    # want to set another output dir
+    export ALTOUTARCH=/home/$(whoami)/CMIP6/${MIPS}/${EXPID}/iox/output_postprocessed
 fi
 
 
