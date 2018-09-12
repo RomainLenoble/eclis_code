@@ -2,7 +2,7 @@
 set -ex
 
 cd $1
-script=~/tmp/fix_history_internal.sh
+script=~/tmp/fix_history_internal.$$.sh
 cat <<'EOF' > $script
 	for file in $*
 	do

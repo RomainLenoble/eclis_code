@@ -273,6 +273,8 @@ fi
 # QC steps
 ########################################################################################
 #
+[ $QC_is_blocking -ne 1 ] && set +e
+#
 if [ "$NCTIME" ] ;then
     if [ -z $nctime_maxproc ] ; then
 	if [ $maxproc -eq 1 ] ; then
@@ -297,8 +299,6 @@ if [ "$NCTIME" ] ;then
     echo -e "----------------------------------------------------------------------------------------\n" 
     $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" nctime_overlap.out.$sji >/dev/null 2>&1
 fi
-#
-[ $QC_is_blocking -ne 1 ] && set +e
 #
 if [ $PREPARE ] ; then
     echo "Launching PrePARE"
