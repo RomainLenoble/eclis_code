@@ -853,19 +853,20 @@ if [ $LOCE -eq 0 -a $NPROC_IOS -gt 0 ] ; then
     fi
 fi
 
-# Managing begin and end date , possibly for Spinups of SFX or OCE offline runs
-if [[ ! -z "$SFXEXE" && "$YEAR_ATM" = SCYC* ]] ||  
-    [[ ! -z "$OCEEXE" && "$FORYEAR" = SCYC* ]]   ; then # offline sfx or forced Nemo, with spinup
-    [ -z $NSPINUPS ] && echo "Must specify spinup cycles number (as NSPINUPS)" && err=1
-    [ $OCEEXE ] && YEARTMP=$FORYEAR 
-    [ $SFXEXE ] && YEARTMP=$YEAR_ATM ; # -> if both Nemo and Sfx are running, Sfx drives the forcing
-    [ -z $YEARTMP ] && echo "Must specify forcing scenario" && err=1
-    FORBEG=$(echo $YEARTMP | cut -d _ -f 2) # Start date of forcing data
-    CYCEND=$(echo $YEARTMP | cut -d _ -f 3) # End date of forcing data applied to spinup cycle
-    [ -z $FORBEG -o -z $CYCEND ] && echo "Ill-formed forcing scenario $YEARTMP" && err=1
-    # End date of forcing data applied to last phase. May be blank if no last phase is wished
-    FOREND=$(echo $YEARTMP | cut -d _ -f 4) 
-    if [ "$FOREND" ] ; then # take earlier dates in order to end last phase at FOREND
+# Managing begin and end date when NSPINUPS is specified, possibly for Spinups of SFX or OCE offline runs
+# SCYC is also usable without NSPINUPS specified.
+if [ ! -z $NSPINUPS ] ; then 
+   if [[ ! -z "$SFXEXE" && "$YEAR_ATM" = SCYC* ]] ||
+       [[ ! -z "$OCEEXE" && "$FORYEAR" = SCYC* ]] ; then  # offline sfx or forced Nemo, with spinup
+      [ $OCEEXE ] && YEARTMP=$FORYEAR 
+      [ $SFXEXE ] && YEARTMP=$YEAR_ATM ; # -> if both Nemo and Sfx are running, Sfx drives the forcing
+      [ -z $YEARTMP ] && echo "Must specify forcing scenario" && err=1
+      FORBEG=$(echo $YEARTMP | cut -d _ -f 2) # Start date of forcing data
+      CYCEND=$(echo $YEARTMP | cut -d _ -f 3) # End date of forcing data applied to spinup cycle
+      [ -z $FORBEG -o -z $CYCEND ] && echo "Ill-formed forcing scenario $YEARTMP" && err=1
+      # End date of forcing data applied to last phase. May be blank if no last phase is wished
+      FOREND=$(echo $YEARTMP | cut -d _ -f 4) 
+      if [ "$FOREND" ] ; then # take earlier dates in order to end last phase at FOREND
 	INIYEAR=$((FORBEG - NSPINUPS * ( CYCEND - FORBEG + 1))) ; 
 	INIDATE=$INIYEAR"0101"
 	ENDDATE=$FOREND"1231"
@@ -875,13 +876,14 @@ if [[ ! -z "$SFXEXE" && "$YEAR_ATM" = SCYC* ]] ||
 	else
 	    echo "Will run on [ $FORBEG, $FOREND ] without any spinup"
 	fi
-    else
+      else
 	INIDATE=$FORBEG"0101"
 	ENDYEAR=$((FORBEG - 1 + NSPINUPS * ( CYCEND - FORBEG + 1)))
 	ENDDATE=$ENDYEAR"1231"
         INIDATESFX=$FORBEG"0101"
 	echo "Will run $NSPINUPS cycles of forcing ${FORBEG}->${CYCEND} on [ $FORBEG , $ENDYEAR ] "
-    fi
+      fi
+   fi
 else
     [ -z $INIDATE ] && \
 	echo "INIDATE variable must be set to simulation first date (YYYMMDD)" && err=1

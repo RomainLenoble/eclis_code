@@ -440,6 +440,7 @@ fi ; }
           else YYYY="CLIM" ; fi  ;;
       "SCYC")
 	  INIYEAR=$(echo $INIDATE | cut -b 1-4)
+          [ $YEAR -lt $INIYEAR ] && YEAR=$INIYEAR
 	  # [ $YEAR -lt $INIYEAR ] && \
 	  #     echo "YEAR_EFF with SCYC doesn't handle YEAR < INIDATE" >&2 && exit 1
 	  CYCLE=$(( 10#$yyfin - 10#$yydeb + 1 ))
