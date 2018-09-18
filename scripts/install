@@ -855,7 +855,7 @@ fi
 
 # Managing begin and end date when NSPINUPS is specified, possibly for Spinups of SFX or OCE offline runs
 # SCYC is also usable without NSPINUPS specified.
-if [ ! -z $NSPINUPS ] ; then 
+if [ -z $NSPINUPS ] ; then 
    if [[ ! -z "$SFXEXE" && "$YEAR_ATM" = SCYC* ]] ||
        [[ ! -z "$OCEEXE" && "$FORYEAR" = SCYC* ]] ; then  # offline sfx or forced Nemo, with spinup
       [ $OCEEXE ] && YEARTMP=$FORYEAR 
