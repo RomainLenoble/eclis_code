@@ -71,6 +71,7 @@ cd $dir
 var=$(echo $dir | cut -d "_" -f 2)
 table=$(echo $dir | cut -d "_" -f 3)
 grid=$(echo $dir | cut -d "_" -f 4)
+#grid=$(echo $dir | sed -r -e "s/(.*)_(g.{1,2})_(.*)/\2/" )
 maxduration=$(grep -E "^$var *$table " $sizes | awk '
     {
        # returns duration in month when $3 =e.g. 6mo or 10y

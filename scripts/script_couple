@@ -650,7 +650,7 @@ fi
       if [ -f [DIRREL]/$f ] ; then 
          rm -f $f
          if [[ $f == *xml ]] ; then 
-           sed -e "s%@IOXDIR@%$IOXDIR\/%g" -e "s/@EXPID@/$EXPID/g" [DIRREL]/$f > $f
+           sed -e "s%@IOXDIR@%$IOXOUTDIR\/%g" -e "s/@EXPID@/$EXPID/g" [DIRREL]/$f > $f
          else ln -sf [DIRREL]/$f . ; fi
          cp $f [DIRREL]/last_$f
       fi
@@ -1146,7 +1146,7 @@ CPBEGIN=$(date +%s)
 # Copy or move Xios incremental files to another dir (for transfer during step 3)
 if [ $LIOXOUT -eq 1 ]; then 
   if [ $exec_error -eq 0 ] ; then 
-     if [ ${LIOXSAFE:-0} -eq 0 ] ; then 
+    if [ ${LIOXSAFE:-0} -eq 0 ] ; then 
 
        mkdir -p ${IOXDIR}.$RESDATE
        LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) # defined in run_functions.sh
@@ -1166,7 +1166,7 @@ if [ $LIOXOUT -eq 1 ]; then
        dir_to_check=${IOXDIR}.$RESDATE
        
     else 
-       dir_to_check=$IOXKEEPDIR/$RESDATE
+       dir_to_check=$IOXOUTDIR
     fi
 
     nb_past_backups=$(cat [DIRREL]/iox_backups | wc -l)
@@ -1186,7 +1186,7 @@ if [ $LIOXOUT -eq 1 ]; then
   # Create a dummy file in IOXDIR, in case all data files are complete and have been moved for archiving
   # or in case of run error (because the model may have generated no file)
   # If it disappears, this will mean that system housekeeping may have also deleted uncomplete files 
-  touch $IOXDIR/dummy.nc
+  touch $IOXOUTDIR/dummy.nc
 fi
 CPEND=$(date +%s)
 
