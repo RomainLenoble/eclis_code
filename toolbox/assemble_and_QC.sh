@@ -336,6 +336,12 @@ if [ $PNQC ] ; then
     $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" pnqc.out.$sji >/dev/null 2>&1
 fi
 #
+if [ "$DontSaveList" ] ; then
+    DontSaveDir=$DATADIR/NotSaved ; mkdir -p $DontSaveDir
+    echo "Filtering out erroneous files list (from $DontSaveList) towards dir $DontSaveDir"
+    while read file ; do mv $file $DontSaveDir ;done < $DontSaveList
+fi
+#
 if [ $DONT_SEND -ne 1 ] ; then 
     # Copy outputs to archive machine
     time $here/safe_ftput.sh $DATADIR $OUTARCH "" "*.nc" > $LISTINGS/safe_ftput.out.$sji 2>&1
