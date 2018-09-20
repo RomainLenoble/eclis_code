@@ -22,14 +22,16 @@
 # SS - 06/2018
 
 
-#set -x
+set -x
 # Directory of data_files
 export pnqc_dir=$1
 
 # Optional list of files to process (default : all pnqc_dir content)
-export files=$2
+[ "$2" ] && echo "$(basename $0) does not suport a file list anymore , and process only a whole dir" && exit 1
+#export files=$2
+
 #
-proc_number_ceiling=40
+proc_number_ceiling=4
 
 #
 # A trick for the case when this script is launched by sbatch
@@ -49,20 +51,17 @@ echo "Results of PNQC for experiment $EXPID" > pnqc.out.tmp
 
 if [ $maxproc -gt 1 ]; then
     
-    # Use xargs to launch maxproc threads, each with its share of files
-    
-    [ -z "$files" ] && files=$(cd $pnqc_dir; ls *nc)
-    n=$(echo $files | wc -w)
-    p=$(( n / maxproc +1)) # How many files per thread
-    rm -f pnqcout*.txt 
+    find . -name "pnqcout*.txt" -exec rm {} \; 
 
-    # A complicated syntax for building sub-list of files, to feed each therad
-    echo  $files | xargs -i -n$p -P${maxproc} bash -c \
-	    "for f ; do  pnqc_files+=\" \$f\"; done ;  export pnqc_files ; ncl -Q $here/pnqc.ncl " bash
+    # A complicated syntax for building sub-list of files, to feed each thread
+    # and , finally, not really used , because of exceeded memory (see -n1)
+    (cd $pnqc_dir ; find . -name "*.nc" | sed -r -e "s%^./%%" ) | \
+	xargs -i -n1 -P${maxproc} bash -c \
+	   "for f ; do  pnqc_files+=\" \$f\"; done ;  export pnqc_files ; ncl -Q $here/pnqc.ncl " bash
 
-    # Must concatenate pnqc.ncl output
-    cat pnqcout*.txt  
-    rm pnqcout*.txt 
+    # Must concatenate pnqc.ncl output, even when list of files is very long
+    find . -name "pnqcout*.txt" -exec cat {} \; 
+    find . -name "pnqcout*.txt" -exec rm {} \; 
 
 else
     # serial execution

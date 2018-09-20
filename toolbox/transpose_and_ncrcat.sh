@@ -60,10 +60,10 @@ set -e
 
 dir=$1  # Input directory, containing subdirs anmes YYYYMMDD
 out=${2:-$dir} ; mkdir -p $out ; out=$(cd $out; pwd)  # Output directory
-raz=${3:-1}  # Do you want to start from scratch (default) or to complement a previous run
-on_fly=${4:-0} # If set to 1, last dir is skipped (useful if simulation is still running and files are not complete in last dir)
-split_freqs=${5:-/scratch/CMIP6/V2/data/dr2xml/tl127/splitfreqs.dat} # To drive file sizes
-carry_on=${6:-0} # if set to 1, no transpose step, no intital steps, only ncrcat-ing on remaining link dirs
+carry_on=${3:-0} # if set to 1, no transpose step, no intital steps, only ncrcat-ing on remaining link dirs
+raz=${4:-1}  # Do you want to start from scratch (default) or to complement a previous run
+on_fly=${5:-0} # If set to 1, last dir is skipped (useful if simulation is still running and files are not complete in last dir)
+split_freqs=${6:-/scratch/CMIP6/V2/data/dr2xml/tl127/splitfreqs.dat} # To drive file sizes
 
 #Set maxproc to 1 if not launched by sbatch and not instructed otherwise
 if [[ $0 != *slurm* ]] ; then maxproc=${maxproc:-1} ; else maxproc=${maxproc:-40}  ; fi
@@ -124,8 +124,8 @@ vtdirs1=$(ls -d ${prefix}_*_*_*)
 vtdirs="" ; for d in $vtdirs1 ; do [ -d $d ] && [[ ! $d == *fx ]] && vtdirs+=" $d" ; done
 echo "ncrcat-ing these dirs : $vtdirs"
 if [ "$vtdirs" ] ; then
-    module purge
-    module load intel netcdf/4.4.0 nco >/dev/null 
+    module purge >/dev/null 2>&1
+    module load intel netcdf/4.4.0 nco >/dev/null  2>&1
 #   echo $vtdirs | cut -d " " -f 1-1  | \
      echo $vtdirs | \
 	 xargs -P$maxproc -n1 $here/ncrcat_dir.sh $out $split_freqs
@@ -133,6 +133,9 @@ if [ "$vtdirs" ] ; then
 	 echo "Some error(s) occured, see reports in $(ls $out/log)"
 	 exit 1
      fi
+     # Check if each variable_table_grid subdir has been processed
+     pb="" ; for vt in $vtdirs ; do [ -d $vt ] && pb+=" ${vt/$prefix/}" ; done
+     [ "$pb" ] && echo "Issue with some var-table pairs : $pb " && exit 1
 fi
 
 # Remove memory if OK 
