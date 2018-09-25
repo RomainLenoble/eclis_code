@@ -18,7 +18,7 @@ DontSaveList=""         # a file containing a list of erroneous files that shoul
 QC_is_blocking=1        
 DONT_SEND=0
 
-while getopts m:e:M:u:a:c:is:p:b:l:n:o:hxzg:r: opt
+while getopts m:e:M:u:a:c:is:p:b:l:n:o:j:hxzg:r: opt
 do
     case  $opt in
 	m) RUNMAIL=$OPTARG ;;
@@ -35,6 +35,7 @@ do
 	l) DontSaveList=$OPTARG ;;
 	n) DONT_SEND=$OPTARG ;;
 	o) OTHER_SETTINGS=$OPTARG ;;
+	j) JOB_SETTINGS=$OPTARG ;;
 	r) here=$OPTARG ;;
 	x) setx="set -x" ;;
 	h) echo -e "
@@ -68,6 +69,8 @@ Optionnels :
 \t-o OTHER_SETTINGS commandes shell additionnelles pour transmettre des variables 
                    d'environnement au script appelé (assemble_and_QC.sh). Example :
                    -o 'export nctime_maxproc=10; export maxproc=20; export LFIX_STDNAMES=0'
+\t-j JOB_SETTINGS  Pour passer des arguments additionnels à la commande sbatch, e.g.
+                   -j '--time=600 --mem=60gb' 
 
 Pour experts :
 \t-b QC_is_blocking Faut-il s'arrêter si PrePARE ou Nctime signalent un erreur (defaut=1)
@@ -137,4 +140,4 @@ jobout=${RELDIR}/listings/assemble_and_QC_postpro.out.%A
 [ "$setdatadir" = "yes" ] && DATADIR=$IOXKEEPDIR
 eval $OTHER_SETTINGS
 export EXPID RUNMAIL PATTERNS NCTIME PREPARE PNQC IOXOUTARCH RELDIR ALTOUTARCH DATADIR QC_is_blocking IOXKEEPDIR DontSaveList
-sbatch -N 1 -J ${EXPID}_postpro --out=$jobout $here/assemble_and_QC.sh $NCRCAT $DONT_SEND 0 $LSAVEORIGINALS
+sbatch -N 1 -J ${EXPID}_postpro $JOB_SETTINGS --out=$jobout $here/assemble_and_QC.sh $NCRCAT $DONT_SEND 0 $LSAVEORIGINALS
