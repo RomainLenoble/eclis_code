@@ -131,7 +131,7 @@ if [ $(echo $(ls) | wc -w) -gt 0 ] ; then
 else
     rm $log
     cd .. ; rmdir $dir
-    #echo "processed var/table/grid : $var $table $grid"
+    echo "processed var/table/grid : $var $table $grid"
     exit 0
 fi
 

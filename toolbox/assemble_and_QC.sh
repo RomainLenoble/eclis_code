@@ -337,7 +337,7 @@ if [ $PNQC ] ; then
 fi
 #
 if [ "$DontSaveList" ] ; then
-    DontSaveDir=$DATADIR/NotSaved ; mkdir -p $DontSaveDir
+    DontSaveDir=${DontSaveDir:-$DATADIR/NotSaved} ; mkdir -p $DontSaveDir
     echo "Filtering out erroneous files list (from $DontSaveList) towards dir $DontSaveDir"
     while read file ; do mv $file $DontSaveDir ;done < $DontSaveList
 fi
@@ -364,7 +364,7 @@ if [ $DONT_SEND -ne 1 ] ; then
 fi
 
 # On success, erase DATADIR if it was created by this script 
-[ $CAN_ERASE_DATADIR -eq 1 ] && ( cd / ; rm -fR $DATADIR )
+[ ${CAN_ERASE_DATADIR:-0} -eq 1 ] && ( cd / ; rm -fR $DATADIR )
 
 if [ $QCMAIL ] ; then
     if [ $IOXKEEPDIR ] ; then 
