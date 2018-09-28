@@ -264,8 +264,8 @@ if [[ $EXPID =~ CNRM-ESM2-1_ssp.* ]] || [[ $EXPID =~ CNRM-ESM2-1_hist.*-1950HC.*
 fi 
 
 # Fix parent_variant_label
-if [[ $EXPID == *hist* ]] && [ $LFIX_PARENT_LABEL -eq 1 ] ; then
-    echo -e "\nFixing  standard names"
+if [[ $EXPID == * || $EXPID == *abrupt* ]] && [ $LFIX_PARENT_LABEL -eq 1 ] ; then
+    echo -e "\nFixing  parent variant label"
     time $here/fix_parent_label.sh $DATADIR > $LISTINGS/fix_parent_label.out.$sji 2>&1
 fi 
 #
