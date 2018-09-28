@@ -13,26 +13,26 @@
       sed -i s/EXPORTED/EXPOUT/g ${RELDIR}/namcouple
       
 [ PLUGIN_COMPUTE_AFTER ]
-      FTCPLOUT=${FTEXP}/cpldir.$YEAR$MONTH 
+      FTCPLOUT=${FTEXP}/cpldir.$YYMMDATE
       mkdir -p ${FTCPLOUT}
       for file in $($LS *_surfex_*.nc *_oceanx_*.nc *_trip_*.nc 2>/dev/null) ; do
-         mv $file ${FTCPLOUT}/$( SUBS $file .nc _$YEAR$MONTH.nc );
+         mv $file ${FTCPLOUT}/$( SUBS $file .nc _$YYMMDATE.nc );
       done
 
 [ PLUGIN_PUT_LOOP ]
-      FTCPLOUT=${FTEXP}/cpldir.$YEAR$MONTH 
+      FTCPLOUT=${FTEXP}/cpldir.$YYMMDATE
       cd ${FTCPLOUT}
       if [ $LLSM -eq 1 ] ; then 
-        tar -cf surfex_$YEAR$MONTH.tar *_surfex_*.nc
-        TOPUT noop surfex_$YEAR$MONTH.tar "" ${CPLRESARCH} $FTEXP/ftputout.${RESDATE}
+        tar -cf surfex_$YYMMDATE.tar *_surfex_*.nc
+        TOPUT noop surfex_$YYMMDATE.tar "" ${CPLRESARCH} $FTEXP/ftputout.${RUNDATE}
       fi
       if [ $LOCE -eq 1 ] ; then 
-        tar -cf oceanx_$YEAR$MONTH.tar *_oceanx_*.nc
-        TOPUT noop oceanx_$YEAR$MONTH.tar "" ${CPLRESARCH} $FTEXP/ftputout.${RESDATE}
+        tar -cf oceanx_$YYMMDATE.tar *_oceanx_*.nc
+        TOPUT noop oceanx_$YYMMDATE.tar "" ${CPLRESARCH} $FTEXP/ftputout.${RUNDATE}
       fi
       if [ $LRIV -eq 1 ] ; then 
-         tar -cf trip_$YEAR$MONTH.tar   *_trip_*.nc
-         TOPUT noop trip_$YEAR$MONTH.tar "" ${CPLRESARCH} $FTEXP/ftputout.${RESDATE}
+         tar -cf trip_$YYMMDATE.tar   *_trip_*.nc
+         TOPUT noop trip_$YYMMDATE.tar "" ${CPLRESARCH} $FTEXP/ftputout.${RUNDATE}
       fi
       TO_ERASE=$TO_ERASE" "$(pwd)
 

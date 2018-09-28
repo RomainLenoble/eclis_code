@@ -21,8 +21,5 @@ fi
 ###################################################
 [ PLUGIN_COMPUTE_END ]
 LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER)
-ENDPOST=$((NEXTDATE-1))
-if [ $NEXTDATE -gt $ENDDATE ] ; then
-   ENDPOST=$ENDDATE
-fi
+ENDPOST=$( date -d "$JENDDATEFF - 1day " '+%Y%m%d' )
 [ $LBACKUP_TS -eq 1 ] && $POSTPROS ${EXPNS:-$EXPID} $RELDIR $RESDATE $ENDPOST $NMONTH

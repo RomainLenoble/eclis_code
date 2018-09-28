@@ -326,10 +326,10 @@ fi
 
 if [ $LOFF -eq 0 ]; then
   # Remove one-piece initial restart if applicable
-  [ $LMBGREST -eq 1 ] && [ $RESDATE -eq $INIDATE ] && rm -f ${MBGRESIN/_NUMPROC/}
+  [ $LMBGREST -eq 1 ] && [ $RUNDATE -eq $INIDATE ] && rm -f ${MBGRESIN/_NUMPROC/}
 
   # move output restart to $RESTART/oce (cycling it is done at loop begin)
-  MBGRESG=$(SUBM ${MBGRESGEN} _DDDD_ ${NEXTDATE} "\.tar\$" '')
+  MBGRESG=$(SUBM ${MBGRESGEN} _DDDD_ ${NEXTRUNDATE} "\.tar\$" '')
   MBGRES=$(SUBS ${MBGRESOUT} _DDDD_ $(printf "%08d" ${NSTEP_OCE}))
   for res in $($LS $(SUBM $MBGRES _NUMPROC '*' ))
   do  
@@ -353,10 +353,10 @@ fi
 #--------------------------------------------------------------------------
 #
 if [ $LOFF -eq 0 ]; then
-  cat /dev/null > ftputres.${RESDATE}
-  TOPUT noop $RESTART/mbg/${MBGRESG} "" "$MBGRESARCH" ftputres.${RESDATE}
+  cat /dev/null > ftputres.${RUNDATE}
+  TOPUT noop $RESTART/mbg/${MBGRESG} "" "$MBGRESARCH" ftputres.${RUNDATE}
   # Only save on cougar one out of $SAVE_PER restart files:
-  [ $((10#$MONTH%SAVE_PER)) -eq 0 ] && cat ftputres.${RESDATE} >> $FTEXP/ftputres.${RESDATE}
+  [ $((10#$MONTH%SAVE_PER)) -eq 0 ] && cat ftputres.${RUNDATE} >> $FTEXP/ftputres.${RUNDATE}
 fi
 
 # collecting namelist out of the collect function:

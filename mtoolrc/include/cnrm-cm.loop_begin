@@ -1,46 +1,35 @@
-YEAR=$( printf "%04d" $(( $RESDATE / 10000)) )
-MONTH=$( printf "%02d" $(( $RESDATE % 10000 / 100)) )
-DAY=$( printf "%02d" $(( $RESDATE % 100 )) )
-ENDYEAR=$( printf "%04d" $(( $ENDDATE / 10000)) )
-ENDMONTH=$( printf "%02d" $(( $ENDDATE % 10000 / 100)) )
-ENDDAY=$( printf "%02d" $(( $ENDDATE % 100 )) )
-HOUR=$(printf %02d ${INITIME})
-IMONTH=1
+RUNDATE=$RESDATE
 AT_END=0
-AT_START=1
-while [ $IMONTH -le $NMONTH -a  ${AT_END} -eq 0 ] ;  do
-  [ $YEAR -eq $ENDYEAR -a $MONTH -eq $ENDMONTH ] && AT_END=1  
-  NEXTDAY=01
-
-  # NEXTYEAR/PREVYEAR and NEXTMONTH/PREVMONTH are the years/month of next/previous day
-  PREVMONTH=$( printf "%02d" $(( ( 10#$MONTH + 10)%12 + 1)) )    
-  PREVYEAR=$YEAR
-  [ $PREVMONTH -eq 12 ] && PREVYEAR=$( printf "%04d" $((YEAR - 1)) )
-
-  NEXTMONTH=$( printf "%02d" $(( 10#$MONTH%12 + 1)) ) ;  NEXTYEAR=$YEAR 
-  [ $NEXTMONTH -eq 01 ] && NEXTYEAR=$( printf "%04d" $((YEAR + 1)) )
-
-  # MONTHP1 is the next month , YEARP1 is its year. Values will differ at 
+CRASHED=0
+# Need to test AT_END in case the model has crashed before JENDDATE to stop the loop before?
+while [ $RUNDATE -lt $JENDDATE -a $CRASHED -eq 0 ] ; do
+  YEAR=$(  date -d "$RUNDATE" "+%Y" )
+  MONTH=$( date -d "$RUNDATE" "+%m" )
+  DAY=$(   date -d "$RUNDATE" "+%d" )
+  HOUR=$(  date -d "$RUNDATE" "+%H" )
+  MIN=$(   date -d "$RUNDATE" "+%M" )
+  YYMMDATE=${YEAR}${MONTH}
+  
+  # NEXTRUNDATE is the initial date for the next run ex 19800101
+  # DATEF is the day before 19791231
+  NEXTRUNDATE=$(  date -d "$RUNDATE + 1month" '+%Y%m%d' )
+  [ ${NEXTRUNDATE} -gt ${ENDDATE_1} ] && NEXTRUNDATE=${ENDDATE_1}
+  NEXTYEAR=$(  date -d "$NEXTRUNDATE" '+%Y' )
+  NEXTMONTH=$( date -d "$NEXTRUNDATE" '+%m' )
+  NEXTDAY=$(   date -d "$NEXTRUNDATE" '+%d' )
+  [ $NEXTRUNDATE -eq ${ENDDATE_1} ] && AT_END=1
+  # 
+  PREVMONTH=$( date -d "$RUNDATE - 1month" '+%m' )   
+  PREVYEAR=$(  date -d "$RUNDATE - 1month" '+%Y' )
+  # MONTHP1 is the next month , YEARP1 is its year. Values will differ
   # from NEXTMONTH and NEXTYEAR at job end , if the job does not cover a full month ! 
-  MONTHP1=$NEXTMONTH ;  YEARP1=$NEXTYEAR
-
-  # MONTHP2 is the next next month , YEARP2 is its year. 
-  MONTHP2=$( printf "%02d" $(( 10#$MONTHP1%12 + 1)) ) ;  YEARP2=$YEARP1 
-  [ $MONTHP2 -eq 01 ] && YEARP2=$( printf "%04d" $((YEARP1 + 1)) )
+  MONTHP1=$( date -d "$RUNDATE + 1month" '+%m' )
+  YEARP1=$(  date -d "$RUNDATE + 1month" '+%Y' )
+  MONTHP2=$( date -d "$RUNDATE + 2month" '+%m' )
+  YEARP2=$(  date -d "$RUNDATE + 2month" '+%Y' )
 
   if [ $AT_END -eq 0 ] ; then
      NDAY=$( NBDAY_MONTH $YEAR $MONTH $DAY $LEAP)
   else
      NDAY=$((10#$ENDDAY - 10#$DAY + 1))
-     if [ $( MONTH_LENGTH $YEAR $MONTH $LEAP ) -gt $ENDDAY ] ; then
-       NEXTDAY=$( printf "%02d" $((10#$ENDDAY + 1)) )
-       NEXTMONTH=$MONTH ; NEXTYEAR=$YEAR
-     fi
   fi
-  DAYF=$( printf "%02d" $((10#$NDAY + 10#$DAY - 1)) )
-  DATEF=$YEAR$MONTH${DAYF}
-  NEXTDATE=${NEXTYEAR}${NEXTMONTH}${NEXTDAY}
-  YYMMDATE=${YEAR}${MONTH}
-  RUNDATE=${YYMMDATE}$DAY
-
-
