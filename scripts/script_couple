@@ -52,6 +52,7 @@ cat >$JOB <<EOJ1
 #MTOOL set other_account=${OTHER_ACCOUNT} 
 #MTOOL set fequeue=${FEQUEUE:-ft} 
 #MTOOL set skipstep1=${LSKIP_STEP1:-0}
+#MTOOL set internal_loop=${INTERNAL_LOOP:-1}
 # On some systems, on may wish to activate the Simultaneous Multi Threading or Hyperthreading (with "yes") :
 #MTOOL set smt=${HYPERTHREADING:-no}
 #MTOOL set archive_method=${ARCHIVE_METHOD:-ftput} 
@@ -557,9 +558,9 @@ DRSUM=0
 #
 # LOOP on NMONTH
 #
-#MTOOL include files=cnrm-cm.loop_begin 
+#MTOOL include files=cnrm-cm.loop_begin.[this:internal_loop] 
 
-if [ $RUNDATE -gt $RESDATE ] ; then  # recycle some files (e.g. restarts)
+if [ $INTERNAL_LOOP -eq 1 -a $RUNDATE -gt $RESDATE ] ; then  # recycle some files (e.g. restarts)
     mkdir tmp
     for f in ${ATMRESIN} ${SFXFRESIN} ${SFXTRESIN} ${SFXPGDIN} ${RIVRESIN} \
       ${NISRESIN} ${IOXRESIO} ${CPLATMRESIO} ${CPLLSMRESIO} ${CPLOCERESIO} \
@@ -708,14 +709,37 @@ fi
   #    special executable file
   #
   if [ $LATM -eq 1 ] ; then 
-     cp $( FORCING $BCOND $YEAR $MONTH $YEAR_BCD ) Const.Clim
-     [ "$FORBCA" ] && ln -sf $( FORCING $FORBCA $YEAR $MONTH $YEAR_BCA ) aero_bc
-     [ "$FORORA" ] && ln -sf $( FORCING $FORORA $YEAR $MONTH $YEAR_ORA ) aero_or
-     [ "$FORSDA" ] && ln -sf $( FORCING $FORSDA $YEAR $MONTH $YEAR_SDA ) aero_sd
-     [ "$FORSSA" ] && ln -sf $( FORCING $FORSSA $YEAR $MONTH $YEAR_SSA ) aero_ss
-     [ "$FORSUL" ] && ln -sf $( FORCING $FORSUL $YEAR $MONTH $YEAR_SUL ) aero_su
-     [ "$FORVOL" ] && ln -sf $( FORCING $FORVOL $YEAR $MONTH $YEAR_VOL ) aero_vo
-     [ "$FOROZO" ] && ln -sf $( FORCING $FOROZO $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
+    if [ $INTERNAL_LOOP -eq 1 ] ; then
+       cp $( FORCING $BCOND $YEAR $MONTH $YEAR_BCD ) Const.Clim
+       [ "$FORBCA" ] && ln -sf $( FORCING $FORBCA $YEAR $MONTH $YEAR_BCA ) aero_bc
+       [ "$FORORA" ] && ln -sf $( FORCING $FORORA $YEAR $MONTH $YEAR_ORA ) aero_or
+       [ "$FORSDA" ] && ln -sf $( FORCING $FORSDA $YEAR $MONTH $YEAR_SDA ) aero_sd
+       [ "$FORSSA" ] && ln -sf $( FORCING $FORSSA $YEAR $MONTH $YEAR_SSA ) aero_ss
+       [ "$FORSUL" ] && ln -sf $( FORCING $FORSUL $YEAR $MONTH $YEAR_SUL ) aero_su
+       [ "$FORVOL" ] && ln -sf $( FORCING $FORVOL $YEAR $MONTH $YEAR_VOL ) aero_vo
+       [ "$FOROZO" ] && ln -sf $( FORCING $FOROZO $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
+    else
+       if [ ! -z "$UPDCLIARP" ] ; then
+          cp $( FORCING $BCOND $RESYEAR $RESMONTH $YEAR_BCD ) Const.Clim
+#MTOOL include files=cnrm-cm.loop_begin
+            [ "$FORBCA" ] && ln -sf $( FORCING $FORBCA $YEAR $MONTH $YEAR_BCA ) aero_bc
+            [ "$FORORA" ] && ln -sf $( FORCING $FORORA $YEAR $MONTH $YEAR_ORA ) aero_or
+            [ "$FORSDA" ] && ln -sf $( FORCING $FORSDA $YEAR $MONTH $YEAR_SDA ) aero_sd
+            [ "$FORSSA" ] && ln -sf $( FORCING $FORSSA $YEAR $MONTH $YEAR_SSA ) aero_ss
+            [ "$FORSUL" ] && ln -sf $( FORCING $FORSUL $YEAR $MONTH $YEAR_SUL ) aero_su
+            [ "$FORVOL" ] && ln -sf $( FORCING $FORVOL $YEAR $MONTH $YEAR_VOL ) aero_vo
+            [ "$FOROZO" ] && ln -sf $( FORCING $FOROZO $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
+            $UPDCLIARP > stdo_updcliarp.${YEAR}${MONTH}.lst 2>&1 || \
+            { cp stdo_updcliarp.${YEAR}${MONTH}.lst [DIRREL]/last_stdo_updcliarp.lst  ; $LS -l ; ERROR ;  }
+            echo '\n $YEAR $MONTH' >> stdo_updcliarp.lst
+            cat stdo_updcliarp.${YEAR}${MONTH}.lst >> stdo_updcliarp.lst
+            cp ${ATMRESIN} AEROZO.${YEAR}${MONTH}
+#MTOOL include files=cnrm-cm.loop_end
+          cp stdo_updcliarp.lst [DIRREL]/last_stdo_updcliarp.lst
+       fi
+  fi
+
+    fi
   fi
   if [ $LATM -eq 0 -a $LLSM -eq 1 ] ; then
      LSFXSPINUP=0
@@ -927,7 +951,7 @@ fi
   # Erase input restarts from FTEXP if they are not requested as saved output 
   # restarts or by the desired restart buffer length (e.g. short disk space at IDRIS)
   #-------------------------------------------------------------------------
-  if [ $((10#$MONTH%SAVE_PER)) -ne 1 -a $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -eq 0 ] 
+  if [ $INTERNAL_LOOP -eq 1 -a $((10#$MONTH%SAVE_PER)) -ne 1 -a $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -eq 0 ] 
   then
      [ $LATM -eq 1 ] && rm -f $RESTART/atm/$(SUBS ${ATMRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY})
      [ $LLSM -eq 1 ] && rm -f $RESTART/sfx/$(SUBS ${SFXFRESGEN} _DDDD_ ${YEAR}${MONTH}${DAY})
@@ -1130,7 +1154,7 @@ fi
   fi
 #MTOOL include files=COMPUTE_AFTER_LATE
   # End of loop on NMONTH
-#MTOOL include files=cnrm-cm.loop_end 
+#MTOOL include files=cnrm-cm.loop_end.[this:internal_loop]
 
 launch=3
 CPBEGIN=$(date +%s)
@@ -1353,7 +1377,7 @@ cat /dev/null > ftputout.${RESDATE}
 TO_ERASE="" # List of directories which were correctly archived and can be erased
 
 
-#MTOOL include files=cnrm-cm.loop_begin 
+#MTOOL include files=cnrm-cm.loop_begin.[this:internal_loop]
 #MTOOL include files=PUT_LOOP_EARLY
   #
   # All restarts
@@ -1488,7 +1512,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
      OUT_PBS_DATE=$RUNDATE
   fi
 cd $FTEXP
-#MTOOL include files=cnrm-cm.loop_end 
+#MTOOL include files=cnrm-cm.loop_end.[this:internal_loop] 
 #MTOOL include files=PUT
 
 # Backup Xios incremental outputs (with a check by PrePARE if applicable)
