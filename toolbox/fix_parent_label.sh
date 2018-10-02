@@ -15,7 +15,7 @@ set -ex
 
 # Check that experiment is a member of a kind of historical simulation
 exp=$(echo $firstfile | cut -d "_" -f 3-4 )
-[[ $exp != *hist* ]] && [[ $exp != abrupt* ]] && exit 0
+[[ $exp != *hist* ]] && [[ $exp != *abrupt* ]] && exit 0
 
 # Check if experiment has realization index > 1
 r=$(echo $firstfile | cut -d "_" -f 5 | sed -r -e 's/r([0-9]*)i.*/\1/')
