@@ -111,7 +111,7 @@ if [ $user = $(whoami) ] ; then
     eval RELDIR=~${user}/relances/$PROJECT/${MIP}/${EXPID}
 else
     # Create a dedicated dir for listings and (if requested) assembled data
-    RELDIR=/scratch/utmp/$(whoami)/postpros/$PROJECT/$MIP/$EXPID ;
+    RELDIR=/scratch/work/$(whoami)/postpros/$PROJECT/$MIP/$EXPID ;
     mkdir -p $RELDIR $RELDIR/listings
 fi
 echo "Listings will be available in directory $RELDIR/listings"
