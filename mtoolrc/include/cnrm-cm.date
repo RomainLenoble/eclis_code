@@ -42,7 +42,7 @@ if [ $INTERNAL_LOOP -eq 0 ] ; then
   NEXTDAY=$(   date -d "$NEXTRUNDATE" '+%d' )
   #
   NDAY=$(( ($(date -d "$JENDDATE" +%s) - $(date -d "$RESDATE" +%s)) / 86400 )) 
-  if [ $LEAP -eq 1 ] ; then
+  if [ $LEAP -eq 0 ] ; then
     NLEAP=$(nb_leap $RESDATE $JENDDATE )
     NDAY=$(( NDAY - NLEAP ))
   fi

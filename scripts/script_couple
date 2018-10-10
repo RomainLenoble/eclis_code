@@ -98,14 +98,16 @@ NPROC_IOS=[this:nproc_ios]
 RESDATE=[DATE]
 # Last date to process in the whole experiment
 ENDDATE=[DATF]
-#
-#MTOOL include files=cnrm-cm.date 
+# 
+INTERNAL_LOOP=[this:internal_loop]
 #
 set +vx
 #
 # Functions used to simplify the script :
 #  RECUP, TOPUT, EFPUT, EFGET, RENUMBER and YEAR_EFF, FORCING, NBDAY_MONTH
 . $HOM_TOOL/run_functions.sh
+# cnrm-cm.date needs run_functions to be sources before
+#MTOOL include files=cnrm-cm.date 
 
 set -vx
 EOJ_common
@@ -735,10 +737,9 @@ fi
             cat stdo_updcliarp.${YEAR}${MONTH}.lst >> stdo_updcliarp.lst
             cp ${ATMRESIN} AEROZO.${YEAR}${MONTH}
 #MTOOL include files=cnrm-cm.loop_end
+#MTOOL include files=cnrm-cm.date 
           cp stdo_updcliarp.lst [DIRREL]/last_stdo_updcliarp.lst
        fi
-  fi
-
     fi
   fi
   if [ $LATM -eq 0 -a $LLSM -eq 1 ] ; then
@@ -889,16 +890,16 @@ fi
   # Rename output restarts for next execution
   
   if [ $LATM -eq 1 ] ; then 
-      ATMRES=$( SUBS ${ATMRESOUT} _DDDD_ ${NSTEP_ATM}) 
+      ATMRES=$( SUBS ${ATMRESOUT} _DDDD_ $(printf "${IECH_FORMAT}" ${NSTEP_ATM}) ) 
       mv ${ATMRESIN} ${ATMRESIN}.init
       cp ${ATMRES} ${ATMRESIN}
   fi
   if [ $LLSM -eq 1 ] ; then
-    SFXFRES=$( SUBS ${SFXFRESOUT} _DDDD_ ${NSTEP_ATM})
+    SFXFRES=$( SUBS ${SFXFRESOUT} _DDDD_ $(printf "${IECH_FORMAT}" ${NSTEP_ATM}) )
     mv -f ${SFXFRESIN} ${SFXFRESIN}.init
     cp ${SFXFRES} ${SFXFRESIN}
     if [ $LSFXPGD -eq 0 ] ; then 
-      SFXTRES=$( SUBS ${SFXTRESOUT} _DDDD_ ${NSTEP_ATM})
+      SFXTRES=$( SUBS ${SFXTRESOUT} _DDDD_ $(printf "${IECH_FORMAT}" ${NSTEP_ATM}) )
       cp -f ${SFXTRES} ${SFXTRESIN}
     fi
   fi
@@ -1024,7 +1025,7 @@ fi
     if [ $LATM -eq 1 -a  $LLSM -eq 1 -a ${ASCEXE:-no} != no ]  ; then 
             $ASCEXE $(printf "SFX+%04d.fa" $NSTOP) $RESTART/atm/$( SUBS ${ATMRESGEN} _DDDD_ ${NEXTRUNDATE})
     fi
-    cat ftputres.${RUNDATE} >> $FTEXP/ftputres.${RUNDATE}
+    cat ftputres.${RUNDATE} >> $FTEXP/ftputres.${RESDATE}
   fi
   #
   #-------------------------------------------------------------------------
@@ -1036,7 +1037,7 @@ fi
   if [ $LATM -eq 1 ] ; then 
     mkdir -p $FTATMOUT
     cp ${ATMNAM} $FTATMOUT/NAM${EXPID}${YYMMDATE}
-    cp ${ATMNAM} $DIR_LISTING/$RUNDATE/NAMATM.${EXPID}.${YYMMDATE}
+    cp ${ATMNAM} $DIR_LISTING/$RESDATE/NAMATM.${EXPID}.${YYMMDATE}
     if [ $LATMOUT -eq 1 ] ; then
        REDATE "PF0123*+IECH" ${FTATMOUT}/"PL"${EXPID}_DDDD_ $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
        rm -f PF0123*+$(printf "${IECH_FORMAT:-'%04d'}" 0)
@@ -1062,7 +1063,7 @@ fi
   # Rename and mv surfex output files and namelist
   #
   if [ $LLSM -eq 1 ] ; then
-     cp ${SFXNAM} $DIR_LISTING/$RUNDATE/NAMSFX.${EXPID}.${YYMMDATE}
+     cp ${SFXNAM} $DIR_LISTING/$RESDATE/NAMSFX.${EXPID}.${YYMMDATE}
      LSFXSPINSAVE=1
      [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && \
          LSFXSPINSAVE=0 && touch ${FTEXP}/nosfxdiagspin.${YYMMDATE}
@@ -1104,7 +1105,7 @@ fi
   #
   # mv sea-ice diagnostics files
   #
-  [ $LICE -eq 1 ] && cp ${ICENAM} $DIR_LISTING/$RUNDATE/NAMICE.${EXPID}.${YYMMDATE}
+  [ $LICE -eq 1 ] && cp ${ICENAM} $DIR_LISTING/$RESDATE/NAMICE.${EXPID}.${YYMMDATE}
 
   if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then
     mkdir -p $FTICEOUT
@@ -1118,14 +1119,14 @@ fi
   #
   # mv ocean diagnostics files
   #
-  [ $LOCE -eq 1 ] && cp ${OCENAM} $DIR_LISTING/$RUNDATE/NAMOCE.${EXPID}.${YYMMDATE}
+  [ $LOCE -eq 1 ] && cp ${OCENAM} $DIR_LISTING/$RESDATE/NAMOCE.${EXPID}.${YYMMDATE}
   if [ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] ; then
     mkdir -p $FTOCEOUT
     for file in $($LS ${EXPID}_*_$RUNDATE}_$( date -d "$NEXTRUNDATE -1day"  '+%Y%m%d' )_*) ; do mv $file $FTOCEOUT/; done
   fi
   #
   # mv trip diagnostics files after monthly average
-  [ $LRIV -eq 1 ] && cp ${RIVNAM} $DIR_LISTING/$RUNDATE/NAMRIV.${EXPID}.${YYMMDATE}
+  [ $LRIV -eq 1 ] && cp ${RIVNAM} $DIR_LISTING/$RESDATE/NAMRIV.${EXPID}.${YYMMDATE}
   if [ $LRIV -eq 1 ] ; then
      LRIVSPINSAVE=1
      [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && LRIVSPINSAVE=0
@@ -1145,7 +1146,7 @@ fi
      fi
   fi
   #
-  [ $LNIS -eq 1 ] && cp ${NISNAM} $DIR_LISTING/$RUNDATE/NAMNIS.${EXPID}.${YYMMDATE}
+  [ $LNIS -eq 1 ] && cp ${NISNAM} $DIR_LISTING/$RESDATE/NAMNIS.${EXPID}.${YYMMDATE}
   if [ $LNIS -eq 1 ] && [ $LNISOUT -eq 1 ] ; then 
     mkdir -p $FTNISOUT
     for nisoutfile in $( $POSTNIS $EXPID $YYMMDATE 2>/dev/null) ; do 

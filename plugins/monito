@@ -21,5 +21,11 @@ fi
 ###################################################
 [ PLUGIN_COMPUTE_END ]
 LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER)
-ENDPOST=$( date -d "$JENDDATEFF - 1day " '+%Y%m%d' )
-[ $LBACKUP_TS -eq 1 ] && $POSTPROS ${EXPNS:-$EXPID} $RELDIR $RESDATE $ENDPOST $NMONTH
+# normalize_date is in run_functions.sh
+ENDPOST=$( date -d "$NEXTRUNDATE -1day"  '+%Y%m%d' )
+if [ $NEXTDATE -gt $ENDDATE ] ; then
+   ENDPOST=$ENDDATE
+fi
+DIRFILEIN=$IOXDIR
+[ $LIOXKEEP -eq 1 ] && DIRFILEIN=$DIRFILEIN:$IOXKEEPDIR
+[ $LBACKUP_TS -eq 1 ] && $POSTPROS ${EXPNS:-$EXPID} $RELDIR $DIRFILEIN $RESDATE $ENDPOST $NMONTH

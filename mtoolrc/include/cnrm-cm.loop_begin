@@ -12,21 +12,21 @@ while [ $RUNDATE -lt $JENDDATE -a $CRASHED -eq 0 ] ; do
   
   # NEXTRUNDATE is the initial date for the next run ex 19800101
   # DATEF is the day before 19791231
-  NEXTRUNDATE=$(  date -d "$RUNDATE + 1month" '+%Y%m%d' )
+  NEXTRUNDATE=$(  date -d "${YEAR}${MONTH}01 + 1month" '+%Y%m%d' )
   [ ${NEXTRUNDATE} -gt ${ENDDATE_1} ] && NEXTRUNDATE=${ENDDATE_1}
   NEXTYEAR=$(  date -d "$NEXTRUNDATE" '+%Y' )
   NEXTMONTH=$( date -d "$NEXTRUNDATE" '+%m' )
   NEXTDAY=$(   date -d "$NEXTRUNDATE" '+%d' )
   [ $NEXTRUNDATE -eq ${ENDDATE_1} ] && AT_END=1
   # 
-  PREVMONTH=$( date -d "$RUNDATE - 1month" '+%m' )   
-  PREVYEAR=$(  date -d "$RUNDATE - 1month" '+%Y' )
+  PREVMONTH=$( date -d "${YEAR}${MONTH}01 - 1month" '+%m' )   
+  PREVYEAR=$(  date -d "${YEAR}${MONTH}01 - 1month" '+%Y' )
   # MONTHP1 is the next month , YEARP1 is its year. Values will differ
   # from NEXTMONTH and NEXTYEAR at job end , if the job does not cover a full month ! 
-  MONTHP1=$( date -d "$RUNDATE + 1month" '+%m' )
-  YEARP1=$(  date -d "$RUNDATE + 1month" '+%Y' )
-  MONTHP2=$( date -d "$RUNDATE + 2month" '+%m' )
-  YEARP2=$(  date -d "$RUNDATE + 2month" '+%Y' )
+  MONTHP1=$( date -d "${YEAR}${MONTH}01 + 1month" '+%m' )
+  YEARP1=$(  date -d "${YEAR}${MONTH}01 + 1month" '+%Y' )
+  MONTHP2=$( date -d "${YEAR}${MONTH}01 + 2month" '+%m' )
+  YEARP2=$(  date -d "${YEAR}${MONTH}01 + 2month" '+%Y' )
 
   if [ $AT_END -eq 0 ] ; then
      NDAY=$( NBDAY_MONTH $YEAR $MONTH $DAY $LEAP)

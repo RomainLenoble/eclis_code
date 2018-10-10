@@ -200,6 +200,7 @@ function create_his_file () {
     add_param $hisfile MEM       ${MEM:-60gb} "Memory requested for vector/parallel steps"
     add_param $hisfile ELAPS     ${ELAPS:-04:00:00} "Elapsed time requested for vector/parallel steps"
     add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job" 
+    add_param $hisfile INTERNAL_LOOP ${INTERNAL_LOOP:-1} "internal loop on month or unique model run for NMONTH"
     add_param $hisfile QOS       ${QOS:-normal} "QoS for for slurm"
     USE_OTHER_ACCOUNT=no ;     [ $ACCOUNT ]&& USE_OTHER_ACCOUNT=yes
     add_param $hisfile OTHER_ACCOUNT  ${ACCOUNT:-nil} "Alternate account charged if USE_OTHER_ACCOUNT is set to yes"
@@ -304,7 +305,6 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	RUNMAIL=$RUNMAIL
 	INIDATE=$INIDATE
 	INITIME=${INITIME:-0}
-        INTERNAL_LOOP=${INTERNAL_LOOP:-1}
 	SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
 	SAVE_LISTING=$SAVE_LISTING
 	DIR_LISTING=$DIR_LISTING
