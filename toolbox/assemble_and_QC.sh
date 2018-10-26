@@ -279,6 +279,16 @@ if [ $LFIX_HISTORY -eq 1 ] ; then
     time $here/fix_history.sh $DATADIR  > $LISTINGS/fix_history.out.$sji 2>&1
 fi
 #
+if [[ $LFIX_AREA_IN_OCE_FILES -eq 1 && $EXPID == *OMIP* ]] ; then
+    echo -e "\nDeleting  area variable in oce files \n"
+    # This is used only for a limited number of CMIP6 experiments done
+    # with a wrong Nemo binary
+    files=$(ls *.nc)
+    time cd $DATADIR ; echo $(ls nc 2>/dev/null)| \
+        xargs -P$maxproc bash -c \
+	      " for f ; do ncdump -h $f | grep 'float area(y, x) ;' && ncks -O -v area $f ; done ; " \
+	      bash > $LISTINGS/fix_area_in_oce.out.$sji 2>&1
+fi
 
 
 ########################################################################################

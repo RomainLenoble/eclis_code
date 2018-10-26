@@ -137,6 +137,7 @@ if [ $from_hendrix -ne 0 ] || [ $user != $(whoami) ] ; then
 fi
 
 jobout=${RELDIR}/listings/assemble_and_QC_postpro.out.%A
+export jobout
 [ "$setdatadir" = "yes" ] && DATADIR=$IOXKEEPDIR
 eval $OTHER_SETTINGS
 export EXPID RUNMAIL PATTERNS NCTIME PREPARE PNQC IOXOUTARCH RELDIR ALTOUTARCH DATADIR QC_is_blocking IOXKEEPDIR DontSaveList
