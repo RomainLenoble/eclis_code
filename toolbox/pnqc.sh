@@ -19,15 +19,18 @@
 
 # sbatch --partition=huge256 --nodes=1  --mem=60gb -J test_pnqc  --time=30 --verbose --export=RUNMAIL=senesi@meteo.fr,maxproc=40 /home/gmgec/mrgu/senesi/eclis/new_dev/toolbox/pnqc.sh /scratch/work/senesi/outputs/CMIP6/DECK/AGCMQC
 
+#sbatch --partition=huge256 --nodes=1  --mem=250gb -J test_pnqc  --time=1440 --verbose --export=RUNMAIL=senesi@meteo.fr,maxproc=40 /home/gmgec/mrgu/senesi/eclis/new_dev/toolbox/pnqc.sh /scratch/work/senesi/outputs/CMIP6/CFMIP/CNRM-CM6-1_amip-m4K_r1i1p1f2/assembled filtre="cls_CF3hr*1979*.nc"
+
 # SS - 06/2018
 
 
 set -x
 # Directory of data_files
 export pnqc_dir=$1
+filtre=${2:-"*.nc"}
 
 # Optional list of files to process (default : all pnqc_dir content)
-[ "$2" ] && echo "$(basename $0) does not suport a file list anymore , and process only a whole dir" && exit 1
+#[ "$2" ] && echo "$(basename $0) does not suport a file list anymore , and process only a whole dir" && exit 1
 #export files=$2
 
 #
@@ -55,7 +58,7 @@ if [ $maxproc -gt 1 ]; then
 
     # A complicated syntax for building sub-list of files, to feed each thread
     # and , finally, not really used , because of exceeded memory (see -n1)
-    (cd $pnqc_dir ; find . -name "*.nc" | sed -r -e "s%^./%%" ) | \
+    (cd $pnqc_dir ; find . -name $filtre | sed -r -e "s%^./%%" ) | \
 	xargs -i -n1 -P${maxproc} bash -c \
 	   "for f ; do  pnqc_files+=\" \$f\"; done ;  export pnqc_files ; ncl -Q $here/pnqc.ncl " bash
 
