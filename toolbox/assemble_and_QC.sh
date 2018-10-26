@@ -106,6 +106,7 @@ echo LFIX_BGCHEM=${LFIX_BGCHEM:=1}
 echo LFIX_STDNAMES=${LFIX_STDNAMES:=1}
 echo LFIX_PARENT_LABEL=${LFIX_PARENT_LABEL:=1}
 echo LFIX_PARENT_NONE=${LFIX_PARENT_NONE:=1}
+echo LFIX_AREA_IN_OCE_FILES=${LFIX_AREA_IN_OCE_FILES:=1}
 
 echo NCTIME=$NCTIME # quality control scripts
 echo PREPARE=$PREPARE
@@ -379,7 +380,8 @@ fi
 if [ $QCMAIL ] ; then
     if [ $IOXKEEPDIR ] ; then 
 	subject=${subject:-"Experiment ${EXPID:-unknown} - final steps succeeded"}
-	textadd=" If launched by Eclis, see $LISTINGS/assemble_and_QC.out.$sji\n"
+	jobout=${jobout:-$LISTINGS/assemble_and_QC.out.$sji}
+	textadd=" See post_processing output in $jobout\n"
     else
 	subject=${subject:-"Experiment ${EXPID:-unknown} - reprocessing succeeded for $IOXOUTARCH with patterns $PATTERNS "}
     fi
