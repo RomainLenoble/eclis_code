@@ -45,7 +45,9 @@ Les données d'entrée sont supposées être sur hendrix ou sur scratch,
 à un emplacement conventionnel (déductible du nom d'expérience), et
 seront archivées sur hendrix à l'emplacement conventionnel
 Néanmoins : quand les données sont prises d'hendrix, on ne les écrase pas (on écrit 
-les données retraitées dans un répertoire frère : output_postprocessed)
+ les données retraitées dans un répertoire frère : output_postprocessed)
+Et aussi : on peut désigner explicitement le répertoire des données d'entrée en 
+ exportant la variable IOXKEEPDIR
 
 Un 'user' peut post-traiter les données d'un autre 'user' (mais dans le
 cas de données sur scratch, ca ne marche que s'il demande
@@ -67,17 +69,17 @@ Optionnels :
 \t-s SAVE_ORIGINALS  Faut-il sauver sur hendrix une copie des données assemblées avant post-pro (defaut=1)
 \t-p PATTERNS      regexp de filtre sur les données, quand on les récupère d'hendrix (defaut='.*')
 \t-o OTHER_SETTINGS commandes shell additionnelles pour transmettre des variables 
-                   d'environnement au script appelé (assemble_and_QC.sh). Example :
-                   -o 'export nctime_maxproc=10; export maxproc=20; export LFIX_STDNAMES=0'
+\t                    d'environnement au script appelé (assemble_and_QC.sh). Example :
+\t                    -o 'export nctime_maxproc=10; export maxproc=20; export LFIX_STDNAMES=0'
 \t-j JOB_SETTINGS  Pour passer des arguments additionnels à la commande sbatch, e.g.
-                   -j '--time=600 --mem=60gb' 
+\t                    -j '--time=600 --mem=60gb' 
 
 Pour experts :
 \t-b QC_is_blocking Faut-il s'arrêter si PrePARE ou Nctime signalent un erreur (defaut=1)
 \t-n No_SEND      Faut-il supprimer la sauvegarde des données post-traitées, pour tests (defaut=0)
 \t-l DontSaveList Fichier listant des fichiers à ne pas sauver
 \t-r REF_DIR      Répertoire où trouver les scripts auxilliaires PNQC.sh et assemble_and_QC.sh 
-                  (par défaut : même répertoire que le présent script)
+\t                  (par défaut : même répertoire que le présent script)
 \t-x              Pour forcer un echo des commandes (set -x)
 " ; exit ;;
 	*) echo "option $opt is unknown" ; exit 10 ;;
@@ -98,7 +100,7 @@ $setx
 ################################################################
 
 #IOXOUTARCH is the input dir if from_hendrix=1; and ouput_dir if from_hendrix=0
-IOXOUTARCH=/home/${user}/$PROJECT/${MIP}/${EXPID}/iox/output 
+IOXOUTARCH=/home/${user}/$PROJECT/${MIP}/${EXPID}/iox/output
 
 here=$(cd $(dirname $0); pwd)
 NCTIME="CFsubhr_frequency=30 /scratch/CMIP6/V2/externals/nctime-4.5/nctime_wrapper.sh"
@@ -119,7 +121,7 @@ echo "Listings will be available in directory $RELDIR/listings"
 
 if [ $from_hendrix -eq 0 ] ; then
     # if data are still stored on /scratch, compute and set input dir name
-    IOXKEEPDIR=/scratch/work/${user}/outputs/$PROJECT/${MIP}/${EXPID}
+    IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$PROJECT/${MIP}/${EXPID}}
     # Set a working dir name if data dir belongs to another user
     if [ $user != $(whoami) ] ; then
 	# Cannot use default DATADIR, which we do not own
