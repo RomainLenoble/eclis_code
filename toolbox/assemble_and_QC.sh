@@ -84,8 +84,9 @@
 #SBATCH --export=ALL
 #SBATCH --partition=normal64
 #SBATCH --qos=normal
-#setx="set -x"  # Pour un mode verbeux
+setx="set -x"  # Pour un mode verbeux
 
+$setx
 [[ $0 != *slurm* ]] && maxproc=1
 maxproc=${maxproc:-40} ; export maxproc
 MUST_NCRCAT=${1:-0} # should we assemble data from subdirs before any other task
@@ -140,7 +141,8 @@ if [ $IOXKEEPDIR ] ; then # means data is already on the file system
     #
     DATADIR=${DATADIR:-$IOXKEEPDIR/assembled}
     if [ $MUST_NCRCAT -eq 1 ] ; then
-	$here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR $CARRY_ON_NCRCAT > $LISTINGS/ncrcat.out.$sji 2>&1
+	echo -e "\nNcrcat-ing data\n"
+	time $here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR $CARRY_ON_NCRCAT > $LISTINGS/ncrcat.out.$sji 2>&1
 
 	if [ $? -eq 0 ] ; then 
 	    echo -e "\n----------------------------------------------------------------------------------" 
@@ -161,7 +163,8 @@ if [ $IOXKEEPDIR ] ; then # means data is already on the file system
 	    echo "Not saving original files because already done earlier, according to flag file 'originals_were_saved'"
 	else
 	    # Copy orginal assembled model outputs to archive machine, in a subdir of IOXOUTARCH
-	    $here/safe_ftput.sh $DATADIR $IOXOUTARCH/../output_originals "" "*.nc" 1 > $LISTINGS/safe_ftput_orig.out.$sji 2>&1
+	    time $here/safe_ftput.sh $DATADIR $IOXOUTARCH/../output_originals "" "*.nc" 1 \
+		 > $LISTINGS/safe_ftput_orig.out.$sji 2>&1
 	    ftput_exit=$?
 	    date > $DATADIR/originals_were_saved
 	    set +x ; nb=$(ls $DATADIR/*.nc | wc -w) ; $setx
@@ -284,8 +287,7 @@ if [[ $LFIX_AREA_IN_OCE_FILES -eq 1 && $EXPID == *OMIP* ]] ; then
     echo -e "\nDeleting  area variable in oce files \n"
     # This is used only for a limited number of CMIP6 experiments done
     # with a wrong Nemo binary
-    files=$(ls *.nc)
-    time cd $DATADIR ; echo $(ls nc 2>/dev/null)| \
+    time cd $DATADIR ; echo $(ls *.nc 2>/dev/null)| \
         xargs -P$maxproc bash -c \
 	      " for f ; do ncdump -h $f | grep 'float area(y, x) ;' && ncks -O -v area $f ; done ; " \
 	      bash > $LISTINGS/fix_area_in_oce.out.$sji 2>&1
