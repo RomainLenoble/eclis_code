@@ -10,6 +10,7 @@ MIP= #AerChemMIP
 user=$(whoami)         
 from_hendrix=0          
 NCRCAT=1                
+do_QC=1
 LSAVEORIGINALS=1        
                         
 PROJECT=CMIP6
@@ -18,7 +19,7 @@ DontSaveList=""         # a file containing a list of erroneous files that shoul
 QC_is_blocking=1        
 DONT_SEND=0
 
-while getopts m:e:M:u:a:c:is:p:b:l:n:o:j:hxzg:r: opt
+while getopts m:e:M:u:a:c:iQ:s:p:b:l:n:o:j:hxzg:r: opt
 do
     case  $opt in
 	m) RUNMAIL=$OPTARG ;;
@@ -28,6 +29,7 @@ do
 	u) user=$OPTARG ; [ ${OPTARG:0:1} = "-" ] && echo "USER cannot begin with '-'" && exit;;
 	a) from_hendrix=$OPTARG ;;
 	c) NCRCAT=$OPTARG ;;
+	Q) do_QC=$OPTARG ;;
 	i) setdatadir=yes ;;
 	s) LSAVEORIGINALS=$OPTARG; [ ${OPTARG:0:1} = "-" ] && echo "VERSION cannot begin with '-'" && exit ;;
 	p) PATTERNS=$OPTARG; [ ${OPTARG:0:1} = "-" ] && echo "PATTERNS cannot begin with '-'" && exit ;;
@@ -66,6 +68,7 @@ Optionnels :
 \t-a from_archive  Faut-il aller chercher les données sur hendrix (0/1) (defaut 0)
 \t-c NCRCAT        Faut-il assembler les données (0/1) (defaut : 1); ne sert que si a=0
 \t-i               simu purement Incrémentale, assemblage sans objet
+\t-Q doQC          Faut-il activer le contrôle qualité par nctime et Prepare (default=1)
 \t-s SAVE_ORIGINALS  Faut-il sauver sur hendrix une copie des données assemblées avant post-pro (defaut=1)
 \t-p PATTERNS      regexp de filtre sur les données, quand on les récupère d'hendrix (defaut='.*')
 \t-o OTHER_SETTINGS commandes shell additionnelles pour transmettre des variables 
@@ -103,9 +106,14 @@ $setx
 IOXOUTARCH=/home/${user}/$PROJECT/${MIP}/${EXPID}/iox/output
 
 here=$(cd $(dirname $0); pwd)
-NCTIME="CFsubhr_frequency=30 /scratch/CMIP6/V2/externals/nctime-4.5/nctime_wrapper.sh"
-PREPARE=/scratch/CMIP6/V2/externals/prepare/do_prepare.sh
-#PNQC=$here/pnqc.sh  # For now, pnqc do not scale
+
+if [ $do_QC -eq 1 ] ; then 
+    NCTIME="CFsubhr_frequency=30 /scratch/CMIP6/V2/externals/nctime-4.5/nctime_wrapper.sh"
+    PREPARE=/scratch/CMIP6/V2/externals/prepare/do_prepare.sh
+    #PNQC=$here/pnqc.sh  # For now, pnqc do not scale
+else
+    NCTIME=""; PREPARE=""; PNQC=""
+fi
 
 
 if [ $user = $(whoami) ] ; then

@@ -289,7 +289,7 @@ if [[ $LFIX_AREA_IN_OCE_FILES -eq 1 && $EXPID == *OMIP* ]] ; then
     # with a wrong Nemo binary
     time cd $DATADIR ; echo $(ls *.nc 2>/dev/null)| \
         xargs -P$maxproc bash -c \
-	      " for f ; do ncdump -h $f | grep 'float area(y, x) ;' && ncks -O -v area $f ; done ; " \
+	      " for f ; do ncdump -h \$f | grep 'float area(y, x) ;' && ncks -O -v area \$f ; done ; " \
 	      bash > $LISTINGS/fix_area_in_oce.out.$sji 2>&1
 fi
 
