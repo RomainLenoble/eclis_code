@@ -737,6 +737,7 @@ fi
             cat stdo_updcliarp.${YEAR}${MONTH}.lst >> stdo_updcliarp.lst
             cp ${ATMRESIN} AEROZO.${YEAR}${MONTH}
 #MTOOL include files=cnrm-cm.loop_end
+#MTOOL include files=cnrm-cm.date 
           cp stdo_updcliarp.lst [DIRREL]/last_stdo_updcliarp.lst
        fi
     fi
