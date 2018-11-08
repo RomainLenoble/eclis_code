@@ -420,7 +420,6 @@ if [ $LATM -eq 1 ] ; then
     # Names of output listings produced by models
     ATMLISTOUT=${ATMLISTOUT:-"NODE.001_01 ifs.stat"}
     ATMARCH=${ATMARCH:-$ATMRESARCH}
-    IECH_FORMAT=${IECH_FORMAT:-"%04d"} # How to format the 'echeance' to find Arpege outputs
     if [ "$CREDAS" ] ; then 
 	[ -z $BCOND ]  && BCOND=$CREDAS/atm/boundary/MM
 	[ -z $FOROZO ] && FOROZO=$CREDAS/atm/ozone/MM
