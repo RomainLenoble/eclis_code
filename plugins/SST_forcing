@@ -1,3 +1,6 @@
+# -*- mode: shell-script -*-
+# First version : S.Senesi - 04/2014
+
 "This file is the set of commands that have to be included by ECLIS
 in a Surfex or Arpege-Surfex experiment job in order to provide 
 Surfex + Gelato with sea surface salinity forcing or nudging fields 
@@ -37,10 +40,22 @@ EOF
 
 
 [ PLUGIN_COMPUTE_BEFORE ]
-  # Prepare SST forcing files for updcli
-  ln -sf $( FORCING $FORSST $PREVYEAR $PREVMONTH $YEAR_SST ) SST_PREC
-  ln -sf $( FORCING $FORSST $YEARP1   $MONTHP1   $YEAR_SST ) SST_SUIV
-  ln -sf $( FORCING $FORSST $YEARP2   $MONTHP2   $YEAR_SST ) SST_SUIV2	
-  ln -sf $( FORCING $FORSST $YEAR $MONTH $YEAR_SST ) SST
-  ! readlink -e SST || ! readlink -e SST_PREC || \
-    ! readlink -e SST_SUIV || ! readlink -e SST_SUIV2 && ERROR
+#  if [ ${INTERNAL_LOOP} -eq 1 ] ; then
+#    # Prepare SST forcing files for updcli
+#    ln -sf $( FORCING $FORSST $PREVYEAR $PREVMONTH $YEAR_SST ) SST_PREC
+##    ln -sf $( FORCING $FORSST $YEARP1   $MONTHP1   $YEAR_SST ) SST_SUIV
+#    ln -sf $( FORCING $FORSST $YEARP2   $MONTHP2   $YEAR_SST ) SST_SUIV2	
+#    ln -sf $( FORCING $FORSST $YEAR $MONTH $YEAR_SST ) SST
+#    ! readlink -e SST || ! readlink -e SST_PREC || \
+#     ! readlink -e SST_SUIV || ! readlink -e SST_SUIV2 && ERROR
+#  else
+#MTOOL include files=cnrm-cm.loop_begin
+    ln -sf $( FORCING $FORSST $PREVYEAR $PREVMONTH $YEAR_SST ) SST_PREC
+    ln -sf $( FORCING $FORSST $YEARP1   $MONTHP1   $YEAR_SST ) SST_SUIV
+    ln -sf $( FORCING $FORSST $YEARP2   $MONTHP2   $YEAR_SST ) SST_SUIV2
+    ln -sf $( FORCING $FORSST $YEAR $MONTH $YEAR_SST ) SST
+    ! readlink -e SST || ! readlink -e SST_PREC || \
+     ! readlink -e SST_SUIV || ! readlink -e SST_SUIV2 && ERROR
+#MTOOL include files=cnrm-cm.loop_end
+#MTOOL include files=cnrm-cm.date
+#  fi
