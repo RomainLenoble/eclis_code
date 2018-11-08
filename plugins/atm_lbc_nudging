@@ -156,12 +156,14 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 
 )
 ###################################################
+[ PLUGIN_FETCH ]
+    stamp=0
+   
 [ PLUGIN_FETCH_LOOP2 ]
 (
  if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then 
     cd $FTEXP/atm_nudlbc${YEAR}${MONTH}
     # de-tar nudging dataset
-    stamp=0
     lbcdate=${YEAR}${MONTH}0100
     for LBCTARFILE in GRE GRED ; do
 	if [ -f $LBCTARFILE ] ; then 
