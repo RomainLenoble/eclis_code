@@ -251,7 +251,7 @@ fi
 
 if  [[ $EXPID =~ CNRM-ESM2-1.* ]] &&  [ $LFIX_BGCHEM -eq 1 ] ; then
     echo -e "\nFixing  ocnBgChem -> oncBgchem\n"
-    time (cd $DATADIR ; echo $(ls *_O???_CNRM-ESM2-1*.nc *_HOMO???_CNRM-ESM2-1*.nc 2>/dev/null) | \
+    time (cd $DATADIR ; echo $(ls *_O???_CNRM-ESM2-1*.nc *_E*_CNRM-ESM2-1*.nc *_HOMO???_CNRM-ESM2-1*.nc 2>/dev/null) | \
 	      xargs -P$maxproc $here/fix_ocnBgChem.sh) >\
 	 $LISTINGS/fix_ocnBgChem_names.out.$sji 2>&1
 fi 
