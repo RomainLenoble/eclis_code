@@ -138,16 +138,20 @@ if [ "$vtdirs" ] ; then
     module load intel netcdf/4.4.0 nco >/dev/null  2>&1
     #   echo $vtdirs | cut -d " " -f 1-1  | \
     set +e
-     echo $vtdirs | \
-	 xargs -P$maxproc -n1 $here/ncrcat_dir.sh $out $split_freqs
-     if [ $? -ne 0 ] ; then
-	 echo "Some error(s) occured, see reports in $(ls $out/log)"
-	 exit 1
-     fi
-     set -e
-     # Check if each variable_table_grid subdir has been processed
-     pb="" ; for vt in $vtdirs ; do [ -d $vt ] && pb+=" ${vt/$prefix/}" ; done
-     [ "$pb" ] && echo "Issue with some var-table pairs : $pb " && exit 1
+    # Choose a script depending on split_freqs being a file (or a max size)
+    if [ -f $split_freqs ] ; then catscript=$here/ncrcat_dir.sh
+    else catscript=$here/ncrcat_dir_by_size.sh ; fi
+    #
+    echo $vtdirs | \
+	xargs -P$maxproc -n1 $catscript $out $split_freqs $testing
+    if [ $? -ne 0 ] ; then
+	echo "Some error(s) occured, see reports in $(ls $out/log)"
+	exit 1
+    fi
+    set -e
+    # Check if each variable_table_grid subdir has been processed
+    pb="" ; for vt in $vtdirs ; do [ -d $vt ] && pb+=" ${vt/$prefix/}" ; done
+    [ "$pb" ] && echo "Issue with some var-table pairs : $pb " && exit 1
 fi
 
 # Remove memory if OK 
