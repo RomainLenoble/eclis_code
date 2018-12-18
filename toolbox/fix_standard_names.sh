@@ -31,6 +31,6 @@ done < $list
 #[ ! -z $to_process ] && echo $to_process | xargs -n2 -P$maxproc $script
 tmpf=/tmp/fix_standard_name.sh.$$
 echo $to_process > $tmpf
-[ -s $tmpf ] && cat $tmpf | xargs -n2 -P$maxproc $script
+[ -s $tmpf ] && cat $tmpf | xargs -r -n2 -P${maxproc:-20} $script
 
 rm $script $tmpf

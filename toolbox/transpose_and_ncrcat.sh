@@ -121,7 +121,9 @@ if [ $carry_on -eq 0 ] ; then
 
     # Handle fixed files
     echo "Handling fixed files"
-    for dfx in $(ls -d ${prefix}*fx_g*) ; do cp $dfx/* $out ; rm -fR ${dfx?} ; done
+    for dfx in $(ls -d ${prefix}*fx_g* ${prefix}*fix_g* 2>/dev/null) ; do
+	cp -f $dfx/* $out ; rm -fR ${dfx?} ;
+    done
 else
     cd $out
 fi

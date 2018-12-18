@@ -118,6 +118,15 @@ echo PREPARE=$PREPARE
 echo PNQC=$PNQC
 echo QC_is_blocking=${QC_is_blocking:=1} # Change to 0 under your own responsibility
 
+function ERROR {
+    ERROR_SUBJECT="Issue during final steps of $EXPID"
+    ERROR_TEXT="Some steps performed by script assemble_and_QC.sh did not succeed. You must cure that. \n\
+Investigate the issue by looking at the two last listings in directory $LISTINGS"
+    [ $QCMAIL ] && ( echo -e "$ERROR_TEXT" > filemssg.txt && mail -s "$ERROR_SUBJECT" $QCMAIL < filemssg.txt)
+ exit 0
+}
+trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
+
 [ -z $IOXOUTARCH ] && echo "Cannot work without an IOXOUTARCH" && exit 1
 
 # A trick for the case when this script is launched by sbatch
@@ -152,12 +161,13 @@ if [ $IOXKEEPDIR ] ; then # means data is already on the file system
 	    echo -e "\n----------------------------------------------------------------------------------" 
 	    echo "ncrcat-ing experiment outputs was successful. Output files are at $DATADIR " 
 	    echo -e "----------------------------------------------------------------------------------------\n"
+	    ls -al $DATADIR
 	    # When the job has successfully created assembled data, it will erase it on successful
 	    # termination, except if instructed otherwise by env variable
 	    [ -z "$CAN_ERASE_DATADIR" ] && [[ $DATADIR == */assembled ]] && CAN_ERASE_DATADIR=1
 	else
 	    subject="Experiment ${EXPID:-unknown} - final ncrcat has issues ! "
-	    echo "See $(ls $DATADIR/log/*)" 
+	    echo "See $LISTINGS/ncrcat.out.$sji and $(ls $DATADIR/log/*)" 
 	    exit 1
 	fi
     fi
@@ -241,6 +251,8 @@ fi
 module purge >/dev/null 2>&1
 module load intel netcdf/4.4.0 nco/4.5.5 >/dev/null 2>&1
 
+# Remove a variable that is erroneously produced by CNRM-CM6
+rm -f $DATADIR/nep_*_CNRM-CM6-1_*.nc 2>/dev/null
 
 if [ $LFIX_UA7H -eq 1 ] ; then
     echo -e "\nFixing ua7h & Co.\n"
