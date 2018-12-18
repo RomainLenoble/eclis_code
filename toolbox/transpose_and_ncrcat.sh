@@ -46,6 +46,13 @@
 # sbatch -J ncrcat --partition=pptparty --export=maxproc=1 $ECLIS/toolbox/transpose_and_ncrcat.sh ~/dev/toy_sous_eclis/toy_dr/nmonth/relance_nmonth1/iox_keep 
 # sbatch /home/gmgec/mrgu/senesi/SAVE/eclis/new_dev/toolbox/transpose_and_ncrcat.sh /scratch/work/stmartin/outputs/CMIP6/DECK/CNRM-CM6-1_historical_r4i1p1f2 /scratch/work/senesi/outputs/TECH/CNRM-CM6-1_historical_r4i1p1f2 1 1 # for a running simulation
 
+# Debugging :
+#--------------
+# Can set env vars
+#  - pattern   : for restricting actions to a given file name pattern (syntax as for ls)
+#  - testing=1 : no actual ncrcat nor rm, and some prints
+
+
 #SBATCH --ntasks=40
 #SBATCH --ntasks-per-core=1
 #SBATCH --time=600
@@ -63,7 +70,9 @@ out=${2:-$dir} ; mkdir -p $out ; out=$(cd $out; pwd)  # Output directory
 carry_on=${3:-0} # if set to 1, no transpose step, no intital steps, only ncrcat-ing on remaining link dirs
 raz=${4:-1}  # Do you want to start from scratch (default) or to complement a previous run
 on_fly=${5:-0} # If set to 1, last dir is skipped (useful if simulation is still running and files are not complete in last dir)
-split_freqs=${6:-/scratch/CMIP6/V2/data/dr2xml/tl127/splitfreqs.dat} # To drive file sizes
+split_freqs=${6:-/scratch/CMIP6/V2/data/dr2xml/tl127/splitfreqs.dat} # To drive file sizes. Can also provide rather a max size (in Mbytes)
+pattern=${pattern:-"*nc"}
+testing=${testing:-0}
 
 #Set maxproc to 1 if not launched by sbatch and not instructed otherwise
 if [[ $0 != *slurm* ]] ; then maxproc=${maxproc:-1} ; else maxproc=${maxproc:-40}  ; fi
@@ -102,7 +111,8 @@ if [ $carry_on -eq 0 ] ; then
     # This is done in parallel thanks to xargs
     echo "Creating symlink dirs transposing these dirs : $dirs"
     mkdir -p $out/outliers
-    echo $dirs | xargs -P$maxproc -n1 $here/transpose.sh $prefix $out $out/outliers 
+    export UPOSTPRO
+    echo $dirs | xargs -P$maxproc -r -n1 $here/transpose.sh $prefix $out $out/outliers $pattern
 
     cd $out
 
@@ -121,7 +131,7 @@ fi
 # In each variable_table_grid subdir (except those with with 'fx_'), ncrcat all files
 # using a constraint on max size or duration. This is done in parallel thanks to xargs
 vtdirs1=$(ls -d ${prefix}_*_*_*)
-vtdirs="" ; for d in $vtdirs1 ; do [ -d $d ] && [[ ! $d == *fx ]] && vtdirs+=" $d" ; done
+vtdirs="" ; for d in $vtdirs1 ; do [ -d $d ] && [[ ! $d == *fx ]]  && [[ ! $d == *fix ]] && vtdirs+=" $d" ; done
 echo "ncrcat-ing these dirs : $vtdirs"
 if [ "$vtdirs" ] ; then
     module purge >/dev/null 2>&1

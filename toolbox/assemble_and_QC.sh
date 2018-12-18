@@ -34,6 +34,8 @@
 # And, if some  QC are wished, must also export values for PREPARE, PNQC, NCTIME 
 # Can also export DATADIR, as name of local output dir for pre-existing assembled data (default is
 # $IOXKEEPDIR/assembled)
+# Can export SPLIT_FREQ and UPOSTPRO. If SPLIT_FREQ is not a file, it should be a max size in Mbytes. 
+
 
 # If first arg is 1, will first assemble output files using ncrcat_wrapper.sh 
 #      Steps after assembling will use DATADIR=IOXKEEPDIR/assembled, except if DATADIR is set in environment
@@ -108,7 +110,9 @@ echo LFIX_STDNAMES=${LFIX_STDNAMES:=1}
 echo LFIX_PARENT_LABEL=${LFIX_PARENT_LABEL:=1}
 echo LFIX_PARENT_NONE=${LFIX_PARENT_NONE:=1}
 echo LFIX_AREA_IN_OCE_FILES=${LFIX_AREA_IN_OCE_FILES:=1}
+echo UPOSTPRO=${UPOSTPRO:-no}; export UPOSTPRO
 
+echo SPLIT_FREQ=${SPLIT_FREQ} 
 echo NCTIME=$NCTIME # quality control scripts
 echo PREPARE=$PREPARE
 echo PNQC=$PNQC
@@ -142,7 +146,7 @@ if [ $IOXKEEPDIR ] ; then # means data is already on the file system
     DATADIR=${DATADIR:-$IOXKEEPDIR/assembled}
     if [ $MUST_NCRCAT -eq 1 ] ; then
 	echo -e "\nNcrcat-ing data\n"
-	time $here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR $CARRY_ON_NCRCAT > $LISTINGS/ncrcat.out.$sji 2>&1
+	time $here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR $CARRY_ON_NCRCAT "" "" "$SPLIT_FREQ" > $LISTINGS/ncrcat.out.$sji 2>&1
 
 	if [ $? -eq 0 ] ; then 
 	    echo -e "\n----------------------------------------------------------------------------------" 
@@ -294,6 +298,10 @@ if [[ $LFIX_AREA_IN_OCE_FILES -eq 1 && $EXPID == *OMIP* ]] ; then
 		       > $LISTINGS/fix_area_in_oce.out.$sji 2>&1 ; }
 fi
 
+if [ ${UPOSTPRO:-no} != no ] ; then
+    echo -e "\nUSer define post-processing : $UPOSTPRO"
+    time $UPOSTPRO $DATADIR  > $LISTINGS/postpro.out.$sji 2>&1
+fi
 
 ########################################################################################
 # QC steps
