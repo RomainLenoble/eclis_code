@@ -19,14 +19,16 @@ DontSaveList=""         # a file containing a list of erroneous files that shoul
 QC_is_blocking=1        
 DONT_SEND=0
 
-while getopts m:e:M:u:a:c:iQ:s:p:b:l:n:o:j:hxzg:r: opt
+while getopts m:e:M:u:H:F:a:c:iQ:s:p:b:l:n:o:j:hxzg:r: opt
 do
     case  $opt in
 	m) RUNMAIL=$OPTARG ;;
 	e) EXPID=$OPTARG; [ ${OPTARG:0:1} = "-" ] && echo "EXP cannot begin with '-'" && exit ;;
 	M) MIP=$OPTARG ;;
 	g) PROJECT=$OPTARG ;;
-	u) user=$OPTARG ; [ ${OPTARG:0:1} = "-" ] && echo "USER cannot begin with '-'" && exit;;
+	u) user=$OPTARG ; [ ${OPTARG:0:1} = "-" ] && echo "USER cannot begin with '-'" && exit ;;
+	H) huser=$OPTARG ;;
+	F) FTUSER=$OPTARG ;;
 	a) from_hendrix=$OPTARG ;;
 	c) NCRCAT=$OPTARG ;;
 	Q) do_QC=$OPTARG ;;
@@ -64,6 +66,8 @@ Obligatoires :
 
 Optionnels :
 \t-u USER          Celui qui à fait l'expé - inutile si c'est vous
+\t-H USER_HENDRIX  Quel user cible sur hendrix (par défaut : idem -u USER)
+\t-F USER_FTPUT    Quel user utiliser pour FTPUT (par défaut : idem -u USER)
 \t-g GROUP         Pour simus non CMIP6 : champ GROUP d'Eclis (ça rend le MIP optionnel)
 \t-a from_archive  Faut-il aller chercher les données sur hendrix (0/1) (defaut 0)
 \t-c NCRCAT        Faut-il assembler les données (0/1) (defaut : 1); ne sert que si a=0
@@ -95,6 +99,8 @@ $setx
 [ -z $EXPID ] && echo "Argument '-e EXPID' is mandatory" && exit 
 [ -z "${PROJECT}${MIP}" ] && echo "Argument '-M MIP' or '-g GROUP' is mandatory" && exit 
 [ "$DontSaveList" ] && [ ! -f $DontSaveList ] && echo "Cannot find $DontSaveList" && exit
+[ -z $huser ] && huser=$user 
+
 
 #user=michou
 
@@ -103,7 +109,7 @@ $setx
 ################################################################
 
 #IOXOUTARCH is the input dir if from_hendrix=1; and ouput_dir if from_hendrix=0
-IOXOUTARCH=/home/${user}/$PROJECT/${MIP}/${EXPID}/iox/output
+IOXOUTARCH=/home/${huser}/$PROJECT/${MIP}/${EXPID}/iox/output
 
 here=$(cd $(dirname $0); pwd)
 
@@ -150,5 +156,5 @@ jobout=${RELDIR}/listings/assemble_and_QC_postpro.out.%A
 export jobout
 [ "$setdatadir" = "yes" ] && DATADIR=$IOXKEEPDIR
 eval $OTHER_SETTINGS
-export EXPID RUNMAIL PATTERNS NCTIME PREPARE PNQC IOXOUTARCH RELDIR ALTOUTARCH DATADIR QC_is_blocking IOXKEEPDIR DontSaveList
+export EXPID RUNMAIL PATTERNS NCTIME PREPARE PNQC IOXOUTARCH RELDIR ALTOUTARCH DATADIR QC_is_blocking IOXKEEPDIR DontSaveList FTUSER
 sbatch -N 1 -J ${EXPID}_postpro $JOB_SETTINGS --out=$jobout $here/assemble_and_QC.sh $NCRCAT $DONT_SEND 0 $LSAVEORIGINALS

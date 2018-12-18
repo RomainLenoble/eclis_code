@@ -177,7 +177,7 @@ if [ $IOXKEEPDIR ] ; then # means data is already on the file system
 	    echo "Not saving original files because already done earlier, according to flag file 'originals_were_saved'"
 	else
 	    # Copy orginal assembled model outputs to archive machine, in a subdir of IOXOUTARCH
-	    time $here/safe_ftput.sh $DATADIR $IOXOUTARCH/../output_originals "" "*.nc" 1 \
+	    time $here/safe_ftput.sh $DATADIR $IOXOUTARCH/../output_originals "" "*.nc" $FTUSER \
 		 > $LISTINGS/safe_ftput_orig.out.$sji 2>&1
 	    ftput_exit=$?
 	    date > $DATADIR/originals_were_saved
@@ -345,7 +345,7 @@ if [ "$NCTIME" ] ;then
     echo -e "\n----------------------------------------------------------------------------------" 
     echo "Nctime QC exit code is $repnctime - see $LISTINGS/nctime_overlap.out.$sji for details" 
     echo -e "----------------------------------------------------------------------------------------\n" 
-    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" nctime_overlap.out.$sji >/dev/null 2>&1
+    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" nctime_overlap.out.$sji  $FTUSER >/dev/null 2>&1
 fi
 #
 if [ $PREPARE ] ; then
@@ -367,7 +367,7 @@ if [ $PNQC ] ; then
     echo -e "PNQC results (also available at $LISTINGS/pnqc.out) " 
     echo -e "----------------------------------------------------------------------------------------\n\n\n" 
     cat $LISTINGS/pnqc.out   
-    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" pnqc.out.$sji >/dev/null 2>&1
+    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" pnqc.out.$sji  $FTUSER >/dev/null 2>&1
 fi
 #
 if [ "$DontSaveList" ] ; then
@@ -378,7 +378,7 @@ fi
 #
 if [ $DONT_SEND -ne 1 ] ; then 
     # Copy outputs to archive machine
-    time $here/safe_ftput.sh $DATADIR $OUTARCH "" "*.nc" > $LISTINGS/safe_ftput.out.$sji 2>&1
+    time $here/safe_ftput.sh $DATADIR $OUTARCH "" "*.nc"  $FTUSER > $LISTINGS/safe_ftput.out.$sji 2>&1
     ftput_exit=$?
     set +x ; nb=$(ls $DATADIR/*.nc | wc -w) ; $setx
     if [ $ftput_exit -eq 0 ] ; then
@@ -394,7 +394,7 @@ if [ $DONT_SEND -ne 1 ] ; then
 	echo "      $here/safe_ftput.sh $DATADIR $OUTARCH" 
 	echo -e "-----------------------------------------------------------------------------------"  
     fi
-    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" safe_ftput.out.$sji >/dev/null 2>&1
+    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" safe_ftput.out.$sji  $FTUSER >/dev/null 2>&1
 fi
 
 # On success, erase DATADIR if it was created by this script 

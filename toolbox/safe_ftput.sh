@@ -13,6 +13,7 @@ source=$(cd $1; pwd)
 dest=$2
 maxtrials=${3:-5}
 pattern=${4:-"*.nc"}
+ftuser=$5 ; [ "$ftuser" ] && ftargs="-u $ftuser"
 #
 list=safe.list.$$
 log=safe.log.$$
@@ -26,7 +27,7 @@ files=$(cd $source; ls $pattern) ; trials=1 ; nb=$(echo $files | wc -w )
 nbOK=0
 while [ $nb -gt 0 -a $trials -le $maxtrials ] ; do
     for f in $files; do echo $source/$f $dest/$f ; done |\
-	ssh ${machine} ftput -o mkdir | tee $log 2>&1
+	ssh ${machine} ftput $ftargs -o mkdir | tee $log 2>&1
     grep FT_OK $log | awk '{print $11}' | sed -r -e "s%.*:$dest/%%" > $logok
     rest=""
     for f in $files ; do
