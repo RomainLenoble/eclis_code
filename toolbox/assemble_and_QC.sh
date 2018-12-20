@@ -27,10 +27,15 @@
 # Ensuite, le script enchaine des post-traitements / corrections, avant de passer aux scripts de 
 # QC et à la sauvegarde des output, qu'on peut désactiver en mettant DONT_SEND (arg#2) à 1
 
+# Le script supprime de /scratch les données qu'il a générées (ou en les assemblant, ou en les récupérant
+# d'hendrix); ce, sauf si CAN_ERASE_DATADIR est mis 0 
+
 # Must have exported environment variables EXPID, RUNMAIL, RELDIR, IOXKEEPDIR, IOXOUTARCH,
 # And, if some  QC are wished, must also export values for PREPARE, PNQC, NCTIME 
 # Can also export DATADIR, as name of local output dir for pre-existing assembled data (default is
 # $IOXKEEPDIR/assembled)
+# Can export SPLIT_FREQ and UPOSTPRO. If SPLIT_FREQ is not a file, it should be a max size in Mbytes. 
+
 
 # If first arg is 1, will first assemble output files using ncrcat_wrapper.sh 
 #      Steps after assembling will use DATADIR=IOXKEEPDIR/assembled, except if DATADIR is set in environment
@@ -81,7 +86,9 @@
 #SBATCH --export=ALL
 #SBATCH --partition=normal64
 #SBATCH --qos=normal
-set -x
+setx="set -x"  # Pour un mode verbeux
+
+$setx
 [[ $0 != *slurm* ]] && maxproc=1
 maxproc=${maxproc:-40} ; export maxproc
 MUST_NCRCAT=${1:-0} # should we assemble data from subdirs before any other task
@@ -101,10 +108,24 @@ echo LFIX_OZONE=${LFIX_OZONE:=1}
 echo LFIX_BGCHEM=${LFIX_BGCHEM:=1}
 echo LFIX_STDNAMES=${LFIX_STDNAMES:=1}
 echo LFIX_PARENT_LABEL=${LFIX_PARENT_LABEL:=1}
+echo LFIX_PARENT_NONE=${LFIX_PARENT_NONE:=1}
+echo LFIX_AREA_IN_OCE_FILES=${LFIX_AREA_IN_OCE_FILES:=1}
+echo UPOSTPRO=${UPOSTPRO:-no}; export UPOSTPRO
 
+echo SPLIT_FREQ=${SPLIT_FREQ} 
 echo NCTIME=$NCTIME # quality control scripts
 echo PREPARE=$PREPARE
 echo PNQC=$PNQC
+echo QC_is_blocking=${QC_is_blocking:=1} # Change to 0 under your own responsibility
+
+function ERROR {
+    ERROR_SUBJECT="Issue during final steps of $EXPID"
+    ERROR_TEXT="Some steps performed by script assemble_and_QC.sh did not succeed. You must cure that. \n\
+Investigate the issue by looking at the two last listings in directory $LISTINGS"
+    [ $QCMAIL ] && ( echo -e "$ERROR_TEXT" > filemssg.txt && mail -s "$ERROR_SUBJECT" $QCMAIL < filemssg.txt)
+ exit 0
+}
+trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 
 [ -z $IOXOUTARCH ] && echo "Cannot work without an IOXOUTARCH" && exit 1
 
@@ -133,15 +154,20 @@ if [ $IOXKEEPDIR ] ; then # means data is already on the file system
     #
     DATADIR=${DATADIR:-$IOXKEEPDIR/assembled}
     if [ $MUST_NCRCAT -eq 1 ] ; then
-	$here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR $CARRY_ON_NCRCAT > $LISTINGS/ncrcat.out.$sji 2>&1
+	echo -e "\nNcrcat-ing data\n"
+	time $here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR $CARRY_ON_NCRCAT "" "" "$SPLIT_FREQ" > $LISTINGS/ncrcat.out.$sji 2>&1
 
 	if [ $? -eq 0 ] ; then 
 	    echo -e "\n----------------------------------------------------------------------------------" 
 	    echo "ncrcat-ing experiment outputs was successful. Output files are at $DATADIR " 
-	    echo -e "----------------------------------------------------------------------------------------\n" 
+	    echo -e "----------------------------------------------------------------------------------------\n"
+	    ls -al $DATADIR
+	    # When the job has successfully created assembled data, it will erase it on successful
+	    # termination, except if instructed otherwise by env variable
+	    [ -z "$CAN_ERASE_DATADIR" ] && [[ $DATADIR == */assembled ]] && CAN_ERASE_DATADIR=1
 	else
 	    subject="Experiment ${EXPID:-unknown} - final ncrcat has issues ! "
-	    echo "See $(ls $DATADIR/log/*)" 
+	    echo "See $LISTINGS/ncrcat.out.$sji and $(ls $DATADIR/log/*)" 
 	    exit 1
 	fi
     fi
@@ -150,14 +176,15 @@ if [ $IOXKEEPDIR ] ; then # means data is already on the file system
 	if [ -f $DATADIR/originals_were_saved ] ; then
 	    echo "Not saving original files because already done earlier, according to flag file 'originals_were_saved'"
 	else
-	    # Copy orginal model outputs to archive machine, in a subdir of IOXOUTARCH, with no write permission
-	    $here/safe_ftput.sh $DATADIR $IOXOUTARCH/../output_originals "" "*.nc" 1 > $LISTINGS/safe_ftput_orig.out.$sji 2>&1
+	    # Copy orginal assembled model outputs to archive machine, in a subdir of IOXOUTARCH
+	    time $here/safe_ftput.sh $DATADIR $IOXOUTARCH/../output_originals "" "*.nc" $FTUSER \
+		 > $LISTINGS/safe_ftput_orig.out.$sji 2>&1
 	    ftput_exit=$?
 	    date > $DATADIR/originals_were_saved
-	    set +x ; nb=$(ls $DATADIR/*.nc | wc -w) ; set -x
+	    set +x ; nb=$(ls $DATADIR/*.nc | wc -w) ; $setx
 	    if [ $ftput_exit -eq 0 ] ; then
 		echo -e "\n-----------------------------------------------------------------------------------"  
-		echo -e  " All ($nb) original files have been saved on archive at $IOXOUTARCH/originals"  
+		echo -e  " All ($nb) original files have been saved on archive at $IOXOUTARCH/../output_originals"  
 		echo -e " see $LISTINGS/safe_ftput_orig.out.$sji"  
 		echo -e "-----------------------------------------------------------------------------------"  
 	    else
@@ -174,7 +201,7 @@ else # Must get data from hendrix
     # Create the workdir
     [ ${IOXOUTARCH:0:1} = "~" ] && IOXOUTARCH=${IOXOUTARCH/\~/\~"$user"}
     DATADIR=$WORKDIR/postpro$(echo $IOXOUTARCH| tr "/" "%")
-    MUST_ERASE_DATADIR=1
+    CAN_ERASE_DATADIR=1
     mkdir -p $DATADIR ; cd $DATADIR
     [ $RAZ_DATADIR -eq 1 ] && rm -f patterns *nc *files_to_get
     # if this dir has already been used for a transfer, test if for same patterns
@@ -196,20 +223,20 @@ else # Must get data from hendrix
 		[ $file ] && [[ $file =~ $pat ]] && echo $file && break
 	    done
 	done < all_files_to_get > files_to_get
-	set -x
+	$setx
     fi
     # Filter existing files out of list in files_to_get
     set +x
-    echo "Filtering silently exisitng files"
+    echo "Silently filtering existing files"
     while read file ; do
 	[ ! -f $file ] && echo $IOXOUTARCH/$file $(pwd)/$file 
     done < files_to_get > ftget.in
-    set -x
+    $setx
     #
     nbtoget=$(cat ftget.in | wc -l)
     time  cat $(pwd)/ftget.in | $relais ftget > $LISTINGS/ftget.out.$sji 2>&1
     if [ $? -eq 0 ] ; then
-	set +x ; nbnc=$(ls *.nc | wc -w) ; set -x
+	set +x ; nbnc=$(ls *.nc | wc -w) ; $setx
 	[ $nbnc -lt $nbtoget ] && echo "Issue getting datafiles" && exit 1
 	cat /dev/null > files_to_get
     else
@@ -221,9 +248,11 @@ fi
 # Launch all postpros
 ########################################################################################
 
-module purge
-module load intel netcdf/4.4.0 nco/4.5.5 #>/dev/null
+module purge >/dev/null 2>&1
+module load intel netcdf/4.4.0 nco/4.5.5 >/dev/null 2>&1
 
+# Remove a variable that is erroneously produced by CNRM-CM6
+rm -f $DATADIR/nep_*_CNRM-CM6-1_*.nc 2>/dev/null
 
 if [ $LFIX_UA7H -eq 1 ] ; then
     echo -e "\nFixing ua7h & Co.\n"
@@ -232,45 +261,65 @@ fi
 
 if [ $LFIX_OZONE -eq 1 ] ; then
     echo -e "\nFixing  ozone\n"
-    time (cd $DATADIR ; echo $(ls o3_*_CNRM-CM6-1_*nc 2>/dev/null)| \
-	      xargs -P$maxproc $here/fix_ozone.sh ) > \
-	 $LISTINGS/fix_ozone.out.$sji 2>&1
+    time cd $DATADIR ; echo $(ls o3_*_CNRM-CM6-1_*nc 2>/dev/null)| \
+          xargs -P$maxproc $here/fix_ozone.sh  > $LISTINGS/fix_ozone.out.$sji 2>&1
 fi 
 
 if  [[ $EXPID =~ CNRM-ESM2-1.* ]] &&  [ $LFIX_BGCHEM -eq 1 ] ; then
     echo -e "\nFixing  ocnBgChem -> oncBgchem\n"
-    time (cd $DATADIR ; echo $(ls *_O???_CNRM-ESM2-1*.nc *_HOMO???_CNRM-ESM2-1*.nc 2>/dev/null) | \
+    time (cd $DATADIR ; echo $(ls *_O???_CNRM-ESM2-1*.nc *_E*_CNRM-ESM2-1*.nc *_HOMO???_CNRM-ESM2-1*.nc 2>/dev/null) | \
 	      xargs -P$maxproc $here/fix_ocnBgChem.sh) >\
 	 $LISTINGS/fix_ocnBgChem_names.out.$sji 2>&1
 fi 
 
 if [ $LFIX_STDNAMES -eq 1 ] ; then
-    echo -e "\nFixing  standard names\n"
+    echo -e "\nFixing  standard names"
     time $here/fix_standard_names.sh $DATADIR > $LISTINGS/fix_standard_names.out.$sji 2>&1
 fi 
 
 # Fix branch_times for some experiments that were launched with wrong parameters
 if [[ $EXPID =~ CNRM-ESM2-1_ssp.* ]] || [[ $EXPID =~ CNRM-ESM2-1_hist.*-1950HC.* ]] ; then 
-    echo -e "\nFixing  branch times\n"
+    echo -e "\nFixing  branch times"
     time $here/fix_branch_times.sh $DATADIR > $LISTINGS/fix_branch_time.out.$sji 2>&1 
 fi 
 
 # Fix parent_variant_label
-if [[ $EXPID == *hist* ]] && [ $LFIX_PARENT_LABEL -eq 1 ] ; then
-    echo -e "\nFixing  standard names\n"
+if [[ $EXPID == *hist* || $EXPID == *abrupt* ]] && [ $LFIX_PARENT_LABEL -eq 1 ] ; then
+    echo -e "\nFixing  parent variant label"
     time $here/fix_parent_label.sh $DATADIR > $LISTINGS/fix_parent_label.out.$sji 2>&1
 fi 
-
+#
+if [ $LFIX_PARENT_NONE -eq 1 ] ; then
+    echo -e "\nAdding some attributes with value 'no parent' when they are missing"
+    time $here/fix_parent_none.sh $DATADIR  > $LISTINGS/fix_parent_none.out.$sji 2>&1
+fi
+#
 if [ $LFIX_HISTORY -eq 1 ] ; then
-    echo -e "\nFixing/deleting  history\n"
+    echo -e "\nDeleting  history\n"
     time $here/fix_history.sh $DATADIR  > $LISTINGS/fix_history.out.$sji 2>&1
 fi
 #
+if [[ $LFIX_AREA_IN_OCE_FILES -eq 1 && $EXPID == *OMIP* ]] ; then
+    echo -e "\nDeleting  area variable in oce files \n"
+    # This is used only for a limited number of CMIP6 experiments done
+    # with a wrong Nemo binary
+    cd $DATADIR ;
+    time { ls *.nc | xargs -P 10 -n 1 bash -c \
+          " for f ; do ncdump -h \$f | grep -q 'float area(y, x) ;' && ncks -a -O -x -v area \$f \$f ; done ; " \
+          bash > $LISTINGS/fix_area_in_oce.out.$sji 2>&1 ; 
+		       > $LISTINGS/fix_area_in_oce.out.$sji 2>&1 ; }
+fi
 
+if [ ${UPOSTPRO:-no} != no ] ; then
+    echo -e "\nUSer define post-processing : $UPOSTPRO"
+    time $UPOSTPRO $DATADIR  > $LISTINGS/postpro.out.$sji 2>&1
+fi
 
 ########################################################################################
 # QC steps
 ########################################################################################
+#
+[ $QC_is_blocking -ne 1 ] && set +e
 #
 if [ "$NCTIME" ] ;then
     if [ -z $nctime_maxproc ] ; then
@@ -283,50 +332,60 @@ if [ "$NCTIME" ] ;then
 	fi
     fi
     #
-    nctime_maxproc=$nctime_maxproc eval $NCTIME $DATADIR > $LISTINGS/nctime_overlap.out.$sji 2>&1
+    echo -e "\nRunning nctime overlap\n"
+    time nctime_maxproc=$nctime_maxproc eval $NCTIME $DATADIR > $LISTINGS/nctime_overlap.out.$sji 2>&1
     repnctime=$?
-    [ $repnctime -ne 0 ] && exit 1
+    [ $repnctime -ne 0 ] && [ $QC_is_blocking -eq 1 ] && exit 1
     if [ $MUST_NCRCAT -eq 1 ] ; then
-	nctime_maxproc=$nctime_maxproc nctime_option=axis eval $NCTIME $DATADIR >> $LISTINGS/nctime_overlap.out.$sji 2>&1
+	echo -e "\nRunning nctime axis\n"
+	time nctime_maxproc=$nctime_maxproc nctime_option=axis eval $NCTIME $DATADIR >> $LISTINGS/nctime_overlap.out.$sji 2>&1
 	repnctime=$(( repnctime + $? ))
     fi
-    [ $repnctime -ne 0 ] && exit 1
+    [ $repnctime -ne 0 ] && [ $QC_is_blocking -eq 1 ] && exit 1
     echo -e "\n----------------------------------------------------------------------------------" 
     echo "Nctime QC exit code is $repnctime - see $LISTINGS/nctime_overlap.out.$sji for details" 
     echo -e "----------------------------------------------------------------------------------------\n" 
-    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" nctime_overlap.out.$sji >/dev/null 2>&1
+    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" nctime_overlap.out.$sji  $FTUSER >/dev/null 2>&1
 fi
 #
 if [ $PREPARE ] ; then
-    echo "Launching PrePARE"
-    maxproc=${maxproc:-40} $PREPARE $DATADIR > $LISTINGS/prepare.out.$sji 2>&1
+    echo -e "\nLaunching PrePARE\n"
+    export LFIX_STDNAMES
+    time maxproc=${maxproc:-40} $PREPARE $DATADIR > $LISTINGS/prepare.out.$sji 2>&1
     repprepare=$?
     echo -e "\n----------------------------------------------------------------------------------" 
     echo "PrePARE QC exit code is $repprepare - see $LISTINGS/prepare.out.$sji for details" 
     echo -e "---------------------------------------------------------------------------------------\n" 
-    [ $repprepare -ne 0 ] && exit 1
+    [ $repprepare -ne 0 ] && [ $QC_is_blocking -eq 1 ] && exit 1
 fi
 #
 if [ $PNQC ] ; then
+    echo -e "\nLaunching PNQC\n"
     # Sur un run d'un mois, avec 570 fichiers de l'ordre de 2Go maxi, on utilise 13 Go et 8 minutes avec 10 procs
-    maxproc=10 $PNQC $DATADIR > $LISTINGS/pnqc.out.$sji 2>&1
+    time maxproc=10 $PNQC $DATADIR > $LISTINGS/pnqc.out.$sji 2>&1
     echo -e "\n-----------------------------------------------------------------------------------"  
     echo -e "PNQC results (also available at $LISTINGS/pnqc.out) " 
     echo -e "----------------------------------------------------------------------------------------\n\n\n" 
     cat $LISTINGS/pnqc.out   
-    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" pnqc.out.$sji >/dev/null 2>&1
+    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" pnqc.out.$sji  $FTUSER >/dev/null 2>&1
+fi
+#
+if [ "$DontSaveList" ] ; then
+    DontSaveDir=${DontSaveDir:-$DATADIR/NotSaved} ; mkdir -p $DontSaveDir
+    echo "Filtering out erroneous files list (from $DontSaveList) towards dir $DontSaveDir"
+    while read file ; do mv $file $DontSaveDir ;done < $DontSaveList
 fi
 #
 if [ $DONT_SEND -ne 1 ] ; then 
     # Copy outputs to archive machine
-    $here/safe_ftput.sh $DATADIR $OUTARCH "" "*.nc" > $LISTINGS/safe_ftput.out.$sji 2>&1
+    time $here/safe_ftput.sh $DATADIR $OUTARCH "" "*.nc"  $FTUSER > $LISTINGS/safe_ftput.out.$sji 2>&1
     ftput_exit=$?
-    set +x ; nb=$(ls $DATADIR/*.nc | wc -w) ; set -x
+    set +x ; nb=$(ls $DATADIR/*.nc | wc -w) ; $setx
     if [ $ftput_exit -eq 0 ] ; then
-	if [ ${MUST_ERASE_DATADIR:-0} -eq 0 ]; then 
+	if [ ${CAN_ERASE_DATADIR:-0} -eq 0 ]; then 
 	    echo -e "\n-----------------------------------------------------------------------------------"  
 	    echo " All ($nb) files have been transfered on archive at $OUTARCH - see $LISTINGS/safe_ftput.out.$sji"  
-	    echo "You have to perform house-keeping for $(cd $IOXKEEPDIR ; du -sh | cut -d " " -f 1 ) of data in $IOXKEEPDIR" 
+	    echo "You have to perform house-keeping for $(cd $DATADIR ; du -sh | cut -d " " -f 1 ) of data in $DATADIR" 
 	    echo -e "-----------------------------------------------------------------------------------"
 	fi
     else
@@ -335,16 +394,17 @@ if [ $DONT_SEND -ne 1 ] ; then
 	echo "      $here/safe_ftput.sh $DATADIR $OUTARCH" 
 	echo -e "-----------------------------------------------------------------------------------"  
     fi
-    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" safe_ftput.out.$sji >/dev/null 2>&1
+    $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" safe_ftput.out.$sji  $FTUSER >/dev/null 2>&1
 fi
 
 # On success, erase DATADIR if it was created by this script 
-[ ${MUST_ERASE_DATADIR:-0} -eq 1 ] && ( cd / ; rm -fR $DATADIR )
+[ ${CAN_ERASE_DATADIR:-0} -eq 1 ] && ( cd / ; rm -fR $DATADIR )
 
 if [ $QCMAIL ] ; then
     if [ $IOXKEEPDIR ] ; then 
 	subject=${subject:-"Experiment ${EXPID:-unknown} - final steps succeeded"}
-	textadd=" If launched by Eclis, see $LISTINGS/assemble_and_QC.out.$sji\n"
+	jobout=${jobout:-$LISTINGS/assemble_and_QC.out.$sji}
+	textadd=" See post_processing output in $jobout\n"
     else
 	subject=${subject:-"Experiment ${EXPID:-unknown} - reprocessing succeeded for $IOXOUTARCH with patterns $PATTERNS "}
     fi

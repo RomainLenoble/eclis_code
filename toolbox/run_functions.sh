@@ -991,23 +991,3 @@ done
       [ $month -eq 0 ] && month=12 && year=$(( 10#$year - 1))
       printf "%4d%02d%02d" $year $month $day
   }
-
-# count the number of 29 february between two dates; the 2nd date is excluded
-  nb_leap () {
-    startdate=$1
-    enddate=$2
-    date=$startdate
-    [ $(date -d "$startdate" '+%m%d') -eq 0229 ] && date=$(date -d "$startdate - 1day" '+%Y%m%d') 
-    NLEAP=0
-    while [ $date -lt $enddate ] ; do
-       YY=$(date -d "$date" '+%Y' )
-       MM=$(date -d "$date" '+%m' )
-       [ ${MM} -ge 3 ] && YY=$(( YY + 1 )) 
-       nbfeb=$(date -d "${YY}0301 - 1day" '+%d')
-       endfeb=$(date -d "${YY}0301 - 1day" '+%Y%m%d')
-       [ $nbfeb -eq 29 ] && [ $date -le $endfeb ] && [ $endfeb -lt $enddate ] && NLEAP=$(( NLEAP + 1 ))
-       echo $date $(  date -d "$date + 1year" '+%Y%m%d' ) $endfeb $nbfeb $NLEAP
-       date=$(  date -d "$date + 1year" '+%Y%m%d' )
-    done
-    echo $NLEAP
-  }

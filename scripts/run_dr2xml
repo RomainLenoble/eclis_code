@@ -9,7 +9,7 @@ TMPD=${TDR:-./tmp_dr2xml_$EXPID} ; mkdir -p $TMPD ; cd $TMPD  ; TMPD=$(pwd)
 if [ $NISEXE ]; then
     LOCE=${NPROC_NEM:-0} ;LSFXIOS=${NPROC_ARPSFX:-0} ;LRIVIOS=${NPROC_TRIP:-0} ;LCPL=0 ;LNISIOS=1
 else
-    LOCE=${NPROC_OCE:-0}; LSFXIOS=${NPROC_ARP:-0}; LRIVIOS=${NPROC_RIV:-0}; LCPL=1 ;LNISIOS=0
+    LOCE=${NPROC_OCE:-0}; LSFXIOS=${NPROC_ARP:-0}; LRIVIOS=${NPROC_RIV:-0}; LCPL=1 ;LNISIOS=${LNISIOS:-0}
 fi
 ln -sf $OTHER_FILES .
 eval IOSNAMREF2=$IOSNAMREF
@@ -25,9 +25,12 @@ if [ ${LIOXSAFE:-0} -eq 1 ] ; then
 else 
     ACTUAL_END_DATE=$(YYYYMMDD_plus_DD $ENDDATE 1)
 fi
-eval select=${TDR_MODE:-on_expt} $DR2XML $EXPID $DR_LAB_SET $DR_EXP_SET ${INIDATE:0:4} $ACTUAL_END_DATE \
+[ ${DR:-21} == 28 ] && DROPT="DRpath=~senesi/SAVE/dr2xml/01.00.28b1/dreqPy"
+eval select=${TDR_MODE:-on_expt} $DROPT $DR2XML $EXPID $DR_LAB_SET $DR_EXP_SET ${INIDATE:0:4} $ACTUAL_END_DATE \
      IOXDIR 1 \"$HOMEDR\" $PATH_EXTRA_TABLES | tee dr2xml_$EXPID.out
 echo 
 echo "-----------------------------------------------------------------------------------------"
-echo "Outputs of dr2xml are available in $TMPD, including output above (in dr2xml_$EXPID.out) "
+echo "Outputs of dr2xml are available in "
+echo "   $TMPD "
+echo "including output above (in dr2xml_$EXPID.out) "
 echo "-----------------------------------------------------------------------------------------"

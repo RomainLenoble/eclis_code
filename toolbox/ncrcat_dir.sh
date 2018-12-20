@@ -7,7 +7,8 @@
 set -e
 out=$1
 sizes=$2
-dir=$3
+testing==${3:-0}
+dir=$4
 log=$out/log/$dir ; mkdir -p $out/log ; > $log
 
 # A regular expression to match various parts of filenames
@@ -131,7 +132,7 @@ if [ $(echo $(ls) | wc -w) -gt 0 ] ; then
 else
     rm $log
     cd .. ; rmdir $dir
-    #echo "processed var/table/grid : $var $table $grid"
+    echo "processed var/table/grid : $var $table $grid"
     exit 0
 fi
 

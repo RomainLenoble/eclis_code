@@ -1,0 +1,160 @@
+#!/bin/bash
+[ $# -eq 0 ] && $0 -h  && exit
+
+here=$(cd $(dirname $0); pwd)
+bn=$(basename $0)
+
+RUNMAIL=
+EXPID= #CNRM-ESM2-1_hist-1950HC_r2i1p1f2
+MIP= #AerChemMIP
+user=$(whoami)
+from_hendrix=0          
+NCRCAT=1                
+do_QC=1
+LSAVEORIGINALS=1        
+                        
+PROJECT=CMIP6
+PATTERNS=".*"           
+DontSaveList=""         # a file containing a list of erroneous files that shouldn't be saved
+QC_is_blocking=1        
+DONT_SEND=0
+
+while getopts m:e:M:u:H:F:a:c:iQ:s:p:b:l:n:o:j:hxzg:r: opt
+do
+    case  $opt in
+	m) RUNMAIL=$OPTARG ;;
+	e) EXPID=$OPTARG; [ ${OPTARG:0:1} = "-" ] && echo "EXP cannot begin with '-'" && exit ;;
+	M) MIP=$OPTARG ;;
+	g) PROJECT=$OPTARG ;;
+	u) user=$OPTARG ; [ ${OPTARG:0:1} = "-" ] && echo "USER cannot begin with '-'" && exit ;;
+	H) huser=$OPTARG ;;
+	F) FTUSER=$OPTARG ;;
+	a) from_hendrix=$OPTARG ;;
+	c) NCRCAT=$OPTARG ;;
+	Q) do_QC=$OPTARG ;;
+	i) setdatadir=yes ;;
+	s) LSAVEORIGINALS=$OPTARG; [ ${OPTARG:0:1} = "-" ] && echo "VERSION cannot begin with '-'" && exit ;;
+	p) PATTERNS=$OPTARG; [ ${OPTARG:0:1} = "-" ] && echo "PATTERNS cannot begin with '-'" && exit ;;
+	b) QC_is_blocking=$OPTARG ;;
+	l) DontSaveList=$OPTARG ;;
+	n) DONT_SEND=$OPTARG ;;
+	o) OTHER_SETTINGS=$OPTARG ;;
+	j) JOB_SETTINGS=$OPTARG ;;
+	r) here=$OPTARG ;;
+	x) setx="set -x" ;;
+	h) echo -e "
+$bn : pour re-traiter des données par assemble_and_QC, pour un peu tous les cas
+
+Les données d'entrée sont supposées être sur hendrix ou sur scratch,
+à un emplacement conventionnel (déductible du nom d'expérience), et
+seront archivées sur hendrix à l'emplacement conventionnel
+Néanmoins : quand les données sont prises d'hendrix, on ne les écrase pas (on écrit 
+ les données retraitées dans un répertoire frère : output_postprocessed)
+Et aussi : on peut désigner explicitement le répertoire des données d'entrée en 
+ exportant la variable IOXKEEPDIR
+
+Un 'user' peut post-traiter les données d'un autre 'user' (mais dans le
+cas de données sur scratch, ca ne marche que s'il demande
+l'assemblage).  Ca change bien sûr la partie 'user' du répertoire de
+destination 
+
+Usage : $(basename $0) 
+Obligatoires :
+\t-e EXPID         expé à traiter
+\t-M MIP           e.g. DAMIP, DECK
+\t-m MAIL          pour envoyer le compte-rendu         
+
+Optionnels :
+\t-u USER          Celui qui à fait l'expé - inutile si c'est vous
+\t-H USER_HENDRIX  Quel user cible sur hendrix (par défaut : idem -u USER)
+\t-F USER_FTPUT    Quel user utiliser pour FTPUT (par défaut : idem -u USER)
+\t-g GROUP         Pour simus non CMIP6 : champ GROUP d'Eclis (ça rend le MIP optionnel)
+\t-a from_archive  Faut-il aller chercher les données sur hendrix (0/1) (defaut 0)
+\t-c NCRCAT        Faut-il assembler les données (0/1) (defaut : 1); ne sert que si a=0
+\t-i               simu purement Incrémentale, assemblage sans objet
+\t-Q doQC          Faut-il activer le contrôle qualité par nctime et Prepare (default=1)
+\t-s SAVE_ORIGINALS  Faut-il sauver sur hendrix une copie des données assemblées avant post-pro (defaut=1)
+\t-p PATTERNS      regexp de filtre sur les données, quand on les récupère d'hendrix (defaut='.*')
+\t-o OTHER_SETTINGS commandes shell additionnelles pour transmettre des variables 
+\t                    d'environnement au script appelé (assemble_and_QC.sh). Example :
+\t                    -o 'export nctime_maxproc=10; export maxproc=20; export LFIX_STDNAMES=0'
+\t-j JOB_SETTINGS  Pour passer des arguments additionnels à la commande sbatch, e.g.
+\t                    -j '--time=600 --mem=60gb' 
+
+Pour experts :
+\t-b QC_is_blocking Faut-il s'arrêter si PrePARE ou Nctime signalent un erreur (defaut=1)
+\t-n No_SEND      Faut-il supprimer la sauvegarde des données post-traitées, pour tests (defaut=0)
+\t-l DontSaveList Fichier listant des fichiers à ne pas sauver
+\t-r REF_DIR      Répertoire où trouver les scripts auxilliaires PNQC.sh et assemble_and_QC.sh 
+\t                  (par défaut : même répertoire que le présent script)
+\t-x              Pour forcer un echo des commandes (set -x)
+" ; exit ;;
+	*) echo "option $opt is unknown" ; exit 10 ;;
+    esac
+done
+
+$setx
+
+[ -z $RUNMAIL ] && echo "Argument '-m MAIL' is mandatory" && exit 
+[ -z $EXPID ] && echo "Argument '-e EXPID' is mandatory" && exit 
+[ -z "${PROJECT}${MIP}" ] && echo "Argument '-M MIP' or '-g GROUP' is mandatory" && exit 
+[ "$DontSaveList" ] && [ ! -f $DontSaveList ] && echo "Cannot find $DontSaveList" && exit
+[ -z $huser ] && huser=$user 
+
+
+#user=michou
+
+################################################################
+# No need to change anything below that line, usually
+################################################################
+
+#IOXOUTARCH is the input dir if from_hendrix=1; and ouput_dir if from_hendrix=0
+IOXOUTARCH=/home/${huser}/$PROJECT/${MIP}/${EXPID}/iox/output
+
+here=$(cd $(dirname $0); pwd)
+
+if [ $do_QC -eq 1 ] ; then 
+    NCTIME="CFsubhr_frequency=30 /scratch/CMIP6/V2/externals/nctime-4.5/nctime_wrapper.sh"
+    PREPARE=/scratch/CMIP6/V2/externals/prepare/do_prepare.sh
+    #PNQC=$here/pnqc.sh  # For now, pnqc do not scale
+else
+    NCTIME=""; PREPARE=""; PNQC=""
+fi
+
+
+if [ $user = $(whoami) ] ; then
+    # Use actual relance dir for listings
+    eval RELDIR=~${user}/relances/$PROJECT/${MIP}/${EXPID}
+else
+    # Create a dedicated dir for listings and (if requested) assembled data
+    RELDIR=/scratch/work/$(whoami)/postpros/$PROJECT/$MIP/$EXPID ;
+    mkdir -p $RELDIR $RELDIR/listings
+fi
+echo "Listings will be available in directory $RELDIR/listings"
+
+
+if [ $from_hendrix -eq 0 ] ; then
+    # if data are still stored on /scratch, compute and set input dir name
+    IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$PROJECT/${MIP}/${EXPID}}
+    # Set a working dir name if data dir belongs to another user
+    if [ $user != $(whoami) ] ; then
+	# Cannot use default DATADIR, which we do not own
+	DATADIR=$RELDIR/assembled
+	if [ $NCRCAT -eq 0 ] && [ ! -d $DATADIR ] ; then 
+	    echo "When processing data on scratch owned by another user, must yet have NCRCAT=1 " && exit 1
+	fi
+    fi
+fi
+
+if [ $from_hendrix -ne 0 ] || [ $user != $(whoami) ] ; then
+    # data are taken from hendrix or default hendrix output dir belongs to another user ->
+    # want to set explicitly an output dir which is not the input dir
+    ALTOUTARCH=/home/$(whoami)/$PROJECT/${MIP}/${EXPID}/iox/output_postprocessed
+fi
+
+jobout=${RELDIR}/listings/assemble_and_QC_postpro.out.%A
+export jobout
+[ "$setdatadir" = "yes" ] && DATADIR=$IOXKEEPDIR
+eval $OTHER_SETTINGS
+export EXPID RUNMAIL PATTERNS NCTIME PREPARE PNQC IOXOUTARCH RELDIR ALTOUTARCH DATADIR QC_is_blocking IOXKEEPDIR DontSaveList FTUSER
+sbatch -N 1 -J ${EXPID}_postpro $JOB_SETTINGS --out=$jobout $here/assemble_and_QC.sh $NCRCAT $DONT_SEND 0 $LSAVEORIGINALS
