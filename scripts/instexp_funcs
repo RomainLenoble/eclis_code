@@ -196,7 +196,7 @@ function create_his_file () {
     add_param $hisfile ARCHIVING ${ARCHIVING:-BEFORE} \
 	"ARCHIVING = DURING allows to archive outputs during next compute phase (complicates recovering from crashes)" 
     add_param $hisfile MEMFRONT  ${MEMFRONT:-100Mb} "Memory requested for scalar steps"
-    add_param $hisfile ELAPSFRONT ${ELAPSFRONT:-01:00:00} "Elapsed time requested for scalar steps"
+    add_param $hisfile ELAPSFRONT ${ELAPSFRONT:-05:00:00} "Elapsed time requested for scalar steps"
     add_param $hisfile MEM       ${MEM:-60gb} "Memory requested for vector/parallel steps"
     add_param $hisfile ELAPS     ${ELAPS:-04:00:00} "Elapsed time requested for vector/parallel steps"
     add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job" 

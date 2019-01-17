@@ -1320,7 +1320,8 @@ if [ $ARCHIVING != BEFORE ] ; then
 		mail -s "$EXPID : relan does not want to carry on from $DATFC " $RUNMAIL
         if [ $NEXTDATE -gt $ENDDATE -a "$relan_opt" != '-nogo' ] ; then 
             cp $RELDIR/${EXPID}_his $RELDIR/${EXPID}.conf $DIR_LISTING
-            (cd $DIR_LISTING ; t=$EXPID.listings.tgz ; rm -f $t ; tar -czf $t * ;  $FTPUT $t $EXPARCHDIR/$t)
+            ( cd $DIR_LISTING ; t=$EXPID.listings.[DATE].tgz ; 
+               rm -f $t ; tar -czf $t * ;  $FTPUT $t $EXPARCHDIR/$t ; rm $t ; )
             [ $NEXTEXP != no ] && relan ${NEXTEXP}
             [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
         fi
