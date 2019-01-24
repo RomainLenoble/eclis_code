@@ -227,13 +227,13 @@ if [ $LIOXOUT -eq 1 ] ; then
          fi
        else
          if [ $RESDATE -gt $INIDATE ] ; then
-            ERROR_SUBJECT=" $EXPID must be resumed using xrelan"
+            ERROR_SUBJECT=" $EXPID must be resumed using brelan"
             ERROR_TEXT=" 
               Experiment $EXPID was relaunched at $RESDATE and there is no 
               incremental result file on $IOXDIR 
               Last backup is dated $last_backup_nexdate, which is before the date to process ($RESDATE)
               Please type the following to resume processing :
-                  \$ECLIS/scripts/xrelan 
+                  \$ECLIS/scripts/brelan 
              "
             ERROR
          fi
@@ -356,7 +356,7 @@ function ERROR {
    echo """ 
    Execution error after running model(s) for $YEAR$MONTH : $FAULT
 
-   then, look at $MTOOL_STEP_DEPOT/step.[this:number].out, fix the issue and : xrelan ${EXPID}
+   then, look at $MTOOL_STEP_DEPOT/step.[this:number].out, fix the issue and : brelan ${EXPID}
    """>filemssg.txt
    [ $RUNMAIL ] && mail -s "$EXPID post-compute error $YEAR$MONTH"  $RUNMAIL < filemssg.txt
  elif [ $launch -eq 1 ]  ; then
@@ -367,7 +367,7 @@ function ERROR {
    - [DIRREL]/last_run_stderr (not only at bottom; search for 'SIG' and 'error' too)
    - [DIRREL]/last_*  (model(s) listings - see bottom)
    - [DIRREL]/steps/step.[this:number].out (useful : the list of files after run crash)
-   Once issue is fixed , use : xrelan $EXPID
+   Once issue is fixed , use : brelan $EXPID
 
    """>filemssg.txt
    if [ $LIOXOUT -eq 1 -a ${LIOXRISKY:-0} -eq 0 ] ; then  # Must delete incremental files which may be corrupted
@@ -377,7 +377,7 @@ function ERROR {
       could have been corrupted, and they HAVE BEEN DELETED. Thus, you must (after curing) re-submit by using  
       the wizzard script which will take care of restarting from a backup :
 
-         \$ECLIS/scripts/xrelan $EXPID
+         \$ECLIS/scripts/brelan $EXPID
 
      """>>filemssg.txt
    else echo """ You may use plain 'relan' for re-submitting
@@ -1223,10 +1223,12 @@ if [ -z "$ERROR_TEXT" ] ; then
  Check the error in $MTOOL_STEP_DEPOT/step.[this:number].out 
  (it can be a problem of ELAPSFRONT too small) 
  You can thereafter resume processing by :
-   \$ECLIS/scripts/xrelan $EXPID
- 
- Note : you may receive a second message about 'an ftput error...blocking an ftput'
- You DO NOT need to use 'xrelan' twice, just once for both issues/messages !
+   - executing \$ECLIS/scripts/brelan $EXPID
+ or 
+   - manually re-submit $MTOOL_STEP_DEPOT/step.[this:number]
+   - and, AFTER COMPLETION OF THAT STEP's JOB, manually re-submit the  
+      post-processing step for the next period (if you have received a message
+      about 'an ftput error...blocking an ftput')
  "
  ERROR_SUBJECT=${ERROR_SUBJECT:-"$EXPID ftput error for $RESDATE on [this:host]"}
 fi
@@ -1294,11 +1296,11 @@ if [ $ARCHIVING != BEFORE ] ; then
                - if you don't see any error, the blocking may be due to an overlap
                  of two consecutive postpro steps (for $daterr and $RESDATE); just proceed to next step
         
-          2- Invoke wizard script xrelan as a 'dry run' (in order to check what it will do) :
-               \$ECLIS/scripts/xrelan $EXPID 
+          2- Invoke wizard script brelan as a 'dry run' (in order to check what it will do) :
+               \$ECLIS/scripts/brelan $EXPID 
         
           3- If this seems OK, let it work for real
-               \$ECLIS/scripts/xrelan $EXPID -go
+               \$ECLIS/scripts/brelan $EXPID -go
                Note : this will resume both postpro steps if needed (for $daterr and $RESDATE)       
         
              "
@@ -1564,7 +1566,7 @@ if [ -z "$OUT_PBS" ] ; then
    [ $AT_END -eq 1 ] && [ $KEEPFT -eq 0 ] && [ $LIOXOUT -eq 1 ] && [ ${LIOXPUT:-1} -eq 1 ] && rm -fR $IOXDIR
 elif [ $exec_error -eq 0 ] ; then 
   ERROR_TEXT="This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS. 
-  You can use 'xrelan' for resuming, once issue is solved "
+  You can use 'brelan' for resuming, once issue is solved "
   ERROR_SUBJECT="$EXPID post-processing error for $OUT_PBS_DATE" 
   ERROR
 fi
@@ -1654,7 +1656,7 @@ then
 elif [ $ARCHIVING = DURING ]; then
   if [ ${ARCHIVE_RETRY:-false} = true -a ! -z "$RUNMAIL" ] ; then
      # warn user to maybe relaunch next period once archiving is fixed
-     echo -e "\nSo, the last trial at archiving $EXPID results for the job begining at $daterr finally succeeded. \n\n What happened for next period (beginning at $NEXTDATE) should be managed according to guidelines sent in another mail, if there is such a mail (anyway, if you had used 'xrelan', you would have nothing more to do - except of course if the problem cured here also occurs for a later date)" >filemssg.txt  
+     echo -e "\nSo, the last trial at archiving $EXPID results for the job begining at $daterr finally succeeded. \n\n What happened for next period (beginning at $NEXTDATE) should be managed according to guidelines sent in another mail, if there is such a mail " >filemssg.txt  
      mail -s "Archiving of $EXPID finally succeeded for $daterr" $RUNMAIL < filemssg.txt
   fi
 fi 
