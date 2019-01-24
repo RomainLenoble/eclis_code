@@ -247,7 +247,7 @@ while [ $(echo $files | wc -w ) -gt 0 ] ; do
 	previous_end=$end
     done
 done
-if [ $next_size -le $max_size ] 
+if [ $next_size -le $max_size ] ; then
    echo "Move residual toadd list ($toadd) to tocat list ($tocat)"
    # Move toadd list to tocat list
    tocat=$tocat" "$toadd;
