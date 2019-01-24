@@ -10,7 +10,6 @@ Syntax :
                [-machine MACHINE] 
                [-user USER]
                [-period PERIOD]
-               [-brute 0/1]
 
 (  no more working:
                [-back DURATION]  
@@ -43,9 +42,7 @@ and uses rsh elsewhere.
 
 For the relaunch, your .profile on MACHINE (or .bash_profile on beaufix),  
 which will be sourced, and must set the relevant PATH for invoking 
-'xrelan', namely some \$ECLIS/scripts dir with ECLIS version > 6.30
-When using BRUTE=1 (which is the default), the executable invoked is 
-'brelan', which exists from ECLIS version > 6.33
+'brelan', namely some \$ECLIS/scripts dir with ECLIS version > 6.30
 
 If ADRESS(es) is/are set, an email is sent for each re-launch, and
 also after giving up.
@@ -134,7 +131,6 @@ anal2args () {
       modif)    MODIFSCRIPT=$argument;;
       back)     BACK=$argument;;
       period)   PERIOD=$argument;;
-      brute)    BRUTE=$argument;;
       *) echo "Syntax error: argument '-"$keyword"' is not allowed" ; nettoie && exit 1 ;;
     esac
   fi
@@ -219,7 +215,7 @@ check_access () {
 	fi
     fi
 
-    # test if xrelan returns value 31
+    # test if brelan returns value 31
     alt_ssh $MACHINE -l $QUSER ". ./.${WBASH}profile >/dev/null 2>&1 && $xrelan --version" >/dev/null
     if [ $? -lt 31 ] ; then 
 	echo "On $MACHINE, $xrelan is not accessible or does not have a safe version number. Exit " >&2  
@@ -478,7 +474,6 @@ STDALL=${STDALL:-last_stdall}
 # Minimum length of backward step on relaunch (in months) when a crash reason is fixed. 
 BACK=${BACK:-1}
 
-BRUTE=1
 #
 # 1.1b. Get input arguments 
 #-----------------------------
@@ -487,7 +482,7 @@ BRUTE=1
 analargs $*
 MACHINE=${MACHINE:-beaufix}
 [ $MACHINE = beaufix -o $MACHINE = prolix ] && WBASH=bash_  # Prefix for .profile
-xrelan=brelan ; [ $BRUTE -eq 0 ] && xrelan=brelan
+xrelan=brelan 
 
 # 1.4. Argument error detection
 # ---------------------------
@@ -577,9 +572,6 @@ else
 	  nbrel=$(( nbrel + 1 ))
 	  log=$CHKREL/$ENAM.relan.$$
 
-	  # Should ask xrelan which step is in error
-	  #alt_ssh $MACHINE ". ./.${WBASH}profile && xrelan $EXPID -tell"
-	  #failed_step=$?
 	  failed_step=0
 	  #
 	  modifdone=no
@@ -678,6 +670,7 @@ exit $rep
 #     functions are provided as default. It handles "zonal velocity is larger..."
 # Modified : 2011, 2012, 2013, S.Senesi : add crash analysis and curing
 # Modified : 2018, S.Senesi : improve doc, use xrelan, deprecate some ANAL and MODIF
-# Modified, june 2018 : can call brelan 
+# Modified, june 2018 : can call brelan
+# Modified, jan 2019 : remove use of xrelan : only call brelan
 ##############################################################################
 #
