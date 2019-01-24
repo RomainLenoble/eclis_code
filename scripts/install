@@ -106,23 +106,14 @@ fi
 [ $(( LLSM + LOCE + LRIV + LNIS )) -gt 1 ] && LCPL=${LCPL:-1} 
 [ $(( LATM + LOCE + LRIV + LNIS )) -gt 1 ] && LCPL=${LCPL:-1} 
 
-# If a CREDAS is used, set component flags accordingly (if not yet set)
-if [ "$CREDAS" ] ; then 
-    LATM=${LATM:-1}; LLSM=${LLSM:-1} ; LOZO=${LOZO:-1} ; 
-    LOCE=${LOCE:-1}; LICE=${LICE:-1}; 
-    LIOS=${LIOS:-1}; NPROC_IOS=${NPROC_IOS:-1} 
-    LRIV=${LRIV:-1} ; LCPL=${LCPL:-0}
-    LNIS=${LNIS:-0}
-else
-    # Else, set each (non yet set) component flag to false, 
-    # except LSM and LICE, 
-    LATM=${LATM:-0}; LOZO=${LOZO:-0} ; 
-    LOCE=${LOCE:-0}; LIOS=${LIOS:-0}; 
-    if [ $LIOS  -eq 1 ] ; then NPROC_IOS=${NPROC_IOS:-1} ; 
+# Set each (non yet set) component flag to false, 
+# except LSM and LICE, 
+LATM=${LATM:-0}; LOZO=${LOZO:-0} ; 
+LOCE=${LOCE:-0}; LIOS=${LIOS:-0}; 
+if [ $LIOS  -eq 1 ] ; then NPROC_IOS=${NPROC_IOS:-1} ; 
     else  NPROC_IOS=${NPROC_IOS:-0} ; fi
-    LRIV=${LRIV:-0}; LCPL=${LCPL:-0}
-    LNIS=${LNIS:-0}
-fi
+LRIV=${LRIV:-0}; LCPL=${LCPL:-0}
+LNIS=${LNIS:-0}
 
 # More induction about coupled simulations
 # [ $LCPL -eq 1 ] && LATM=1 && LOCE=1 && LRIV=1 # No more true with Sfx interfacing to Oasis
@@ -158,15 +149,6 @@ LICEIOS=${LICEIOS:-0}
 LRIVIOS=${LRIVIOS:-0}
 LSFXIOS=${LSFXIOS:-0}
 
-
-# Some checks related to CREDAS 
-if [ ! -z "$CREDAS" ] ; then
-    [ ! -d $CREDAS ] && echo "Invalid CREDAS : $CREDAS" && exit 1
-    MACHTYPE=$(uname -n) ; 
-    [[ $MACHTYPE == lx* ]] && MACHTYPE=unix
-    [[ $MACHTYPE == ada* ]] && MACHTYPE=ada
-    . $CREDAS/geometry
-fi
 
 instexp_prolog script_couple $*
 
@@ -286,8 +268,6 @@ rm -f getnam
 
 if [ $LLSM -eq 1 ] ; then 
     [ "$SFXEXE" ] && [ -z $NPROC_LSM ] && echo "NPROC_LSM must be set" && err=1
-    [ "$CREDAS" -a $LATM -eq 0 ] && SFXEXE=${SFXEXE:-$CREDAS/bin/$MACHTYPE/lsm/model}  
-    [ "$CREDAS" ] && SFXNAMREF=${SFXNAMREF:-$CREDAS/lsm/namelist} 
     [ -z $SFXNAMREF ] &&  \
 	echo "SFXNAMREF variable must be set to the Surfex namelist filename" && err=1
     LSFXPGD=${LSFXPGD:-0} ; [ "$DATA_SFX" ] && LSFXPGD=1 ;  [ "$SFXPGD" ] && LSFXPGD=1
@@ -306,7 +286,6 @@ if [ $LLSM -eq 1 ] ; then
     LSFXOUT=${LSFXOUT:-1}
     [ $LSFXIOS -eq 1 ] && LSFXOUT=0
     LSFXSPINOUT=${LSFXSPINOUT:-1}
-    [ -z $SFXREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && SFXREST=$CREDAS/lsm/restarts/$CREDAS_RESTARTS
     [ -z $SFXREST ] && \
 	echo "SFXREST variable must be set to the radix of a Surfex restart files" && err=1
     [ -z $SFXRESARCH ] && [ "$EXPARCHDIR" ] && SFXRESARCH="$EXPARCHDIR"/sfx/restart
@@ -377,10 +356,6 @@ if [ $LATM -eq 1 ] ; then
     [ -z $NPROC_ARP ] && echo "Must set NPROC_ARP" && err=1 
     NNP=${NNP:-24}
     LATMOUT=${LATMOUT:-1}
-    [ "$CREDAS" ] && ATMEXE=${ATMEXE:-$CREDAS/bin/$MACHTYPE/atm/model} && \
-	ATMNAMREF=${ATMNAMREF:-$CREDAS/atm/namelist} && \
-	UPDCLI=${UPDCLI:-$CREDAS/bin/$MACHTYPE/atm/updcli}
-    [ "$CREDAS" -a $LOZO -eq 1 ] && UPDOZO=${UPDOZO:-$CREDAS/bin/$MACHTYPE/atm/updozo} 
     [ -z $ATMNAMREF ] && echo "ATMNAMREF variable must be set to the atmospheric model namelist filename" && err=1 
     [ -z $ATMRESARCH ] && [ "$EXPARCHDIR" ] && ATMRESARCH="$EXPARCHDIR"/atm/restart
     [ -z $ATMRESARCH ] && echo "ATMRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && err=1
@@ -404,7 +379,6 @@ if [ $LATM -eq 1 ] ; then
     fi
     [ ${ASCEXE:-no}hay != nohay ] && [ ! -x $ASCEXE ] && \
 	echo "When set, ASCEXE variable must be set to a valid executable (used for populating Arpege restarts with some Surfex diags )" && err=1
-    [ -z $ATMREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && ATMREST=$CREDAS/atm/restarts/$CREDAS_RESTARTS
     [ -z $ATMREST ] && echo "ATMREST variable must be set to an atmospheric restart filename" && err=1
     DATRES=${DATRES:-$TOOL/datres}
     [ ! -x $DATRES ] && echo "DATRES must provide an executable datres "&& err=1
@@ -421,20 +395,6 @@ if [ $LATM -eq 1 ] ; then
     ATMLISTOUT=${ATMLISTOUT:-"NODE.001_01 ifs.stat"}
     ATMARCH=${ATMARCH:-$ATMRESARCH}
     IECH_FORMAT=${IECH_FORMAT:-"%04d"} # How to format the 'echeance' to find Arpege outputs
-    if [ "$CREDAS" ] ; then 
-	[ -z $BCOND ]  && BCOND=$CREDAS/atm/boundary/MM
-	[ -z $FOROZO ] && FOROZO=$CREDAS/atm/ozone/MM
-	if [ "$CREDAS_SCENARIO" ] ; then 
-	    [ -z $FORGHG ] && FORGHG=$CREDAS/atm/ghg/$CREDAS_SCENARIO
-	    AERO=$CREDAS/atm/aerosols ; 
-	    [ -z $FORSUL ] && FORSUL=$AERO/sulfates/$CREDAS_SCENARIO/YYYYMM
-	    [ -z $FORBCA ] && FORBCA=$AERO/black_carbon/$CREDAS_SCENARIO/YYYYMM
-	    [ -z $FORORA ] && FORORA=$AERO/organic_carbon/$CREDAS_SCENARIO/YYYYMM
-	    [ -z $FORSSA ] && FORSSA=$AERO/sea_salt/$CREDAS_SCENARIO/YYYYMM
-	    [ -z $FORSDA ] && FORSDA=$AERO/sand_dust/$CREDAS_SCENARIO/YYYYMM
-	    [ -z $FORVOL ] && FORVOL=$AERO/volcanoes/$CREDAS_SCENARIO/YYYY
-	fi
-    fi
 else
     LATMOUT=0
 fi
@@ -453,7 +413,6 @@ if [ $LIOS -eq 1 ] ; then
 	DATA_IOS_WEIGHTS=$FTEXP/xios_weights
 	[ ${DONT_ERASE_WEIGHTS:-0} -eq 0 ] &&  [ -d $DATA_IOS_WEIGHTS  ] && rm -fR $DATA_IOS_WEIGHTS 
     fi
-    [ "$CREDAS" ] && IOSEXE=${IOSEXE:-$CREDAS/bin/$MACHTYPE/ios/binary}  
     [ -z $NPROC_IOS ] && echo "You must set NPROC_IOS" && err=1
     IOSLISTOUT=${IOSLISTOUT:-"xios_client_?(0)?(0)?(0)0.out xios_server_?(0)?(0)?(0)0.out "}
     IOSERRPATT=${IOSERRPATT:-"xios_client_*.err xios_server_*.err"}
@@ -550,11 +509,6 @@ fi
 
 if [ $LOCE -eq 1 ] ; then
     [ -z $NPROC_OCE ] && echo "Must set NPROC_OCE" && err=1 
-    [ "$CREDAS" ] && OCEEXE=${OCEEXE:-$CREDAS/bin/$MACHTYPE/oce/model}  && \
-	OCENAMREF=${OCENAMREF:-$CREDAS/oce/namelist} && \
-	IOXNAMREF=${IOXNAMREF:-$CREDAS/oce/namelist_io} && \
-	IOSNAMREF=${IOSNAMREF:-$CREDAS/ios/namelist} && \
-	DATA_OCE=${DATA_OCE:-$CREDAS/oce/data} 	
     LOCEREST=${LOCEREST:-1}
     [ ${LOCEIOS:=0} -eq 1 ] && LOCEOUT=0 # Means that the cross-components handling of Xios outputs will be used
     LOCEOUT=${LOCEOUT:-1}
@@ -570,8 +524,6 @@ if [ $LOCE -eq 1 ] ; then
 		err=1
 	fi
     fi
-    [ $LOCEREST -eq 1 ] && [ -z $OCEREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && \
-	OCEREST=$CREDAS/oce/restarts/$CREDAS_RESTARTS
     [ -z $OCEEXE ] || [ ! -x $OCEEXE ]&& echo "OCEEXE variable ($OCEEXE) must be set to an executable ocean model program"  && err=1
     if [ -z $DATA_OCE ] ; then 
 	echo "DATA_OCE variable must be set the ocean model data directory "  && err=1
@@ -594,10 +546,7 @@ if [ $LOCE -eq 1 ] ; then
     # Names of output listings produced by models
     OCELISTOUT=${OCELISTOUT:-ocean.output}
     OCEARCH=${OCEARCH:-$OCERESARCH}
-    if [ -z $IOSNAMREF -a "$IOXNAMREF" ]  ; then 
-	if [ "$CREDAS" ] ; then IOSNAMREF=${IOSNAMREF:-$CREDAS/ios/namelist}
-	else echo "IOSNAMREF should be specified "  && err=1 ; fi
-    fi
+    [ -z $IOSNAMREF -a "$IOXNAMREF" ]  && echo "IOSNAMREF should be specified "  && err=1 ; 
     LEAP=$(grep "^ *nn_leapy" $RELDIR/$OCENAM |  sed -r -e 's/.*= *(.).*/\1/')
     if [ $LCPL -eq 0 ] ; then 
         # Diagnose special cases without MPI
@@ -621,9 +570,6 @@ if [ $LRIV -eq 1 ]; then
 	[ $LIOXOUT -eq 1 ] && RIVOUTARCH=""
     fi
     NPROC_RIV=${NPROC_RIV:-1} 
-    [ "$CREDAS" ] && RIVEXE=${RIVEXE:-$CREDAS/bin/$MACHTYPE/riv/model}  && \
-	RIVNAMREF=${RIVNAMREF:-$CREDAS/riv/namelist} && \
-	DATA_RIV=${DATA_RIV:-$CREDAS/riv/data} 	
     LRIVOUT=${LRIVOUT:-1}
     [ $LRIVIOS -eq 1 ] && LRIVOUT=0
     [ -z $RIVNAMREF ] && echo "RIVNAMREF variable must be set to the river routing model namelist filename" && err=1 
@@ -632,7 +578,6 @@ if [ $LRIV -eq 1 ]; then
     [ $LRIVOUT -eq 1 ] && [ -z $RIVOUTARCH ] && [ "$EXPARCHDIR" ] && RIVOUTARCH="$EXPARCHDIR"/riv/output
     [ -z $RIVOUTARCH ] && [ $LRIVOUT -eq 1 ] && echo "RIVOUTARCH variable must be set to a relative directory which will host the river model diagnostics" && err=1
     [ -z $DATA_RIV ] && echo "DATA_RIV variable must be set the river model data directory "  && err=1
-    [ -z $RIVREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && RIVREST=$CREDAS/riv/restarts/$CREDAS_RESTARTS
     [ -z $RIVREST ] && echo "RIVREST variable must be set to a river model restart filename" && err=1 
     [ ! -x $TOOL/post_river.sh ] && echo "$TOOL must host an executable post_river.sh script"&& err=1
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
@@ -656,9 +601,6 @@ if [ $LNIS -eq 1 ]; then
 	[ -z $NISEXE ] || [ ! -x $NISEXE ] && \
 	    echo "NISEXE ($NISEXE) must be set to an executable atmospheric model program"  && err=1
     fi
-    [ "$CREDAS" ] && EXE=${NISEXE:-$CREDAS/bin/$MACHTYPE/nis/model}  && \
-	NISNAMREF=${NISNAMREF:-$CREDAS/nis/namelist} && \
-	DATA_NIS=${DATA_NIS:-$CREDAS/nis/data} 	
     LNISREST=${LNISREST:-1}
     LNISOUT=${LNISOUT:-1}
     [ -z $NISNAMREF ] && echo "NISNAMREF variable must be set to the namelist filename for added model" && err=1 
@@ -667,7 +609,6 @@ if [ $LNIS -eq 1 ]; then
     [ -z $NISOUTARCH ] && [ "$EXPARCHDIR" ] && NISOUTARCH="$EXPARCHDIR"/nis/output
     [ -z $NISOUTARCH ] && [ $LNISOUT -eq 1 ] && echo "NISOUTARCH variable must be set to a relative directory which will host the Northern Ice Sheet model diagnostics" && err=1
     [ -z $DATA_NIS ] && echo "DATA_NIS variable must be set to the added model fixed data directory "  && err=1
-    [ -z $NISREST ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && NISREST=$CREDAS/nis/restarts/$CREDAS_RESTARTS
     [ -z $NISREST ] && [ $LNISREST -eq 1 ] && echo "NISREST variable must be set to a restart filename for added model" && err=1 
     UPDNAMNIS=${UPDNAMNIS:-$TOOL/update_namnis.sh}
     [ ! -x "$UPDNAMNIS" ] && [ $UPDNAMNIS != echo ] && echo "UPDNAMNIS script $UPDNAMNIS must be executable" && err=1
@@ -724,15 +665,12 @@ if [ $LICE -eq 1 ] ; then
     LICEREST=${LICEREST:-${LICE:-1}}
     [ ${LICEIOS:=0} -eq 1 ] && LICEOUT=0 # Means that the cross-components handling of Xios outputs will be used
     LICEOUT=${LICEOUT:-${LICE:-1}}
-    [ "$CREDAS" ] && ICENAMREF=${ICENAMREF:-$CREDAS/ice/namelist}
     [ -z $ICENAMREF ] && echo "ICENAMREF variable must be set to the sea-ice model namelist filename" && err=1 
     [ -z $ICERESARCH ] && [ "$EXPARCHDIR" ] && ICERESARCH="$EXPARCHDIR"/ice/restart
     [ -z $ICERESARCH ] && echo "ICERESARCH variable must be set to a relative directory which will host the ice model restart files" && err=1
     [ -z $ICEOUTARCH ] && [ "$EXPARCHDIR" ] && ICEOUTARCH="$EXPARCHDIR"/ice/output
     [ -z $ICEOUTARCH ] && [ $LICEOUT -eq 1 ] && \
 	echo "ICEOUTARCH variable must be set to a relative directory which will host the ice model diagnostics" && err=1
-    [ $LICEREST -eq 1 ] && [ -z $ICEREST ] && [ $LLIM -eq 0 ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && \
-	ICEREST=$CREDAS/ice/restarts/$CREDAS_RESTARTS
     [ $LICEREST -eq 1 -a -z "$ICEREST" ] && echo "ICEREST variable must be set to an ice model restart filename" && err=1 
     [ -z $ICEEXE ] && [ ! -x $ICEEXE ] && echo "ICEEXE variable ($ICEEXE) must be set to an executable seaice model program when NPROC_ICE > 0"  && err=1
     # Do we have NetCDF format for Gelato outputs ?
@@ -770,10 +708,6 @@ if [ $LCPL -eq 1 ] ; then
     if [ -z $NPROC_CPL ] ; then 
 	if [ -z "$CPLEXE" ] ; then NPROC_CPL=0 ; else NPROC_CPL=1 ; fi
     fi
-    [ "$CREDAS" ] && \
-	CPLNAMREF=${CPLNAMREF:-$CREDAS/cpl/namelist} && \
-	DATA_CPL=${DATA_CPL:-$CREDAS/cpl/data} 	&&\
-	DATA_IOS_WEIGHTS=${DATA_IOS_WEIGHTS:-$CREDAS/ios/data} 	
     FRCPL=${FRCPL:-86400} #coupling period
     [ -z $CPLNAMREF ] && echo "CPLNAMREF variable must be set to the coupler namelist filename" && err=1 
     [ -z $CPLRESARCH ] && [ "$EXPARCHDIR" ] && CPLRESARCH="$EXPARCHDIR"/cpl/restart
@@ -789,7 +723,6 @@ if [ $LCPL -eq 1 ] ; then
     # CPLxxxRESIO= Names of restart inputs as expected by models
 
     if [ $LATM -eq 1 ] ; then 
-	[ -z $CPLATMRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLATMRES=$CREDAS/cpl/restarts/atm/$CREDAS_RESTARTS
 	if [ -z $CPLATMRES ] ; then echo "CPLATMRES variable must be set to a coupler atmospheric restart filename" && err=1 
         else 
 	  CPLATMRESGEN=${CPLATMRESGEN:-$EXPID.cpl.atm.P_DDDD_.nc}
@@ -807,7 +740,6 @@ if [ $LCPL -eq 1 ] ; then
 	fi
     fi
     if [ $LOCE -eq 1 ] ; then 
-	[ -z $CPLOCERES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLOCERES=$CREDAS/cpl/restarts/oce/$CREDAS_RESTARTS
 	if [ -z $CPLOCERES ] ; then echo "CPLOCERES variable must be set to a coupler ocean restart filename" && err=1
         else  
 	    CPLOCERESGEN=${CPLOCERESGEN:-$EXPID.cpl.oce.P_DDDD_.nc}
@@ -823,7 +755,6 @@ if [ $LCPL -eq 1 ] ; then
 	fi
     fi
     if [ $LRIV -eq 1 ] ; then 
-	[ -z $CPLRIVRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLRIVRES=$CREDAS/cpl/restarts/riv/$CREDAS_RESTARTS
 	if [ -z $CPLRIVRES ] ; then 
 #	    echo "CPLRIVRES variable must be set to a coupler river restart filename" && err=1 
 	    echo "Assuming that the coupler does not need a restart for the river model"
@@ -834,7 +765,6 @@ if [ $LCPL -eq 1 ] ; then
         fi
     fi
     if [ $LNIS -eq 1 ] ; then 
-	#[ -z $CPLNISRES ] && [ "$CREDAS" ] && [ "$CREDAS_RESTARTS" ] && CPLNISRES=$CREDAS/cpl/restarts/nis/$CREDAS_RESTARTS
 	if [ -z $CPLNISRES ] ; then echo "Assuming that the coupler has no input from component NIS" 
 	else 
 	    CPLNISRESIO=${CPLNISRESIO:-nis.nc} ;
