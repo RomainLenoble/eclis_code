@@ -173,15 +173,7 @@ fi
 
 if [ ${LCOMPAT_64:-0} -eq 1 ] ; then # Ensure compatibility with Eclis versions before 6.4
     LSFXCPL=${LSFXCPL:-0}
-
     CPLLISTOUT=${CPLLISTOUT:-cplout*}
-
-    RIVRESIN=${RIVRESIN:-restart.trip}
-    RIVRESOUT=${RIVRESOUT:-restart.trip.new}
-    RIVLISTOUT=${RIVLISTOUT:-output.trip}
-    POSTRIV=${POSTRIV:-$TOOL/post_river.sh} 
-    UPDNAMRIV=${UPDNAMRIV:-$TOOL/update_namtrp.sh}
-    RIVNAM=${RIVNAM:-namtrp}
 fi
 
 NO_MPI=0 # Default case is to use MPI
@@ -569,7 +561,6 @@ if [ $LRIV -eq 1 ]; then
     [ -z $RIVOUTARCH ] && [ $LRIVOUT -eq 1 ] && echo "RIVOUTARCH variable must be set to a relative directory which will host the river model diagnostics" && err=1
     [ -z $DATA_RIV ] && echo "DATA_RIV variable must be set the river model data directory "  && err=1
     [ -z $RIVREST ] && echo "RIVREST variable must be set to a river model restart filename" && err=1 
-    [ ! -x $TOOL/post_river.sh ] && echo "$TOOL must host an executable post_river.sh script"&& err=1
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
     RIVRESGEN=${RIVRESGEN:-$EXPID.rst.trp.P_DDDD_.nc}
 
