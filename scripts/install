@@ -359,8 +359,6 @@ if [ $LATM -eq 1 ] ; then
 	    err=1 ; 
 	fi
     fi
-    [ ${ASCEXE:-no}hay != nohay ] && [ ! -x $ASCEXE ] && \
-	echo "When set, ASCEXE variable must be set to a valid executable (used for populating Arpege restarts with some Surfex diags )" && err=1
     [ -z $ATMREST ] && echo "ATMREST variable must be set to an atmospheric restart filename" && err=1
     DATRES=${DATRES:-$TOOL/datres}
     [ ! -x $DATRES ] && echo "DATRES must provide an executable datres "&& err=1

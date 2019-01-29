@@ -200,7 +200,8 @@ fi
 if [ $LIOXOUT -eq 1 ] ; then 
   mkdir -p $IOXDIR 
   rm -fR ${IOXDIR}.$RESDATE  
-  if [ ${LIOXSAFE:-0} -ne 1 ] ; then 
+  if [ ${LIOXSAFE:-0} -ne 1 ] ; then
+     # Incremental mode
      # Get Xios restart 
      [ $LIOXREST -eq 1 -o $RESDATE -gt $INIDATE ] && \
          RECUP $( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE}) $RESTART/iox ${IOXRESARCH} ftres
@@ -982,10 +983,6 @@ fi
   fi
   # Only save on cougar one out of $SAVE_PER restart files 
   if [ $((10#$MONTH%SAVE_PER)) -eq 0 ] ; then
-     # If relevant and possible, complement arpege restart with surfex diags
-    if [ $LATM -eq 1 -a  $LLSM -eq 1 -a ${ASCEXE:-no} != no ]  ; then 
-            $ASCEXE $(printf "SFX+%04d.fa" $NSTOP) $RESTART/atm/$( SUBS ${ATMRESGEN} _DDDD_ ${NEXTDATE})
-    fi
     cat ftputres.${RESDATE} >> $FTEXP/ftputres.${RESDATE}
   fi
   #
