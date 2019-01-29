@@ -490,8 +490,13 @@ fi
 
 
 if [ $LOCE -eq 1 ] ; then
-    [ -z $NPROC_OCE ] && echo "Must set NPROC_OCE" && err=1 
+    [ -z $NPROC_OCE ] && echo "Must set NPROC_OCE" && err=1
     LOCEREST=${LOCEREST:-1}
+    [ -z $REBUILD ] && \
+	echo "You must set REBUILD to the name of a rebuild binary; you may use $ECLIS/toolbox/rebuild_nemo," && \
+	echo "but this is not recommended, because it is an orphan binary (lost sources)" && \
+	err=1
+	#REBUILD=$ECLIS/toolbox/rebuild_nemo
     [ ${LOCEIOS:=0} -eq 1 ] && LOCEOUT=0 # Means that the cross-components handling of Xios outputs will be used
     LOCEOUT=${LOCEOUT:-1}
     [ -z $OCENAMREF ] && echo "OCENAMREF variable must be set to the ocean model namelist filename" && err=1 
