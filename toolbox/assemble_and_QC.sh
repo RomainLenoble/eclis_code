@@ -24,8 +24,8 @@
 # vaut mieux pouvoir mettre les outputs ailleurs que dans IOXOUTARCH; ca se fait alors via ALTOUTARCH
 # (et concerne bien sur uniquement les fichiers matchant un des PATTERNS)
 
-# Ensuite, le script enchaine des post-traitements / corrections, avant de passer aux scripts de 
-# QC et à la sauvegarde des output, qu'on peut désactiver en mettant DONT_SEND (arg#2) à 1
+# Ensuite, le script enchaine les post-traitements / corrections du script UPOSTPRO, avant de passer 
+# aux scripts de  QC et à la sauvegarde des output, qu'on peut désactiver en mettant DONT_SEND (arg#2) à 1
 
 # Le script supprime de /scratch les données qu'il a générées (ou en les assemblant, ou en les récupérant
 # d'hendrix); ce, sauf si CAN_ERASE_DATADIR est mis 0 
@@ -90,29 +90,21 @@ setx="set -x"  # Pour un mode verbeux
 
 $setx
 [[ $0 != *slurm* ]] && maxproc=1
+
 maxproc=${maxproc:-40} ; export maxproc
 MUST_NCRCAT=${1:-0} # should we assemble data from subdirs before any other task
 DONT_SEND=${2:-0} # for the rare case one doesn't want to archive post-processed files
 CARRY_ON_NCRCAT=${3:-0}
 LSAVEORIGINALS=${4:-1} # if working with data from local dir, default is to
                        # save a copy after assembling (if any) and before post-pro
+
 PATTERNS=${PATTERNS:-'.*'}  # filter when getting data from hendrix
 echo IOXOUTARCH=$IOXOUTARCH  # hendrix input dir (if IOXKEEPDIR is empty) and default output dir
 echo ALTOUTARCH=$ALTOUTARCH # hendrix output dir (optional, default is IOXOUTARCH)
 echo IOXKEEPDIR=$IOXKEEPDIR # local dir containing simulation output (can be "" -> get data from IOXOUTARCH)
 echo RAZ_DATADIR=${RAZ_DATADIR:=0} # when getting files from hendrix, default is to re-use already dowloaded data
-
-echo LFIX_UA7H=${LFIX_UA7H:=1} # toggles for various post-processing
-echo LFIX_HISTORY=${LFIX_HISTORY:=1}
-echo LFIX_OZONE=${LFIX_OZONE:=1}
-echo LFIX_BGCHEM=${LFIX_BGCHEM:=1}
-echo LFIX_STDNAMES=${LFIX_STDNAMES:=1}
-echo LFIX_PARENT_LABEL=${LFIX_PARENT_LABEL:=1}
-echo LFIX_PARENT_NONE=${LFIX_PARENT_NONE:=1}
-echo LFIX_AREA_IN_OCE_FILES=${LFIX_AREA_IN_OCE_FILES:=1}
-echo UPOSTPRO=${UPOSTPRO:-no}; export UPOSTPRO
-
-echo SPLIT_FREQ=${SPLIT_FREQ} 
+echo UPOSTPRO=${UPOSTPRO:-no}; export UPOSTPRO # Script implementing datafiles post-processing
+echo SPLIT_FREQ=${SPLIT_FREQ} # Either a file telling which split duration per (variable,table) or a MAXSIZE (Mbytes)
 echo NCTIME=$NCTIME # quality control scripts
 echo PREPARE=$PREPARE
 echo PNQC=$PNQC
@@ -245,73 +237,11 @@ else # Must get data from hendrix
 fi
 
 ########################################################################################
-# Launch all postpros
+# Launch postpros
 ########################################################################################
-
-module purge >/dev/null 2>&1
-module load intel netcdf/4.4.0 nco/4.5.5 >/dev/null 2>&1
-
-# Remove a variable that is erroneously produced by CNRM-CM6
-rm -f $DATADIR/nep_*_CNRM-CM6-1_*.nc 2>/dev/null
-
-if [ $LFIX_UA7H -eq 1 ] ; then
-    echo -e "\nFixing ua7h & Co.\n"
-    time $here/fix_ua7h_and_co.sh  > $LISTINGS/fix_ua7h_and_co.out.$sji 2>&1
-fi
-
-if [ $LFIX_OZONE -eq 1 ] ; then
-    echo -e "\nFixing  ozone\n"
-    time cd $DATADIR ; echo $(ls o3_*_CNRM-CM6-1_*nc 2>/dev/null)| \
-          xargs -P$maxproc $here/fix_ozone.sh  > $LISTINGS/fix_ozone.out.$sji 2>&1
-fi 
-
-if  [[ $EXPID =~ CNRM-ESM2-1.* ]] &&  [ $LFIX_BGCHEM -eq 1 ] ; then
-    echo -e "\nFixing  ocnBgChem -> oncBgchem\n"
-    time (cd $DATADIR ; echo $(ls *_O???_CNRM-ESM2-1*.nc *_E*_CNRM-ESM2-1*.nc *_HOMO???_CNRM-ESM2-1*.nc 2>/dev/null) | \
-	      xargs -P$maxproc $here/fix_ocnBgChem.sh) >\
-	 $LISTINGS/fix_ocnBgChem_names.out.$sji 2>&1
-fi 
-
-if [ $LFIX_STDNAMES -eq 1 ] ; then
-    echo -e "\nFixing  standard names"
-    time $here/fix_standard_names.sh $DATADIR > $LISTINGS/fix_standard_names.out.$sji 2>&1
-fi 
-
-# Fix branch_times for some experiments that were launched with wrong parameters
-if [[ $EXPID =~ CNRM-ESM2-1_ssp.* ]] || [[ $EXPID =~ CNRM-ESM2-1_hist.*-1950HC.* ]] ; then 
-    echo -e "\nFixing  branch times"
-    time $here/fix_branch_times.sh $DATADIR > $LISTINGS/fix_branch_time.out.$sji 2>&1 
-fi 
-
-# Fix parent_variant_label
-if [[ $EXPID == *hist* || $EXPID == *abrupt* ]] && [ $LFIX_PARENT_LABEL -eq 1 ] ; then
-    echo -e "\nFixing  parent variant label"
-    time $here/fix_parent_label.sh $DATADIR > $LISTINGS/fix_parent_label.out.$sji 2>&1
-fi 
-#
-if [ $LFIX_PARENT_NONE -eq 1 ] ; then
-    echo -e "\nAdding some attributes with value 'no parent' when they are missing"
-    time $here/fix_parent_none.sh $DATADIR  > $LISTINGS/fix_parent_none.out.$sji 2>&1
-fi
-#
-if [ $LFIX_HISTORY -eq 1 ] ; then
-    echo -e "\nDeleting  history\n"
-    time $here/fix_history.sh $DATADIR  > $LISTINGS/fix_history.out.$sji 2>&1
-fi
-#
-if [[ $LFIX_AREA_IN_OCE_FILES -eq 1 && $EXPID == *OMIP* ]] ; then
-    echo -e "\nDeleting  area variable in oce files \n"
-    # This is used only for a limited number of CMIP6 experiments done
-    # with a wrong Nemo binary
-    cd $DATADIR ;
-    time { ls *.nc | xargs -P 10 -n 1 bash -c \
-          " for f ; do ncdump -h \$f | grep -q 'float area(y, x) ;' && ncks -a -O -x -v area \$f \$f ; done ; " \
-          bash > $LISTINGS/fix_area_in_oce.out.$sji 2>&1 ; 
-		       > $LISTINGS/fix_area_in_oce.out.$sji 2>&1 ; }
-fi
-
 if [ ${UPOSTPRO:-no} != no ] ; then
-    echo -e "\nUSer define post-processing : $UPOSTPRO"
+    echo -e "\nUser defined post-processing : $UPOSTPRO"
+    export EXPID DATADIR LISTINGS maxproc sji
     time $UPOSTPRO $DATADIR  > $LISTINGS/postpro.out.$sji 2>&1
 fi
 

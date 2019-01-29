@@ -2,7 +2,7 @@
 # ==================================================================================
 # -- Merges Nemo outputs of the designated directory, making a smart analysis 
 # of filenames (and removes files taking part in the merge )
-# Make use of the scalar version of rebuild executable
+# Make use of the scalar version of rebuild executable, or of $REBUILD if set
 # Does nothing if only one file per filename pattern
 # ==================================================================================
 

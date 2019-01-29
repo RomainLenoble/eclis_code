@@ -1,0 +1,56 @@
+#!/bin/bash
+# The set of post-processing that were used for most CMIP6 simulation with CNRM-CM
+set -x
+
+here=${scripts_dir:-$(cd $(dirname $0) ; pwd)}
+
+module purge >/dev/null 2>&1
+module load intel netcdf/4.4.0 nco/4.5.5 >/dev/null 2>&1
+
+# Remove a variable that is erroneously produced by CNRM-CM6
+rm -f $DATADIR/nep_*_CNRM-CM6-1_*.nc 2>/dev/null
+
+echo -e "\nFixing ua7h & Co.\n"
+time $here/fix_ua7h_and_co.sh  > $LISTINGS/fix_ua7h_and_co.out.$sji 2>&1
+
+echo -e "\nFixing  ozone\n"
+time cd $DATADIR ; echo $(ls o3_*_CNRM-CM6-1_*nc 2>/dev/null)| \
+    xargs -P$maxproc $here/fix_ozone.sh  > $LISTINGS/fix_ozone.out.$sji 2>&1
+
+echo -e "\nFixing  ocnBgChem -> oncBgchem\n"
+time (cd $DATADIR ; echo $(ls *_O???_CNRM-ESM2-1*.nc *_E*_CNRM-ESM2-1*.nc *_HOMO???_CNRM-ESM2-1*.nc 2>/dev/null) | \
+	  xargs -P$maxproc $here/fix_ocnBgChem.sh) >\
+     $LISTINGS/fix_ocnBgChem_names.out.$sji 2>&1
+
+echo -e "\nFixing  standard names"
+time $here/fix_standard_names.sh $DATADIR > $LISTINGS/fix_standard_names.out.$sji 2>&1
+
+# Fix branch_times for some experiments that were launched with wrong parameters
+if [[ $EXPID =~ CNRM-ESM2-1_ssp.* ]] || [[ $EXPID =~ CNRM-ESM2-1_hist.*-1950HC.* ]] ; then 
+    echo -e "\nFixing  branch times"
+    time $here/fix_branch_times.sh $DATADIR > $LISTINGS/fix_branch_time.out.$sji 2>&1 
+fi 
+
+# Fix parent_variant_label
+if [[ $EXPID == *hist* || $EXPID == *abrupt* ]] ; then
+    echo -e "\nFixing  parent variant label"
+    time $here/fix_parent_label.sh $DATADIR > $LISTINGS/fix_parent_label.out.$sji 2>&1
+fi 
+#
+echo -e "\nAdding some attributes with value 'no parent' when they are missing"
+time $here/fix_parent_none.sh $DATADIR  > $LISTINGS/fix_parent_none.out.$sji 2>&1
+#
+echo -e "\nDeleting  history\n"
+time $here/fix_history.sh $DATADIR  > $LISTINGS/fix_history.out.$sji 2>&1
+#
+if [[ $EXPID == *OMIP* ]] ; then
+    echo -e "\nDeleting  area variable in oce files \n"
+    # This is used only for a limited number of CMIP6 experiments done
+    # with a wrong Nemo binary
+    cd $DATADIR ;
+    time { ls *.nc | xargs -P 10 -n 1 bash -c \
+          " for f ; do ncdump -h \$f | grep -q 'float area(y, x) ;' && ncks -a -O -x -v area \$f \$f ; done ; " \
+          bash > $LISTINGS/fix_area_in_oce.out.$sji 2>&1 ; 
+		       > $LISTINGS/fix_area_in_oce.out.$sji 2>&1 ; }
+fi
+
