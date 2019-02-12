@@ -43,4 +43,4 @@ EOF
   ln -sf $( FORCING $FORSIT $YEARP1   $MONTHP1   ${YEAR_SIT:-$YEAR_SST} ) SIT_SUIV
   ln -sf $( FORCING $FORSIT $YEARP2   $MONTHP2   ${YEAR_SIT:-$YEAR_SST} ) SIT_SUIV2
   ln -sf $( FORCING $FORSIT $YEAR     $MONTH     ${YEAR_SIT:-$YEAR_SST} ) SIT
-  ! readlink -e SIT || ! readlink -e SIT_PREC || ! readlink -e SIT_SUIV || ! readlink -e SIT_SUIV2 && ERROR
+ # ! readlink -e SIT || ! readlink -e SIT_PREC || ! readlink -e SIT_SUIV || ! readlink -e SIT_SUIV2 && ERROR
