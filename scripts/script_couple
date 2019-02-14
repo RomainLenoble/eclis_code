@@ -775,14 +775,6 @@ fi
    fi
   #
   if [ -z "$UPDCLISFX" -a -z "$UPDCLIARP" ] ; then 
-    # Old updcli scheme
-    if [ ${DO_UPDCLI:-0} -eq 1 ]  ; then 
-       ./updcligen > stdo_updcli.lst 2>&1 || \
-        { echo ERROR ; cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst  ; $LS -l ; ERROR ;  }
-       cp stdo_updcli.lst [DIRREL]/last_stdo_updcli.lst
-       rm -f SST SST_PREC SST_SUIV SST_SUIV2 SSS SSS_PREC SSS_SUIV SSS_SUIV2
-       rm -f SIC SIC_PREC SIC_SUIV SIC_SUIV2 SIT SIT_PREC SIT_SUIV SIT_SUIV2
-    fi
     if [ $LATM -eq 1 ] ; then 
        if [ -f ./updozo ] ; then   
          ./updozo > stdo_updozo.lst 2>&1 || { cp stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst ; $LS -l ; ERROR;  }

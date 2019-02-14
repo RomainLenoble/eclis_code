@@ -39,20 +39,34 @@ EOF
 #################################################################################
 [ PLUGIN_COMPUTE_BEFORE ]
   # Prepare SIC forcing files for updsst
-#  if [ ${INTERNAL_LOOP -eq 1 ] ; then
-#     ln -sf $( FORCING $FORSIC $PREVYEAR $PREVMONTH ${YEAR_SIC:-$YEAR_SST} ) SIC_PREC
-#     ln -sf $( FORCING $FORSIC $YEARP1   $MONTHP1   ${YEAR_SIC:-$YEAR_SST} ) SIC_SUIV
-#     ln -sf $( FORCING $FORSIC $YEARP2   $MONTHP2   ${YEAR_SIC:-$YEAR_SST} ) SIC_SUIV2
-#     ln -sf $( FORCING $FORSIC $YEAR     $MONTH     ${YEAR_SIC:-$YEAR_SST} ) SIC
-#     #! readlink -e SIC || ! readlink -e SIC_PREC || ! readlink -e SIC_SUIV || ! readlink -e SIC_SUIV2 && ERROR
-#  else
+  if [ ${INTERNAL_LOOP} -eq 1 ] ; then
+#  OLD CASE
+    ln -sf $( FORCING $FORSIC $PREVYEAR $PREVMONTH $YEAR_SIC ) SIC_PREC
+    ln -sf $( FORCING $FORSIC $YEAR     $MONTH     $YEAR_SIC ) SIC
+    ln -sf $( FORCING $FORSIC $YEARP1   $MONTHP1   $YEAR_SIC ) SIC_SUIV
+    ln -sf $( FORCING $FORSIC $YEARP2   $MONTHP2   $YEAR_SIC ) SIC_SUIV2
+## NEW CASE
+    ln -sf $( FORCING $FORSIC $PREVYEAR $PREVMONTH $YEAR_SIC ) SIC_00
+    ln -sf $( FORCING $FORSIC $YEAR     $MONTH     $YEAR_SIC ) SIC_01
+    ln -sf $( FORCING $FORSIC $YEARP1   $MONTHP1   $YEAR_SIC ) SIC_02
+    ln -sf $( FORCING $FORSIC $YEARP2   $MONTHP2   $YEAR_SIC ) SIC_03
+# need to read 14 files in updclisfx but not used in the model 
+    i=4
+    while [ $i -le 14 ] ; do
+      ln -sf $( FORCING $FORSIC $YEARP2   $MONTHP2   $YEAR_SIC ) SIC_$( printf "%02d" $i )
+      i=$(( i + 1 ))
+    done
+  else
+#MTOOL include files=cnrm-cm.date
+    ln -sf $( FORCING $FORSIC $YEAR $MONTH $YEAR_SIC ) SIC_00
+    i=0
 #MTOOL include files=cnrm-cm.loop_begin
-     ln -sf $( FORCING $FORSIC $PREVYEAR $PREVMONTH ${YEAR_SIC:-$YEAR_SST} ) SIC_PREC
-     ln -sf $( FORCING $FORSIC $YEARP1   $MONTHP1   ${YEAR_SIC:-$YEAR_SST} ) SIC_SUIV
-     ln -sf $( FORCING $FORSIC $YEARP2   $MONTHP2   ${YEAR_SIC:-$YEAR_SST} ) SIC_SUIV2
-     ln -sf $( FORCING $FORSIC $YEAR     $MONTH     ${YEAR_SIC:-$YEAR_SST} ) SIC
-     #! readlink -e SIC || ! readlink -e SIC_PREC || ! readlink -e SIC_SUIV || ! readlink -e SIC_SUIV2 && ERROR
+    i=$(( i + 1 ))
+    ln -sf $( FORCING $FORSIC $YEAR     $MONTH     $YEAR_SIC ) SIC_$( printf "%02d" $i )
 #MTOOL include files=cnrm-cm.loop_end
 #MTOOL include files=cnrm-cm.date
-#  fi
-
+    i=$(( i + 1 ))
+    ln -sf $( FORCING $FORSIC $YEARP1   $MONTHP1   $YEAR_SIC ) SIC_$( printf "%02d" $i )
+    i=$(( i + 1 ))
+    ln -sf $( FORCING $FORSIC $YEARP2   $MONTHP2   $YEAR_SIC ) SIC_$( printf "%02d" $i )
+  fi
