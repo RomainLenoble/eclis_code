@@ -438,7 +438,7 @@ if [ $LIOXOUT -eq 1 ] ; then
     #
     if [ ${LIOXSAFE:=0} -eq 1 ] ; then
 	[ ${LIOXKEEP:-0} -ne 1 ] && echo "Setting LIOXKEEP=1 because LIOXSAFE=1" && LIOXKEEP=1
-	[ ${LIOXPUT:-1} -ne 0 ]  && echo "Setting LIOXPUT=0  because LIOXSAFE=1" &&  LIOXPUT=1
+	[ ${LIOXPUT:-1} -ne 0 ]  && echo "Setting LIOXPUT=0  because LIOXSAFE=1" &&  LIOXPUT=0
 	# Use a post-processing which moves all files except empty one
 	POSTIOX=${POSTIOX:-$ECLIS/toolbox/postxios_nmonth.sh}
     else
