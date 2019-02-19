@@ -10,7 +10,8 @@ out=$1
 max_size=$2 # in Mbytes
 max_size=$(( max_size * 1000 )) #convert to kbytes
 testing=$3
-dir=$4 ; dir=$(cd $dir ; pwd)
+hdl=${4:-"21.14100"}
+dir=$5 ; dir=$(cd $dir ; pwd)
 log=$out/log/$(basename $dir) ; mkdir -p $out/log ; > $log
 
 # A regular expression to match various parts of filenames
@@ -176,7 +177,7 @@ do_cat () {
 	    name=$(echo $lastfilename | sed -r -e "s/$regexp/\1_${actual_begin}\3\4\5/")
 	    if [ $testing -eq 0 ] ; then 
 		ncrcat -h -H -O $tocat $out/${name}.nc 
-		ncatted -h -O -a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $out/${name}.nc
+		ncatted -h -O -a tracking_id,global,m,c,"hdl:$hdl/$(uuidgen)" $out/${name}.nc
 	    else
 		touch $out/$name"_"$tocatsize.nc
 	    fi

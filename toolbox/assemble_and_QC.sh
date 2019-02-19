@@ -97,7 +97,7 @@ DONT_SEND=${2:-0} # for the rare case one doesn't want to archive post-processed
 CARRY_ON_NCRCAT=${3:-0}
 LSAVEORIGINALS=${4:-1} # if working with data from local dir, default is to
                        # save a copy after assembling (if any) and before post-pro
-
+HDL=${HDL:-"21.14100"}
 PATTERNS=${PATTERNS:-'.*'}  # filter when getting data from hendrix
 echo IOXOUTARCH=$IOXOUTARCH  # hendrix input dir (if IOXKEEPDIR is empty) and default output dir
 echo ALTOUTARCH=$ALTOUTARCH # hendrix output dir (optional, default is IOXOUTARCH)
@@ -144,10 +144,10 @@ OUTARCH=${ALTOUTARCH:-$IOXOUTARCH}
 
 if [ $IOXKEEPDIR ] ; then # means data is already on the file system
     #
-    DATADIR=${DATADIR:-$IOXKEEPDIR/assembled}
     if [ $MUST_NCRCAT -eq 1 ] ; then
+	DATADIR=${DATADIR:-$IOXKEEPDIR/assembled}
 	echo -e "\nNcrcat-ing data\n"
-	time $here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR $CARRY_ON_NCRCAT "" "" "$SPLIT_FREQ" > $LISTINGS/ncrcat.out.$sji 2>&1
+	time $here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR $CARRY_ON_NCRCAT "" "" "$SPLIT_FREQ" $HDL > $LISTINGS/ncrcat.out.$sji 2>&1
 
 	if [ $? -eq 0 ] ; then 
 	    echo -e "\n----------------------------------------------------------------------------------" 
@@ -162,6 +162,10 @@ if [ $IOXKEEPDIR ] ; then # means data is already on the file system
 	    echo "See $LISTINGS/ncrcat.out.$sji and $(ls $DATADIR/log/*)" 
 	    exit 1
 	fi
+    else
+	# Should be the case of purely incremental runs, or of a provided DATADIR
+	# holding already assembled files
+	DATADIR=${DATADIR:-$IOXKEEPDIR} 
     fi
     #
     if [ $LSAVEORIGINALS -eq 1 ] && [[ $DATADIR == */assembled ]] ; then

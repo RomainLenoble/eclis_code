@@ -8,7 +8,8 @@ set -e
 out=$1
 sizes=$2
 testing==${3:-0}
-dir=$4
+hdl=${4:-"21.14100"}
+dir=$5
 log=$out/log/$dir ; mkdir -p $out/log ; > $log
 
 # A regular expression to match various parts of filenames
@@ -90,7 +91,7 @@ do_cat () {
     if [ $nb -gt 1 ] ; then 
 	name=$(echo $lastfile | sed -r -e "s/$regexp/\1_${verybegin}\3\4\5/")
 	ncrcat -h -H -O $tocat $out/${name}.nc 
-	ncatted -h -O -a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $out/${name}.nc 
+	ncatted -h -O -a tracking_id,global,m,c,"hdl:$hdl/$(uuidgen)" $out/${name}.nc 
     else
 	cp $tocat $out 
     fi

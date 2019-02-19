@@ -350,7 +350,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	LIOXREST=$LIOXREST
 	IOXSAVEPER=$IOXSAVEPER
 	LIOXKEEP=$LIOXKEEP
-	IOXKEEPDIR=$IOXKEEPDIR
+	IOXKEEPDIR=${IOXKEEPDIR:-/tmp}
+	HDL=${HDL} # Eclis provide that var to script assemble_and_QC.sh. Used for uuid syntax in assembled files
 	#
 	LDR=$LDR
 	# At install, we had : 

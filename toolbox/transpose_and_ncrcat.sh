@@ -71,6 +71,8 @@ carry_on=${3:-0} # if set to 1, no transpose step, no intital steps, only ncrcat
 raz=${4:-1}  # Do you want to start from scratch (default) or to complement a previous run
 on_fly=${5:-0} # If set to 1, last dir is skipped (useful if simulation is still running and files are not complete in last dir)
 split_freqs=${6:-/scratch/CMIP6/V2/data/dr2xml/tl127/splitfreqs.dat} # To drive file sizes. Can also provide rather a max size (in Mbytes)
+hdl=${7:-"21.14100"}
+
 pattern=${pattern:-"*nc"}
 testing=${testing:-0}
 
@@ -145,7 +147,7 @@ if [ "$vtdirs" ] ; then
     else catscript=$here/ncrcat_dir_by_size.sh ; fi
     #
     echo $vtdirs | \
-	xargs -P$maxproc -n1 $catscript $out $split_freqs $testing
+	xargs -P$maxproc -n1 $catscript $out $split_freqs "$testing" $hdl
     if [ $? -ne 0 ] ; then
 	echo "Some error(s) occured, see reports in $(ls $out/log)"
 	exit 1
