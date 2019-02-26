@@ -16,7 +16,7 @@
 
 set -ex
 
-issues="hus4_6hrPlev wap4__6hrPlev "
+issues="hus4_6hrPlev wap4_6hrPlev "
 issues+="hus7h_6hrPlevPt ta7h_6hrPlevPt ua7h_6hrPlevPt va7h_6hrPlevPt wbtemp7h_6hrPlevPt zg7h_6hrPlevPt "
 issues+="ficeberg2d_Omon hfsifrazil2d_Omon "
 
