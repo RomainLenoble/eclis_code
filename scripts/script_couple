@@ -469,11 +469,10 @@ if [ $RESDATE -eq $INIDATE ] ; then
    if [ $LATM -eq 1 ] ; then 
       # Change the date of the atmospheric and surface restart according to RESDATE
       # Only for the first launch. Done on $RESTART
-      $CPRST ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE}) Restart
-      echo "$YEAR $MONTH $DAY $HOUR"  > bidon_datres
-      $DATRES > stdo_datres.lst 2>&1 || { echo ERROR ; cat stdo_datres.lst ; $LS -l ; ERROR;  }
+      Restart=${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE}) 
+      $DATRES $YEAR $MONTH $DAY $HOUR $Restart > stdo_datres.lst 2>&1 \
+        || { echo ERROR ; cat stdo_datres.lst ; $LS -l ; ERROR;  } 
       cp stdo_datres.lst [DIRREL]/last_stdo_datres.lst
-      mv Restart ${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE})
    fi
    if [ $LLSM -eq 1 ] ; then
      if [ "$LSFXPGD" -eq 1 ] ; then 
@@ -486,12 +485,10 @@ if [ $RESDATE -eq $INIDATE ] ; then
      if [ $SFXFRESIN = PREP.txt ] ; then 
        $HOM_TOOL/change_date_sfx_txt ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR 
      else
-       $CPRST ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) Restart
-       echo $YEAR $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa > stdo_datres_sfx.lst 2>&1  
-       ok=$?
-       cp stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst 
-       [ $ok -ne 0 ] && $LS -l && ERROR
-       mv Restart ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE})
+      Restart=${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) 
+      $DATSFXRES $YEAR $MONTH $DAY $HOUR $Restart > stdo_datres_sfx.lst 2>&1 \
+        || { echo ERROR ; cat stdo_datres_sfx.lst ; $LS -l ; ERROR;  } 
+      cp stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst
      fi
    fi
    if [ $LRIV -eq 1 ] ; then
