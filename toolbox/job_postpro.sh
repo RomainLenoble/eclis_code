@@ -9,17 +9,18 @@ EXPID= #CNRM-ESM2-1_hist-1950HC_r2i1p1f2
 MIP= #AerChemMIP
 user=$(whoami)
 from_hendrix=0          
-NCRCAT=1                
+NCRCAT=1
+CARRY_ON=0
 do_QC=1
 LSAVEORIGINALS=1        
                         
 PROJECT=CMIP6
-PATTERNS=".*"           
+PATTERNS="*nc"           
 DontSaveList=""         # a file containing a list of erroneous files that shouldn't be saved
 QC_is_blocking=1        
 DONT_SEND=0
 
-while getopts m:e:M:u:H:F:a:c:iQ:s:p:b:l:n:o:j:hxzg:r: opt
+while getopts m:e:M:u:H:F:a:c:iQ:s:p:b:l:n:o:j:hxzg:r:s: opt
 do
     case  $opt in
 	m) RUNMAIL=$OPTARG ;;
@@ -31,9 +32,11 @@ do
 	F) FTUSER=$OPTARG ;;
 	a) from_hendrix=$OPTARG ;;
 	c) NCRCAT=$OPTARG ;;
+	C) CARRY_ON=$OPTARG ;;
 	Q) do_QC=$OPTARG ;;
 	i) setdatadir=yes ;;
 	s) LSAVEORIGINALS=$OPTARG; [ ${OPTARG:0:1} = "-" ] && echo "VERSION cannot begin with '-'" && exit ;;
+	z) MAXSIZE=$OPTARG ;;
 	p) PATTERNS=$OPTARG; [ ${OPTARG:0:1} = "-" ] && echo "PATTERNS cannot begin with '-'" && exit ;;
 	b) QC_is_blocking=$OPTARG ;;
 	l) DontSaveList=$OPTARG ;;
@@ -71,13 +74,16 @@ Optionnels :
 \t-g GROUP         Pour simus non CMIP6 : champ GROUP d'Eclis (ça rend le MIP optionnel)
 \t-a from_archive  Faut-il aller chercher les données sur hendrix (0/1) (defaut 0)
 \t-c NCRCAT        Faut-il assembler les données (0/1) (defaut : 1); ne sert que si a=0
+\t-C CARRY_ON      Faut-il poursuivre un assemblage pas terminé (0/1) (defaut : 0)
 \t-i               simu purement Incrémentale, assemblage sans objet
 \t-Q doQC          Faut-il activer le contrôle qualité par nctime et Prepare (default=1)
 \t-s SAVE_ORIGINALS  Faut-il sauver sur hendrix une copie des données assemblées avant post-pro (defaut=1)
 \t-p PATTERNS      regexp de filtre sur les données, quand on les récupère d'hendrix (defaut='.*')
+\t-z MAXSIZE       si pas de fichier splitfreqs.dat alors est la taille maximale des fichiers 
+                   autorisée après concaténation
 \t-o OTHER_SETTINGS commandes shell additionnelles pour transmettre des variables 
 \t                    d'environnement au script appelé (assemble_and_QC.sh). Example :
-\t                    -o 'export nctime_maxproc=10; export maxproc=20; export LFIX_STDNAMES=0'
+\t                    -o 'export nctime_maxproc=10; export maxproc=20; export LFIX_STDNAMES=0; export UPOSTPRO=....'
 \t-j JOB_SETTINGS  Pour passer des arguments additionnels à la commande sbatch, e.g.
 \t                    -j '--time=600 --mem=60gb' 
 
@@ -121,10 +127,10 @@ else
     NCTIME=""; PREPARE=""; PNQC=""
 fi
 
-
+eval CONFDIR=~${user}/relances/$PROJECT/${MIP}/${EXPID}
 if [ $user = $(whoami) ] ; then
     # Use actual relance dir for listings
-    eval RELDIR=~${user}/relances/$PROJECT/${MIP}/${EXPID}
+    RELDIR=$CONFDIR
 else
     # Create a dedicated dir for listings and (if requested) assembled data
     RELDIR=/scratch/work/$(whoami)/postpros/$PROJECT/$MIP/$EXPID ;
@@ -151,10 +157,16 @@ if [ $from_hendrix -ne 0 ] || [ $user != $(whoami) ] ; then
     # want to set explicitly an output dir which is not the input dir
     ALTOUTARCH=/home/$(whoami)/$PROJECT/${MIP}/${EXPID}/iox/output_postprocessed
 fi
-
+SPLIT_FREQ=${CONFDIR}/splitfreqs.dat
+if [ ! -f $SPLIT_FREQ ] ; then
+  MAXSIZECONF=$(grep ASSEMBLE_MAXSIZE $CONFDIR/*conf)
+  SPLIT_FREQ=${MAXSIZECONF#*=}
+fi
+SPLIT_FREQ=${MAXSIZE:-$SPLIT_FREQ}
+echo $SPLIT_FREQ
 jobout=${RELDIR}/listings/assemble_and_QC_postpro.out.%A
 export jobout
 [ "$setdatadir" = "yes" ] && DATADIR=$IOXKEEPDIR
 eval $OTHER_SETTINGS
-export EXPID RUNMAIL PATTERNS NCTIME PREPARE PNQC IOXOUTARCH RELDIR ALTOUTARCH DATADIR QC_is_blocking IOXKEEPDIR DontSaveList FTUSER
-sbatch -N 1 -J ${EXPID}_postpro $JOB_SETTINGS --out=$jobout $here/assemble_and_QC.sh $NCRCAT $DONT_SEND 0 $LSAVEORIGINALS
+export EXPID RUNMAIL PATTERNS NCTIME PREPARE PNQC IOXOUTARCH RELDIR ALTOUTARCH DATADIR QC_is_blocking IOXKEEPDIR DontSaveList FTUSER SPLIT_FREQ
+sbatch -N 1 -J ${EXPID}_postpro $JOB_SETTINGS --out=$jobout $here/assemble_and_QC.sh $NCRCAT $DONT_SEND $CARRY_ON $LSAVEORIGINALS

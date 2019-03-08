@@ -218,11 +218,17 @@ while [ $(echo $files | wc -w ) -gt 0 ] ; do
 	csize=$(ls -Hs $file | cut -d " " -f 1) # in kbytes
 	#
 	if [ $size -eq 0 ] ; then
+            # evaluate the fixed size of the field (not to be added)
+            ncks -O -x -v ${file%%_*} $file fixfield.nc
+            fixedsize=$(ls -Hs fixfield.nc | cut -d " " -f 1)
+            rm fixfield.nc
 	    # First file processed for list $files -> some inits
 	    tocat=" $file"; files="${files/$file/}"; size=$csize ;
 	    previous_end=$end ; tocat_begin=$begin
 	    tocatsize=$size
 	    continue
+        else
+	    size=$(( size - fixedsize ))
 	fi
 	# Accumulate files to cat (in tocat or toadd) only if total size is not   
 	# exceeded and there is some time continuity between files
