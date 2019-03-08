@@ -474,9 +474,9 @@ if [ $RESDATE -eq $INIDATE ] ; then
    if [ $LATM -eq 1 ] ; then 
       # Change the date of the atmospheric and surface restart according to RESDATE
       # Only for the first launch. Done on $RESTART
-      Restart=${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE}) 
-      $DATRES $YEAR $MONTH $DAY $HOUR $Restart > stdo_datres.lst 2>&1 \
-        || { echo ERROR ; cat stdo_datres.lst ; $LS -l ; ERROR;  } 
+      Restart=${RESTART}/atm/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE})
+      ${DATRES} $YEAR $MONTH $DAY $HOUR $Restart > stdo_datres.lst 2>&1 \
+        || { echo ERROR ; cat stdo_datres.lst ; $LS -l ; ERROR;  } ;
       cp stdo_datres.lst [DIRREL]/last_stdo_datres.lst
    fi
    if [ $LLSM -eq 1 ] ; then
@@ -487,13 +487,16 @@ if [ $RESDATE -eq $INIDATE ] ; then
        [ ! -f  ${SFXPGDIN}     ] && gunzip ${SFXPGDIN}.gz
        cd $FTEXP )
      fi 
+     Restart=${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) 
      if [ $SFXFRESIN = PREP.txt ] ; then 
-       $HOM_TOOL/change_date_sfx_txt ${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) $YEAR $MONTH $DAY $HOUR 
+        $HOM_TOOL/change_date_sfx_txt $Restart $YEAR $MONTH $DAY $HOUR 
      else
-      Restart=${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE}) 
-      $DATSFXRES $YEAR $MONTH $DAY $HOUR $Restart > stdo_datres_sfx.lst 2>&1 \
-        || { echo ERROR ; cat stdo_datres_sfx.lst ; $LS -l ; ERROR;  } 
-      cp stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst
+        echo "just padding bash memory..."
+        ${DATSFXRES} $YEAR $MONTH $DAY $HOUR $Restart > stdo_datres_sfx.lst 2>&1 
+        if [ $? -ne 0 ] ; then 
+           echo ERROR ; cat stdo_datres_sfx.lst ; $LS -l ; ERROR
+        fi
+        cp stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst ;
      fi
    fi
    if [ $LRIV -eq 1 ] ; then
