@@ -58,15 +58,16 @@ EOF
     done
   else
 #MTOOL include files=cnrm-cm.date
-    ln -sf $( FORCING $FORSSS $YEAR $MONTH $YEAR_SSS ) SSS_00
+    # change JENDDATE to force a loop over 12 months, to be removed when S
+    # its effect will be removed by the last call to cnrm-cm.dat
+    JENDDATE=$( date -d "$RESDATE + 12month"  '+%Y%m%d' )
+    ENDDATE_1=$JENDDATE
     i=0
 #MTOOL include files=cnrm-cm.loop_begin
+    ln -sf $( FORCING $FORSSS $PREVYEAR     $PREVMONTH     $YEAR_SSS ) SSS_$( printf "%02d" $i )
     i=$(( i + 1 ))
-    ln -sf $( FORCING $FORSSS $YEAR     $MONTH     $YEAR_SSS ) SSS_$( printf "%02d" $i )
 #MTOOL include files=cnrm-cm.loop_end
-#MTOOL include files=cnrm-cm.date
-    i=$(( i + 1 ))
-    ln -sf $( FORCING $FORSSS $YEARP1   $MONTHP1   $YEAR_SSS ) SSS_$( printf "%02d" $i )
-    i=$(( i + 1 ))
-    ln -sf $( FORCING $FORSSS $YEARP2   $MONTHP2   $YEAR_SSS ) SSS_$( printf "%02d" $i )
+    ln -sf $( FORCING $FORSSS $YEAR $MONTH $YEAR_SSS ) SSS_$( printf "%02d" $i )
+    ln -sf $( FORCING $FORSSS $YEARP1   $MONTHP1   $YEAR_SSS ) SSS_$( printf "%02d" $(( i+1 )) )
   fi
+#MTOOL include files=cnrm-cm.date

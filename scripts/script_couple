@@ -785,12 +785,12 @@ fi
   else 
     # New updcli scheme
     if [ $LLSM -eq 1 ] ; then 
-       do_forcing_fields check SST SIC SIT SSS WG || ERROR
+       do_forcing_fields check $INTERNAL_LOOP SST SIC SIT SSS WG || ERROR
        echo $YEAR $MONTH $DAY $HOUR > datres_sfx.txt
        $UPDCLISFX > stdo_updclisfx.lst 2>&1 || \
         { echo ERROR ; cp stdo_updclisfx.lst [DIRREL]/last_stdo_updclisfx.lst  ; $LS -l ; ERROR ;  }
        cp stdo_updclisfx.lst [DIRREL]/last_stdo_updclisfx.lst
-       do_forcing_fields erase SST SIC SIT SSS WG 
+       do_forcing_fields erase $INTERNAL_LOOP SST SIC SIT SSS WG 
     fi
     if [ $LATM -eq 1 ]  ; then 
        $UPDCLIARP > stdo_updcliarp.lst 2>&1 || \
@@ -799,7 +799,6 @@ fi
   
     fi
   fi
-
   #
   #--------------------------------------------------------------------
   #  Actually running the models using a (machine specific) MPI wrapper 
