@@ -291,7 +291,7 @@ if [ $LLSM -eq 1 ] ; then
     # Pattern for Surfex diagnostics output files
     SFXOUTTAR=${SFXOUTTAR:-1} # Should we tar together the set of Surfex outputs for one month ? (in a file named SFXPOST...)
     [ $UPDNAMLSM ] && [ ! -x $UPDNAMLSM ] && echo "UPDNAMLSM script $UPDNAMLSM must be executable" && err=1
-    [ ! -x $DATSFXRES ] && echo "DATSFXRES must provide an executable binary for updating date in Surfex restart; for now you may use ~alias/public/packs/arp604_export.01.IMPI512IFC1601.2cz/bin/DATSFXRES, even with older MASTER"&& err=1
+    [ ! -x ${DATSFXRES:-none} ] && echo "DATSFXRES must provide an executable binary for updating date in Surfex restart; for now you may use ~alias/public/packs/arp604_export.01.IMPI512IFC1601.2cz/bin/DATSFXRES, even with older MASTER"&& err=1
     if [ "$UPDCLISFX" ] ; then 
 	[ ! -x $UPDCLISFX ] && \
 	    echo "UPDCLISFX variable ($UPDCLISFX) must be set to a valid executable for updating forcings" && err=1
@@ -372,7 +372,7 @@ if [ $LATM -eq 1 ] ; then
     fi
     [ -z $ATMREST ] && echo "ATMREST variable must be set to an atmospheric restart filename" && err=1
     #DATRES=${DATRES:-$TOOL/datres}
-    [ ! -x $DATRES ] && echo "DATRES must provide an executable binary for updating date in Arpege restart; for now you may use ~alias/public/packs/arp604_export.01.IMPI512IFC1601.2cz/bin/DATRES , even with older MASTER"&& err=1
+    [ ! -x ${DATRES:-none} ] && echo "DATRES must provide an executable binary for updating date in Arpege restart; for now you may use ~alias/public/packs/arp604_export.01.IMPI512IFC1601.2cz/bin/DATRES , even with older MASTER"&& err=1
     UPDNAMARP=${UPDNAMARP:-$TOOL/update_namarp.sh}
     [ ! -x "$UPDNAMARP" ] && echo "UPDNAMARP script $UPDNAMARP must be executable" && err=1
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)

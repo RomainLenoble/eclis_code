@@ -25,7 +25,7 @@ for file in $(ls $pattern) ; do
 	grid=
     fi
     if [[ $file == *_fx.nc || $file == *_fix.nc ]] &&  [ ${UPOSTPRO:-no} != no ] ; then
-	mv $file $out
+	cp $file $out # Could do a 'mv', but this causses a crash in case of re-launch
     else
 	[ $vartab == $file ] && echo "Issue with $file" && mv $file $outliers && continue
 	id=${prefix}_${vartab}_${grid}

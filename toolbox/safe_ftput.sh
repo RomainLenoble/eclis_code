@@ -18,6 +18,7 @@ ftuser=$5 ; [ "$ftuser" ] && ftargs="-u $ftuser"
 list=safe.list.$$
 log=safe.log.$$
 logok=safe.logOK.$$
+> $log || (echo "Cannot write ancilliary file $log here; exiting now !" && exit 1)
 #
 machine=beaufixtransfert7 ; [[ $(uname -n) == prolix* ]] && machine=prolixtransfert7
 #
