@@ -14,7 +14,7 @@ echo -e "\nFixing ua7h & Co.\n"
 time $here/fix_ua7h_and_co.sh  > $LISTINGS/fix_ua7h_and_co.out.$sji 2>&1
 
 echo -e "\nFixing  ozone\n"
-time cd $DATADIR ; echo $(ls o3_*_CNRM-CM6-1_*nc 2>/dev/null)| \
+time cd $DATADIR ; echo $(ls o3_*_{CNRM-CM6-1,CNRM-CM6-1-HR}_*nc 2>/dev/null)| \
     xargs -P$maxproc $here/fix_ozone.sh  > $LISTINGS/fix_ozone.out.$sji 2>&1
 
 echo -e "\nFixing  ocnBgChem -> oncBgchem\n"
