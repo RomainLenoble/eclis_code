@@ -20,7 +20,7 @@ DontSaveList=""         # a file containing a list of erroneous files that shoul
 QC_is_blocking=1        
 DONT_SEND=0
 
-while getopts m:e:M:u:H:F:a:c:iQ:s:p:b:l:n:o:j:hxzg:r:s: opt
+while getopts m:e:M:u:H:F:a:c:iQ:s:p:b:l:n:o:j:hxz:g:r:s: opt
 do
     case  $opt in
 	m) RUNMAIL=$OPTARG ;;
@@ -160,7 +160,7 @@ fi
 SPLIT_FREQ=${CONFDIR}/splitfreqs.dat
 if [ ! -f $SPLIT_FREQ ] ; then
   MAXSIZECONF=$(grep ASSEMBLE_MAXSIZE $CONFDIR/*conf)
-  SPLIT_FREQ=${MAXSIZECONF#*=}
+  SPLIT_FREQ=${MAXSIZECONF%%#*=}
 fi
 SPLIT_FREQ=${MAXSIZE:-$SPLIT_FREQ}
 echo $SPLIT_FREQ
