@@ -20,7 +20,7 @@ DontSaveList=""         # a file containing a list of erroneous files that shoul
 QC_is_blocking=1        
 DONT_SEND=0
 
-while getopts m:e:M:u:H:F:a:c:iQ:s:p:b:l:n:o:j:hxz:g:r:s: opt
+while getopts m:e:M:u:H:F:a:c:C:iQ:s:p:b:l:n:o:j:hxz:g:r:s: opt
 do
     case  $opt in
 	m) RUNMAIL=$OPTARG ;;
