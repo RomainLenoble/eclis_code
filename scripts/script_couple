@@ -947,7 +947,7 @@ fi
   # Erase input restarts from FTEXP if they are not requested as saved output 
   # restarts or by the desired restart buffer length (e.g. short disk space at IDRIS)
   #-------------------------------------------------------------------------
-  if [ $INTERNAL_LOOP -eq 1 -a $((10#$MONTH%SAVE_PER)) -ne 1 -a $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -eq 0 ] 
+  if [ $INTERNAL_LOOP -eq 1 -a ${AT_END} -eq 0 -a $((10#$MONTH%SAVE_PER)) -ne 1 -a $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -eq 0 ] 
   then
      [ $LATM -eq 1 ] && rm -f $RESTART/atm/$(SUBS ${ATMRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY})
      [ $LLSM -eq 1 ] && rm -f $RESTART/sfx/$(SUBS ${SFXFRESGEN} _DDDD_ ${YEAR}${MONTH}${DAY})
