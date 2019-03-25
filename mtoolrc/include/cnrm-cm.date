@@ -1,0 +1,50 @@
+ENDYEAR=$( printf "%04d" $(( ${ENDDATE} / 10000)) )
+ENDMONTH=$( printf "%02d" $(( ${ENDDATE} % 10000 / 100)) )
+ENDDAY=$( printf "%02d" $(( ${ENDDATE} % 100 )) )
+#
+ENDDATE_1=$( date -d "${ENDDATE} + 1day" '+%Y%m%d' )
+JENDDATE=$( date -d "$RESDATE + ${NMONTH}month"  '+%Y%m%d' )
+[ $JENDDATE -gt ${ENDDATE_1} ] && JENDDATE=${ENDDATE_1}
+#
+# change relan defaults? indicate hours and minutes?
+# For now only add here one day to ENDDATE
+# supprimer INITIME?
+RESYEAR=$( date -d "$RESDATE" "+%Y" )
+RESMONTH=$( date -d "$RESDATE" "+%m" )
+RESDAY=$( date -d "$RESDATE" "+%d" )
+#RESHOUR=$( date -d "$RESDATE" "+%H" )
+RESHOUR=$(printf %02d ${INITIME})
+#RESMIN=$( date -d "$RESDATE" "+%M" )
+
+# 
+# declinaison non utilisee
+#JENDYEAR=$( date -d "$JENDDATE" "+%Y" )
+#JENDMONTH=$( date -d "$JENDDATE" "+%m" )
+#JENDDAY=$( date -d "$JENDDATE" "+%d" )
+#RUNENDHOUR=$( date -d "$JENDDATE" "+%H" )
+#RUNENDMIN=$( date -d "$JENDDATE" "+%M" )
+#JENDHOUR=$RESHOUR
+#RUNENDMIN=$MIN
+
+
+# a priori pas utile dans le cas standard
+if [ $INTERNAL_LOOP -eq 0 ] ; then
+  RUNDATE=$RESDATE
+  YEAR=$RESYEAR
+  MONTH=$RESMONTH
+  DAY=$RESDAY
+  HOUR=$RESHOUR
+  YYMMDATE=$( date -d "$RESDATE" "+%Y%m" )
+  #
+  NEXTRUNDATE=$JENDDATE
+  NEXTYEAR=$(  date -d "$NEXTRUNDATE" '+%Y' )
+  NEXTMONTH=$( date -d "$NEXTRUNDATE" '+%m' )
+  NEXTDAY=$(   date -d "$NEXTRUNDATE" '+%d' )
+  #
+  NDAY=$(( ($(date -d "$JENDDATE" +%s) - $(date -d "$RESDATE" +%s)) / 86400 )) 
+  if [ $LEAP -eq 0 ] ; then
+    NLEAP=$(nb_leap $RESDATE $JENDDATE )
+    NDAY=$(( NDAY - NLEAP ))
+  fi
+  AT_END=1
+fi

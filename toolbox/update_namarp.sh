@@ -56,7 +56,7 @@ if [ $save_all_restart -ne 0 ] ; then
 else
     NFRHIS=$NSTOP;
 fi
-NSTEP_ATM=$( printf "%04d" $NSTOP )
+NSTEP_ATM=$NSTOP
 NSSSSS=$((HOUR*3600))
 set +x
 N=1 ; while [ $N -lt $NDGLG ] ; do  

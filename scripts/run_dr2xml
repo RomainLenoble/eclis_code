@@ -19,17 +19,17 @@ $ECLIS/toolbox/update_namios.sh iodef.xml 1 $LCPL $LOCE $LSFXIOS $LRIVIOS $LNISI
 export CMIP6=$CMIP6   # In case that dr2xml instance would need it
 #set -x
 . $TOOL/run_functions.sh
-if [ ${LIOXSAFE:-0} -eq 1 ] ; then 
+if [ ${LIOXSAFE:-0} -eq 1 ] ; then
     ACTUAL_END_DATE=$(YYYYMMDD_plus_MM $INIDATE $NMONTH)
     [ $ACTUAL_END_DATE -gt $(YYYYMMDD_plus_DD $ENDDATE 1) ] && \
-        ACTUAL_END_DATE=$(YYYYMMDD_plus_DD $ENDDATE 1)  
-else 
+        ACTUAL_END_DATE=$(YYYYMMDD_plus_DD $ENDDATE 1)
+else
     ACTUAL_END_DATE=$(YYYYMMDD_plus_DD $ENDDATE 1)
 fi
 [ ${DR:-21} == 28 ] && DROPT="DRpath=~senesi/SAVE/dr2xml/01.00.28b1/dreqPy"
 eval select=${TDR_MODE:-on_expt} $DROPT $DR2XML $EXPID $DR_LAB_SET $DR_EXP_SET ${INIDATE:0:4} $ACTUAL_END_DATE \
      IOXDIR 1 \"$HOMEDR\" $PATH_EXTRA_TABLES | tee dr2xml_$EXPID.out
-echo 
+echo
 echo "-----------------------------------------------------------------------------------------"
 echo "Outputs of dr2xml are available in "
 echo "   $TMPD "

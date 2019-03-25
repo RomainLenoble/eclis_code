@@ -6,7 +6,7 @@
 #set -x
 set -e
 pattern=${pattern:-'*.nc'}
-out=$1 
+out=$1
 max_size=$2 # in Mbytes
 max_size=$(( max_size * 1000 )) #convert to kbytes
 testing=$3
@@ -22,13 +22,13 @@ table=$(echo $dir | cut -d "_" -f 3)
 grid=$(echo $dir | cut -d "_" -f 4)
 cd $dir
 
-# 
+#
 proche () {
     # Test if a file ending at $END and another beginning at $BEGIN
     # probably represent time continuity, either for instant or time-averaged data
     # Logic is quite heuristic !
     # Does not handle breaks inside days !
-    
+
     local end=$1
     local begin=$2
     l=${#begin}
@@ -45,7 +45,7 @@ proche () {
 	else
 	    dbegin=${begin:6:2}; dend=${end:6:2}
 	    if [ $ybegin -eq $yend ]; then
-		if [ $mbegin -eq $mend ]; then 
+		if [ $mbegin -eq $mend ]; then
 		    [  $dbegin -eq $dend -o $dbegin -eq $((10#$dend+1)) ]
 		else
 		    [ $mbegin -eq $((10#$mend+1)) -a $dbegin -eq 1 -a $dend -ge 28 ]
@@ -78,8 +78,8 @@ duration_OK (){
     hbegin="00" ; hend="00"
     nbegin="00" ; nend="00"
     [ $l -ge 6 ]  && mbegin=${begin:4:2}  && mend=${end:4:2}
-    [ $l -ge 8 ]  && dbegin=${begin:6:2}  && dend=${end:6:2} 
-    [ $l -ge 10 ] && hbegin=${begin:8:2}  && hend=${end:8:2} 
+    [ $l -ge 8 ]  && dbegin=${begin:6:2}  && dend=${end:6:2}
+    [ $l -ge 10 ] && hbegin=${begin:8:2}  && hend=${end:8:2}
     [ $l -ge 12 ] && nbegin=${begin:10:2} && nend=${end:10:2}  # minutes
 
     # Let us round up dates when they are just shifted by the sampling frequency
@@ -90,17 +90,17 @@ duration_OK (){
     [ $l -eq 6 ] && [ $mend = "12" ] && add_month=1
     # Freq = day
     [ $l -eq 8 ] && [ $dend -ge 28 ] && add_day=1
-    # Freq=6h 
+    # Freq=6h
     [ $hbegin = "03" ] && [ $nbegin = "00" ] && hbegin=0 && nbegin=0
     [ $hbegin = "06" ] && [ $nbegin = "00" ] && hbegin=0 && nbegin=0
     [ $hend   = "21" ] && [ $nend   = "00" ] && hend=0   && nend=0 && add_day=1
-    # Freq=3h 
-    [ $hbegin = "01" ] && [ $nbegin = "30" ] && hbegin=0 && nbegin=0 && 
+    # Freq=3h
+    [ $hbegin = "01" ] && [ $nbegin = "30" ] && hbegin=0 && nbegin=0 &&
     [ $hbegin = "03" ] && [ $nbegin = "00" ] && hbegin=0 && nbegin=0
     [ $hend   = "21" ] && [ $nend   = "30" ] && hend=0   && nend=0 && add_day=1
     # Freq=1h or less
-    [ $hbegin = "00" ] && nbegin="00" 
-    [ $hbegin = "01" ] && hbegin="00" && nbegin="00" 
+    [ $hbegin = "00" ] && nbegin="00"
+    [ $hbegin = "01" ] && hbegin="00" && nbegin="00"
     [ $hend   = "23" ] && hend="00"   && nend="00" && add_day=1
     #
     if 	[ $add_day -eq 1 ] ; then
@@ -119,7 +119,7 @@ duration_OK (){
     if [ $nyears -ne 0 ]; then
 	if [ $nmonths -ne 0 ] || [ $ndays -ne 0 ] || [ $nhours -ne 0 ] || [ $nminutes -ne 0 ] ; then return 1
 	else
-    	    case $nyears in 
+    	    case $nyears in
 		1|2|5|10|25|50|100) return 0 ;;
 		*) return 1 ;;
 	    esac
@@ -129,7 +129,7 @@ duration_OK (){
 	if [ $nmonths -ne 0 ] ; then
 	    if [ $ndays -ne 0 ] || [ $nhours -ne 0 ] || [ $nminutes -ne 0 ]; then return 1
 	    else
-    		case $nmonths in 
+    		case $nmonths in
 		    1|2|3|6) return 0 ;;
 		    *) return 1 ;;
 		esac
@@ -138,7 +138,7 @@ duration_OK (){
 	    if [ $ndays -ne 0 ] ; then
 		if [ $nhours -ne 0 ] || [ $nminutes -ne 0 ]; then return 1
 		else
-    		    case $ndays in 
+    		    case $ndays in
 		    1) return 0 ;;
 		    *) return 1 ;;
 		    esac
@@ -147,7 +147,7 @@ duration_OK (){
 		if [ $nhours -ne 0 ] ; then
 		    if [ $nminutes -ne 0 ]; then return 1
 		    else
-    			case $nhours in 
+    			case $nhours in
 			    3|6|12) return 0 ;;
 			    *) return 1 ;;
 			esac
@@ -160,7 +160,7 @@ duration_OK (){
     fi
 }
 
-  
+
 # tocat = last files list OK re. size and duration
 # toadd = more files OK re. size, but don't know yet if OK re. duration
 init_cat() {
@@ -169,20 +169,20 @@ init_cat() {
 #
 do_cat () {
     # Do the ncrcat of filelist 'tocat'
-    if [ "$tocat" ] ; then 
+    if [ "$tocat" ] ; then
 	nb=$(echo $tocat | awk '{print NF}')
 	if [ $nb -gt 1 ] ; then
 	    actual_begin=$(echo $tocat | cut -d " " -f 1 | sed -r -e "s%$regexp%\2%")
 	    lastfilename=$(echo $tocat | awk '{print $NF}')
 	    name=$(echo $lastfilename | sed -r -e "s/$regexp/\1_${actual_begin}\3\4\5/")
-	    if [ $testing -eq 0 ] ; then 
-		ncrcat -h -H -O $tocat $out/${name}.nc 
+	    if [ $testing -eq 0 ] ; then
+		ncrcat -h -H -O $tocat $out/${name}.nc
 		ncatted -h -O -a tracking_id,global,m,c,"hdl:$hdl/$(uuidgen)" $out/${name}.nc
 	    else
 		touch $out/$name"_"$tocatsize.nc
 	    fi
 	else
-	    if [ $testing -eq 0 ] ; then 
+	    if [ $testing -eq 0 ] ; then
 		cp $tocat $out
 	    else
 		echo -e "Cat-ing these files of $(pwd) :\n\t $tocat "
@@ -209,8 +209,8 @@ do_cat_add () {
 #
 allfiles=" "$(ls $pattern | tr "\n" " ") # Overall list of file to be assembled
 files=$allfiles # Evolving list of files which are still to be assembled
-init_cat 
-while [ $(echo $files | wc -w ) -gt 0 ] ; do 
+init_cat
+while [ $(echo $files | wc -w ) -gt 0 ] ; do
     for file in $files ; do
 	[ $testing -eq 1 ] && echo file=$(echo $file | cut -d "_" -f 1-2) "..." $(echo $file | cut -d "_" -f 7)
 	begin=$(echo $file | sed -r -e "s%$regexp%\2%")
@@ -230,12 +230,12 @@ while [ $(echo $files | wc -w ) -gt 0 ] ; do
         else
 	    size=$(( size - fixedsize ))
 	fi
-	# Accumulate files to cat (in tocat or toadd) only if total size is not   
+	# Accumulate files to cat (in tocat or toadd) only if total size is not
 	# exceeded and there is some time continuity between files
 	next_size=$(( size + csize ))
 	[ $testing -eq 1 ] && echo next_size=$next_size
 	#
-	if [ $next_size -gt $max_size ] || ! proche $previous_end $begin 
+	if [ $next_size -gt $max_size ] || ! proche $previous_end $begin
 	then do_cat ; toadd="" ; break ;
 	else
 	    toadd+=" $file" ; size=$next_size; previous_end=$end
@@ -248,13 +248,13 @@ while [ $(echo $files | wc -w ) -gt 0 ] ; do
 		for f in $toadd; do files="${files/ $f/}"; done
 		toadd="";
 	    else
-		[ $testing -eq 1 ] && echo duration NOK "$tocat_begin" "$end" 
+		[ $testing -eq 1 ] && echo duration NOK "$tocat_begin" "$end"
 	    fi
 	fi
 	previous_end=$end
     done
 done
-if [ $next_size -le $max_size ] ; then 
+if [ $next_size -le $max_size ] ; then
    echo "Move residual toadd list ($toadd) to tocat list ($tocat)"
    # Move toadd list to tocat list
    tocat=$tocat" "$toadd;

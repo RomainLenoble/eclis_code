@@ -1,4 +1,4 @@
-#!/bin/bash 
+#!/bin/bash
 
 # To be sourced. Set of functions shared by the installation scripts
 # for coupled, atmosphere-only and ocean-only experiments
@@ -9,34 +9,34 @@
 
 instexp_banner () {
 
-echo 
+echo
 echo "********************************************************************************"
 echo " Thanks for using again ECLIS, the Environment for CLImate Simulations, "
 echo " used for CNRM-CM and CNRM-ESM, and designed and maintained by CNRM"
-echo 
+echo
 echo " Credits to GMGEC/ASTER (overall design and development), A.Braun (relan), "
 echo " E.Sevault (Mtool), and numerous contributors at GMGEC. "
 echo " Funding by Meteo-France, by CNRS, and by EC R&D frameworks projects "
 echo "********************************************************************************"
-echo 
+echo
 }
 
 #################################################################################################
 register_relance() {
     local EXPID=$1
     local RELDIR=$2
-    mkdir -p $HOME/.relances ; touch $HOME/.relances/relanrc 
+    mkdir -p $HOME/.relances ; touch $HOME/.relances/relanrc
     read LPREP_RELANRC RELAN_DIR <<< $( awk -v nom=${EXPID} '
       BEGIN {FS="=" ; ok=0} { if($1 == nom) {ok=1 ; dir=$2} } END{printf("%d %s",ok,dir)}' $HOME/.relances/relanrc )
-    if [ $LPREP_RELANRC -eq 1 ] ; then 
+    if [ $LPREP_RELANRC -eq 1 ] ; then
 	#   sed /^${EXPID}=/d $HOME/.relances/relanrc > tmp_relanrc
-	if [ "$(readlink -f $RELAN_DIR)" !=  $(readlink -f $RELDIR) ] ; then 
+	if [ "$(readlink -f $RELAN_DIR)" !=  $(readlink -f $RELDIR) ] ; then
 	    echo """
             According to what is recorded in ~/.relances/relanrc,
             there is already such a relance at a different place
-            ($RELAN_DIR). 
-            Delete it first (with delexp $EXPID if it is an ECLIS experiment), 
-            or choose another EXPID or discard the relevant line in 
+            ($RELAN_DIR).
+            Delete it first (with delexp $EXPID if it is an ECLIS experiment),
+            or choose another EXPID or discard the relevant line in
             ~/.relances/relanrc""" && exit 1
   	fi
     else
@@ -52,7 +52,7 @@ instexp_prolog () {
 defscript=$1 # value used for run script if none provided by the user
 param_file=$0
 [[ $0 != /* ]] && param_file=$(pwd)/$param_file
-[[ "$*" == *no_restarts* || "$*" == *-nrst* ]] && do_install_restarts=0 
+[[ "$*" == *no_restarts* || "$*" == *-nrst* ]] && do_install_restarts=0
 # Setting up CM general environment
 . $ECLIS_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}fe
 ARCHIVE=${ARCHIVE_FOR_TESTING:-$ARCHIVE}
@@ -70,13 +70,13 @@ if [[ -d ${RELDIR} && "$*" != *" "-noask* ]] ; then
     echo "This experiment already exists, do you really want to reinstall "
     echo "its environment? y/n"
     echo " "
-    read rep &&  [ "$rep" != 'y' ] && exit 0  
+    read rep &&  [ "$rep" != 'y' ] && exit 0
 fi
-# -- relaunch directory 
+# -- relaunch directory
 register_relance $EXPID $RELDIR
 #
 echo -e """
- ****** Creating the experiment 'relance' directory as 
+ ****** Creating the experiment 'relance' directory as
  ****** \t$RELDIR"""
 #
 mkdir -p $RELDIR
@@ -92,39 +92,39 @@ MONTH_PATTERN=${MONTH_PATTERN:-MM}
 
 instexp_process_plugins () {
 
-    # Find plugins file in various locations, split them according to sections, and 
+    # Find plugins file in various locations, split them according to sections, and
     # write the sections in 'section files' in [DIRREL]. Sources the PREINSTALL section file
 
-    # Uses : $ECLIS, $PLUGINS, $RELDIR, 
+    # Uses : $ECLIS, $PLUGINS, $RELDIR,
     # Sets : err
     # Writes in : $$.diag, $RELDIR/$EXPID.conf, $RELDIR/plugins/PLUGIN_xxx
-    # 
+    #
     #
     # echo " ****** Processing plugins file  "
     #
     #
-    plugins_dir=$RELDIR/plugins ; rm -fR $plugins_dir ; mkdir -p $plugins_dir 
+    plugins_dir=$RELDIR/plugins ; rm -fR $plugins_dir ; mkdir -p $plugins_dir
     prefix="PLUGIN_"
     sections="PREINSTALL INSTALL FETCH FETCH_LOOP FETCH_LOOP1 FETCH_LOOP2 FETCH_END COMPUTE_EARLY_INIT COMPUTE_INIT COMPUTE_BEFORE COMPUTE_AFTER COMPUTE_AFTER_LATE COMPUTE_END PUT_LOOP_EARLY PUT_LOOP PUT "
-    
+
     for section in $sections ; do cat /dev/null > $plugins_dir/$section ; done
-    
-    for file in $PLUGINS ; do 
+
+    for file in $PLUGINS ; do
     # Finding the plugins file, searching also in param_ file dir and $CM/plugins
 	eval file=$file
-	if [ -f $loc/$file ] ; then commands=$loc/$file ; 
-	elif [ -f $ECLIS/plugins/$file ] ; then commands=$ECLIS/plugins/$file ; 
-	elif [ -f $file ] ; then commands=$file 
+	if [ -f $loc/$file ] ; then commands=$loc/$file ;
+	elif [ -f $ECLIS/plugins/$file ] ; then commands=$ECLIS/plugins/$file ;
+	elif [ -f $file ] ; then commands=$file
 	else echo "Plugin file $file not found" && err=1 ; fi
-	if [ "$commands" ] ; then 
+	if [ "$commands" ] ; then
 	    PLUGINS_EXPANDED=$PLUGINS_EXPANDED" "$commands
-            # Splitting the command file sections 
+            # Splitting the command file sections
 	    awk -v outdir=$plugins_dir -v sections="$sections" -v filen=$file -v prefix=$prefix '
-             { if (match($0,"^ *\\[ *"prefix"([^ ]*) *\\].*",a) != 0) 
-                 { section=a[1]; inheader=1 ; 
-                   if (match(sections,".*\\y"section"\\y.*")==0) 
-                       print "!!!! Warn : Incorrect section "prefix""section" in plugin file "filen" !!!!" 
-                   else print "# Commands from section "section " of plugin "filen >> outdir"/"section 
+             { if (match($0,"^ *\\[ *"prefix"([^ ]*) *\\].*",a) != 0)
+                 { section=a[1]; inheader=1 ;
+                   if (match(sections,".*\\y"section"\\y.*")==0)
+                       print "!!!! Warn : Incorrect section "prefix""section" in plugin file "filen" !!!!"
+                   else print "# Commands from section "section " of plugin "filen >> outdir"/"section
                  }
                else inheader=0;
                if (section != "" && inheader==0)  print $0 >> outdir"/"section }
@@ -133,7 +133,7 @@ instexp_process_plugins () {
     done
 
     # Also take into account environment variables like COMPUTE_BEFORE_ADD ...
-    for section in $sections ; do 
+    for section in $sections ; do
 	eval val=\$${section}_ADD
 	[ "$val" ] && \
 	    echo -e "\n#Commands from ${section}_ADD"  >> $plugins_dir/$section && \
@@ -143,7 +143,7 @@ instexp_process_plugins () {
     #
     echo "PLUGINS=\"$PLUGINS_EXPANDED\"" >> ${RELDIR}/${EXPID}.conf
     # Sourcing the plugins pre-installation commands
-    [ -f $plugins_dir/PREINSTALL ] && . $plugins_dir/PREINSTALL 
+    [ -f $plugins_dir/PREINSTALL ] && . $plugins_dir/PREINSTALL
 }
 
 #################################################################################################
@@ -153,14 +153,14 @@ function add_param () {
     his=$1 ;
     docomment=$5 ; # put a sharp if you want the line to be commented
    awk -v nomvar=$2 -v val="$3" -v comment="# $4\n" -v do_comment="$docomment" '
-    BEGIN {varivu=0 ; done=0} 
+    BEGIN {varivu=0 ; done=0}
           {
-            if ( $1 == "VARI" )  { varivu=1 } 
-            else 
-               if (varivu == 1 && done==0 ) 
-                {printf("%s%sVARI export %s=%s\n",comment, do_comment,nomvar,val) ; done=1} ; 
-            printf("%s\n",$0) 
-          } 
+            if ( $1 == "VARI" )  { varivu=1 }
+            else
+               if (varivu == 1 && done==0 )
+                {printf("%s%sVARI export %s=%s\n",comment, do_comment,nomvar,val) ; done=1} ;
+            printf("%s\n",$0)
+          }
     END   {if (done == 0) { printf("%s%sVARI export %s=%s\n",comment,do_comment, nomvar,val) } }'\
   $his > tmp_his ;
   mv tmp_his $his ;
@@ -184,22 +184,23 @@ function create_his_file () {
 	${TOOL}/PATRON_AAAAMMJJ_his >> $hisfile
 #
     add_param EEE_his NN "$NN" "For batch systems which request to set number of requested nodes"
-    add_param EEE_his NNP "$NNP" "For batch systems which request to set number of procs per node" 
-    add_param EEE_his JOBNAME "$JOBNAME" "For batch systems which request control on its length" 
+    add_param EEE_his NNP "$NNP" "For batch systems which request to set number of procs per node"
+    add_param EEE_his JOBNAME "$JOBNAME" "For batch systems which request control on its length"
     add_param EEE_his LON_ANETO "$LON_ANETO" "If at CNRM, should we use the cluster"
     add_param EEE_his LCHKARCH "${LCHKARCH:-1}" "When ARCHIVING=DURING, do/don't check former archiving is OK before going on"
     add_param EEE_his ARCHIVE_ROOT "${ARCHIVE_ROOT}" "If set, use cp instead of ftget, and this location as root"
     add_param $hisfile LSKIP_STEP1  ${LSKIP_STEP1:-0}  "You can set LSKIP_STEP1 to 1 when debugging step2"
     add_param $hisfile NEXTEXP   ${NEXTEXP}
     add_param $hisfile RESTARTS_BUFFER_LENGTH ${RESTARTS_BUFFER_LENGTH} \
-	"The 'restarts buffer' allows to recover from any month within this limit (in months):" 
+	"The 'restarts buffer' allows to recover from any month within this limit (in months):"
     add_param $hisfile ARCHIVING ${ARCHIVING:-BEFORE} \
-	"ARCHIVING = DURING allows to archive outputs during next compute phase (complicates recovering from crashes)" 
+	"ARCHIVING = DURING allows to archive outputs during next compute phase (complicates recovering from crashes)"
     add_param $hisfile MEMFRONT  ${MEMFRONT:-100Mb} "Memory requested for scalar steps"
     add_param $hisfile ELAPSFRONT ${ELAPSFRONT:-05:00:00} "Elapsed time requested for scalar steps"
     add_param $hisfile MEM       ${MEM:-60gb} "Memory requested for vector/parallel steps"
     add_param $hisfile ELAPS     ${ELAPS:-04:00:00} "Elapsed time requested for vector/parallel steps"
-    add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job" 
+    add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job"
+    add_param $hisfile INTERNAL_LOOP ${INTERNAL_LOOP:-1} "internal loop on month or unique model run for NMONTH"
     add_param $hisfile QOS       ${QOS:-normal} "QoS for for slurm"
     USE_OTHER_ACCOUNT=no ;     [ $ACCOUNT ]&& USE_OTHER_ACCOUNT=yes
     add_param $hisfile OTHER_ACCOUNT  ${ACCOUNT:-nil} "Alternate account charged if USE_OTHER_ACCOUNT is set to yes"
@@ -209,29 +210,29 @@ function create_his_file () {
     add_param $hisfile HYPERTHREADING ${HYPERTHREADING:-no} "Use two threads on each proc ?"
     # add_param $hisfile TASKS_PER_NODE ${TASKS_PER_NODE:-${NNP:-24}} "Number of MPI task per node "
     add_param EEE_his NPROC_DUMMY ${NPROC_DUMMY:-0} "Unused procs (for de-populating nodes)"
-    if [ $LATM -eq 1 ] ; then 
-	add_param EEE_his NPROC_ARP $NPROC_ARP 
+    if [ $LATM -eq 1 ] ; then
+	add_param EEE_his NPROC_ARP $NPROC_ARP
     fi
-    if [ $LLSM -eq 1 ] ; then 
-	add_param EEE_his NPROC_LSM $NPROC_LSM 
+    if [ $LLSM -eq 1 ] ; then
+	add_param EEE_his NPROC_LSM $NPROC_LSM
     fi
-    if [ $LOCE -eq 1 ] ; then 
-	add_param EEE_his NPROC_OCE $NPROC_OCE 
+    if [ $LOCE -eq 1 ] ; then
+	add_param EEE_his NPROC_OCE $NPROC_OCE
     fi
-    if [ $LICE -eq 1 ] ; then 
-	add_param EEE_his NPROC_ICE $NPROC_ICE 
+    if [ $LICE -eq 1 ] ; then
+	add_param EEE_his NPROC_ICE $NPROC_ICE
     fi
-    if [ $LRIV -eq 1 ] ; then 
-	add_param EEE_his NPROC_RIV $NPROC_RIV 
+    if [ $LRIV -eq 1 ] ; then
+	add_param EEE_his NPROC_RIV $NPROC_RIV
     fi
-    if [ $LNIS -eq 1 ] ; then 
-	add_param EEE_his NPROC_NIS $NPROC_NIS 
+    if [ $LNIS -eq 1 ] ; then
+	add_param EEE_his NPROC_NIS $NPROC_NIS
     fi
     [ $LCPL -eq 1 ] && add_param EEE_his NPROC_CPL $NPROC_CPL
     [ $LIOS -eq 1 ] && add_param EEE_his NPROC_IOS $NPROC_IOS
     add_param EEE_his REAL_END_DATE $ENDDATE "Uncomment next line when re-running, and put first DATF which is > new DAFC" "#"
     add_param EEE_his RERUN 1 "When re-running, uncomment next line and change DAFC and DATC" "#"
-    
+
     [ "$VARIS" ] && echo -e $VARIS >> $hisfile
 #    add_param $hisfile STACK     ${STACK:-0.5gb} "Stack memory requested per process (at IDRIS)"
     #add_param $hisfile FEQUEUE   ${FEQUEUE:-ft}
@@ -264,8 +265,8 @@ instexp_create_archive_dirs () {
     else
 	cat $$.outftp | grep -v Connecting | grep -v ProFTPD |\
         grep -v "(L|l)oggin.* in" || :
-	echo """Messages like 'Create dir failed' can happen at first install of an 
-experiment in the group of another one""" 
+	echo """Messages like 'Create dir failed' can happen at first install of an
+experiment in the group of another one"""
     fi
     rm -f $$.outftp cmd_mkdir
 }
@@ -277,7 +278,7 @@ write_conf_file_common () {
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# Beginning of CM common parameters
-	# At install, we had : 
+	# At install, we had :
 	#   PARAM=$param_file
 	#   SCRIPT=$script
 	#   INSTALLER=$INSTALLER
@@ -291,7 +292,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	#   NPRTRV=$NPRTRV
 	ECLIS=$ECLIS
 	ECLIS_SCRATCH=${ECLIS_SCRATCH} # Used on some hosts without a system-wide WORKDIR
-	LON_ANETO=$LON_ANETO # If != yes, and running on lx/sx, must use special sublit method 
+	LON_ANETO=$LON_ANETO # If != yes, and running on lx/sx, must use special sublit method
 	FRONTEND=$(uname -n) # Used when relance (or mail) is done through ssh - e.g. aneto
 	CM=$ECLIS
 	HOM_TOOL=$TOOL
@@ -304,6 +305,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	RUNMAIL=$RUNMAIL
 	INIDATE=$INIDATE
 	INITIME=${INITIME:-0}
+	LEAP=${LEAP:-1}
 	SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
 	SAVE_LISTING=$SAVE_LISTING
 	DIR_LISTING=$DIR_LISTING
@@ -354,7 +356,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	HDL=${HDL} # Eclis provide that var to script assemble_and_QC.sh. Used for uuid syntax in assembled files
 	#
 	LDR=$LDR
-	# At install, we had : 
+	# At install, we had :
 	#   DR_EXP_SET=$DR_EXP_SET
 	#   DR_LAB_SET=$DR_LAB_SET
 	#   HOMEDR=$HOMEDR
@@ -367,7 +369,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	PNQC=$PNQC
 	UPOSTPRO=$UPOSTPRO
 	FIX_OZONE=${FIX_OZONE:-1}
-	LSAVE_BEFORE_POSTPROS=${LSAVE_BEFORE_POSTPROS:-1} 
+	LSAVE_BEFORE_POSTPROS=${LSAVE_BEFORE_POSTPROS:-1}
 	ASSEMBLE_MAXSIZE=$ASSEMBLE_MAXSIZE # in Mbytes
 	EOF
 }
@@ -376,11 +378,11 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 #################################################################################################
 
 write_conf_file_atm () {
-    
+
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# Atmosphere model parameters
-	# At install, we had :  
+	# At install, we had :
 	#   ATMNAMREF=$MACH_NAMELIST:$ATMNAMREF
 	#   ATMREST=$MACH_RESTART:$ATMREST
 	GEOM=$GEOM
@@ -418,13 +420,13 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	LATMOUT=$LATMOUT
 	NHH=${NHH:-6}
 	IECH_FORMAT="$IECH_FORMAT"  # If using a number of digits <> 4 for Arpege output filenames
-	LTHROW_RESTARTS=${LTHROW_RESTARTS:-0} 
+	LTHROW_RESTARTS=${LTHROW_RESTARTS:-0}
 	EOF
 
-if [ $LCPL -eq 1 ] ;  then 
+if [ $LCPL -eq 1 ] ;  then
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	# Atmospheric coupling 
-	# At install, we had : 
+	# Atmospheric coupling
+	# At install, we had :
 	#  CPLATMRES=$MACH_RESTART:$CPLATMRES
 	CPLATMRESGEN=$CPLATMRESGEN
 	CPLATMRESIO=${CPLATMRESIO}
@@ -438,7 +440,7 @@ write_conf_file_lsm () {
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# Land surface model parameters
-	# At install, we had : 
+	# At install, we had :
 	#  SFXNAMREF=$MACH_NAMELIST:$SFXNAMREF
 	#  SFXREST=$MACH_RESTART:$SFXREST
 	#  SFXPGD=$MACH_RESTART:$SFXPGD
@@ -469,17 +471,17 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	LDAYNUDG=${LDAYNUDG:-0}
 	SFXSTEPOUT=$SFXSTEPOUT
 	EOF
-if [ $LATM -eq 0 ] ;  then 
+if [ $LATM -eq 0 ] ;  then
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# Next lines for offline mode
 	SFXEXE=$SFXEXE
 	NSPINUPS=$NSPINUPS
 	UPDCLI=$UPDCLI
 	EOF
-    if [ $LCPL -eq 1 ] ;  then 
+    if [ $LCPL -eq 1 ] ;  then
 	cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	# Surface coupling 
-	# At install, we had : 
+	# Surface coupling
+	# At install, we had :
 	#  CPLLSMRES=$MACH_RESTART:$CPLLSMRES
 	CPLLSMRESGEN=$CPLLSMRESGEN
 	CPLLSMRESIO=${CPLLSMRESIO}
@@ -490,12 +492,12 @@ fi
 #################################################################################################
 
 write_conf_file_oce () {
-    
+
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# Ocean model parameters
 	OCEEXE=$OCEEXE
-	# At install, we had : 
+	# At install, we had :
 	#  OCENAMREF=$MACH_NAMELIST:$OCENAMREF
 	#  OCEREST=$MACH_RESTART:$OCEREST
 	LOCEREST=$LOCEREST
@@ -521,9 +523,9 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	LEAP=$LEAP
 	REBUILD=$REBUILD
 	EOF
-if [ $LCPL -eq 1 ] ; then 
+if [ $LCPL -eq 1 ] ; then
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	# At install, we had : 
+	# At install, we had :
 	#  CPLOCERES=$MACH_RESTART:$CPLOCERES
 	CPLOCERESGEN=$CPLOCERESGEN
 	CPLOCERESIO=${CPLOCERESIO}
@@ -537,7 +539,7 @@ write_conf_file_ios () {
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# IO server parameters
-	# At install, we had : 
+	# At install, we had :
 	#  IOSNAMREF=$IOSNAMREF
 	#  IOXNAMREF=$IOXNAMREF
 	IOSEXE=$IOSEXE
@@ -556,11 +558,11 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 #################################################################################################
 
 write_conf_file_cpl () {
-    
+
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# Coupler parameters
-	# At install, we had : 
+	# At install, we had :
 	#  CPLNAMREF=$MACH_NAMELIST:$CPLNAMREF
 	CPLEXE=$CPLEXE
 	FRCPL=${FRCPL}
@@ -578,12 +580,12 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 #################################################################################################
 
 write_conf_file_riv () {
-    
+
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# River model parameters
 	RIVEXE=$RIVEXE
-	# At install, we had : 
+	# At install, we had :
 	#  RIVNAMREF=$MACH_NAMELIST:$RIVNAMREF
 	#  RIVREST=$MACH_RESTART:$RIVREST
 	RIVNAM=$RIVNAM
@@ -599,15 +601,15 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	LRIVOUT=$LRIVOUT
 	POSTRIV=$POSTRIV
 	EOF
-if [ $LCPL -eq 1 ] ; then 
+if [ $LCPL -eq 1 ] ; then
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	# At install, we had : 
+	# At install, we had :
 	#  CPLRIVRES=$MACH_RESTART:$CPLRIVRES
 	CPLRIVRESGEN=$CPLRIVRESGEN
 	CPLRIVRESIO=${CPLRIVRESIO}
 	EOF
 fi
-if [ $LCPL -eq 0 -o "$RIVFORCINGS" ] ; then 
+if [ $LCPL -eq 0 -o "$RIVFORCINGS" ] ; then
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# Forced river model mode not yet tuned
 	RIVFORCINGS=$RIVFORCINGS
@@ -619,12 +621,12 @@ fi
 #################################################################################################
 
 write_conf_file_nis () {
-    
+
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# Additional component model parameters (e.g. for Northern Ice Sheet - hence : NIS)
 	NISEXE=$NISEXE
-	# At install, we had : 
+	# At install, we had :
 	#  NISNAMREF=$MACH_NAMELIST:$NISNAMREF
 	#  NISREST=$MACH_RESTART:$NISREST
 	LNISREST=$LNISREST
@@ -643,35 +645,35 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	POSTNIS=$POSTNIS
 	NISTAR=$NISTAR
 	EOF
-if [ $LCPL -eq 1 ] ; then 
+if [ $LCPL -eq 1 ] ; then
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	# At install, we had : 
+	# At install, we had :
 	#  CPLNISRES=$MACH_RESTART:$CPLNISRES
 	CPLNISRESGEN=$CPLNISRESGEN
 	CPLNISRESIO=${CPLNISRESIO}
 	EOF
 fi
-if [ $LCPL -eq 0 -o "$NISFORCINGS" ] ; then 
+if [ $LCPL -eq 0 -o "$NISFORCINGS" ] ; then
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# Forced Icesheet model mode not yet tuned
 	NISFRC=$NISFRC
 	NISFRC_KEEP=$NISFRC_KEEP
 	NISFORCINGS="$NISFORCINGS"
-	# Forcing data : local names, scenario , names as archive 
+	# Forcing data : local names, scenario , names as archive
 	EOF
-    for forname in $NISFORCINGS ; do 
-	eval for=\$FORNIS${forname}       
-	if [ $for ] ; then echo FORNIS${forname}=$for 
+    for forname in $NISFORCINGS ; do
+	eval for=\$FORNIS${forname}
+	if [ $for ] ; then echo FORNIS${forname}=$for
 	else echo "FORNIS${forname} must be set" >&2 && err=1 ; fi
-	
+
 	eval foryear=\$NISYEAR_${forname}
 	if [ $foryear ] ; then echo NISYEAR_${forname}=$foryear
 	else echo "NISYEAR_${forname} must be set" >&2 && err=1 ; fi
-	
-	eval forgen=\$NISFOR${forname} ; 
-	if [ $forgen  ] ; then echo NISFOR${forname}=$forgen 
+
+	eval forgen=\$NISFOR${forname} ;
+	if [ $forgen  ] ; then echo NISFOR${forname}=$forgen
 	else echo "NISFOR${forname} must be set" >&2 && err=1 ; fi
-	
+
     done >> ${RELDIR}/${EXPID}.conf
 fi
 
@@ -683,9 +685,9 @@ fi
 write_conf_file_ice () {
 
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	
+
 	# Ice model parameters for Gelato
-	# At install, we had : 
+	# At install, we had :
 	#  ICENAMREF=$ICENAMREF
 	#  ICEREST=$MACH_RESTART:$ICEREST
 	LLIM=$LLIM
@@ -699,15 +701,15 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	ICE_PROCN_REGEXP="$ICE_PROCN_REGEXP"
 	ICELISTOUT="${ICELISTOUT}"
 	EOF
-if [ $LCPL -eq 1 ] ; then 
+if [ $LCPL -eq 1 ] ; then
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	# At install, we had : 
+	# At install, we had :
 	#  CPLICE=$MACH_RESTART:$CPLNICERES
 	CPLICERESGEN=$CPLICERESGEN
 	CPLICERESIO=${CPLICERESIO}
 	EOF
 fi
-if [ $LCPL -eq 0 -o "$ICEFORCINGS" ] ; then 
+if [ $LCPL -eq 0 -o "$ICEFORCINGS" ] ; then
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# Forced Seaice model mode not yet tuned
 	ICEFORCINGS=$ICEFORCINGS
@@ -721,10 +723,10 @@ fi
 instexp_epilog ()
 {
 #
-    if [ $err -ne 0 ] ; then 
+    if [ $err -ne 0 ] ; then
 	echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" >> $$.diag
-	cat $$.diag ;     rm -f $$.diag 
-	if [ $LATM -eq 1 ] ; then 
+	cat $$.diag ;     rm -f $$.diag
+	if [ $LATM -eq 1 ] ; then
 	    echo -e "Note : If you have non-standard forcing files, you may bypass all checks by setting LCHECKFOR=0 in the param_ file"
 	fi
 	ret=$err
@@ -732,24 +734,24 @@ instexp_epilog ()
 	instexp_banner
 	echo -e "Experiment $EXPID is now installed in $RELDIR"
 	PATH=$PATH:$ECLIS/Ext_tools/relan
-	if [[ "$*" != *-go* ]] ; then 
+	if [[ "$*" != *-go* ]] ; then
 	    echo -e "Do you want to launch it NOW ? (y/n) \n" && read rep
 	    if [ "${rep:-n}" == 'y' ] ; then relan $EXPID ; ret=$?
 	    else
 		echo -e "\nFor launching the experiment later, type : \n\trelan $EXPID"
 		echo -e "If relan is not in your \$PATH, you may use : \n\t\$ECLIS/Ext_tools/relan"
 		ret=0
-	    fi 
-	else 
-	    relan $EXPID | tee relan.out.$EXPID; ret=$? ; 
-	    if [[ $ret -eq 0 && "$*" = *wait_completion* ]] ; then 
+	    fi
+	else
+	    relan $EXPID | tee relan.out.$EXPID; ret=$? ;
+	    if [[ $ret -eq 0 && "$*" = *wait_completion* ]] ; then
 		wait_job_end relan.out.$EXPID
 		ret=$?
 	    fi
 	    rm -f relan.out.$EXPID
 	fi
     fi
-    rm -f $$.diag 
+    rm -f $$.diag
 }
 
 will_nemo_interpolate_forcings () {
@@ -760,7 +762,7 @@ local REP=0
 declare -a nams=(sbc_rnf  sbc_clio      sbc_core    sbc_flx   sbc_ssr tra_qsr   )
 declare -a flags=(ln_rnf  ln_blk_clio   ln_blk_core ln_flx    ln_ssr  nn_chldta)
 local i=0
-while [ $i -le $(( ${#flags[@]} - 1 )) -a $REP -eq 0 ]; do 
+while [ $i -le $(( ${#flags[@]} - 1 )) -a $REP -eq 0 ]; do
     local flag
     # Look for logical flag value relevant to this forcing
     #echo "Checking for ${flags[$i]} in $namelist" >&2
@@ -800,27 +802,27 @@ manage_tar_restart () {
     local RESGEN=$1    # target name pattern
     local REST=$2      # name of the actual restart file
     local REGEXP=$3    # regexp for getting the proc number from filename
-    local REBUILD_ON_INSTALL=$4 # should we rebuild if components number != proc numbers 
-    local NPROC=$5     # proc number 
+    local REBUILD_ON_INSTALL=$4 # should we rebuild if components number != proc numbers
+    local NPROC=$5     # proc number
     local COMP=$6      # name of the model component (oce,ice nis ...)
     local resg
-    restartpat=$(SUBM $RESGEN _DDDD_ ${INIDATE} _NUMPROC '') 
-    if [[ $REST != *.tar ]] ; then 
+    restartpat=$(SUBM $RESGEN _DDDD_ ${INIDATE} _NUMPROC '')
+    if [[ $REST != *.tar ]] ; then
 	# If restart is not a tar file, tar it (for homogeneity with standard case)
 	( cd $RESTART/$COMP/ ; mv $restartpat ${restartpat/%.tar/} ;
 	    tar -cf ocres.tmp ${restartpat/%.tar/} ; mv -f ocres.tmp $restartpat; )
-    else # Must rename component files according to current experiment. And optionnaly rebuild 
+    else # Must rename component files according to current experiment. And optionnaly rebuild
 	echo " ****** Renaming $COMP restart pieces "
 	( cd $RESTART/$COMP
-	mkdir -p tartmp ; cd tartmp ;	tar -xf $RESTART/$COMP/$restartpat ; 
+	mkdir -p tartmp ; cd tartmp ;	tar -xf $RESTART/$COMP/$restartpat ;
 	resg=$(SUBM $RESGEN _DDDD_ ${INIDATE})
 	resg=${resg/%.tar/}
-	for file in $(ls) ; do 
-	    mv $file $(restart_name $resg NUMPROC $file $REGEXP) ; 
+	for file in $(ls) ; do
+	    mv $file $(restart_name $resg NUMPROC $file $REGEXP) ;
 	done
 	nbpieces=$(ls $(SUBS $resg _NUMPROC "*") | wc -l)
 	ret=0
-	if [ ${REBUILD_ON_INSTALL:-0} -eq 1 -o $nbpieces -ne $NPROC -a $nbpieces -ne 1 ] ; then 
+	if [ ${REBUILD_ON_INSTALL:-0} -eq 1 -o $nbpieces -ne $NPROC -a $nbpieces -ne 1 ] ; then
 	    $TOOL/rebuild_nemo_outputs.sh
 	    ret=$?
 	fi
@@ -832,17 +834,17 @@ manage_tar_restart () {
 }
 
 check_ldr_settings () {
-    # 
+    #
     settings=$1
     R=$(grep "realization_index" $settings | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
     expid_in_filename=$2
-    if [ $LDR_EXPID -eq 0 ] ; then 
+    if [ $LDR_EXPID -eq 0 ] ; then
 	if [ $R -lt 90 -a -z "$expid_in_filename" ] ; then
 	    echo -e "\nRealization index below 90 (here $R) are reserved for CMIP6 production runs (i.e. LDR_EXPID >0), "
 	    echo -e "Bypass is possible by providing a value for experiment's setting 'expid_in_filename' "
 	    echo ; err=1 ; exit
 	fi
-    elif [ $LDR_EXPID -gt 2 ] ; then 
+    elif [ $LDR_EXPID -gt 2 ] ; then
 	echo -e "\nForbidden value for LDR_EXPID ($LDR_EXPID)"
 	echo ; err=1 ; exit
     else
@@ -853,7 +855,7 @@ check_ldr_settings () {
 	    echo -e "Note : LDR_EXPID=0 ensures that EXPID is derived from param file name"
 	    echo ; err=1 ; exit
 	fi
-	if [ $LDR_EXPID -eq 1 ] ; then 
+	if [ $LDR_EXPID -eq 1 ] ; then
 	    year=$(grep "branch_year_in_child" $settings | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
 	    #if [ $year -ne ${INIDATE:0:4} ] ; then
 	    #echo "INIDATE ($INIDATE) is not consistent with branch_year_in_child ($year)"
@@ -863,13 +865,13 @@ check_ldr_settings () {
 	fi
     fi
 }
-			      
-    
+
+
 big_brother_cmip6 () {
     # A production run is defined as a run with a realization index < 90 and no specification
     # for expid_in_filename
     #
-    # For production runs, make a copy of param_file and dr2xml settings files in 
+    # For production runs, make a copy of param_file and dr2xml settings files in
     # a dedicated place which is specific to this experiment and readable/writeable
     # by everyone. Also record which is the relance
     #
@@ -877,17 +879,17 @@ big_brother_cmip6 () {
     #
     expid_in_filename=$1
     R=$2
-    [ "$R" -ge 90 ]  && return # Non-production case 
+    [ "$R" -ge 90 ]  && return # Non-production case
     [ "${expid_in_filename}" ] && return # Non-production case
     c6=${BIG_BROTHER_DIR:-/scratch/CMIP6/V2/actual_runs}
     machine=$(uname -n | sed -r -e 's/login.*//' -)
     c7=$c6/$machine/$EXPID/$(date +"%Y%m%d-%H%M")
-    mkdir -p  $c7 ; 
+    mkdir -p  $c7 ;
     (
 	cd $c7
 	cp $DR_EXP_SET experiment_settings.py
 	cp $DR_LAB_SET lab_settings.py
-	for hdr in $HOMEDR ; do cp $hdr . ;done 
+	for hdr in $HOMEDR ; do cp $hdr . ;done
 	cp $param_file .
 	echo $INIDATE $ENDDATE $RELDIR/${EXPID}_his > dates_and_his
 	ln -sf $RELDIR/${EXPID}_his his

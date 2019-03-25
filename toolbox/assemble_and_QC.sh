@@ -5,8 +5,8 @@
 # Peut etre utilisé en fin de simu, ou ultérieurement depuis données sur scratch, ou sur
 # données sur hendrix qu'il rapatrie par ftget depuis le répertoire IOXOUTARCH
 
-# Ce dernier cas est piloté par la condition IOXKEEPDIR="" et permet de spécifier par 
-# PATTERNS une liste de regexp restreignant les données qu'on veut rapatrier. Par ailleurs, 
+# Ce dernier cas est piloté par la condition IOXKEEPDIR="" et permet de spécifier par
+# PATTERNS une liste de regexp restreignant les données qu'on veut rapatrier. Par ailleurs,
 # on  peut alors itérer le lancement pour finir le rapatriement des données
 
 # Si demandé, fait d'abord l'assemblage des fichiers présents, dans un répertoire assembled,
@@ -24,22 +24,22 @@
 # vaut mieux pouvoir mettre les outputs ailleurs que dans IOXOUTARCH; ca se fait alors via ALTOUTARCH
 # (et concerne bien sur uniquement les fichiers matchant un des PATTERNS)
 
-# Ensuite, le script enchaine les post-traitements / corrections du script UPOSTPRO, avant de passer 
+# Ensuite, le script enchaine les post-traitements / corrections du script UPOSTPRO, avant de passer
 # aux scripts de  QC et à la sauvegarde des output, qu'on peut désactiver en mettant DONT_SEND (arg#2) à 1
 
 # Le script supprime de /scratch les données qu'il a générées (ou en les assemblant, ou en les récupérant
-# d'hendrix); ce, sauf si CAN_ERASE_DATADIR est mis 0 
+# d'hendrix); ce, sauf si CAN_ERASE_DATADIR est mis 0
 
 # Must have exported environment variables EXPID, RUNMAIL, RELDIR, IOXKEEPDIR, IOXOUTARCH,
-# And, if some  QC are wished, must also export values for PREPARE, PNQC, NCTIME 
+# And, if some  QC are wished, must also export values for PREPARE, PNQC, NCTIME
 # Can also export DATADIR, as name of local output dir for pre-existing assembled data (default is
 # $IOXKEEPDIR/assembled)
-# Can export SPLIT_FREQ and UPOSTPRO. If SPLIT_FREQ is not a file, it should be a max size in Mbytes. 
+# Can export SPLIT_FREQ and UPOSTPRO. If SPLIT_FREQ is not a file, it should be a max size in Mbytes.
 
 
-# If first arg is 1, will first assemble output files using ncrcat_wrapper.sh 
+# If first arg is 1, will first assemble output files using ncrcat_wrapper.sh
 #      Steps after assembling will use DATADIR=IOXKEEPDIR/assembled, except if DATADIR is set in environment
-# If second arg is not set to 0, will send file to archive machine. 
+# If second arg is not set to 0, will send file to archive machine.
 # If third arg is 1, we assume we are going on assembling files after a first run, which undergoes
 #    e.g. a time limit, and so, the 'transpose' and other initial steps of transpose_and_ncrcat.sh
 #    are not done
@@ -150,9 +150,9 @@ if [ $IOXKEEPDIR ] ; then # means data is already on the file system
         export pattern=$PATTERNS
 	time $here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR $CARRY_ON_NCRCAT "" "" "$SPLIT_FREQ" $HDL > $LISTINGS/ncrcat.out.$sji 2>&1
 
-	if [ $? -eq 0 ] ; then 
-	    echo -e "\n----------------------------------------------------------------------------------" 
-	    echo "ncrcat-ing experiment outputs was successful. Output files are at $DATADIR " 
+	if [ $? -eq 0 ] ; then
+	    echo -e "\n----------------------------------------------------------------------------------"
+	    echo "ncrcat-ing experiment outputs was successful. Output files are at $DATADIR "
 	    echo -e "----------------------------------------------------------------------------------------\n"
 	    ls -al $DATADIR
 	    # When the job has successfully created assembled data, it will erase it on successful
@@ -160,13 +160,13 @@ if [ $IOXKEEPDIR ] ; then # means data is already on the file system
 	    [ -z "$CAN_ERASE_DATADIR" ] && [[ $DATADIR == */assembled ]] && CAN_ERASE_DATADIR=1
 	else
 	    subject="Experiment ${EXPID:-unknown} - final ncrcat has issues ! "
-	    echo "See $LISTINGS/ncrcat.out.$sji and $(ls $DATADIR/log/*)" 
+	    echo "See $LISTINGS/ncrcat.out.$sji and $(ls $DATADIR/log/*)"
 	    exit 1
 	fi
     else
 	# Should be the case of purely incremental runs, or of a provided DATADIR
 	# holding already assembled files
-	DATADIR=${DATADIR:-$IOXKEEPDIR} 
+	DATADIR=${DATADIR:-$IOXKEEPDIR}
     fi
     #
     if [ $LSAVEORIGINALS -eq 1 ] && [[ $DATADIR == */assembled ]] ; then
@@ -180,17 +180,17 @@ if [ $IOXKEEPDIR ] ; then # means data is already on the file system
 	    date > $DATADIR/originals_were_saved
 	    set +x ; nb=$(ls $DATADIR/*.nc | wc -w) ; $setx
 	    if [ $ftput_exit -eq 0 ] ; then
-		echo -e "\n-----------------------------------------------------------------------------------"  
-		echo -e  " All ($nb) original files have been saved on archive at $IOXOUTARCH/../output_originals"  
-		echo -e " see $LISTINGS/safe_ftput_orig.out.$sji"  
-		echo -e "-----------------------------------------------------------------------------------"  
+		echo -e "\n-----------------------------------------------------------------------------------"
+		echo -e  " All ($nb) original files have been saved on archive at $IOXOUTARCH/../output_originals"
+		echo -e " see $LISTINGS/safe_ftput_orig.out.$sji"
+		echo -e "-----------------------------------------------------------------------------------"
 	    else
-		echo -e "\n-----------------------------------------------------------------------------------"  
-		echo -e "Issue with orginal outputs transfer to archive.  " 
-		echo -e "-----------------------------------------------------------------------------------"  
+		echo -e "\n-----------------------------------------------------------------------------------"
+		echo -e "Issue with orginal outputs transfer to archive.  "
+		echo -e "-----------------------------------------------------------------------------------"
 		exit 1
 	    fi
-	fi 
+	fi
     fi
     #
 else # Must get data from hendrix
@@ -202,7 +202,7 @@ else # Must get data from hendrix
     mkdir -p $DATADIR ; cd $DATADIR
     [ $RAZ_DATADIR -eq 1 ] && rm -f patterns *nc *files_to_get
     # if this dir has already been used for a transfer, test if for same patterns
-    if [ -f patterns ] ; then 
+    if [ -f patterns ] ; then
 	read lastpatterns < patterns
 	if [ "$lastpatterns" != "$PATTERNS" ] ; then
 	    rm -f patterns *nc *files_to_get
@@ -211,7 +211,7 @@ else # Must get data from hendrix
     echo "$PATTERNS" > patterns
     if [ ! -f files_to_get ] ; then
 	# Compute list of files_to_get
-	# List files on $IOXOUTARCH , filter by PATTERNS 
+	# List files on $IOXOUTARCH , filter by PATTERNS
 	echo -e "cd $IOXOUTARCH\nls \*nc" | $relais ftp hendrix | awk '{print $9}' > all_files_to_get
 	set +x
 	echo "Filtering silently using $PATTERNS"
@@ -226,7 +226,7 @@ else # Must get data from hendrix
     set +x
     echo "Silently filtering existing files"
     while read file ; do
-	[ ! -f $file ] && echo $IOXOUTARCH/$file $(pwd)/$file 
+	[ ! -f $file ] && echo $IOXOUTARCH/$file $(pwd)/$file
     done < files_to_get > ftget.in
     $setx
     #
@@ -277,9 +277,9 @@ if [ "$NCTIME" ] ;then
 	repnctime=$(( repnctime + $? ))
     fi
     [ $repnctime -ne 0 ] && [ $QC_is_blocking -eq 1 ] && exit 1
-    echo -e "\n----------------------------------------------------------------------------------" 
-    echo "Nctime QC exit code is $repnctime - see $LISTINGS/nctime_overlap.out.$sji for details" 
-    echo -e "----------------------------------------------------------------------------------------\n" 
+    echo -e "\n----------------------------------------------------------------------------------"
+    echo "Nctime QC exit code is $repnctime - see $LISTINGS/nctime_overlap.out.$sji for details"
+    echo -e "----------------------------------------------------------------------------------------\n"
     $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" nctime_overlap.out.$sji  $FTUSER >/dev/null 2>&1
 fi
 #
@@ -288,9 +288,9 @@ if [ $PREPARE ] ; then
     export LFIX_STDNAMES
     time maxproc=${maxproc:-40} $PREPARE $DATADIR > $LISTINGS/prepare.out.$sji 2>&1
     repprepare=$?
-    echo -e "\n----------------------------------------------------------------------------------" 
-    echo "PrePARE QC exit code is $repprepare - see $LISTINGS/prepare.out.$sji for details" 
-    echo -e "---------------------------------------------------------------------------------------\n" 
+    echo -e "\n----------------------------------------------------------------------------------"
+    echo "PrePARE QC exit code is $repprepare - see $LISTINGS/prepare.out.$sji for details"
+    echo -e "---------------------------------------------------------------------------------------\n"
     [ $repprepare -ne 0 ] && [ $QC_is_blocking -eq 1 ] && exit 1
 fi
 #
@@ -298,10 +298,10 @@ if [ $PNQC ] ; then
     echo -e "\nLaunching PNQC\n"
     # Sur un run d'un mois, avec 570 fichiers de l'ordre de 2Go maxi, on utilise 13 Go et 8 minutes avec 10 procs
     time maxproc=10 $PNQC $DATADIR > $LISTINGS/pnqc.out.$sji 2>&1
-    echo -e "\n-----------------------------------------------------------------------------------"  
-    echo -e "PNQC results (also available at $LISTINGS/pnqc.out) " 
-    echo -e "----------------------------------------------------------------------------------------\n\n\n" 
-    cat $LISTINGS/pnqc.out   
+    echo -e "\n-----------------------------------------------------------------------------------"
+    echo -e "PNQC results (also available at $LISTINGS/pnqc.out) "
+    echo -e "----------------------------------------------------------------------------------------\n\n\n"
+    cat $LISTINGS/pnqc.out
     $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" pnqc.out.$sji  $FTUSER >/dev/null 2>&1
 fi
 #
@@ -311,37 +311,37 @@ if [ "$DontSaveList" ] ; then
     while read file ; do mv $file $DontSaveDir ;done < $DontSaveList
 fi
 #
-if [ $DONT_SEND -ne 1 ] ; then 
+if [ $DONT_SEND -ne 1 ] ; then
     # Copy outputs to archive machine
     time $here/safe_ftput.sh $DATADIR $OUTARCH "" "*.nc"  $FTUSER > $LISTINGS/safe_ftput.out.$sji 2>&1
     ftput_exit=$?
     set +x ; nb=$(ls $DATADIR/*.nc | wc -w) ; $setx
     if [ $ftput_exit -eq 0 ] ; then
-	if [ ${CAN_ERASE_DATADIR:-0} -eq 0 ]; then 
-	    echo -e "\n-----------------------------------------------------------------------------------"  
-	    echo " All ($nb) files have been transfered on archive at $OUTARCH - see $LISTINGS/safe_ftput.out.$sji"  
-	    echo "You have to perform house-keeping for $(cd $DATADIR ; du -sh | cut -d " " -f 1 ) of data in $DATADIR" 
+	if [ ${CAN_ERASE_DATADIR:-0} -eq 0 ]; then
+	    echo -e "\n-----------------------------------------------------------------------------------"
+	    echo " All ($nb) files have been transfered on archive at $OUTARCH - see $LISTINGS/safe_ftput.out.$sji"
+	    echo "You have to perform house-keeping for $(cd $DATADIR ; du -sh | cut -d " " -f 1 ) of data in $DATADIR"
 	    echo -e "-----------------------------------------------------------------------------------"
 	fi
     else
-	echo -e "\n-----------------------------------------------------------------------------------"  
-	echo "Issue with outputs transfer to archive. Please retry later by : " 
-	echo "      $here/safe_ftput.sh $DATADIR $OUTARCH" 
-	echo -e "-----------------------------------------------------------------------------------"  
+	echo -e "\n-----------------------------------------------------------------------------------"
+	echo "Issue with outputs transfer to archive. Please retry later by : "
+	echo "      $here/safe_ftput.sh $DATADIR $OUTARCH"
+	echo -e "-----------------------------------------------------------------------------------"
     fi
     $here/safe_ftput.sh $LISTINGS $OUTARCH/.. "" safe_ftput.out.$sji  $FTUSER >/dev/null 2>&1
 fi
 
-# On success, erase DATADIR if it was created by this script 
+# On success, erase DATADIR if it was created by this script
 [ ${CAN_ERASE_DATADIR:-0} -eq 1 ] && ( cd / ; rm -fR $DATADIR )
 
 if [ $QCMAIL ] ; then
-    if [ $IOXKEEPDIR ] ; then 
+    if [ $IOXKEEPDIR ] ; then
 	subject=${subject:-"Experiment ${EXPID:-unknown} - final steps succeeded"}
 	jobout=${jobout:-$LISTINGS/assemble_and_QC.out.$sji}
 	textadd=" See post_processing output in $jobout\n"
     else
 	subject=${subject:-"Experiment ${EXPID:-unknown} - reprocessing succeeded for $IOXOUTARCH with patterns $PATTERNS "}
     fi
-    echo -e " $textadd See detailed listings in $LISTINGS " | $relais mail -s \"$subject\" $QCMAIL 
+    echo -e " $textadd See detailed listings in $LISTINGS " | $relais mail -s \"$subject\" $QCMAIL
 fi

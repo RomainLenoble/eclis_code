@@ -15,7 +15,7 @@ log=$out/log/$dir ; mkdir -p $out/log ; > $log
 # A regular expression to match various parts of filenames
 regexp="(.*)_([0-9]{4,14})([-_])([0-9]{4,14})(.*).nc"
 
-# 
+#
 size_ok () {
     # Test if duration between BEGIN and END is less than MAXDURATION (in months)
     local begin=$1
@@ -26,7 +26,7 @@ size_ok () {
 	ybegin=${begin:0:4} ; yend=${end:0:4} ;
 	mbegin=${begin:4:2} ; mend=${end:4:2}
 	if [ $l == 6 ] ; then
-	    duration=$(( (10#$yend-10#$ybegin) *12 + 10#$mend - 10#$mbegin+1)) 
+	    duration=$(( (10#$yend-10#$ybegin) *12 + 10#$mend - 10#$mbegin+1))
 	else
 	    dbegin=${begin:6:2}; dend=${end:6:2}
 	    duration=$(( (10#$yend-10#$ybegin) *12 + 10#$mend - 10#$mbegin))
@@ -40,7 +40,7 @@ proche () {
     # probably represent time continuity, either for instant or time-averaged data
     # Logic is quite heuristic !
     # Does not handle breaks inside days !
-    
+
     local end=$1
     local begin=$2
     l=${#begin}
@@ -57,7 +57,7 @@ proche () {
 	else
 	    dbegin=${begin:6:2}; dend=${end:6:2}
 	    if [ $ybegin -eq $yend ]; then
-		if [ $mbegin -eq $mend ]; then 
+		if [ $mbegin -eq $mend ]; then
 		    [  $dbegin -eq $dend -o $dbegin -eq $((10#$dend+1)) ]
 		else
 		    [ $mbegin -eq $((10#$mend+1)) -a $dbegin -eq 1 -a $dend -ge 28 ]
@@ -66,8 +66,8 @@ proche () {
 	fi
     fi
 }
-		
-    
+
+
 
 cd $dir
 var=$(echo $dir | cut -d "_" -f 2)
@@ -78,8 +78,8 @@ maxduration=$(grep -E "^$var *$table " $sizes | awk '
     {
        # returns duration in month when $3 =e.g. 6mo or 10y
        u=substr($3,length($3)-1) ;
-       if ( u=="mo" ) print substr($3,1,length($3)-2) ; 
-       else print substr($3,1,length($3)-1)*12 
+       if ( u=="mo" ) print substr($3,1,length($3)-2) ;
+       else print substr($3,1,length($3)-1)*12
     }' )
 [ -z $maxduration ] && echo "Issue : cannot get max duration for $var and $table in $sizes " >> $log && exit 1
 #echo "for $var and $table, maxduration=$maxduration"
@@ -88,18 +88,18 @@ do_cat () {
     # A piece of code useful at two places, further below
     [ -z "$tocat" ] && return
     echo "Cat-ing these files of $(pwd) : $tocat "
-    if [ $nb -gt 1 ] ; then 
+    if [ $nb -gt 1 ] ; then
 	name=$(echo $lastfile | sed -r -e "s/$regexp/\1_${verybegin}\3\4\5/")
-	ncrcat -h -H -O $tocat $out/${name}.nc 
-	ncatted -h -O -a tracking_id,global,m,c,"hdl:$hdl/$(uuidgen)" $out/${name}.nc 
+	ncrcat -h -H -O $tocat $out/${name}.nc
+	ncatted -h -O -a tracking_id,global,m,c,"hdl:$hdl/$(uuidgen)" $out/${name}.nc
     else
-	cp $tocat $out 
+	cp $tocat $out
     fi
-    rm $tocat 
+    rm $tocat
 }
 
 
-files=$(ls *nc) 
+files=$(ls *nc)
 tocat="" # A list of files that should be cat-ed together
 
 for file in $files ; do
@@ -109,9 +109,9 @@ for file in $files ; do
 	# init new series of files
 	tocat=" $file" ; verybegin=$begin ; nb=1
     else
-	# Accumulate files to cat only if max duration is not exceeded and there 
+	# Accumulate files to cat only if max duration is not exceeded and there
 	# is some time continuity between files
-	if size_ok $verybegin $end $dir && proche $previousend $begin 
+	if size_ok $verybegin $end $dir && proche $previousend $begin
 	then
 	    nb=$((nb+1))
 	    tocat+=" $file"

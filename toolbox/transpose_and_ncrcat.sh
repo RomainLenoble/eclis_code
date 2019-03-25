@@ -6,7 +6,7 @@
 # file as exists in each dir. Searched dirs have an 8-digit name (YYYYMMDD)
 # Input files are kept at their original location
 #
-# Files must have a regular naming pattern with begin and end date at filename end 
+# Files must have a regular naming pattern with begin and end date at filename end
 # Files matching 'fx_g' are considered fixed files and are processed by simple copy
 # Other files end up in directory $out/outliers
 
@@ -31,7 +31,7 @@
 # Parallel operations
 #--------------------
 # Use xargs to work on a thread number given by env variable maxproc (defaults
-# to 1 or 40 depending on launch method) 
+# to 1 or 40 depending on launch method)
 
 # Use two auxilliary scripts for the benefit of using xargs : transpose.sh and ncrcat_dir.sh
 
@@ -43,7 +43,7 @@
 # Examples of sbatch launch :
 # sbatch -J ncrcat $ECLIS/toolbox/transpose_and_ncrcat.sh input_dir split_freqs output_dir
 #
-# sbatch -J ncrcat --partition=pptparty --export=maxproc=1 $ECLIS/toolbox/transpose_and_ncrcat.sh ~/dev/toy_sous_eclis/toy_dr/nmonth/relance_nmonth1/iox_keep 
+# sbatch -J ncrcat --partition=pptparty --export=maxproc=1 $ECLIS/toolbox/transpose_and_ncrcat.sh ~/dev/toy_sous_eclis/toy_dr/nmonth/relance_nmonth1/iox_keep
 # sbatch /home/gmgec/mrgu/senesi/SAVE/eclis/new_dev/toolbox/transpose_and_ncrcat.sh /scratch/work/stmartin/outputs/CMIP6/DECK/CNRM-CM6-1_historical_r4i1p1f2 /scratch/work/senesi/outputs/TECH/CNRM-CM6-1_historical_r4i1p1f2 1 1 # for a running simulation
 
 # Debugging :
@@ -118,7 +118,7 @@ if [ $carry_on -eq 0 ] ; then
 
     cd $out
 
-    # Record which date has been reached in step1 
+    # Record which date has been reached in step1
     echo $last > transpose_last_date
 
     # Handle fixed files
@@ -158,6 +158,6 @@ if [ "$vtdirs" ] ; then
     [ "$pb" ] && echo "Issue with some var-table pairs : $pb " && exit 1
 fi
 
-# Remove memory if OK 
+# Remove memory if OK
 rm transpose_last_date
 if [ $(ls $out/*.nc | wc -w) -eq 0 ] ; then echo "Issue : no output in $out" ; exit 1 ; fi
