@@ -105,10 +105,10 @@ def putFiles(SOURCEDIR, ARCHDIR, ARCHIVE, debug=False, rerun=False):
     for filename in file_list:
         f = os.path.basename(filename)
         # Don't want to send some ancilliary files
-        if (f == 'complete_files'):
+        if f == 'complete_files':
             continue
         #
-        if (debug):
+        if debug:
             print "sending %s" % f,
         with open(SOURCEDIR + "/" + filename, "rb") as locfile:
             connection.storbinary("STOR " + f + ".tmp", locfile)
@@ -123,7 +123,7 @@ def putFiles(SOURCEDIR, ARCHDIR, ARCHIVE, debug=False, rerun=False):
                 for fic in names_with_date[nwoed]:
                     if not rerun:  # For backward comaptibility
                         if fic != f:
-                            if (debug):
+                            if debug:
                                 print "deleting remote %s" % fic
                             connection.delete(fic)
                     else:
@@ -138,12 +138,12 @@ def putFiles(SOURCEDIR, ARCHDIR, ARCHIVE, debug=False, rerun=False):
                 # need to remember last sent file name
                 names_with_date[nwoed] = target_name
         #
-        if (debug):
+        if debug:
             print " - renaming to %s" % target_name,
         connection.rename(f + ".tmp", target_name)
         # Don't clean local file sent, because some postpro may need it.
         # os.remove(SOURCEDIR+"/"+filename)
-        if (debug):
+        if debug:
             print "- OK"
     return True
 

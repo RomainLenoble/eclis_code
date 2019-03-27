@@ -123,7 +123,7 @@ if listrealm is not None or LISTDIR is not None or outof != 0 or action != 'dele
 HOME = os.environ.get('HOME')
 
 archive = os.getenv("CM_ARCHIVE")
-if (archive is None):
+if archive is None:
     archive = 'hendrix'
 
 if USER is not None:
@@ -132,7 +132,7 @@ if USER is not None:
         ARCHIVE_HOME = "~%s" % USER
 
 # Recherche du repertoire de relance
-f = open('%s/.relances/relanrc' % (HOME))
+f = open('%s/.relances/relanrc' % HOME)
 lines_relan = f.readlines()
 rep_relance = None
 for ln in lines_relan:
@@ -201,9 +201,9 @@ for ln in lines:
                 if max(realm_found) < 0:
                     to_process = False
             if to_process:
-                if ((outof != 0) and (lnls[0][-7:] == 'RESARCH')):
+                if (outof != 0) and (lnls[0][-7:] == 'RESARCH'):
                     # Traitement special des repertoires de restarts : pas de suppression
-                    if (outof > 1):  # On ne va detailler que si tout n'est pas a garder
+                    if outof > 1:  # On ne va detailler que si tout n'est pas a garder
                         rep_restart = lnls[1]
                         # enlever les cotes s'il y en a
                         if rep_restart[0] in ["'", '"'] and rep_restart[-1] in ["'", '"']:
@@ -222,7 +222,7 @@ for ln in lines:
                             if re.match("^" + realm_name + '.*RESGEN', lm):
                                 lin = lm.split()
                                 patt = re.sub("_DDDD_", "[0-9]{8}", lin[0].split('=')[1])
-                                if (rep_restart in patt_restarts):
+                                if rep_restart in patt_restarts:
                                     patt_restarts[rep_restart].append(patt)
                                 else:
                                     patt_restarts[rep_restart] = [patt]
@@ -249,7 +249,7 @@ f.close()
 
 # On commence par lister et filtrer les fichiers restarts a detruire
 lrestarts = []
-if (outof > 1):
+if outof > 1:
     for r in rep_restarts:
         # Ecriture d'un fichier de commandes ftp pour listage des fichiers restart
         fic_cmd = 'list_restart'
@@ -270,9 +270,9 @@ if (outof > 1):
             n = -1
             for l in restarts:
                 # On ne va travailler que les fichiers correspondants a une forme de nom de fichier restart
-                if (re.match(".*" + patt, l) >= 0):
+                if re.match(".*" + patt, l) >= 0:
                     n = n + 1
-                    if (n % outof != 0):
+                    if n % outof != 0:
                         words = l.split()
                         lastword = words[len(words) - 1]
                         lrestarts.append(lastword)
@@ -290,7 +290,7 @@ rep_to_erase = []
 if len(listreparch) > 0:
     niveau_max = max(list(len(elt.split('/')) for elt in listreparch))
     # Liste des repertoires a traiter (inclut les peres dans le cas 'delete')
-    if (action != 'delete'):
+    if action != 'delete':
         dernier_niveau = niveau_max
     else:
         dernier_niveau = niveau_racine
@@ -320,11 +320,11 @@ else:
 
 for rep in rep_to_erase:
     if action == 'delete':
-        o.write('mdel %s/\n' % (rep))
-        o.write('del %s\n' % (rep))
-        o.write('rmdir %s\n' % (rep))
+        o.write('mdel %s/\n' % rep)
+        o.write('del %s\n' % rep)
+        o.write('rmdir %s\n' % rep)
     else:
-        o.write('%s\n' % (rep))
+        o.write('%s\n' % rep)
 for r in lrestarts:
     if action == 'delete':
         o.write('del ' + r + '\n')
@@ -335,7 +335,7 @@ o.close()
 if testonly:
     sys.exit()
 
-if (action != "delete"):
+if action != "delete":
     R = "none"
     if options.realm is not None:
         R = options.realm
@@ -348,7 +348,7 @@ if (action != "delete"):
     uniqueident = EXPE + '_R' + R + '_L' + L + '_P' + P + '_F' + repr(outof) + '.MIG'
     os.system("echo 'put %s /DemandeMig/%s/%s' | ftp %s " % (fic_cmd, action, uniqueident, archive))
     print "Migration command file uploaded on /DemandeMig/%s/%s" % (action, uniqueident)
-    if (copy_request is not None):
+    if copy_request is not None:
         os.system("mkdir -p " + HOME + "/.migrations")
         shutil.copy(fic_cmd, HOME + "/.migrations/%s_%s" % (action, uniqueident))
         print "and copied at %s/.migrations/%s_%s" % (HOME, action, uniqueident)
@@ -362,7 +362,7 @@ if partial_delete:
 
 # Nettoyage du fichier relanrc si besoin
 if rep_relance_in_relanrc is True:
-    f = open('%s/.relances/relanrc' % (HOME), 'w')
+    f = open('%s/.relances/relanrc' % HOME, 'w')
     for ln in lines_relan:
         lnls = ln.split()
         if len(lnls) > 1 and lnls[0] != 'PLUGINS':
@@ -374,9 +374,9 @@ if rep_relance_in_relanrc is True:
     f.close()
 
 # Nettoyage du repertoire de relance et du FTDIR si effacement total
-if ((rep_relance is not None) and (rep_relance != ".") and not (".exp_conf" in rep_relance)):
+if (rep_relance is not None) and (rep_relance != ".") and not (".exp_conf" in rep_relance):
     shutil.rmtree(rep_relance, ignore_errors=True)
-if (ftexp is not None):
+if ftexp is not None:
     try:
         shutil.rmtree(ftexp)
     except:

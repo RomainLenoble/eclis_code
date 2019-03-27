@@ -75,7 +75,7 @@ def getIncrementalFilesToComplement(RESDATE, NMONTH, IOXDIR, ARCHDIR, IOXINX, AR
                 f, IOXINX)
             return None
             # continue
-        if (debug):
+        if debug:
             print "checking " + f,
         regexp0 = r".*_([0-9]{4,14})-([0-9]{4,14}).*"
         ficstart = re.sub(regexp0, r'\1', alias[f])
@@ -96,7 +96,7 @@ def getIncrementalFilesToComplement(RESDATE, NMONTH, IOXDIR, ARCHDIR, IOXINX, AR
             # if (debug) : print "ficstart6=%d, ficend6=%d "%(ficstart6,ficend6),
             #
             intersects = True
-            if (ficend8 < runstart or runend < ficstart8):
+            if ficend8 < runstart or runend < ficstart8:
                 intersects = False
             #
             if intersects:
@@ -105,7 +105,7 @@ def getIncrementalFilesToComplement(RESDATE, NMONTH, IOXDIR, ARCHDIR, IOXINX, AR
                 targetx = IOXDIR + "/" + alias[f]  # Xios-wished local filename
                 if forced_retrieve:
                     c.retrbinary('RETR ' + f, open(targetx, 'wb').write)
-                    if (debug):
+                    if debug:
                         print "--> forced retrieve as %s" % os.path.basename(targetx),
                     if os.path.exists(targetr):
                         os.remove(targetr)
@@ -114,23 +114,23 @@ def getIncrementalFilesToComplement(RESDATE, NMONTH, IOXDIR, ARCHDIR, IOXINX, AR
                     if not os.path.exists(targetx):
                         if not os.path.exists(targetr):
                             c.retrbinary('RETR ' + f, open(targetx, 'wb').write)
-                            if (debug):
+                            if debug:
                                 print "--> retrieved as %s" % os.path.basename(targetx),
                         else:
                             os.rename(targetr, targetx)
-                            if (debug):
+                            if debug:
                                 print "--> local copy renamed as %s" % (os.path.basename(targetx)),
                     else:
-                        if (debug):
+                        if debug:
                             print "--> already available as %s" % os.path.basename(targetx),
             else:
-                if (debug):
+                if debug:
                     print "--> not relevant given its period after renaming: %d-%d vs run %d-%d" % (ficstart8, ficend8,
                                                                                                     runstart, runend),
         else:
-            if (debug):
+            if debug:
                 print "--> not relevant (no dates)"
-        if (debug):
+        if debug:
             print
     return True
 
