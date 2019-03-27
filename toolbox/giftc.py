@@ -1,4 +1,7 @@
-"""giftc  : Get Incremental Files To Complement
+#!/usr/bin/python
+# -*- coding: utf-8 -*-
+"""
+giftc  : Get Incremental Files To Complement
 
 For use in Eclis : for an experiment EXPID, check on machine ARCHIVE
 (e.g. hendrix), using ftp, if there are files which period (according

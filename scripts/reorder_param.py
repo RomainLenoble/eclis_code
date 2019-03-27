@@ -1,4 +1,5 @@
-#!/usr/bin/env python
+#!/usr/bin/python
+# -*- coding: utf-8 -*-
 """
 Reorganisation d'un fichier de parametres pour mettre les lignes dans l'ordre d'un autre.
 -- Elimine les commentaires
