@@ -14,13 +14,13 @@ for this one, and has deleted the other ones)
 
 """
 
+from __future__ import print_function, unicode_literals, division, absolute_import
+
 import os
-import os.path
 import re
 import sys
 
 IOXINX = sys.argv[1]
-debug = True
 debug = False
 
 # Read alias table, and record its last modification date
@@ -30,7 +30,7 @@ with open(IOXINX, 'r') as inx:
     for l in inx.readlines():
         ln = l.split(' ')
         if len(ln) == 1:
-            print "issue:", l
+            print("issue:", l)
         alias[ln[0]] = ln[1].replace('\n', '')
 
 # For extracting filename segments
@@ -54,23 +54,23 @@ for f in alias:
         stored_end = re.sub(regexp0, r'\3', stored)
         end = re.sub(regexp0, r'\3', f)
         if debug:
-            print end, stored_end
+            print(end, stored_end)
         if end > stored_end:
             if True or debug:
-                print "replacing end date %s by %s for pattern %s" % (stored_end, end, nwoed)
+                print("replacing end date %s by %s for pattern %s" % (stored_end, end, nwoed))
             bydate[nwoed] = (f, alias[f])
 
     if debug:
         for e in bydate:
-            print e, "\n\t", bydate[e]
+            print(e, "\n\t", bydate[e])
 with open(IOXINX + ".tmp", 'w') as inx:
-    for f, pair in sorted(bydate.iteritems()):
+    for f, pair in sorted(bydate.items()):
         inx.write("%s %s \n" % (pair[0], pair[1]))
 
 # os.system("touch %s"%IOXINX)
 new_mtime = os.path.getmtime(IOXINX)
 if new_mtime == mtime:
     os.rename(IOXINX + ".tmp", IOXINX)
-    print "%s has bean cleaned up successfully" % IOXINX
+    print("%s has bean cleaned up successfully" % IOXINX)
 else:
-    print "Cannot clean up %s : it has been modified since read" % IOXINX
+    print("Cannot clean up %s : it has been modified since read" % IOXINX)

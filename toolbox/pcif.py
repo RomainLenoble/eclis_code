@@ -18,10 +18,12 @@ Also : delete the local file
 
 """
 
+from __future__ import print_function, division, unicode_literals, absolute_import
+
 import os
 import os.path
 import sys
-import subprocess
+# import subprocess
 import re
 import time
 from ftplib import FTP as ftp
@@ -62,20 +64,20 @@ def putFiles(SOURCEDIR, ARCHDIR, ARCHIVE, debug=False, rerun=False):
     while ntrials <= 5 and not connected:
         try:
             if debug:
-                print "Trying to connect",
+                print("Trying to connect",)
             connection = ftp(ARCHIVE, login, password)
             if debug:
-                print " OK"
+                print(" OK")
             connected = True
         except:
             # TBD : make a sleep
             ntrials += 1
             if debug:
-                print " failed - waiting for 10s "
+                print(" failed - waiting for 10s ")
             time.sleep(10)
     if not connected:
         if debug:
-            print "Cannot connect after max trial number"
+            print("Cannot connect after max trial number")
         return None
     #
     # Create remote dir if needed, and read remote dir content
@@ -109,7 +111,7 @@ def putFiles(SOURCEDIR, ARCHDIR, ARCHIVE, debug=False, rerun=False):
             continue
         #
         if debug:
-            print "sending %s" % f,
+            print("sending %s" % f,)
         with open(SOURCEDIR + "/" + filename, "rb") as locfile:
             connection.storbinary("STOR " + f + ".tmp", locfile)
         #
@@ -124,7 +126,7 @@ def putFiles(SOURCEDIR, ARCHDIR, ARCHIVE, debug=False, rerun=False):
                     if not rerun:  # For backward comaptibility
                         if fic != f:
                             if debug:
-                                print "deleting remote %s" % fic
+                                print("deleting remote %s" % fic)
                             connection.delete(fic)
                     else:
                         connection.delete(fic)
@@ -139,12 +141,12 @@ def putFiles(SOURCEDIR, ARCHDIR, ARCHIVE, debug=False, rerun=False):
                 names_with_date[nwoed] = target_name
         #
         if debug:
-            print " - renaming to %s" % target_name,
+            print(" - renaming to %s" % target_name,)
         connection.rename(f + ".tmp", target_name)
         # Don't clean local file sent, because some postpro may need it.
         # os.remove(SOURCEDIR+"/"+filename)
         if debug:
-            print "- OK"
+            print("- OK")
     return True
 
 

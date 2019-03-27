@@ -1,13 +1,15 @@
 #!/usr/bin/python
 # -*- coding: utf-8 -*-
 # Version .1 : use CM_ARCHIVE for archive machine name
+
+from __future__ import print_function, unicode_literals, division, absolute_import
+
 import os
 import string
 import sys
-import os.path
 import shutil
 import re
-import time
+# import time
 # import uuid : pas dispo sur tori; il faut version 2.5
 from optparse import OptionParser
 
@@ -49,7 +51,7 @@ parser = OptionParser(description, version="1.0")
 parser.set_usage("%%prog [-h]\n%s" % description)
 
 if len(sys.argv) <= 1:
-    print "Must specify an experiment. Try option -h for help"
+    print("Must specify an experiment. Try option -h for help")
     sys.exit()
 
 parser.add_option("-a", "--action", type='choice',
@@ -113,8 +115,8 @@ if options.realm is not None:
     try:
         listrealm = map(realm_long, options.realm.split(','))
     except:
-        print "The realm list '", options.realm, "' does not match the known realms abbreviated names : ", \
-            realm_names.keys()
+        print("The realm list '", options.realm, "' does not match the known realms abbreviated names : ",
+              list(realm_names))
 
 partial_delete = False
 if listrealm is not None or LISTDIR is not None or outof != 0 or action != 'delete' or PATT is not None:
@@ -151,17 +153,17 @@ else:
     rep_relance_in_relanrc = True
 
 if not os.path.exists(rep_relance):
-    print "je ne trouve pas le repertoire de relance dans relanrc, je cherche le fichier conf en local"
+    print("je ne trouve pas le repertoire de relance dans relanrc, je cherche le fichier conf en local")
     rep_relance = '.'
     file_conf = '%s/%s.conf' % (rep_relance, EXPE)
     if not os.path.exists(file_conf):
-        print "je ne trouve pas le fichier conf en local, je cherche dans $HOME/.exp_conf"
+        print("je ne trouve pas le fichier conf en local, je cherche dans $HOME/.exp_conf")
         rep_relance = '%s/.exp_conf' % HOME
 
 # Acces au fichier EXPE.conf
 file_conf = '%s/%s.conf' % (rep_relance, EXPE)
 if not os.path.exists(file_conf):
-    print "Le fichier de conf (%s) n'existe pas, pas de nettoyage automatique possible" % file_conf
+    print("Le fichier de conf (%s) n'existe pas, pas de nettoyage automatique possible" % file_conf)
     sys.exit(1)
 
 # Copie en bonne place
@@ -315,7 +317,7 @@ else:
     if mail is not None and mail != "":
         o.write('#MAIL=%s\n' % mail)
     else:
-        print "No RUNMAIL in .conf file -> you won't get a mail when migration is done"
+        print("No RUNMAIL in .conf file -> you won't get a mail when migration is done")
     o.write('#RECURSIF=1\n')
 
 for rep in rep_to_erase:
@@ -347,11 +349,11 @@ if action != "delete":
         P = PATT
     uniqueident = EXPE + '_R' + R + '_L' + L + '_P' + P + '_F' + repr(outof) + '.MIG'
     os.system("echo 'put %s /DemandeMig/%s/%s' | ftp %s " % (fic_cmd, action, uniqueident, archive))
-    print "Migration command file uploaded on /DemandeMig/%s/%s" % (action, uniqueident)
+    print("Migration command file uploaded on /DemandeMig/%s/%s" % (action, uniqueident))
     if copy_request is not None:
         os.system("mkdir -p " + HOME + "/.migrations")
         shutil.copy(fic_cmd, HOME + "/.migrations/%s_%s" % (action, uniqueident))
-        print "and copied at %s/.migrations/%s_%s" % (HOME, action, uniqueident)
+        print("and copied at %s/.migrations/%s_%s" % (HOME, action, uniqueident))
 else:
     os.system("ftp -i %s < %s| grep -E -v -e '(operation failed|Interactive)'" % (archive, fic_cmd))
 os.remove(fic_cmd)
@@ -366,7 +368,7 @@ if rep_relance_in_relanrc is True:
     for ln in lines_relan:
         lnls = ln.split()
         if len(lnls) > 1 and lnls[0] != 'PLUGINS':
-            print "erreur cas non prevu (%s)" % ln
+            print("erreur cas non prevu (%s)" % ln)
         else:
             lnls = lnls[0].split('=')
         if lnls[0] != EXPE:

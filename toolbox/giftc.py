@@ -19,13 +19,15 @@ from file IOXINX
 
 """
 
+from __future__ import print_function, division, absolute_import, unicode_literals
+
 import os
 import os.path
 import sys
-import subprocess
+# import subprocess
 import re
 from ftplib import FTP as ftp
-import getpass
+# import getpass
 import netrc
 
 
@@ -64,19 +66,19 @@ def getIncrementalFilesToComplement(RESDATE, NMONTH, IOXDIR, ARCHDIR, IOXINX, AR
     try:
         c.cwd(ARCHDIR)
     except:
-        print "Directory %s does not exist -> nothing to sync" % ARCHDIR
+        print("Directory %s does not exist -> nothing to sync" % ARCHDIR)
         return False
     # List directory
     files = c.nlst()
     # Select files which include date RESDATE
     for f in files:
         if f not in alias:
-            print "file %s is not known in file index %s; cannot carry on as Xios would generate a brand new file" % (
-                f, IOXINX)
+            print("file %s is not known in file index %s; cannot carry on as Xios would generate a brand new file" % (
+                f, IOXINX))
             return None
             # continue
         if debug:
-            print "checking " + f,
+            print("checking " + f,)
         regexp0 = r".*_([0-9]{4,14})-([0-9]{4,14}).*"
         ficstart = re.sub(regexp0, r'\1', alias[f])
         ficend = re.sub(regexp0, r'\2', alias[f])
@@ -106,7 +108,7 @@ def getIncrementalFilesToComplement(RESDATE, NMONTH, IOXDIR, ARCHDIR, IOXINX, AR
                 if forced_retrieve:
                     c.retrbinary('RETR ' + f, open(targetx, 'wb').write)
                     if debug:
-                        print "--> forced retrieve as %s" % os.path.basename(targetx),
+                        print("--> forced retrieve as %s" % os.path.basename(targetx),)
                     if os.path.exists(targetr):
                         os.remove(targetr)
                 else:
@@ -115,23 +117,23 @@ def getIncrementalFilesToComplement(RESDATE, NMONTH, IOXDIR, ARCHDIR, IOXINX, AR
                         if not os.path.exists(targetr):
                             c.retrbinary('RETR ' + f, open(targetx, 'wb').write)
                             if debug:
-                                print "--> retrieved as %s" % os.path.basename(targetx),
+                                print("--> retrieved as %s" % os.path.basename(targetx),)
                         else:
                             os.rename(targetr, targetx)
                             if debug:
-                                print "--> local copy renamed as %s" % (os.path.basename(targetx)),
+                                print("--> local copy renamed as %s" % (os.path.basename(targetx)),)
                     else:
                         if debug:
-                            print "--> already available as %s" % os.path.basename(targetx),
+                            print("--> already available as %s" % os.path.basename(targetx),)
             else:
                 if debug:
-                    print "--> not relevant given its period after renaming: %d-%d vs run %d-%d" % (ficstart8, ficend8,
-                                                                                                    runstart, runend),
+                    print("--> not relevant given its period after renaming: %d-%d vs run %d-%d" % (ficstart8, ficend8,
+                                                                                                    runstart, runend),)
         else:
             if debug:
-                print "--> not relevant (no dates)"
+                print("--> not relevant (no dates)")
         if debug:
-            print
+            print()
     return True
 
 
@@ -155,10 +157,9 @@ else:
     IOXDIR = sys.argv[2]
     ARCHDIR = sys.argv[3]
     ARCHIVE = sys.argv[4]
-    printout = False
+    printout = True
     if int(sys.argv[5]) == 1:
         printout = True
-    printout = True
     IOXINX = sys.argv[6]
     FORCED = sys.argv[7]
     if FORCED == 1:

@@ -1,6 +1,8 @@
 #!/usr/bin/python
 # -*- coding: utf-8 -*-
 
+from __future__ import print_function, division, unicode_literals, absolute_import
+
 import sys
 import os
 import netrc
@@ -44,19 +46,19 @@ connected = False
 while ntrials <= 5 and not connected:
     try:
         if debug:
-            print "Trying to connect",
+            print("Trying to connect"),
         connection = FTP(machine, login, password)
         if debug:
-            print " OK"
+            print(" OK")
         connected = True
     except:
         # TBD : make a sleep
         ntrials += 1
         if debug:
-            print " failed - waiting for 10s "
+            print(" failed - waiting for 10s ")
         time.sleep(10)
 
 if connected:
     makedirs(connection, dir)
 else:
-    print "Cannot connect after max trial number"
+    print("Cannot connect after max trial number")

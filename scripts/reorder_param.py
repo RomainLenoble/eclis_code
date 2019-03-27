@@ -4,6 +4,9 @@
 Reorganisation d'un fichier de parametres pour mettre les lignes dans l'ordre d'un autre.
 -- Elimine les commentaires
 """
+
+from __future__ import print_function, division, absolute_import, unicode_literals
+
 import sys
 
 forig = sys.argv[1]
@@ -32,8 +35,8 @@ for line in fref.readlines():
             elif len(cleval) == 0:
                 pass
             elif len(cleval) > 2:
-                print "   Attention ligne suivante non reconnue dans %s" % fref.name
-                print line
+                print("   Attention ligne suivante non reconnue dans %s" % fref.name)
+                print(line)
             if clef is not None:
                 clef = clef.replace(' ', '')
                 valeur = valeur.replace('^ ', '').replace('\n', '')
@@ -65,8 +68,8 @@ for line in forig.readlines():
             elif len(cleval) == 0:
                 pass
             elif len(cleval) > 2:
-                print "   Attention ligne suivante non reconnue dans %s" % forig.name
-                print line
+                print("   Attention ligne suivante non reconnue dans %s" % forig.name)
+                print(line)
             if clef is not None:
                 clef = clef.replace(' ', '')
                 valeur = valeur.replace('^ ', '').replace('\n', '')
