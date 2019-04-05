@@ -17,6 +17,14 @@ echo -e "\nFixing  ozone\n"
 time cd $DATADIR ; echo $(ls o3_*_{CNRM-CM6-1,CNRM-CM6-1-HR}_*nc 2>/dev/null)| \
     xargs -P$maxproc $here/fix_ozone.sh  > $LISTINGS/fix_ozone.out.$sji 2>&1
 
+echo -e "\nFixing  co23D\n"
+time cd $DATADIR ; echo $(ls co23D_*_{CNRM-ESM2-1}_*nc 2>/dev/null)| \
+    xargs -P$maxproc $here/fix_co23D.sh  > $LISTINGS/fix_co23D.out.$sji 2>&1
+
+echo -e "\nFixing  co2s\n"
+time cd $DATADIR ; echo $(ls co2s_*_{CNRM-ESM2-1}_*nc 2>/dev/null)| \
+    xargs -P$maxproc $here/fix_co2s.sh  > $LISTINGS/fix_co2s.out.$sji 2>&1
+
 echo -e "\nFixing  ocnBgChem -> oncBgchem\n"
 time (cd $DATADIR ; echo $(ls *_O???_CNRM-ESM2-1*.nc *_E*_CNRM-ESM2-1*.nc *_HOMO???_CNRM-ESM2-1*.nc 2>/dev/null) | \
 	  xargs -P$maxproc $here/fix_ocnBgChem.sh) >\
@@ -26,16 +34,16 @@ echo -e "\nFixing  standard names"
 time $here/fix_standard_names.sh $DATADIR > $LISTINGS/fix_standard_names.out.$sji 2>&1
 
 # Fix branch_times for some experiments that were launched with wrong parameters
-if [[ $EXPID =~ CNRM-ESM2-1_ssp.* ]] || [[ $EXPID =~ CNRM-ESM2-1_hist.*-1950HC.* ]] ; then 
+if [[ $EXPID =~ CNRM-ESM2-1_ssp.* ]] || [[ $EXPID =~ CNRM-ESM2-1_hist.*-1950HC.* ]] ; then
     echo -e "\nFixing  branch times"
-    time $here/fix_branch_times.sh $DATADIR > $LISTINGS/fix_branch_time.out.$sji 2>&1 
-fi 
+    time $here/fix_branch_times.sh $DATADIR > $LISTINGS/fix_branch_time.out.$sji 2>&1
+fi
 
 # Fix parent_variant_label
 if [[ $EXPID == *hist* || $EXPID == *abrupt* ]] ; then
     echo -e "\nFixing  parent variant label"
     time $here/fix_parent_label.sh $DATADIR > $LISTINGS/fix_parent_label.out.$sji 2>&1
-fi 
+fi
 #
 echo -e "\nAdding some attributes with value 'no parent' when they are missing"
 time $here/fix_parent_none.sh $DATADIR  > $LISTINGS/fix_parent_none.out.$sji 2>&1
@@ -50,7 +58,7 @@ if [[ $EXPID == *OMIP* ]] ; then
     cd $DATADIR ;
     time { ls *.nc | xargs -P 10 -n 1 bash -c \
           " for f ; do ncdump -h \$f | grep -q 'float area(y, x) ;' && ncks -a -O -x -v area \$f \$f ; done ; " \
-          bash > $LISTINGS/fix_area_in_oce.out.$sji 2>&1 ; 
+          bash > $LISTINGS/fix_area_in_oce.out.$sji 2>&1 ;
 		       > $LISTINGS/fix_area_in_oce.out.$sji 2>&1 ; }
 fi
 
