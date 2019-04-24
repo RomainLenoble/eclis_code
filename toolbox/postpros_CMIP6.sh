@@ -18,11 +18,11 @@ time cd $DATADIR ; echo $(ls o3_*_{CNRM-CM6-1,CNRM-CM6-1-HR}_*nc 2>/dev/null)| \
     xargs -P$maxproc $here/fix_ozone.sh  > $LISTINGS/fix_ozone.out.$sji 2>&1
 
 echo -e "\nFixing  co23D\n"
-time cd $DATADIR ; echo $(ls co23D_*_{CNRM-ESM2-1}_*nc 2>/dev/null)| \
+time cd $DATADIR ; echo $(ls co23D_*_CNRM-ESM2-1_*nc 2>/dev/null)| \
     xargs -P$maxproc $here/fix_co23D.sh  > $LISTINGS/fix_co23D.out.$sji 2>&1
 
 echo -e "\nFixing  co2s\n"
-time cd $DATADIR ; echo $(ls co2s_*_{CNRM-ESM2-1}_*nc 2>/dev/null)| \
+time cd $DATADIR ; echo $(ls co2s_*_CNRM-ESM2-1_*nc 2>/dev/null)| \
     xargs -P$maxproc $here/fix_co2s.sh  > $LISTINGS/fix_co2s.out.$sji 2>&1
 
 echo -e "\nFixing  ocnBgChem -> oncBgchem\n"
