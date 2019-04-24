@@ -70,10 +70,18 @@ EOF
   for forname in $OCEFORCINGS ; do 
      eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} for=\$FOR${forname}
      if [ "$forgen" ] ; then 
-       ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $YEAR $MONTH) 
+         ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $YEAR $MONTH) 
        if [ $LINTERP_FORCING -eq 1  ] ; then 
+         if [ ${INTERNAL_LOOP} -eq 1 ] ; then
            ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $PREVYEAR $PREVMONTH) 
            ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $YEARP1   $MONTHP1  ) 
+         else
+#MTOOL include files=cnrm-cm.loop_begin
+           ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $PREVYEAR $PREVMONTH) 
+#MTOOL include files=cnrm-cm.loop_end
+           ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $YEARP1   $MONTHP1  ) 
+#MTOOL include files=cnrm-cm.date
+         fi
        fi
      fi
   done
