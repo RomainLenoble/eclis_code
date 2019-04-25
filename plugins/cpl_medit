@@ -7,8 +7,8 @@
  CNRM-CM doc). Plugin 'oce_lbc_nudging' must also be plugged in, AFTER
  this one. Plugin oce_med MUST also be plugged in, before this one
 
- The plugin variables to set are : 
-  FILLSSTDIR, FILLSSTPAT :  Dir and path pattern for the SST field used 
+ The plugin variables to set are :
+  FILLSSTDIR, FILLSSTPAT :  Dir and path pattern for the SST field used
       over that part atmospheric domain not covered by the oceanic domain
   CRFEXE : Binary used for combining that field and NemoMed SST output
 
@@ -22,7 +22,7 @@
   V1.2 : S.Senesi - September 2012 : remove what is now in oce_medit
 "
 #######################################################################
-[ PLUGIN_PREINSTALL ]  
+[ PLUGIN_PREINSTALL ]
 
 # Setting NemoMed coupled run default values for some CNRM-CM variables
 
@@ -37,7 +37,7 @@ RIVLISTOUT=TRIP_LISTING.txt
 # Updating Trip namelist does not allow to update Trip date
 # used with NemoMed. Hence, we provide a dummy UPDNAMTRP
 # and do the job further down in section 'plugin_compute_before'
-UPDNAMTRP=echo 
+UPDNAMTRP=echo
 
 # The output and restart path on archive which are specific to MedCM
 ATMRESARCH=atm/restart/${EXPID}
@@ -64,7 +64,7 @@ CPLRIVRESIO=fltrp.nc
 #######################################################################
 [ PLUGIN_INSTALL ] # Defining NemoMed specific variables default values
 
-# Dir and path pattern for the SST field used over atmospheric domain not 
+# Dir and path pattern for the SST field used over atmospheric domain not
 # covered by the oceanic domain
 FILLSSTDIR=${FILLSSTDIR:-~mrga589/clim/sst${GEOM}CIE/}
 FILLSSTPAT=${FILLSSTPAT:-sst_erai__DDDD_.ieee}
@@ -94,15 +94,21 @@ EOF
 [ PLUGIN_COMPUTE_BEFORE ]
 
 # needs to create sstofill, albofill, masofill
-ln -s $FILLSSTDIR/$(SUBS $FILLSSTPAT _DDDD_ $YEAR$MONTH) SST
-${CRFEXE} 
+if [ $INTERNAL_LOOP -eq 1 ] ; then
+    ln -s $FILLSSTDIR/$(SUBS $FILLSSTPAT _DDDD_ $YEAR$MONTH) SST
+else
+#MTOOL include files=cnrm-cm.loop_begin
+    ln -s $FILLSSTDIR/$(SUBS $FILLSSTPAT _DDDD_ $YEAR$MONTH) SST
+#MTOOL include files=cnrm-cm.loop_end
+#MTOOL include files=cnrm-cm.date
+${CRFEXE}
 
 # Updating Trip namelist does not allow to update Trip date, with the
 # Trip binary used here. So, date update is done like this :
-echo "$YEAR\n$MONTH" > TRIP_DATE.txt 
+echo "$YEAR\n$MONTH" > TRIP_DATE.txt
 cp TRIP_DATE.txt $RELEXP/last_TRIP_DATE.txt
 
-# Coupling data dir include various coefuv files 
+# Coupling data dir include various coefuv files
 ln -s coefuv_${GEOM}CIE coefuv
 
 #######################################################################

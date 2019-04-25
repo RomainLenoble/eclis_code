@@ -1,11 +1,11 @@
 # -*- mode: shell-script -*-
-# 
-# Eclis plugin for launching post-processing jobs during 
+#
+# Eclis plugin for launching post-processing jobs during
 # the simulation
 #
 # Documented somewhere else,  either :
 #  - on CM web site http://www.cnrm.meteo.fr/cm/ (search for 'postpro')
-#  - or in $ECLIS/testing/postpros/README 
+#  - or in $ECLIS/testing/postpros/README
 # See examples in $ECLIS/testing/postpros
 #
 # S.Sénési - 01/2016
@@ -22,10 +22,10 @@ echo -e $POSTPROS | while read pp ; do
     [ ! -x $pps ] && [ -x $ECLIS/scripts/$pps ] && pps="$ECLIS/scripts/$pps"
     $pps $rest ${EXPNS:-$EXPID} $RELDIR --install || err=$(( $err + $? ))
 echo err=$err
-done 
+done
 echo err=$err
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	
+
 	# Post-processings
 	POSTPROS="$POSTPROS"
 	KEEPFT=1
@@ -38,7 +38,7 @@ echo -e $POSTPROS | while read pp ; do
    read pps rest <<< $pp
    [ ! -x $pps ] && [ -x $ECLIS/scripts/$pps ] && pps="$ECLIS/scripts/$pps"
   postdir=$RELDIR/$($pps $rest --name) ; mkdir -p $postdir
-  echo -n $(date) $RESDATE $NMONTH >> $postdir/log
-  $pps $rest ${EXPNS:-$EXPID} $RELDIR $RESDATE $NMONTH $postdir/log --run 
-done 
+  echo -n $(date) $RUNDATE $NMONTH >> $postdir/log
+  $pps $rest ${EXPNS:-$EXPID} $RELDIR $RUNDATE $NMONTH $postdir/log --run
+done
 

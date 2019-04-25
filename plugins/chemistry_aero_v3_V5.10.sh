@@ -1,7 +1,7 @@
 # -*- mode:shell-script -*-
 
 "This file is the set of commands that have to be included by CNRM-CM
-to add chemical and arerosols species handling to CNRM-CM.  You tell
+to add chemical and aerosols species handling to CNRM-CM.  You tell
 CNRM-CM to use it by adding the path for the current file to variable
 PLUGINS (in the experiment 'param_' file). It will dispatch these
 commands at various stages of the run. See CNRM-CM doc for details
@@ -14,14 +14,14 @@ You should of course use relevant Arpege binary and namelist ..."
 
 ##########################################################
 
-[ PARAM_EXAMPLE ] # This is an example of a sequence to put in your 
-# param_ file if you are not OK with default values of PLUGIN_INSTALL 
+[ PARAM_EXAMPLE ] # This is an example of a sequence to put in your
+# param_ file if you are not OK with default values of PLUGIN_INSTALL
 
-# Tables for photolysis 
+# Tables for photolysis
 FORJDA=~mrgu548/clim/jdata/_JdataMM.bin
 YEAR_H2SO4=1889
 
-# Assume I want to use an alternate set of species coefficients, Tanre's 
+# Assume I want to use an alternate set of species coefficients, Tanre's
 jeu_de_forcages2=~mrgu556/clim/aero_Tanre_${GEOM}/ESPECE_MM_T63.txt
 
 # But I want to keep Morcrette's one for VOLE !
@@ -42,7 +42,7 @@ YEAR_JDA=${YEAR_JDA:-no}      ; FORJDA=${FORJDA:-~mrgs536/clim/jdata/_JdataMM.bi
 YEAR_JDAN=${YEAR_JDAN:-no}    ; FORJDAN=${FORJDAN:-/cnrm/gc/mrgs/mrgs509/clim/jdata/_JdataMMmin.bin}
 YEAR_JDAX=${YEAR_JDAX:-no}    ; FORJDAX=${FORJDAX:-/cnrm/gc/mrgs/mrgs509/clim/jdata/_JdataMMmax.bin}
 # H2SO4 for chemical scheme
-YEAR_H2SO4=${YEAR_H2SO4:-2000} ; 
+YEAR_H2SO4=${YEAR_H2SO4:-2000} ;
 FORH2SO4=${FORH2SO4:-/cnrm/gc/mrgs/mrgs509/clim/chem_h2so4_${GEOM}/chem_h2so4.YYYYMM.ieee}
 FORNDROP=${FORNDROP:-/cnrm/gc/mrgs/mrgs509/clim/chem_ndrop_${GEOM}/chem_ndrop.YYYYMM.ieee}
 
@@ -52,39 +52,39 @@ jeu_de_forcages1=${jeu_de_forcages1:-~mrgs525/clim/emis_aero_aerocom-II-accmip_$
 jeu_de_forcages2=${jeu_de_forcages2:-~mrgs525/clim/aero_Morcrette_${GEOM}/ESPECE_MM_T63.txt}
 
 
-echo -e "\n# Aerosol/chemical scheme variables set by plugin chemistry" >> $RELEXP/$EXPID.conf ; 
+echo -e "\n# Aerosol/chemical scheme variables set by plugin chemistry" >> $RELEXP/$EXPID.conf ;
 
 for nomforcage in FORAERLTS FORAERDEP FORAERSCC \
     FORAERVOLC FORAERVOLE FORAERSOA ; do
-    eval valforcage=\$$nomforcage 
+    eval valforcage=\$$nomforcage
     if [ -z $valforcage ] ; then # Valeur specifique non fournie
-	espece=$(echo ${nomforcage/FORAER/} | tr [:upper:] [:lower:]) 
-	valforcage=${jeu_de_forcages2/ESPECE/$espece} 
+	espece=$(echo ${nomforcage/FORAER/} | tr [:upper:] [:lower:])
+	valforcage=${jeu_de_forcages2/ESPECE/$espece}
     fi
     check_forcing_file $nomforcage $valforcage $YEAR_AER $INIDATE $GEOM >> $$.diag
     err=$(( err + $? ))
-    echo "$nomforcage=$valforcage" >> $RELEXP/$EXPID.conf ; 
+    echo "$nomforcage=$valforcage" >> $RELEXP/$EXPID.conf ;
 done
 
 for nomforcage in FORAERBCBF FORAERBCFF \
     FORAERBCGF FORAEROMBF FORAEROMFF FORAEROMGF FORAERSO2L FORAERSO2H \
     FORAERSOGF ; do
-    eval valforcage=\$$nomforcage 
+    eval valforcage=\$$nomforcage
     if [ -z $valforcage ] ; then # Valeur specifique non fournie
-	espece=$(echo ${nomforcage/FORAER/} | tr [:upper:] [:lower:]) 
-	valforcage=${jeu_de_forcages1/ESPECE/$espece} 
+	espece=$(echo ${nomforcage/FORAER/} | tr [:upper:] [:lower:])
+	valforcage=${jeu_de_forcages1/ESPECE/$espece}
     fi
     check_forcing_file $nomforcage $valforcage $YEAR_AER $INIDATE $GEOM >> $$.diag
     err=$(( err + $? ))
-    echo "$nomforcage=$valforcage" >> $RELEXP/$EXPID.conf ; 
+    echo "$nomforcage=$valforcage" >> $RELEXP/$EXPID.conf ;
 done
 
 UPDJDATA=/cnrm/gc/mrgs/mrgs509/arpege/library/updjdata
 
 for var in  YEAR_JDA YEAR_JDAN YEAR_JDAX YEAR_H2SO4 YEAR_AER  \
     FORJDA FORJDAN FORJDAX FORH2SO4 FORNDROP UPDJDATA; do
-    eval val=\$$var ; 
-    echo "$var=$val" >> $RELEXP/$EXPID.conf 
+    eval val=\$$var ;
+    echo "$var=$val" >> $RELEXP/$EXPID.conf
 done
 
 #################################################################################
@@ -119,7 +119,7 @@ done
 # Instruction en double avec instruction dans le script et provoque plantage a l'execution
   #rm aero_bc aero_or aero_sd aero_ss aero_su aero_vo Const.Clim.O3 aero_chem_h2so4 aero_chem_ndrop
 
-  mv stdo_updjdata.lst ${RELDIR:-$RELEXP}/last_stdo_updjdata.lst 
+  mv stdo_updjdata.lst ${RELDIR:-$RELEXP}/last_stdo_updjdata.lst
 
 ###############################################################################
 [ PLUGIN_COMPUTE_END ]

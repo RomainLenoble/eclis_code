@@ -14,8 +14,8 @@ You should of course use relevant Arpege binary and namelist ..."
 
 ##########################################################
 
-[ PARAM_EXAMPLE ] # This is an example of a sequence to put in your 
-# param_ file if you are not OK with default values of PLUGIN_INSTALL 
+[ PARAM_EXAMPLE ] # This is an example of a sequence to put in your
+# param_ file if you are not OK with default values of PLUGIN_INSTALL
 
 ##########################################################
 [ PLUGIN_PREINSTALL ]
@@ -27,7 +27,7 @@ You should of course use relevant Arpege binary and namelist ..."
 [ PLUGIN_INSTALL ]
 
 # Prognostic aerosols
-echo -e "\n# Prognostic aerosol emissions set by plugin aerosols" >> $RELEXP/$EXPID.conf ; 
+echo -e "\n# Prognostic aerosol emissions set by plugin aerosols" >> $RELEXP/$EXPID.conf ;
 
 YEAR_AER=${YEAR_AER:-2000}
 EMISSIONFF=${EMISSIONFF:-~nabat/DATA/AEROSOLS/EMISSIONS_CMIP6/${GEOMH}r/ESPECE_YYYYMM_historicv2017_${GEOMH}r.ieee}
@@ -54,10 +54,10 @@ YEAR_SO2H=${YEAR_SO2H:-no}        ; FOREMISSO2H=${FOREMISSO2H:-${EMISSIONCST//ES
 # Update .conf file
 for var in OMFF OMGF BCFF BCGF SO2L SOGF SOA SO2H
 do
-    eval yearval=\$YEAR_$var  
+    eval yearval=\$YEAR_$var
     eval forval=\$FOREMIS$var
-    echo "YEAR_$var=$yearval" >> $RELEXP/$EXPID.conf 
-    echo "FOREMIS$var=$forval" >> $RELEXP/$EXPID.conf 
+    echo "YEAR_$var=$yearval" >> $RELEXP/$EXPID.conf
+    echo "FOREMIS$var=$forval" >> $RELEXP/$EXPID.conf
 done
 
 #################################################################################
@@ -67,14 +67,28 @@ done
 # A noter que les fichiers bcbf, ombf  dont la structure est presente  dans le code ARPEGE-Climat (historiquement)
 # mais contenant des emissions nulles, ne sont plus traites par ce plugin
 
-  ln -sf $( FORCING $FOREMISBCFF $YEAR $MONTH $YEAR_BCFF ) bcff
-  ln -sf $( FORCING $FOREMISBCGF $YEAR $MONTH $YEAR_BCGF ) bcgf
-  ln -sf $( FORCING $FOREMISOMFF $YEAR $MONTH $YEAR_OMFF ) omff
-  ln -sf $( FORCING $FOREMISOMGF $YEAR $MONTH $YEAR_OMGF ) omgf
-  ln -sf $( FORCING $FOREMISSO2L $YEAR $MONTH $YEAR_SO2L ) so2l
-  ln -sf $( FORCING $FOREMISSO2H $YEAR $MONTH $YEAR_SO2H ) so2h
-  ln -sf $( FORCING $FOREMISSOGF $YEAR $MONTH $YEAR_SOGF ) sogf
-  ln -sf $( FORCING $FOREMISSOA  $YEAR $MONTH $YEAR_SOA  ) soa
+  if [ $INTERNAL_LOOP -eq 1 ] ; then
+    ln -sf $( FORCING $FOREMISBCFF $YEAR $MONTH $YEAR_BCFF ) bcff
+    ln -sf $( FORCING $FOREMISBCGF $YEAR $MONTH $YEAR_BCGF ) bcgf
+    ln -sf $( FORCING $FOREMISOMFF $YEAR $MONTH $YEAR_OMFF ) omff
+    ln -sf $( FORCING $FOREMISOMGF $YEAR $MONTH $YEAR_OMGF ) omgf
+    ln -sf $( FORCING $FOREMISSO2L $YEAR $MONTH $YEAR_SO2L ) so2l
+    ln -sf $( FORCING $FOREMISSO2H $YEAR $MONTH $YEAR_SO2H ) so2h
+    ln -sf $( FORCING $FOREMISSOGF $YEAR $MONTH $YEAR_SOGF ) sogf
+    ln -sf $( FORCING $FOREMISSOA  $YEAR $MONTH $YEAR_SOA  ) soa
+  else
+#MTOOL include files=cnrm-cm.loop_begin
+    ln -sf $( FORCING $FOREMISBCFF $YEAR $MONTH $YEAR_BCFF ) bcff
+    ln -sf $( FORCING $FOREMISBCGF $YEAR $MONTH $YEAR_BCGF ) bcgf
+    ln -sf $( FORCING $FOREMISOMFF $YEAR $MONTH $YEAR_OMFF ) omff
+    ln -sf $( FORCING $FOREMISOMGF $YEAR $MONTH $YEAR_OMGF ) omgf
+    ln -sf $( FORCING $FOREMISSO2L $YEAR $MONTH $YEAR_SO2L ) so2l
+    ln -sf $( FORCING $FOREMISSO2H $YEAR $MONTH $YEAR_SO2H ) so2h
+    ln -sf $( FORCING $FOREMISSOGF $YEAR $MONTH $YEAR_SOGF ) sogf
+    ln -sf $( FORCING $FOREMISSOA  $YEAR $MONTH $YEAR_SOA  ) soa
+#MTOOL include files=cnrm-cm.loop_end
+#MTOOL include files=cnrm-cm.date
+  fi
 
 ###############################################################################
 [ PLUGIN_COMPUTE_END ]
