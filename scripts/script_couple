@@ -949,7 +949,7 @@ fi
   # Erase input restarts from FTEXP if they are not requested as saved output
   # restarts or by the desired restart buffer length (e.g. short disk space at IDRIS)
   #-------------------------------------------------------------------------
-  if [ $INTERNAL_LOOP -eq 1 -a ${AT_END} -eq 0 -a $((10#$MONTH%SAVE_PER)) -ne 1 -a $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -eq 0 ]
+  if [ $INTERNAL_LOOP -eq 1 -a ${AT_END} -eq 0 -a $((10#${NEXTMONTH}%SAVE_PER)) -ne 1 -a $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -eq 0 ]
   then
      [ $LATM -eq 1 ] && rm -f $RESTART/atm/$(SUBS ${ATMRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY})
      [ $LLSM -eq 1 ] && rm -f $RESTART/sfx/$(SUBS ${SFXFRESGEN} _DDDD_ ${YEAR}${MONTH}${DAY})
@@ -1017,7 +1017,11 @@ fi
     fi
   fi
   # Only save on cougar one out of $SAVE_PER restart files
-  if [ $((10#$MONTH%SAVE_PER)) -eq 0 ] ; then
+  if [ $((10#${NEXTMONTH}%SAVE_PER)) -eq 1 ] ; then
+    # If relevant and possible, complement arpege restart with surfex diags
+    if [ $LATM -eq 1 -a  $LLSM -eq 1 -a ${ASCEXE:-no} != no ]  ; then 
+            $ASCEXE $(printf "SFX+%04d.fa" $NSTOP) $RESTART/atm/$( SUBS ${ATMRESGEN} _DDDD_ ${NEXTRUNDATE})
+    fi
     cat ftputres.${RUNDATE} >> $FTEXP/ftputres.${RESDATE}
   fi
   #
