@@ -54,3 +54,5 @@ if [[ $EXPID == *OMIP* ]] ; then
 		       > $LISTINGS/fix_area_in_oce.out.$sji 2>&1 ; }
 fi
 
+echo -e "\nFixing HR files\n"
+time $here/postpros_CMIP6_HR.sh

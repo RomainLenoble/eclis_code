@@ -4,16 +4,26 @@ set -ex
 # Get arguments
 variable_in_1=$1
 shift
+table_in_1=$1
+shift
 variable_in_2=$1
 shift
+table_in_2=$1
+shift
 variable_out=$1
+shift
+table_out=$1
 shift
 
 for file_to_treat in $*; do
     # Build used names
     echo "Deal with $file_to_treat"
-    weight_file=$(echo ${file_to_treat/${variable_in_1}_/${variable_in_2}_*})
-    weighted_file=$(echo ${file_to_treat/${variable_in_1}/${variable_out}})
+
+    weight_file_tmp=$(echo ${file_to_treat/${variable_in_1}/${variable_in_2}})
+    weight_file=$(echo ${weight_file_tmp/${table_in_1}/${table_in_2}})
+    weighted_file_tmp=$(echo ${file_to_treat/${variable_in_1}/${variable_out}})
+    weighted_file=$(echo ${weighted_file_tmp/${table_in_1}/${table_out}})
+
     nb_weight_files=$(echo $(ls "$weight_file" | wc -l))
     # Test that there is only one weight file
     if (nb_weight_files==1); then

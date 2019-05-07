@@ -10,72 +10,80 @@ module load intel netcdf/4.4.0 nco/4.5.5 >/dev/null 2>&1
 # Define utility function
 fix_weight_function()
 {
+    set -ex
     variable_1=$1
-    variable_2=$2
-    variable_out=$3
-    pattern=$4
-    tmp_output_log=$5
-    if (tmp_output_log==""); then
-	tmp_output_log="fix_${variable_1}.out.$sji"
+    table_1=$2
+    variable_2=$3
+    table_2=$4
+    variable_out=$5
+    table_out=$6
+    tmp_output_log=$7
+    if ["$table_out" == ""]; then
+	    table_out=${table_1}
     fi
-    echo -e "\n Fixing $variable_1\n" > $output_log 2>&1
-    input_files=$(echo $(ls "$DATADIR/${variable_1}$pattern" 2>/dev/null))
-    time $here/fix_weighted_variables.sh $variable_1 $variable_2 $variable_out $input_files > $tmp_output_log 2>&1
+    if ["$tmp_output_log" == ""]; then
+	    tmp_output_log="fix_${variable_1}.out.$sji"
+    fi
+    echo -e "\n Fixing $variable_1\n" >> $output_log 2>&1
+    input_files=$(echo $(ls $DATADIR/${variable_1}_${table_1}*CNRM-CM6-1-HR*.nc 2>/dev/null))
+    echo $input_files >> $output_log 2>&1
+    time $here/fix_weighted_variables.sh $variable_1 $table_1 $variable_2 $table_2 $variable_out $table_out $input_files >> $tmp_output_log 2>&1
 }
 
 output_log="$LISTINGS/fix_CMIP6_HR.out.$sji"
+echo $output_log >> $output_log
 
 
 # Fixes for CMIP6 Data Request variables
-fix_weight_function "siage" "sivolm" "new_siage" "_SImon*.nc" $output_log
+fix_weight_function "siage" "SImon" "sivolm" "HOMSImon" "new_siage" "" $output_log
 
-fix_weight_function "sicompstren" "siconcm" "new_sicompstren" "_SImon*.nc" $output_log
+fix_weight_function "sicompstren" "SImon" "siconcm" "HOMSImon" "new_sicompstren" "" $output_log
 
-fix_weight_function "sidhci" "siconcim" "new_sidhci" "_SImon*.nc" $output_log
+fix_weight_function "sidhci" "HOMOImon" "siconcim" "HOMSImon" "new_sidhci" "" $output_log
 
-fix_weight_function "sifb" "siconcm" "new_sifb" "_SImon*.nc" $output_log
+fix_weight_function "sifb" "SImon" "siconcm" "HOMSImon" "new_sifb" "" $output_log
 
-fix_weight_function "siflcondbot" "siconcim" "new_siflcondbot" "_SImon*.nc" $output_log
+fix_weight_function "siflcondbot" "SImon" "siconcim" "HOMSImon" "new_siflcondbot" "" $output_log
 
-fix_weight_function "siflcondtop" "siconcim" "new_siflcondtop" "_SImon*.nc" $output_log
+fix_weight_function "siflcondtop" "SImon" "siconcim" "HOMSImon" "new_siflcondtop" "" $output_log
 
-fix_weight_function "siflatstop" "siconcim" "new_siflatstop" "_SImon*.nc" $output_log
+fix_weight_function "sifllatstop" "SImon" "siconcim" "HOMSImon" "new_siflatstop" "" $output_log
 
-fix_weight_function "sifllwutop" "siconcim" "new_sifllwutop" "_SImon*.nc" $output_log
+fix_weight_function "sifllwutop" "SImon" "siconcim" "HOMSImon" "new_sifllwutop" "" $output_log
 
-fix_weight_function "siflsensupbot" "siconcim" "new_siflsensupbot" "_SImon*.nc" $output_log
+fix_weight_function "siflsensupbot" "SImon" "siconcim" "HOMSImon" "new_siflsensupbot" "" $output_log
 
-fix_weight_function "siflswdbot" "siconcim" "new_siflswdbot" "_SImon*.nc" $output_log
+fix_weight_function "siflswdbot" "SImon" "siconcim" "HOMSImon" "new_siflswdbot" "" $output_log
 
-fix_weight_function "siflswdtop" "siconcim" "new_siflswdtop" "_SImon*.nc" $output_log
+fix_weight_function "siflswdtop" "SImon" "siconcim" "HOMSImon" "new_siflswdtop" "" $output_log
 
-fix_weight_function "siflswutop" "siconcim" "new_siflswutop" "_SImon*.nc" $output_log
+fix_weight_function "siflswutop" "SImon" "siconcim" "HOMSImon" "new_siflswutop" "" $output_log
 
-fix_weight_function "sisali" "sivolm" "new_sisali" "_SImon*.nc" $output_log
+fix_weight_function "sisali" "SImon" "sivolm" "HOMSImon" "new_sisali" "" $output_log
 
-fix_weight_function "sisnthick" "sisnconcm" "new_sisnthick" "_SImon*.nc" $output_log
+fix_weight_function "sisnthick" "SImon" "sisnconcm" "HOMSImon" "new_sisnthick" "" $output_log
 
-fix_weight_function "sispeed" "siconcm" "new_sispeed" "_SImon*.nc" $output_log
+fix_weight_function "sispeed" "SImon" "siconcm" "HOMSImon" "new_sispeed" "" $output_log
 
-fix_weight_function "sitempbot" "siconcm" "new_sitempbot" "_SImon*.nc" $output_log
+fix_weight_function "sitempbot" "SImon" "siconcm" "HOMSImon" "new_sitempbot" "" $output_log
 
-fix_weight_function "sitempsnic" "siconcim" "new_sitempsnic" "_SImon*.nc" $output_log
+fix_weight_function "sitempsnic" "SImon" "siconcim" "HOMSImon" "new_sitempsnic" "" $output_log
 
-fix_weight_function "sitemptop" "siconcm" "new_sitemptop" "_SImon*.nc" $output_log
+fix_weight_function "sitemptop" "SImon" "siconcm" "HOMSImon" "new_sitemptop" "" $output_log
 
-fix_weight_function "sithick" "siconcm" "new_sithick" "_SImon*.nc" $output_log
+fix_weight_function "sithick" "SImon" "siconcm" "HOMSImon" "new_sithick" "" $output_log
 
-fix_weight_function "sithick" "siconcm" "new_sithick" "_SIday*.nc" $output_log
+fix_weight_function "sithick" "SIday" "siconcm" "HOMSIday" "new_sithick" "" $output_log
 
 # Fixes for Home Data Request variables
-fix_weight_function "siflendbot" "siconcim" "new_siflendbot" "_SImon*.nc" $output_log
+fix_weight_function "siflendbot" "HOMOImon" "siconcim" "HOMSImon" "new_siflendbot" "" $output_log
 
-fix_weight_function "siflnsntop" "siconcim" "new_siflnsntop" "_SImon*.nc" $output_log
+fix_weight_function "siflnsntop" "HOMOImon" "siconcim" "HOMSImon" "new_siflnsntop" "" $output_log
 
-fix_weight_function "siflrentop" "siconcim" "new_siflrentop" "_SImon*.nc" $output_log
+fix_weight_function "siflrentop" "HOMOImon" "siconcim" "HOMSImon" "new_siflrentop" "" $output_log
 
-fix_weight_function "siflsaltbot" "siconcim" "new_siflsaltbot" "_SImon*.nc" $output_log
+fix_weight_function "siflsaltbot" "HOMOImon" "siconcim" "HOMSImon" "new_siflsaltbot" "" $output_log
 
-fix_weight_function "siflsentop" "siconcim" "new_siflsentop" "_SImon*.nc" $output_log
+fix_weight_function "siflsentop" "HOMOImon" "siconcim" "HOMSImon" "new_siflsentop" "" $output_log
 
-fix_weight_function "siflswntop" "siconcim" "new_siflswntop" "_SImon*.nc" $output_log
+fix_weight_function "siflswntop" "HOMOImon" "siconcim" "HOMSImon" "new_siflswntop" "" $output_log
