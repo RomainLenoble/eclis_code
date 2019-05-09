@@ -656,9 +656,9 @@ fi
          cp $f [DIRREL]/last_$f
       fi
   done
-  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVIOS:-0} ${LNISIOS:-0}
-  if  [ $LDR -ne 0 ] && [ $MONTH -eq 01 -o $RUNDATE -eq $RESDATE ] ; then
-    if [ $DO_DR2XML -ne 0 ]; then
+  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVIOS:-0} ${LNISIOS:-0} ${LATMIOS:-0}
+  if  [ $LDR -ne 0 ] && [ $MONTH -eq 01 -o $AT_START -eq 1 ] ; then 
+    if [ $DO_DR2XML -ne 0 ]; then 
       rm -f dr2xml*xml
       out=$DIR_LISTING/$RESDATE/dr2xml_$YEAR.out
       echo "Output of dr2xml lies at $out"
@@ -692,7 +692,7 @@ fi
   if [ $LATM -eq 1 ] ; then
      export SFXSTEPOUT
      $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY \
-              $TOTAL_PROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL "$NHH" $LSFXIOS || ERROR
+              $TOTAL_PROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL "$NHH" $LSFXIOS $LATMIOS || ERROR
      . ./defvars
   fi
   [ $LLSM -eq 1 ] && [ "$UPDNAMLSM" ] && $UPDNAMLSM ${SFXNAM} $YEAR $MONTH $DAY $NDAY

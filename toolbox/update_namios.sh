@@ -12,6 +12,7 @@ loce=$4
 lsfxios=$5
 lrivxios=$6
 lnisios=$7
+latmios=$8
 #
 value=false ; 
 [ $nproc -gt 0 ] && value=true
@@ -22,18 +23,18 @@ sed -i -r -e "s/(.*)using_oasis(.*)([\.>]) *AUTO *([\.<])(.*)/\1using_oasis\2\3$
 #
 if [ $lrivxios -eq 0 ] ; then 
     if [ $loce -ne 0 ] ; then
-	if [ $lsfxios -eq 0 ] ; then value="oceanx"
+	if [ $lsfxios -eq 0 -a $latmios -eq 0 ] ; then value="oceanx"
 	else value="surfex,oceanx" ; fi
     else
-	if [ $lsfxios -eq 0 ] ; then value="dummy"
+	if [ $lsfxios -eq 0  -a $latmios -eq 0 ] ; then value="dummy"
 	else value="surfex" ; fi
     fi
 else
     if [ $loce -ne 0 ] ; then
-	if [ $lsfxios -ne 0 ] ; then value="trip,surfex,oceanx"
+	if [ $lsfxios -ne 0 -o $latmios -ne 0 ] ; then value="trip,surfex,oceanx"
 	else value="trip,oceanx" ; fi
     else
-	if [ $lsfxios -ne 0 ] ; then value="trip,surfex"
+	if [ $lsfxios -ne 0  -o $latmios -ne 0 ] ; then value="trip,surfex"
 	else value="trip" ; fi
     fi
 fi
@@ -43,8 +44,8 @@ sed -i -r -e "s/(.*)oasis_codes_id(.*)([\.>]) *AUTO *([\.<])(.*)/\1oasis_codes_i
 # Otherwise, let us clean Xios namelist from useless entries
 if [ $lnisios   -eq 0 ] ; then 
     [ $lrivxios -eq 0 ] && sed -r -i -e '/trip.*\.xml/d' $namios
-    [ $lsfxios  -eq 0 ] && sed -r -i -e '/arpsfx.*\.xml/d' $namios
-    [ $lsfxios  -eq 0 ] && sed -r -i -e '/surfex.*\.xml/d' $namios
+    [ $lsfxios  -eq 0 -a $latmios -eq 0 ] && sed -r -i -e '/arpsfx.*\.xml/d' $namios
+    [ $lsfxios  -eq 0 -a $latmios -eq 0 ] && sed -r -i -e '/surfex.*\.xml/d' $namios
     [ $loce     -eq 0 ] && sed -r -i -e '/nemo.*\.xml/d' $namios
 fi
 echo

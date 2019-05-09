@@ -19,6 +19,7 @@ year_ghg=${11}
 LCPL=${12:-0}
 NHH=${13}
 LSFXIOS=${14}
+LATMIOS=${15}
 
 # Some namelist variables are transformed into UNIX variables
 grep "TSTEP=" $Namelist >cc1
@@ -49,7 +50,7 @@ if [ ${NSTOP:-AUTO} == AUTO ] ; then
     NSTOP=$(( NDAY * 86400 / ISTEP ))
 fi
 #
-[ -z "$N1POS" -o "$N1POS" == AUTO ] && N1POS=$((1 - $LSFXIOS))
+[ -z "$N1POS" -o "$N1POS" == AUTO ] && N1POS=$((1 - $LATMIOS))
 #
 if [ $save_all_restart -ne 0 ] ; then
     if [[ $NFRHIS = *AUTO* ]] ; then 	NFRHIS=$NFRPOS ; fi
@@ -93,7 +94,7 @@ sed -e "s/;.*//"  -e "/^ *$/d" \
     $Namelist > Namelist.tmp
 
 if egrep -q "LFPOS *= *AUTO" Namelist.tmp ; then
-    LFPOS=.T. ; [ $LSFXIOS -eq 1 ] && LFPOS=.F.
+    LFPOS=.T. ; [ $LATMIOS -eq 1 ] && LFPOS=.F.
     sed -i -e "s/LFPOS *= *AUTO/LFPOS=$LFPOS/" Namelist.tmp 
 fi
 
