@@ -130,8 +130,11 @@ if archive is None:
 
 if USER is not None:
     HOME = os.path.expanduser("~%s" % USER)
-    if archive == 'cougar' or archive == 'hendrix':
+    if archive in ['cougar', 'hendrix']:
         ARCHIVE_HOME = "~%s" % USER
+else:
+    if archive in ['cougar', 'hendrix']:
+        ARCHIVE_HOME = "~"
 
 # Recherche du repertoire de relance
 f = open('%s/.relances/relanrc' % HOME)
@@ -181,8 +184,8 @@ ftexp = None
 rundir = None
 auto_mail = None
 listreparch = []
-rep_restarts = []  # Liste des noms de repertoire de fichiers restarts
-patt_restarts = dict()  # Liste des formes des noms de fichiers restart
+rep_restarts = [] # Liste des noms de repertoire de fichiers restarts
+patt_restarts = dict() # Liste des formes des noms de fichiers restart
 for ln in lines:
     lnls = ln.split()
     if len(lnls) < 1:
@@ -207,39 +210,46 @@ for ln in lines:
                     # Traitement special des repertoires de restarts : pas de suppression
                     if outof > 1:  # On ne va detailler que si tout n'est pas a garder
                         rep_restart = lnls[1]
-                        # enlever les cotes s'il y en a
-                        if rep_restart[0] in ["'", '"'] and rep_restart[-1] in ["'", '"']:
-                            rep_restart = rep_restart[1:-1]
-                        if rep_restart[:2] == '~/':
-                            rep_restart = rep_restart[2:]
-                        if USER is not None and rep_restart[0] != "/":
-                            rep_restart = "%s/%s" % (ARCHIVE_HOME, rep_restart)
-                        if (rep_restarts.count(rep_restart) == 0) and len(rep_restart) > 0:
-                            rep_restarts.append(rep_restart)
-                        # Il faut connaitre la forme des noms de fichiers restarts du realm en question, pour
-                        # les cas de melange dans un meme rep
-                        realm_name = lnls[0][0:-7]
-                        for lm in lines:
-                            # On rebalaye de fichier conf pour chercher les lignes RESGEN
-                            if re.match("^" + realm_name + '.*RESGEN', lm):
-                                lin = lm.split()
-                                patt = re.sub("_DDDD_", "[0-9]{8}", lin[0].split('=')[1])
-                                if rep_restart in patt_restarts:
-                                    patt_restarts[rep_restart].append(patt)
-                                else:
-                                    patt_restarts[rep_restart] = [patt]
+                        if len(rep_restart) > 0:
+                            # enlever les cotes s'il y en a
+                            if rep_restart[0] in ["'", '"'] and rep_restart[-1] in ["'", '"']:
+                                rep_restart = rep_restart[1:-1]
+                            if len(rep_restart) > 0:
+                                if USER is not None:
+                                    if rep_restart[:2] == '~/':
+                                        rep_restart = rep_restart[2:]
+                                if len(rep_restart) > 0:
+                                    if rep_restart[0] not in ["/", "~"]:
+                                        rep_restart = "%s/%s" % (ARCHIVE_HOME, rep_restart)
+                                if len(rep_restart) > 0:
+                                    if rep_restarts.count(rep_restart) == 0:
+                                        rep_restarts.append(rep_restart)
+                                    # Il faut connaitre la forme des noms de fichiers restarts du realm en question,
+                                    # pour les cas de melange dans un meme rep
+                                    realm_name = lnls[0][0:-7]
+                                    for lm in lines:
+                                        # On rebalaye de fichier conf pour chercher les lignes RESGEN
+                                        if re.match("^" + realm_name + '.*RESGEN', lm):
+                                            lin = lm.split()
+                                            patt = re.sub("_DDDD_", "[0-9]{8}", lin[0].split('=')[1])
+                                            if rep_restart in patt_restarts:
+                                                patt_restarts[rep_restart].append(patt)
+                                            else:
+                                                patt_restarts[rep_restart] = [patt]
                 else:
                     # Les repertoires de restarts sont traites comme
                     # les autres si out_of <= 1
                     tmp_rep = lnls[1]
-                    if tmp_rep[0] in ["'", '"'] and tmp_rep[-1] in ["'", '"']:
-                        tmp_rep = tmp_rep[1:-1]
-                    if tmp_rep[:2] == '~/':
-                        tmp_rep = tmp_rep[2:]
-                    if USER is not None and tmp_rep[0] != "/":
-                        tmp_rep = "%s/%s" % (ARCHIVE_HOME, tmp_rep)
                     if len(tmp_rep) > 0:
-                        listreparch.append(tmp_rep)
+                        if tmp_rep[0] in ["'", '"'] and tmp_rep[-1] in ["'", '"']:
+                            tmp_rep = tmp_rep[1:-1]
+                        if USER is not None and len(tmp_rep) > 2:
+                            if tmp_rep[:2] == '~/':
+                                tmp_rep = tmp_rep[2:]
+                        if len(tmp_rep) > 0:
+                            if tmp_rep[0] not in ["/", "~"]:
+                                tmp_rep = "%s/%s" % (ARCHIVE_HOME, tmp_rep)
+                            listreparch.append(tmp_rep)
         if lnls[0] == 'FTEXP':
             ftexp = lnls[1]
         if lnls[0] == 'RUNMAIL':
@@ -273,7 +283,7 @@ if outof > 1:
             for l in restarts:
                 # On ne va travailler que les fichiers correspondants a une forme de nom de fichier restart
                 if re.match(".*" + patt, l) >= 0:
-                    n = n + 1
+                    n += 1
                     if n % outof != 0:
                         words = l.split()
                         lastword = words[len(words) - 1]
