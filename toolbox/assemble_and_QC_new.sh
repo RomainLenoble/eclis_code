@@ -83,6 +83,8 @@
 
 # Initialize mtool variables
 
+JOB="assemble_and_QC.$$.job"
+
 read hh mm ss <<< ${ELAPSFRONT//:/ }
 if [ ! -z "${mm}" ] ; then  ELAPSFRONT=$(( 10#$hh * 60 +  10#$mm  )) ; fi
 
@@ -98,6 +100,7 @@ CARRY_ON_NCRCAT=${3:-0}
 LSAVEORIGINALS=${4:-1} # if working with data from local dir, default is to
                        # save a copy after assembling (if any) and before post-pro
 TMP_GENERIC_FTPUT_DIR=${5:-/scratch/mtool/$user/cache/ftspool}
+OUTPUTLOG=${6:-"$PWD/assemble_and_QC.$sji"}
 HDL=${HDL:-"21.14100"}
 PATTERNS=${PATTERNS:-'*.nc'}  # filter when getting data from hendrix
 echo IOXOUTARCH=$IOXOUTARCH  # hendrix input dir (if IOXKEEPDIR is empty) and default output dir
@@ -111,14 +114,7 @@ echo PREPARE=$PREPARE
 echo PNQC=$PNQC
 echo QC_is_blocking=${QC_is_blocking:=1} # Change to 0 under your own responsibility
 
-function ERROR {
-    ERROR_SUBJECT="Issue during final steps of $EXPID"
-    ERROR_TEXT="Some steps performed by script assemble_and_QC.sh did not succeed. You must cure that. \n\
-Investigate the issue by looking at the two last listings in directory $LISTINGS"
-    [ $QCMAIL ] && ( echo -e "$ERROR_TEXT" > filemssg.txt && mail -s "$ERROR_SUBJECT" $QCMAIL < filemssg.txt)
- exit 0
-}
-trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
+cat >>$JOB <<'EOJ_job'
 
 #MTOOL autolog
 #MTOOL autoclean
@@ -128,22 +124,33 @@ trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 #MTOOL set jobtag=[this.jobname]
 #MTOOL set use_other_account=no
 #MTOOL set elapsfront=${ELAPSFRONT:-1440}
-#MTOOL set memfront=100Mb
-#MTOOL set nprocs=1
-#MTOOL set ntasks_per_core=1
+#MTOOL set memfront=${MEMORYFRONT:-100Mb}
+#MTOOL set nprocs=${NPROC:-1}
+#MTOOL set ntasks_per_core=${TASKS_PN:-1}
 #MTOOL set elaps=${ELAPS:-1440}
-#MTOOL set mem=60Gb
-#MTOOL set queue=normal64
-#MTOOL set qos=normal
+#MTOOL set mem=${MEMORY:-60gb}
+#MTOOL set queue=${QUEUE:-normal64}
+#MTOOL set qos=${QOS:-normal}
 
 #SBATCH --time=1440
-#SBATCH --mem=60gb
+#SBATCH --mem=${MEMORY:-60gb}
 #SBATCH --exclusive
 #SBATCH --export=ALL
-#SBATCH --partition=normal64
-#SBATCH --qos=normal
+#SBATCH --partition=${QUEUE:-normal64}
+#SBATCH --qos=${QOS:-normal}
+
+#MTOOL common
 
 set -x  # Pour un mode verbeux
+
+function ERROR {
+    ERROR_SUBJECT="Issue during final steps of $EXPID"
+    ERROR_TEXT="Some steps performed by script assemble_and_QC.sh did not succeed. You must cure that. \n\
+Investigate the issue by looking at the two last listings in directory $LISTINGS"
+    [ $QCMAIL ] && ( echo -e "$ERROR_TEXT" > filemssg.txt && mail -s "$ERROR_SUBJECT" $QCMAIL < filemssg.txt)
+ exit 0
+}
+trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 
 [ -z $IOXOUTARCH ] && echo "Cannot work without an IOXOUTARCH" && exit 1
 
@@ -160,13 +167,15 @@ QCMAIL=$RUNMAIL
 # Avoid next scripts to send a mail
 export RUNMAIL=
 
-[[ $(uname -n) =~ beaufix* ]] && relais="ssh beaufixtransfert7"
-[[ $(uname -n) =~ prolix*  ]] && relais="ssh prolixtransfert7"
-
 if [[ -d $RELDIR/listings ]] ; then LISTINGS=$RELDIR/listings ;
 else LISTINGS=$RELDIR ; mkdir -p $LISTINGS ; fi
 
 OUTARCH=${ALTOUTARCH:-$IOXOUTARCH}
+
+########################################################################################
+############ From this part, the script must be launched on a transfer node ############
+########################################################################################
+#MTOOL step id=ftget target=[this:frontend] proftag=cnrm-cm
 
 # Create the temporary directory from which the outputs will be copied to the archive server
 TMP_FTPUT_DIR=$TMP_GENERIC_FTPUT_DIR+${EXPID}_$$
@@ -181,11 +190,6 @@ fi
 
 # Create the file which will contain the list of files that should be copied to the archive server
 LIST_FTPUT_FILES=$TMP_FTPUT_DIR/list_ftput_files_$$
-
-########################################################################################
-############ From this part, the script must be launched on a transfer node ############
-########################################################################################
-#MTOOL step id=ftget target=[this:frontend] proftag=cnrm-cm
 
 if [ $IOXKEEPDIR ] ; then # means data is already on the file system
     #
@@ -268,7 +272,7 @@ else # Must get data from hendrix
     if [ ! -f files_to_get ] ; then
 	# Compute list of files_to_get
 	# List files on $IOXOUTARCH , filter by PATTERNS
-	echo -e "cd $IOXOUTARCH\nls \*nc" | $relais ftp hendrix | awk '{print $9}' > all_files_to_get
+	echo -e "cd $IOXOUTARCH\nls \*nc" | ftp hendrix | awk '{print $9}' > all_files_to_get
 	set +x
 	echo "Filtering silently using $PATTERNS"
 	while read file ; do
@@ -431,5 +435,12 @@ if [ $QCMAIL ] ; then
     else
 	subject=${subject:-"Experiment ${EXPID:-unknown} - reprocessing succeeded for $IOXOUTARCH with patterns $PATTERNS "}
     fi
-    echo -e " $textadd See detailed listings in $LISTINGS " | $relais mail -s \"$subject\" $QCMAIL
+    echo -e " $textadd See detailed listings in $LISTINGS " | mail -s \"$subject\" $QCMAIL
 fi
+EOJ_job
+
+export MTOOL_INCPATH=$(dirname $0):$MTOOL_INCPATH
+
+# Creation et soumission des steps via mtool. On précise MTOOL_ROOT pour des
+# pbs d'homogénéité de chemins entre aneto et PC (utilisation de lien symbolique)
+$MTOOL_ROOT/bin/mtool_filter.pl $JOB $CM_SUBMIT_METHOD --root=$MTOOL_ROOT --logfile=$OUTPUTLOG
