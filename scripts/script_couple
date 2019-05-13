@@ -668,6 +668,8 @@ fi
       eval $DR2XML $EXPID [DIRREL]/dr_laboratory_settings.py [DIRREL]/dr_experiment_settings.py $YEAR \
           $ACTUAL_END_DATE $IOXOUTDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
            { ERROR_CAUSE=" dr2xml - see $out" ; cat $out ; ERROR; }
+      PREPARE_EXCLUDED_FILES="$PWD/dr2xml_list_perso_and_dev_file_names"
+      [[ -f $PREPARE_EXCLUDED_FILES ]] || PREPARE_EXCLUDED_FILES=""
       DREND=$(date +%s)
       DRSUM=$(( 10#$DREND - 10#$DRBEGIN ))
       cat $out
@@ -1186,8 +1188,13 @@ if [ $LIOXOUT -eq 1 ]; then
     # Run PrePARE for first backup # (used to be also for last job of the simulation )
     if [ "$PREPARE" ] && [ ${LBACKUP_TS:-0} -eq 1 -a $nb_past_backups -eq 1 ] ; then
         out_prepare=[DIRREL]/last_prepare.out
-        time $PREPARE $dir_to_check  >$out_prepare 2>&1 || \
-        { ERROR_CAUSE="in PrePARE - see $out_prepare" ; ERROR ; }
+        if [ "$PREPARE_EXCLUDED_FILES" != "" ] ; then
+          time $PREPARE $dir_to_check $PREPARE_EXCLUDED_FILES  >$out_prepare 2>&1 || \
+          { ERROR_CAUSE="in PrePARE - see $out_prepare" ; ERROR ; }
+        else
+          time $PREPARE $dir_to_check  >$out_prepare 2>&1 || \
+          { ERROR_CAUSE="in PrePARE - see $out_prepare" ; ERROR ; }
+        fi
     fi
     # QC systematically using nctime
     if [ "$NCTIME" ]  ; then
