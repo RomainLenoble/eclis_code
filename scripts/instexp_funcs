@@ -850,11 +850,13 @@ check_ldr_settings () {
 	echo ; err=1 ; exit
     else
 	if [ $R -ge 90 ] ; then
-	    echo -e "\nCannot have both realization index above 90 and LDR_EXPID = 1"
+	    echo -e "\You should not have both realization index above 90 and LDR_EXPID = 1"
 	    echo -e "\tRealization index above 90 (here $R, according to experiment_settings file) indicate test runs"
 	    echo -e "\tLDR_EXPID = 1 are for production runs, as then EXPID == CMIP6 id"
 	    echo -e "Note : LDR_EXPID=0 ensures that EXPID is derived from param file name"
-	    echo ; err=1 ; exit
+	    echo -e "Do you really want to launch production runs with a realization index of $R?"
+	    echo " "
+        read rep &&  [ "$rep" != 'y' ] && exit 0
 	fi
 	if [ $LDR_EXPID -eq 1 ] ; then
 	    year=$(grep "branch_year_in_child" $settings | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
