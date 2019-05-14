@@ -10,10 +10,9 @@
 
 set -x
 list_files=$1
-maxtrials=${2:-5}
-ftuser=$3 ; [ "$ftuser" ] && ftargs="-u $ftuser"
+ftuser=$2 ; [ "$ftuser" ] && ftargs="-u $ftuser"
+maxtrials=${3:-5}
 #
-list=safe.list.$$
 log=safe.log.$$
 logok=safe.logOK.$$
 > $log || (echo "Cannot write ancilliary file $log here; exiting now !" && exit 1)
@@ -25,29 +24,31 @@ cp $list_files $tmp_list_files
 
 # Initialize variable for retry loop
 trials=1
-nb=$(wc -l $tmp_list_files)
+nb=$(cat $tmp_list_files | wc -l)
 nbOk=0
 
-while [ $nbOK -ne $nb -a $trials -le $maxtrials ] ; do
-    cat $tmp_list_files | grep ftput $ftargs -o mkdir | tee $log.$trials
-    cat $log.$trials >> $log
-    grep FT_OK $log | awk '{print $11}' > $logok.$trials
-    cat $logok.$trials >> $logok
-    while read line ; do sed "/$line/d" -i $tmp_list_files ; done < $logok.$trials
-    nbOk=$(wc -l $logok)
+while [ $nb -gt 0 -a $trials -le $maxtrials ] ; do
+    cat $tmp_list_files | ftput $ftargs -o mkdir 2>&1 | tee -a $log
+    grep FT_OK $log | awk '{print $11}' | awk --field-separator "/" '{print $NF}' >> $logok
+    while read line ; do  sed "/$line/d" -i $tmp_list_files ; done < $logok
+    nbOk=$(cat $logok | wc -l)
+    nb=$(cat $tmp_list_files | wc -l)
+    trials=$(( trials + 1 ))
 done
 
+trials=$(( trials - 1 ))
+
 #
-if [ $nbOk -ne $nb ] ; then
+if [ $nb -gt 0 ] ; then
     msg=$(echo "After $maxtrials transfer trials, transfer failure for the following files:\n+$(cat $tmp_list_files)")
     echo $msg >&2
     if [ $QCMAIL ] ; then
         subject=${subject:-"Experiment ${EXPID:-unknown} - ftput fail"}
-        echo -e $msg | mail -s \"$subject\" $QCMAIL
+        echo -e $msg | mail -s "\"$subject\"" $QCMAIL
     fi
 else
     echo "Transfer successful for $nbOK files [ after $trials trial(s) ] " >&2
 fi
-rm -f $log $list $logok
-echo $nbOK
-exit $(wc -l $tmp_list_files)
+rm -f $log $tmp_list_files $logok
+echo $nbOk
+exit $nb

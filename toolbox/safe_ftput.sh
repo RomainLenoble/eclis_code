@@ -9,15 +9,16 @@
 #  - exit code is the number of non-transfered files
 
 set -x
+working_directory=$PWD
 source=$(cd $1; pwd)
 dest=$2
 maxtrials=${3:-5}
 pattern=${4:-"*.nc"}
 ftuser=$5 ; [ "$ftuser" ] && ftargs="-u $ftuser"
 #
-list=safe.list.$$
-log=safe.log.$$
-logok=safe.logOK.$$
+list=$working_directory/safe.list.$$
+log=$working_directory/safe.log.$$
+logok=$working_directory/safe.logOK.$$
 > $log || (echo "Cannot write ancilliary file $log here; exiting now !" && exit 1)
 #
 machine=beaufixtransfert7 ; [[ $(uname -n) == prolix* ]] && machine=prolixtransfert7
@@ -26,13 +27,14 @@ machine=beaufixtransfert7 ; [[ $(uname -n) == prolix* ]] && machine=prolixtransf
 files=$(cd $source; ls $pattern) ; trials=1 ; nb=$(echo $files | wc -w )
 
 # Create a unique text file containing the list of files to be put
-ftput_text_files_name=safe.ftput_filenames.txt.$$
+ftput_text_files_name=$working_directory/safe.ftput_filenames.txt.$$
 #
 nbOK=0
+trials=1
 while [ $nb -gt 0 -a $trials -le $maxtrials ] ; do
     # Launch one put for all files
-    for f in $files; do echo "$source/$f $dest/$f" | tee ${ftput_text_files_name}; done
-    ssh ${machine} "cat ${ftput_text_files_name} | ftput $ftargs -o mkdir" | tee $log
+    for f in $files; do echo "$source/$f $dest/$f" | tee -a ${ftput_text_files_name}; done
+    ssh ${machine} "cat ${ftput_text_files_name} | ftput $ftargs -o mkdir" | tee $log 2>&1
     # Check which succeed
     grep FT_OK $log | awk '{print $11}' | sed -r -e "s%.*:$dest/%%" > $logok
     rest=""

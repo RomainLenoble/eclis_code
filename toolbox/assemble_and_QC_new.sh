@@ -83,24 +83,35 @@
 
 # Initialize mtool variables
 
-JOB="assemble_and_QC.$$.job"
+here=$(cd $(dirname $0); pwd)
 
-read hh mm ss <<< ${ELAPSFRONT//:/ }
-if [ ! -z "${mm}" ] ; then  ELAPSFRONT=$(( 10#$hh * 60 +  10#$mm  )) ; fi
+TMP_FILE_NAME=$$
+export TMP_FILE_NAME
 
-read hh mm ss <<< ${ELAPS//:/ }
-if [ ! -z "${mm}" ] ; then  ELAPS=$(( 10#$hh * 60 +  10#$mm  )) ; fi
+JOB="assemble_and_QC.$TMP_FILE_NAME.job"
+
+read hh mm ss <<< ${ELAPSFRONT_AQC//:/ }
+if [ ! -z "${mm}" ] ; then  ELAPSFRONT_AQC=$(( 10#$hh * 60 +  10#$mm  )) ; fi
+
+read hh mm ss <<< ${ELAPS_AQC//:/ }
+if [ ! -z "${mm}" ] ; then  ELAPS_AQC=$(( 10#$hh * 60 +  10#$mm  )) ; fi
 
 [[ $0 != *slurm* ]] && maxproc=1
 
 maxproc=${maxproc:-40} ; export maxproc
 MUST_NCRCAT=${1:-0} # should we assemble data from subdirs before any other task
+export MUST_NCRCAT
 DONT_SEND=${2:-0} # for the rare case one doesn't want to archive post-processed files
+export DONT_SEND
 CARRY_ON_NCRCAT=${3:-0}
+export CARRY_ON_NCRCAT
 LSAVEORIGINALS=${4:-1} # if working with data from local dir, default is to
                        # save a copy after assembling (if any) and before post-pro
+export LSAVEORIGINALS
 TMP_GENERIC_FTPUT_DIR=${5:-/scratch/mtool/$user/cache/ftspool}
+export TMP_GENERIC_FTPUT_DIR
 OUTPUTLOG=${6:-"$PWD/assemble_and_QC.$sji"}
+export OUTPUTLOG
 HDL=${HDL:-"21.14100"}
 PATTERNS=${PATTERNS:-'*.nc'}  # filter when getting data from hendrix
 echo IOXOUTARCH=$IOXOUTARCH  # hendrix input dir (if IOXKEEPDIR is empty) and default output dir
@@ -114,31 +125,33 @@ echo PREPARE=$PREPARE
 echo PNQC=$PNQC
 echo QC_is_blocking=${QC_is_blocking:=1} # Change to 0 under your own responsibility
 
-cat >>$JOB <<'EOJ_job'
+QCMAIL=$RUNMAIL
+export QCMAIL
+# Avoid next scripts to send a mail
+export RUNMAIL=
 
+cat >$JOB <<EOJ
+# -*- mode: shell-script -*-
 #MTOOL autolog
 #MTOOL autoclean
-#MTOOL setconf files=targets.[this.host]
+#MTOOL setconf files=targets.[this:host]
 #MTOOL set jobname=${EXPID}_postpro
 #MTOOL set bangline=/bin/bash
-#MTOOL set jobtag=[this.jobname]
+#MTOOL set jobtag=[this:jobname]
 #MTOOL set use_other_account=no
-#MTOOL set elapsfront=${ELAPSFRONT:-1440}
-#MTOOL set memfront=${MEMORYFRONT:-100Mb}
-#MTOOL set nprocs=${NPROC:-1}
-#MTOOL set ntasks_per_core=${TASKS_PN:-1}
-#MTOOL set elaps=${ELAPS:-1440}
-#MTOOL set mem=${MEMORY:-60gb}
-#MTOOL set queue=${QUEUE:-normal64}
-#MTOOL set qos=${QOS:-normal}
+#MTOOL set elapsfront=${ELAPSFRONT_AQC:-00:10:00}
+#MTOOL set memfront=${MEMFRONT_AQC:-100Mb}
+#MTOOL set nn=${NN_AQC:-1}
+#MTOOL set nprocs=${NPROC_AQC:-1}
+#MTOOL set nprocs_per_node=${NNP_AQC:-40}
+#MTOOL set ntasks_per_core=${TASKS_PN_AQC:-1}
+#MTOOL set elaps=${ELAPS_AQC:-00:10:00}
+#MTOOL set mem=${MEM_AQC:-60gb}
+#MTOOL set queue=${QUEUE_AQC:-normal64}
+#MTOOL set qos=${QOS_AQC:-normal}
+EOJ
 
-#SBATCH --time=1440
-#SBATCH --mem=${MEMORY:-60gb}
-#SBATCH --exclusive
-#SBATCH --export=ALL
-#SBATCH --partition=${QUEUE:-normal64}
-#SBATCH --qos=${QOS:-normal}
-
+cat >>$JOB <<'EOJ_job'
 #MTOOL common
 
 set -x  # Pour un mode verbeux
@@ -155,22 +168,25 @@ trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 [ -z $IOXOUTARCH ] && echo "Cannot work without an IOXOUTARCH" && exit 1
 
 # A trick for the case when this script is launched by sbatch
-if [[ $0 == *slurm_script ]] ; then
-    Path=$(scontrol show job ${SLURM_JOB_ID}|grep -i Command|sed -e 's/Command=//'| awk '{print $1}')
-    here=$(dirname $Path)
-else here=$(cd $(dirname $0); pwd) ; fi
+# if [[ $0 == *slurm_script ]] ; then
+#     Path=$(scontrol show job ${SLURM_JOB_ID}|grep -i Command|sed -e 's/Command=//'| awk '{print $1}')
+#     here=$(dirname $Path)
+# else here=$(cd $(dirname $0); pwd) ; fi
+here=$ECLIS/toolbox
 
 sji=${SLURM_JOB_ID}
 set -e
-
-QCMAIL=$RUNMAIL
-# Avoid next scripts to send a mail
-export RUNMAIL=
 
 if [[ -d $RELDIR/listings ]] ; then LISTINGS=$RELDIR/listings ;
 else LISTINGS=$RELDIR ; mkdir -p $LISTINGS ; fi
 
 OUTARCH=${ALTOUTARCH:-$IOXOUTARCH}
+
+TMP_FTPUT_DIR=$TMP_GENERIC_FTPUT_DIR/${EXPID}_$TMP_FILE_NAME
+TMP_LISTINGS_FTPUT_DIR=$TMP_FTPUT_DIR/listings
+
+# Create the file which will contain the list of files that should be copied to the archive server
+LIST_FTPUT_FILES=$TMP_FTPUT_DIR/list_ftput_files_$TMP_FILE_NAME
 
 ########################################################################################
 ############ From this part, the script must be launched on a transfer node ############
@@ -178,8 +194,6 @@ OUTARCH=${ALTOUTARCH:-$IOXOUTARCH}
 #MTOOL step id=ftget target=[this:frontend] proftag=cnrm-cm
 
 # Create the temporary directory from which the outputs will be copied to the archive server
-TMP_FTPUT_DIR=$TMP_GENERIC_FTPUT_DIR+${EXPID}_$$
-TMP_LISTINGS_FTPUT_DIR=$TMP_FTPUT_DIR/listings
 if [[ -d $TMP_FTPUT_DIR ]] ; then
     echo "The temporary directory ${TMP_FTPUT_DIR} already exists."
     exit 1
@@ -187,9 +201,6 @@ else
     mkdir -p $TMP_FTPUT_DIR
     mkdir $TMP_LISTINGS_FTPUT_DIR
 fi
-
-# Create the file which will contain the list of files that should be copied to the archive server
-LIST_FTPUT_FILES=$TMP_FTPUT_DIR/list_ftput_files_$$
 
 if [ $IOXKEEPDIR ] ; then # means data is already on the file system
     #
@@ -232,7 +243,7 @@ if [ $IOXKEEPDIR ] ; then # means data is already on the file system
 	        cp $DATADIR/$ftput_file $TMP_FTPUT_DIR/output_originals
 	        echo "$TMP_FTPUT_DIR/output_originals/$ftput_file $IOXOUTARCH/../output_originals" >> $LIST_FTPUT_FILES
 	    done
-	    $here/safe_ftput_new.sh $LIST_FTPUT_FILES "" $FTUSER > $LISTINGS/safe_ftput_orig.out.$sji 2>&1
+	    $here/safe_ftput_new.sh $LIST_FTPUT_FILES $FTUSER > $LISTINGS/safe_ftput_orig.out.$sji 2>&1
 	    ftput_exit=$?
 	    date > $DATADIR/originals_were_saved
 	    set +x ; nb=$(ls $DATADIR/*.nc | wc -w) ; $setx
@@ -302,6 +313,7 @@ else # Must get data from hendrix
     cp $LISTINGS/ftget.out.$sji $TMP_LISTINGS_FTPUT_DIR
     echo "$TMP_LISTINGS_FTPUT_DIR/ftget.out.$sji $IOXOUTARCH/../ftget.out.$sji" >> $LIST_FTPUT_FILES
 fi
+export DATADIR
 
 ########################################################################################
 ############# From this part, the script must be launched on compute nodes #############
@@ -392,9 +404,9 @@ fi
 
 if [ $DONT_SEND -ne 1 ] ; then
     # Copy output to temporary ftput directory
-    current_directory=$here
+    current_directory=$PWD
     mkdir $TMP_FTPUT_DIR/assembled_outputs
-    for file_to_cp in $(cd $DATADIR; ls "*.nc"); do
+    for file_to_cp in $(cd $DATADIR; ls *.nc); do
         mv $DATADIR/$file_to_cp $TMP_FTPUT_DIR/assembled_outputs/
         echo "$TMP_FTPUT_DIR/assembled_outputs/$file_to_cp $OUTARCH/$file_to_cp" >> $LIST_FTPUT_FILES
     done
@@ -403,10 +415,11 @@ fi
 
 # Save output files
 set -x
-$here/safe_ftput_new.sh $LIST_FTPUT_FILES "" $FTUSER >> $LISTINGS/safe_ftput.out.$sji 2>&1
+$here/safe_ftput_new.sh $LIST_FTPUT_FILES $FTUSER >> $LISTINGS/safe_ftput.out.$sji 2>&1
 ftput_exit=$?
 cp $LISTINGS/safe_ftput.out.$sji $TMP_LISTINGS_FTPUT_DIR
-ftput -u $FTUSER -o mkdir $TMP_LISTINGS_FTPUT_DIR/safe_ftput.out.$sji $OUTARCH/../safe_ftput.out.$sji >> $LISTINGS/safe_ftput.out.$sji 2>&1
+[[ "$FTUSER" ]] && ftargs="-u $FTUSER" || ftargs=""
+ftput -o mkdir $ftargs $TMP_LISTINGS_FTPUT_DIR/safe_ftput.out.$sji $OUTARCH/../safe_ftput.out.$sji >> $LISTINGS/safe_ftput.out.$sji 2>&1
 
 if [ $DONT_SEND -ne 1 ] ; then
     if [ $ftput_exit -eq 0 ] ; then
@@ -416,6 +429,8 @@ if [ $DONT_SEND -ne 1 ] ; then
 	        echo "You have to perform house-keeping for $(cd $DATADIR ; du -sh | cut -d " " -f 1 ) of data in $DATADIR"
 	        echo -e "-----------------------------------------------------------------------------------"
 	    fi
+	    # Erase temporary ftput dir
+	    rm -fR $TMP_FTPUT_DIR
 	else
 	    echo -e "\n-----------------------------------------------------------------------------------"
 	    echo "Issue with outputs transfer to archive. Please retry later by : "
@@ -435,9 +450,11 @@ if [ $QCMAIL ] ; then
     else
 	subject=${subject:-"Experiment ${EXPID:-unknown} - reprocessing succeeded for $IOXOUTARCH with patterns $PATTERNS "}
     fi
-    echo -e " $textadd See detailed listings in $LISTINGS " | mail -s \"$subject\" $QCMAIL
+    echo -e " $textadd See detailed listings in $LISTINGS " | mail -s "\"$subject\"" $QCMAIL
 fi
 EOJ_job
+
+. $here/../cm_environment
 
 export MTOOL_INCPATH=$(dirname $0):$MTOOL_INCPATH
 

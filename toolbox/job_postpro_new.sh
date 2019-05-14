@@ -168,5 +168,10 @@ jobout=${RELDIR}/listings/assemble_and_QC_postpro.out.%A
 export jobout
 [ "$setdatadir" = "yes" ] && DATADIR=$IOXKEEPDIR
 eval $OTHER_SETTINGS
+
+TMP_GENERIC_FTPUT_DIR=/scratch/mtool/$(whoami)/cache/ftspool
+
+export ECLIS=$here/..
+
 export EXPID RUNMAIL PATTERNS NCTIME PREPARE PNQC IOXOUTARCH RELDIR ALTOUTARCH DATADIR QC_is_blocking IOXKEEPDIR DontSaveList FTUSER SPLIT_FREQ
-sbatch -N 1 -J ${EXPID}_postpro $JOB_SETTINGS --out=$jobout $here/assemble_and_QC.sh $NCRCAT $DONT_SEND $CARRY_ON $LSAVEORIGINALS
+$here/assemble_and_QC_new.sh $NCRCAT $DONT_SEND $CARRY_ON $LSAVEORIGINALS $TMP_GENERIC_FTPUT_DIR $jobout
