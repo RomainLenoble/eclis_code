@@ -124,6 +124,7 @@ echo NCTIME=$NCTIME # quality control scripts
 echo PREPARE=$PREPARE
 echo PNQC=$PNQC
 echo QC_is_blocking=${QC_is_blocking:=1} # Change to 0 under your own responsibility
+echo PREPARE_EXCLUDED_FILES=${PREPARE_EXCLUDED_FILES:-""} # Files that should be excluded from prepare launch
 
 QCMAIL=$RUNMAIL
 export QCMAIL
@@ -368,7 +369,7 @@ fi
 if [ $PREPARE ] ; then
     echo -e "\nLaunching PrePARE\n"
     export LFIX_STDNAMES
-    time maxproc=${maxproc:-40} $PREPARE $DATADIR > $LISTINGS/prepare.out.$sji 2>&1
+    time maxproc=${maxproc:-40} $PREPARE $DATADIR $PREPARE_EXCLUDED_FILES > $LISTINGS/prepare.out.$sji 2>&1
     repprepare=$?
     echo -e "\n----------------------------------------------------------------------------------"
     echo "PrePARE QC exit code is $repprepare - see $LISTINGS/prepare.out.$sji for details"
@@ -450,7 +451,7 @@ if [ $QCMAIL ] ; then
     else
 	subject=${subject:-"Experiment ${EXPID:-unknown} - reprocessing succeeded for $IOXOUTARCH with patterns $PATTERNS "}
     fi
-    echo -e " $textadd See detailed listings in $LISTINGS " | mail -s "\"$subject\"" $QCMAIL
+    echo -e " $textadd See detailed listings in $LISTINGS " | mail -s "$subject" $QCMAIL
 fi
 EOJ_job
 

@@ -670,6 +670,7 @@ fi
            { ERROR_CAUSE=" dr2xml - see $out" ; cat $out ; ERROR; }
       PREPARE_EXCLUDED_FILES="$PWD/dr2xml_list_perso_and_dev_file_names"
       [[ -f $PREPARE_EXCLUDED_FILES ]] || PREPARE_EXCLUDED_FILES=""
+      export PREPARE_EXCLUDED_FILES
       DREND=$(date +%s)
       DRSUM=$(( 10#$DREND - 10#$DRBEGIN ))
       cat $out

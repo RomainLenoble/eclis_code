@@ -44,7 +44,7 @@ if [ $nb -gt 0 ] ; then
     echo $msg >&2
     if [ $QCMAIL ] ; then
         subject=${subject:-"Experiment ${EXPID:-unknown} - ftput fail"}
-        echo -e $msg | mail -s "\"$subject\"" $QCMAIL
+        echo -e $msg | mail -s "$subject" $QCMAIL
     fi
 else
     echo "Transfer successful for $nbOK files [ after $trials trial(s) ] " >&2
