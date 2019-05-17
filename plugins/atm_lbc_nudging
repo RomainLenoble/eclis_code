@@ -158,12 +158,13 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 ###################################################
 [ PLUGIN_FETCH ]
     stamp=0
-   
+
 [ PLUGIN_FETCH_LOOP2 ]
 (
  if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then 
     cd $FTEXP/atm_nudlbc${YEAR}${MONTH}
     # de-tar nudging dataset
+    ii=0
     lbcdate=${YEAR}${MONTH}0100
     for LBCTARFILE in GRE GRED ; do
 	if [ -f $LBCTARFILE ] ; then 
@@ -173,16 +174,18 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 	    if [ ! -z $ATM_NUDLBC_GEN ] ; then 
 		for i in $(ls $ATM_NUDLBC_LS); do 
 		    if [[  $ATM_NUDLBC_GEN == *YYYYMMDDHH* ]] ; then 
-			mv $i ${ATM_NUDLBC_GEN/YYYYMMDDHH/$lbcdate}
-			lbcdate=$(${HOM_TOOL}/calend5s.pl $lbcdate 6)
-		    else
-			# In that case, allow for selecting files from 
-			# the start day, and rename files accordingly
-			if [ ${i:${#i}-3} -ge $(( (DAY-1) * 4)) ] ; then 
+			  mv $i ${ATM_NUDLBC_GEN/YYYYMMDDHH/$lbcdate}
+			  lbcdate=$(${HOM_TOOL}/calend5s.pl $lbcdate 6)
+		      else
+			  # In that case, allow for selecting files from
+			  # the start day, and rename files accordingly
+			  if [ ${ii} -ge $(( (DAY-1) * 4)) ] ; then
+			  # if [ ${i:${#i}-3} -ge $(( (DAY-1) * 4)) ] ; then
   			    mv $i $ATM_NUDLBC_GEN$(printf "%03d" $stamp) 
 			    stamp=$((stamp+1))
-			fi
+			  fi
 		    fi
+		    ii=$(ii+1)
 		done
 	    fi
 	fi
@@ -193,25 +196,25 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 [ PLUGIN_COMPUTE_BEFORE ]
 
    [ $ATM_NUDLBC_MASK != 'no' ] && ln -sf $ATM_NUDLBC_MASK masque_nudging
-   if [ $INTERNAL_LOOP -eq 1 ] ; then 
+   if [ $INTERNAL_LOOP -eq 1 ] ; then
      ln -sf ${FTEXP}/atm_nudlbc${YEAR}${MONTH}/${ATM_NUDLBC_GEN/YYYYMMDDHH/*}* .
-   else 
+   else
 #MTOOL include files=cnrm-cm.loop_begin
      ln -sf ${FTEXP}/atm_nudlbc${YEAR}${MONTH}/${ATM_NUDLBC_GEN/YYYYMMDDHH/*}* .
 #MTOOL include files=cnrm-cm.loop_end
-#MTOOL include files=cnrm-cm.date 
+#MTOOL include files=cnrm-cm.date
    fi
 
 ###################################################
 [ PLUGIN_COMPUTE_AFTER ]
 
  if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then 
-   if [ $INTERNAL_LOOP -eq 1 ] ; then 
+   if [ $INTERNAL_LOOP -eq 1 ] ; then
      rm -fR ${FTEXP}/atm_nudlbc${YEAR}${MONTH}
-   else 
+   else
 #MTOOL include files=cnrm-cm.loop_begin
      rm -fR ${FTEXP}/atm_nudlbc${YEAR}${MONTH}
 #MTOOL include files=cnrm-cm.loop_end
-#MTOOL include files=cnrm-cm.date 
+#MTOOL include files=cnrm-cm.date
    fi
 fi
