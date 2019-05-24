@@ -47,7 +47,7 @@ fix_weight_function "siflcondbot" "SImon" "siconcim" "HOMSImon" "siflcondbot" ""
 
 fix_weight_function "siflcondtop" "SImon" "siconcim" "HOMSImon" "siflcondtop" "" $output_log
 
-fix_weight_function "sifllatstop" "SImon" "siconcim" "HOMSImon" "siflatstop" "" $output_log
+fix_weight_function "sifllatstop" "SImon" "siconcim" "HOMSImon" "sifllatstop" "" $output_log
 
 fix_weight_function "sifllwutop" "SImon" "siconcim" "HOMSImon" "sifllwutop" "" $output_log
 
