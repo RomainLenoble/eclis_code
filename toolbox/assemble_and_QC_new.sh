@@ -125,6 +125,7 @@ echo PREPARE=$PREPARE
 echo PNQC=$PNQC
 echo QC_is_blocking=${QC_is_blocking:=1} # Change to 0 under your own responsibility
 echo PREPARE_EXCLUDED_FILES=${PREPARE_EXCLUDED_FILES:-""} # Files that should be excluded from prepare launch
+echo NCTIME_EXCLUDED_FILES=${NCTIME_EXCLUDED_FILES:-$PREPARE_EXCLUDED_FILES} # Files that should be excluded from nctime launch
 
 QCMAIL=$RUNMAIL
 export QCMAIL
@@ -349,7 +350,7 @@ if [ "$NCTIME" ] ;then
     fi
     #
     echo -e "\nRunning nctime overlap\n"
-    time nctime_maxproc=$nctime_maxproc eval $NCTIME $DATADIR > $LISTINGS/nctime_overlap.out.$sji 2>&1
+    time nctime_maxproc=$nctime_maxproc eval $NCTIME $DATADIR $NCTIME_EXCLUDED_FILES > $LISTINGS/nctime_overlap.out.$sji 2>&1
     repnctime=$?
     [ $repnctime -ne 0 ] && [ $QC_is_blocking -eq 1 ] && exit 1
     if [ $MUST_NCRCAT -eq 1 ] ; then

@@ -668,6 +668,9 @@ fi
       eval $DR2XML $EXPID [DIRREL]/dr_laboratory_settings.py [DIRREL]/dr_experiment_settings.py $YEAR \
           $ACTUAL_END_DATE $IOXOUTDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
            { ERROR_CAUSE=" dr2xml - see $out" ; cat $out ; ERROR; }
+      NCTIME_EXCLUDED_FILES="$PWD/dr2xml_list_perso_and_dev_file_names"
+      [[ -f $NCTIME_EXCLUDED_FILES ]] || NCTIME_EXCLUDED_FILES=""
+      export NCTIME_EXCLUDED_FILES
       PREPARE_EXCLUDED_FILES="$PWD/dr2xml_list_perso_and_dev_file_names"
       [[ -f $PREPARE_EXCLUDED_FILES ]] || PREPARE_EXCLUDED_FILES=""
       export PREPARE_EXCLUDED_FILES
@@ -1176,8 +1179,13 @@ if [ $LIOXOUT -eq 1 ]; then
 
        if [ "$NCTIME" ]  ; then
            out_nctime=[DIRREL]/last_nctime.out
-           time nctime_option="axis --on-fly" eval $NCTIME ${IOXDIR} >${out_nctime}_uncomplete 2>&1 || \
-           { ERROR_CAUSE="in nctime - see ${out_nctime}_uncomplete" ; ERROR ; }
+           if [ "$NCTIME_EXCLUDED_FILES" != "" ] ; then
+                time nctime_option="axis --on-fly" eval $NCTIME ${IOXDIR} $NCTIME_EXCLUDED_FILES >${out_nctime}_uncomplete 2>&1 || \
+                { ERROR_CAUSE="in nctime - see ${out_nctime}_uncomplete" ; ERROR ; }
+           else
+                time nctime_option="axis --on-fly" eval $NCTIME ${IOXDIR} >${out_nctime}_uncomplete 2>&1 || \
+                { ERROR_CAUSE="in nctime - see ${out_nctime}_uncomplete" ; ERROR ; }
+           fi
        fi
        dir_to_check=${IOXDIR}.$RESDATE
 
@@ -1200,8 +1208,13 @@ if [ $LIOXOUT -eq 1 ]; then
     # QC systematically using nctime
     if [ "$NCTIME" ]  ; then
         out_nctime=[DIRREL]/last_nctime.out
-        time nctime_option="axis" eval $NCTIME $dir_to_check >${out_nctime}_complete 2>&1 || \
-        { ERROR_CAUSE="in nctime - see ${out_nctime}_complete" ; ERROR ; }
+        if [ "$NCTIME_EXCLUDED_FILES" != "" ] ; then
+          time nctime_option="axis" eval $NCTIME $dir_to_check $NCTIME_EXCLUDED_FILES >${out_nctime}_complete 2>&1 || \
+          { ERROR_CAUSE="in nctime - see ${out_nctime}_complete" ; ERROR ; }
+        else
+          time nctime_option="axis" eval $NCTIME $dir_to_check >${out_nctime}_complete 2>&1 || \
+          { ERROR_CAUSE="in nctime - see ${out_nctime}_complete" ; ERROR ; }
+        fi
     fi
   fi
   # Create a dummy file in IOXDIR, in case all data files are complete and have been moved for archiving

@@ -20,8 +20,9 @@ DontSaveList=""         # a file containing a list of erroneous files that shoul
 QC_is_blocking=1        
 DONT_SEND=0
 PREPARE_EXCLUDED_FILES=""
+NCTIME_EXCLUDED_FILES=""
 
-while getopts m:e:M:u:H:F:a:c:C:iQ:s:p:b:l:n:o:j:hxz:g:r:s:X: opt
+while getopts m:e:M:u:H:F:a:c:C:iQ:s:p:b:l:n:o:j:hxz:g:r:s:X:N: opt
 do
     case  $opt in
 	m) RUNMAIL=$OPTARG ;;
@@ -47,6 +48,7 @@ do
 	r) here=$OPTARG ;;
 	x) setx="set -x" ;;
 	X) PREPARE_EXCLUDED_FILES=$OPTARG ;;
+	N) NCTIME_EXCLUDED_FILES=$OPTARGS ;;
 	h) echo -e "
 $bn : pour re-traiter des données par assemble_and_QC, pour un peu tous les cas
 
@@ -97,6 +99,7 @@ Pour experts :
 \t                  (par défaut : même répertoire que le présent script)
 \t-x              Pour forcer un echo des commandes (set -x)
 \t-X              Pour indiquer un fichier contenant les pattern des fichiers devant être exclus pour PREPARE.
+\t-N              Pour indiquer un fichier contenant les pattern des fichiers devant être exclus pour NCTIME.
 " ; exit ;;
 	*) echo "option $opt is unknown" ; exit 10 ;;
     esac
@@ -177,5 +180,5 @@ TMP_GENERIC_FTPUT_DIR=/scratch/mtool/$(whoami)/cache/ftspool
 export ECLIS=$here/..
 
 export EXPID RUNMAIL PATTERNS NCTIME PREPARE PNQC IOXOUTARCH RELDIR ALTOUTARCH DATADIR QC_is_blocking IOXKEEPDIR DontSaveList FTUSER SPLIT_FREQ
-export PREPARE_EXCLUDED_FILES
+export PREPARE_EXCLUDED_FILES NCTIME_EXCLUDED_FILES
 $here/assemble_and_QC_new.sh $NCRCAT $DONT_SEND $CARRY_ON $LSAVEORIGINALS $TMP_GENERIC_FTPUT_DIR $jobout
