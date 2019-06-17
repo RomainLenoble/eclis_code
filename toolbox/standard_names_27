@@ -185,3 +185,4 @@ wetso4 			      minus_tendency_of_atmosphere_mass_content_of_sulfate_dry_aerosol
 wetss 			      minus_tendency_of_atmosphere_mass_content_of_sea_salt_dry_aerosol_particles_due_to_wet_deposition 
 wilt 			      volume_fraction_of_condensed_water_in_soil_at_wilting_point 
 wtd 			      water_table_depth
+tsland                surface_temperature

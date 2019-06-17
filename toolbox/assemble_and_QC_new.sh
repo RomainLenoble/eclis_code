@@ -88,8 +88,6 @@ here=$(cd $(dirname $0); pwd)
 TMP_FILE_NAME=$$
 export TMP_FILE_NAME
 
-JOB="assemble_and_QC.$TMP_FILE_NAME.job"
-
 read hh mm ss <<< ${ELAPSFRONT_AQC//:/ }
 if [ ! -z "${mm}" ] ; then  ELAPSFRONT_AQC=$(( 10#$hh * 60 +  10#$mm  )) ; fi
 
@@ -131,6 +129,8 @@ QCMAIL=$RUNMAIL
 export QCMAIL
 # Avoid next scripts to send a mail
 export RUNMAIL=
+
+JOB="assemble_and_QC.$TMP_FILE_NAME.job"
 
 cat >$JOB <<EOJ
 # -*- mode: shell-script -*-
