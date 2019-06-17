@@ -396,7 +396,7 @@ fi
 
 if [ $LATM -eq 1 ]; then
    export $(grep "N1POS="  $RELDIR/$ATMNAM | sed -e "s/,//" -e "s/ //") bidon=bidon
-   if [ ${N1POS:-none} = AUTO ]|| [ ${N1POS:-none} = 0 ] ; then
+   if [ ${N1POS:-none} = AUTO ]; then
        LATMOUT=$(( 1 - LATMIOS ))
        sed -i -e "s/N1POS=.*AUTO.*/N1POS=$LATMOUT,/" $RELDIR/$ATMNAM
    fi
