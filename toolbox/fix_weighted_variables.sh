@@ -25,7 +25,7 @@ for file_to_treat in $*; do
     weighted_file=$(echo ${weighted_file_tmp/${table_in_1}/${table_out}})
 
     # boolean to indicate if the input and output files have the same name
-    [[ "$file_to_treat"="$weighted_file" ]]&& has_same_name=true||has_same_name=false
+    [[ "$file_to_treat" = "$weighted_file" ]]&& has_same_name=true||has_same_name=false
 
     # boolean to indicate if the input file has already been modified by this routine
     ncdump -h $file_to_treat | grep -q fixed_for_weight && no_change=true || no_change=false
