@@ -88,11 +88,13 @@ here=$(cd $(dirname $0); pwd)
 TMP_FILE_NAME=$$
 export TMP_FILE_NAME
 
-read hh mm ss <<< ${ELAPSFRONT_AQC//:/ }
-if [ ! -z "${mm}" ] ; then  ELAPSFRONT_AQC=$(( 10#$hh * 60 +  10#$mm  )) ; fi
+JOB="assemble_and_QC.$TMP_FILE_NAME.job"
 
-read hh mm ss <<< ${ELAPS_AQC//:/ }
-if [ ! -z "${mm}" ] ; then  ELAPS_AQC=$(( 10#$hh * 60 +  10#$mm  )) ; fi
+read hh mm ss <<< ${ELAPSFRONTAQC//:/ }
+if [ ! -z "${mm}" ] ; then  ELAPSFRONTAQC=$(( 10#$hh * 60 +  10#$mm  )) ; fi
+
+read hh mm ss <<< ${ELAPSAQC//:/ }
+if [ ! -z "${mm}" ] ; then  ELAPSAQC=$(( 10#$hh * 60 +  10#$mm  )) ; fi
 
 [[ $0 != *slurm* ]] && maxproc=1
 

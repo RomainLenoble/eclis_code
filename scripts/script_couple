@@ -10,6 +10,10 @@ read hh mm ss <<< ${ELAPS//:/ }
 if [ ! -z "${mm}" ] ; then  ELAPS=$(( 10#$hh * 60 +  10#$mm  )) ; fi
 read hh mm ss <<< ${ELAPSFRONT//:/ }
 if [ ! -z "${mm}" ] ; then  ELAPSFRONT=$(( 10#$hh * 60 +  10#$mm  )) ; fi
+read hh mm ss <<< ${ELAPSAQC//:/ }
+if [ ! -z "${mm}" ] ; then  ELAPSAQC=$(( 10#$hh * 60 +  10#$mm  )) ; fi
+read hh mm ss <<< ${ELAPSFRONTAQC//:/ }
+if [ ! -z "${mm}" ] ; then  ELAPSFRONTAQC=$(( 10#$hh * 60 +  10#$mm  )) ; fi
 
 JOB=$WORK/[MNEMO]_[AN][MOIS]
 cat >$JOB <<EOJ1
@@ -1025,7 +1029,7 @@ fi
   # Only save on cougar one out of $SAVE_PER restart files
   if [ $((10#${NEXTMONTH}%SAVE_PER)) -eq 1 ] ; then
     # If relevant and possible, complement arpege restart with surfex diags
-    if [ $LATM -eq 1 -a  $LLSM -eq 1 -a ${ASCEXE:-no} != no ]  ; then 
+    if [ $LATM -eq 1 -a  $LLSM -eq 1 -a ${ASCEXE:-no} != no ]  ; then
             $ASCEXE $(printf "SFX+%04d.fa" $NSTOP) $RESTART/atm/$( SUBS ${ATMRESGEN} _DDDD_ ${NEXTRUNDATE})
     fi
     cat ftputres.${RUNDATE} >> $FTEXP/ftputres.${RESDATE}
@@ -1636,9 +1640,9 @@ if [ $JENDDATEFF -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] && [ $RUNMAIL ] ; the
   if [ $LIOXKEEP -eq 1 ] ; then
      if [ "$NCTIME$PREPARE$PNQC$UPOSTPRO" ] || [ ${LIOXSAFE:-0} -eq 1 ]  ; then
          DONT_SEND=0 ; [ ${LIOXPUT:-1} -eq 1 ] && [ $LIOXSAFE -eq 0 ] && DONT_SEND=1
-         sbatch --partition=normal256 -N 1 --mem=250gb \
-             -J $EXPID"_final" --out=[DIRREL]/listings/assemble_and_QC.out.%A --time=1440 \
-             --export=EXPID=$EXPID,RELDIR=$RELDIR,IOXKEEPDIR=$IOXKEEPDIR,RUNMAIL=$RUNMAIL,NCTIME="$NCTIME",PREPARE=$PREPARE,PNQC=$PNQC,IOXOUTARCH=$IOXOUTARCH,UPOSTPRO=$UPOSTPRO,SPLIT_FREQ=$ASSEMBLE_MAXSIZE,FTUSER=$FTPUTOPT,HDL=$HDL,NCTIME_EXCLUDED_FILES="$NCTIME_EXCLUDED_FILES",PREPARE_EXCLUDED_FILES="$PREPARE_EXCLUDED_FILES" \
+         sbatch --partition=${QUEUEAQC} -N 1 --mem=${MEMAQC} --qos=${QOSAQC} \
+             -J $EXPID"_final" --out=[DIRREL]/listings/assemble_and_QC.out.%A --time=${ELAPSAQC} \
+             --export=EXPID=$EXPID,RELDIR=$RELDIR,IOXKEEPDIR=$IOXKEEPDIR,RUNMAIL=$RUNMAIL,NCTIME="$NCTIME",PREPARE=$PREPARE,PNQC=$PNQC,IOXOUTARCH=$IOXOUTARCH,UPOSTPRO=$UPOSTPRO,SPLIT_FREQ=$ASSEMBLE_MAXSIZE,FTUSER=$FTPUTOPT,HDL=$HDL \
              $HOM_TOOL/assemble_and_QC.sh ${LIOXSAFE:-0} $DONT_SEND 0 ${LSAVE_BEFORE_POSTPROS:-1}
          echo -e "\nFinal assembly and QC has been launched, you will get a mail." >> filemssg.txt
          echo -e "If you don't, see [DIRREL]/listings/assemble_and_QC.out and *.out\n" >> filemssg.txt

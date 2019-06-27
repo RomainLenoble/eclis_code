@@ -202,6 +202,12 @@ function create_his_file () {
     add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job"
     add_param $hisfile INTERNAL_LOOP ${INTERNAL_LOOP:-1} "internal loop on month or unique model run for NMONTH"
     add_param $hisfile QOS       ${QOS:-normal} "QoS for for slurm"
+    add_param $hisfile ELAPSAQC  ${ELAPSAQC:-01:00:00} "Elapsed time requested for assemble and quality control"
+    add_param $hisfile ELAPSFRONTAQC    ${ELAPSFRONTAQC:-05:00:00} "Elapsed time requested for assemble and quality control"
+    add_param $hisfile MEMAQC    ${MEMAQC:-60gb} "Memory requested for assemble and quality control"
+    add_param $hisfile MEMFRONTAQC    ${MEMFRONTAQC:-100Mb} "Partition / job queue for assemble and quality control"
+    add_param $hisfile QOSAQC    ${QOSAQC:-libre} "QoS for assemble and quality control"
+    add_param $hisfile QUEUEAQC  ${QUEUEAQC:-normal64} "Partition / job queue (if applicable) for assemble and quality control"
     USE_OTHER_ACCOUNT=no ;     [ $ACCOUNT ]&& USE_OTHER_ACCOUNT=yes
     add_param $hisfile OTHER_ACCOUNT  ${ACCOUNT:-nil} "Alternate account charged if USE_OTHER_ACCOUNT is set to yes"
     add_param $hisfile USE_OTHER_ACCOUNT  $USE_OTHER_ACCOUNT \
