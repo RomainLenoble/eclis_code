@@ -125,8 +125,8 @@ IOXOUTARCH=/home/${huser}/$PROJECT/${MIP}/${EXPID}/iox/output
 
 here=$(cd $(dirname $0); pwd)
 
-if [ $do_QC -eq 1 ] ; then
-    NCTIME="CFsubhr_frequency=30 /scratch/CMIP6/V2/externals/nctime-4.5/nctime_wrapper_V2.sh"
+if [ $do_QC -eq 1 ] ; then 
+    NCTIME="CFsubhr_frequency=30 /scratch/CMIP6/V2/externals/nctime-4.6.4/nctime_wrapper.sh"
     PREPARE=/scratch/CMIP6/V2/externals/prepare/do_prepare_V2.sh
     #PNQC=$here/pnqc.sh  # For now, pnqc do not scale
 else
