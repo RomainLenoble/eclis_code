@@ -29,8 +29,11 @@ while read var stdname27 rest ; do
 done < $list
 # Cannot write it simply because to-process may be too long a list for []
 #[ ! -z $to_process ] && echo $to_process | xargs -n2 -P$maxproc $script
-tmpf=/tmp/fix_standard_name.sh.$$
-echo $to_process > $tmpf
-[ -s $tmpf ] && cat $tmpf | xargs -r -n2 -P${maxproc:-20} $script
+if [[ ${#to_process} -gt 1 ]]
+then
+    tmpf=/tmp/fix_standard_name.sh.$$
+    echo $to_process > $tmpf
+    [ -s $tmpf ] && cat $tmpf | xargs -r -n2 -P${maxproc:-20} $script
+fi
 
 rm $script $tmpf
