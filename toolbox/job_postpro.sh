@@ -147,7 +147,11 @@ echo "Listings will be available in directory $RELDIR/listings"
 
 if [ $from_hendrix -eq 0 ] ; then
     # if data are still stored on /scratch, compute and set input dir name
-    IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$PROJECT/${MIP}/${EXPID}}
+    if [ $NCRCAT -eq 0 ] && [ "$user" = "$(whoami)" ]; then
+        IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$PROJECT/${MIP}/${EXPID}/assembled}
+    else
+        IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$PROJECT/${MIP}/${EXPID}}
+    fi
     # Set a working dir name if data dir belongs to another user
     if [ $user != $(whoami) ] ; then
 	# Cannot use default DATADIR, which we do not own
