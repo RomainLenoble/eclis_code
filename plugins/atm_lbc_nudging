@@ -185,7 +185,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 			    stamp=$((stamp+1))
 			  fi
 		    fi
-		    ii=$(ii+1)
+		    ii=$((ii+1))
 		done
 	    fi
 	fi
