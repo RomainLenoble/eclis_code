@@ -50,10 +50,6 @@ parser = OptionParser(description, version="1.0")
 # On donne la description
 parser.set_usage("%%prog [-h]\n%s" % description)
 
-if len(sys.argv) <= 1:
-    print("Must specify an experiment. Try option -h for help")
-    sys.exit()
-
 parser.add_option("-a", "--action", type='choice',
                   choices=['VersMediaArchive', 'VersMediaRapide', 'ChargeEnEspaceRapide', 'LibereEspaceRapide',
                            'delete'],
@@ -86,7 +82,14 @@ parser.add_option("-c", "--copy_request",
 parser.add_option("-m", "--mail",
                   help="mail address to send the result of migration, useful when of migrating files from another user",
                   action="store", default=None)
+
+if len(sys.argv) <= 1:
+    print("Must specify an experiment. Try option -h for help")
+    sys.exit()
+
+# Récupération de la valeur des options
 (options, args) = parser.parse_args()
+
 if len(args) > 2:
     parser.print_usage()
     sys.exit()
@@ -94,6 +97,8 @@ EXPE = args[0]
 USER = None
 if len(args) > 1:
     USER = args[1]
+else:
+    USER = os.environ.get("USER")
 LISTDIR = options.dirs
 PATT = options.pattern
 outof = options.freq
@@ -131,7 +136,7 @@ if archive is None:
 if USER is not None:
     HOME = os.path.expanduser("~%s" % USER)
     if archive in ['cougar', 'hendrix']:
-        ARCHIVE_HOME = "~%s" % USER
+        ARCHIVE_HOME = "/home/%s" % USER
 else:
     if archive in ['cougar', 'hendrix']:
         ARCHIVE_HOME = "~"
