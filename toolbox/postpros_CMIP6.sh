@@ -64,3 +64,9 @@ fi
 
 echo -e "\nFixing HR files\n"
 time $here/postpros_CMIP6_HR.sh
+
+if [[ $FIX_TSLAND ]] ; then
+    echo -e "\nFixing  tsland\n"
+    time cd $DATADIR ; echo $(ls tsland*nc 2>/dev/null)| \
+        xargs -P$maxproc $here/fix_tsland.sh  > $LISTINGS/fix_co2s.out.$sji 2>&1
+fi
