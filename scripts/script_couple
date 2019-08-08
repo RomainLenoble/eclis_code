@@ -1635,7 +1635,7 @@ fi
 #MTOO clean path=$RESTART/atm old=5 recurse=on
 #MTOOL clean path=$FTEXP old=5 recurse=on
 
-if [ $JENDDATEFF -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] && [ $RUNMAIL ] ; then
+if [ $JENDDATEFF -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
   echo "Congratulations " > filemssg.txt
   if [ $LIOXKEEP -eq 1 ] ; then
      if [ "$NCTIME$PREPARE$PNQC$UPOSTPRO" ] || [ ${LIOXSAFE:-0} -eq 1 ]  ; then
