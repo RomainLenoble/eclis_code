@@ -26,7 +26,7 @@ if [ ${LIOXSAFE:-0} -eq 1 ] ; then
 else
     ACTUAL_END_DATE=$(YYYYMMDD_plus_DD $ENDDATE 1)
 fi
-[ ${DR:-21} == 28 ] && DROPT="DRpath=~senesi/SAVE/dr2xml/01.00.28b1/dreqPy"
+[ ${DR:-21} == 28 ] && DROPT="DRpath=~rigoudyg/SAVE/dr2xml/dev/01.00.28b1/dreqPy"
 eval select=${TDR_MODE:-on_expt} $DROPT $DR2XML $EXPID $DR_LAB_SET $DR_EXP_SET ${INIDATE:0:4} $ACTUAL_END_DATE \
      IOXDIR 1 \"$HOMEDR\" $PATH_EXTRA_TABLES | tee dr2xml_$EXPID.out
 echo

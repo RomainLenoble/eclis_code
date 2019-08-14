@@ -15,7 +15,7 @@ You will basically only have to add in your ECLIS param_ file :
       is FORSST
     - setting UPDCLI to a script that handles the update of SSS in
       Surfex restart files (in april 2014, this was OK with : 
-      ~senesi/arpege/library/updcli_and_sic_5 )
+      ~rigoudyg/SAVE/arpege/library/updcli_and_sic_5 )
 
 "
 

@@ -72,6 +72,7 @@ raz=${4:-1}  # Do you want to start from scratch (default) or to complement a pr
 on_fly=${5:-0} # If set to 1, last dir is skipped (useful if simulation is still running and files are not complete in last dir)
 split_freqs=${6:-/scratch/CMIP6/V2/data/dr2xml/tl127/splitfreqs.dat} # To drive file sizes. Can also provide rather a max size (in Mbytes)
 hdl=${7:-"21.14100"}
+project=${8:-"default"}
 
 pattern=${pattern:-"*nc"}
 testing=${testing:-0}
@@ -114,6 +115,7 @@ if [ $carry_on -eq 0 ] ; then
     echo "Creating symlink dirs transposing these dirs : $dirs"
     mkdir -p $out/outliers
     export UPOSTPRO
+    export PROJECT=$project
     echo $dirs | xargs -P$maxproc -r -n1 $here/transpose.sh $prefix $out $out/outliers $pattern
 
     cd $out

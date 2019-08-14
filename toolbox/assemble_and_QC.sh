@@ -111,6 +111,7 @@ echo PNQC=$PNQC
 echo QC_is_blocking=${QC_is_blocking:=1} # Change to 0 under your own responsibility
 echo PREPARE_EXCLUDED_FILES=${PREPARE_EXCLUDED_FILES:-""} # Files that should be excluded from prepare launch
 echo NCTIME_EXCLUDED_FILES=${NCTIME_EXCLUDED_FILES:-$PREPARE_EXCLUDED_FILES} # Files that should be excluded from nctime launch
+echo PROJECT=${PROJECT:-"default"} # The project for which the data files are produced
 
 function ERROR {
     ERROR_SUBJECT="Issue during final steps of $EXPID"
@@ -150,7 +151,7 @@ if [ $IOXKEEPDIR ] ; then # means data is already on the file system
 	DATADIR=${DATADIR:-$IOXKEEPDIR/assembled}
 	echo -e "\nNcrcat-ing data\n"
         export pattern=$PATTERNS
-	time $here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR $CARRY_ON_NCRCAT "" "" "$SPLIT_FREQ" $HDL > $LISTINGS/ncrcat.out.$sji 2>&1
+	time $here/transpose_and_ncrcat.sh $IOXKEEPDIR $DATADIR $CARRY_ON_NCRCAT "" "" "$SPLIT_FREQ" $HDL $PROJECT > $LISTINGS/ncrcat.out.$sji 2>&1
 
 	if [ $? -eq 0 ] ; then
 	    echo -e "\n----------------------------------------------------------------------------------"

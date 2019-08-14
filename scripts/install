@@ -24,6 +24,8 @@ INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
 export ECLIS=${SETCM:-$(dirname $INSTALLER_DIR)}
 TOOL=${TOOL:-$ECLIS/toolbox}
 [ -z $GROUP ] && GROUP=ECLIS
+[ -z $PROJECT ] && PROJECT="default"
+export PROJECT
 
 if [ ${LDR:=0} -ne 0 ]; then
     [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to a valid experiment's settings file ($DR_EXP_SET)" \
@@ -39,7 +41,7 @@ if [ ${LDR:=0} -ne 0 ]; then
     # "$DR_INITIALIZATION" "$DR_PHYSICS" "$DR_FORCINGS"
     LDR_EXPID=${LDR_EXPID:-1}
     DO_DR2XML=${DO_DR2XML:-1}
-    #PREPARE=~senesi/SAVE/dr2xml/do_prepare.sh
+    #PREPARE=~rigoudyg/SAVE/dr2xml/do_prepare.sh
     eif=$($TOOL/expid_in_filename_from_settings $DR_EXP_SET )
 fi
 LDR_EXPID=${LDR_EXPID:-0}
@@ -76,9 +78,9 @@ RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
 . $ECLIS/cm_environment
 
 EXPARCHDIR="${EXPARCHDIR:-~/${GROUP%/}/$EXPID}" ; EXPARCHDIR="${EXPARCHDIR/\/\//\/}"
-if [ -z "$FTDIR" ] ; then
-    if [ -z "$ECLIS_SCRATCH" ] ; then
-	echo "Must set ECLIS_SCRATCH (or FTDIR)" ; exit 1
+if [ -z "$FTDIR" ] ; then 
+    if [ -z "$ECLIS_SCRATCH" ] ; then  
+	    echo "Must set ECLIS_SCRATCH (or FTDIR)" ; exit 1
     else export FTDIR=$ECLIS_SCRATCH/ftdir ; mkdir -p $FTDIR ; fi
 fi
 STORE_LOC=${STORE_LOC:-${FTDIR?}/eclis/transfers}
@@ -406,8 +408,8 @@ fi
 
 if [ $LIOS -eq 1 ] ; then
     if [ -z "$DATA_IOS_WEIGHTS" ] ; then
-	DATA_IOS_WEIGHTS=$FTEXP/xios_weights
-	[ ${DONT_ERASE_WEIGHTS:-0} -eq 0 ] &&  [ -d $DATA_IOS_WEIGHTS  ] && rm -fR $DATA_IOS_WEIGHTS
+	    DATA_IOS_WEIGHTS=$FTEXP/xios_weights
+	    [ ${DONT_ERASE_WEIGHTS:-0} -eq 0 ] &&  [ -d $DATA_IOS_WEIGHTS  ] && rm -fR $DATA_IOS_WEIGHTS
     fi
     [ -z $NPROC_IOS ] && echo "You must set NPROC_IOS" && err=1
     IOSLISTOUT=${IOSLISTOUT:-"xios_client_?(0)?(0)?(0)0.out xios_server_?(0)?(0)?(0)0.out "}
@@ -438,13 +440,13 @@ if [ $LIOXOUT -eq 1 ] ; then
     LIOXREST=0
     LIOXRISKY=${LIOXRISKY:-0}  # If set to 1 , incremental files won't be deleted upon model crashes . They may be corrupted
     LIOXPUT=${LIOXPUT:-1}
-    if [ ${LIOXPUT} -eq 1 ] ; then
-	echo " ****** Cleaning incremental files on ARCHIVE"
-	python $TOOL/ftp_mkdir.py ${ARCHIVE:-hendrix} $IOXOUTARCH || exit 1
-	#echo "**mkdir done - cleaning ..."
-	echo -e "prompt\ncd ${IOXOUTARCH}\nmdel *\ncd ..\nrmdir $IOXOUTARCH" | \
-	    ftp ${ARCHIVE:-hendrix} |\
-	    grep -E -v -i "(trying|Interactive|No such file)"
+    if [ ${LIOXPUT} -eq 1 ] ; then 
+	    echo " ****** Cleaning incremental files on ARCHIVE"
+	    python $TOOL/ftp_mkdir.py ${ARCHIVE:-hendrix} $IOXOUTARCH || exit 1
+	    #echo "**mkdir done - cleaning ..."
+	    echo -e "prompt\ncd ${IOXOUTARCH}\nmdel *\ncd ..\nrmdir $IOXOUTARCH" | \
+	        ftp ${ARCHIVE:-hendrix} |\
+	        grep -E -v -i "(trying|Interactive|No such file)"
     fi
     #  use a single output dir among runs for incremental Xios outputs
     IOXDIR=${IOXDIR:-${FTEXP}/iox}
@@ -453,13 +455,13 @@ if [ $LIOXOUT -eq 1 ] ; then
     IOXOUTPATT=${IOXOUTPATT:-".*_([0-9]{4,12})-([0-9]{4,12}).*"}
     #
     if [ ${LIOXSAFE:=0} -eq 1 ] ; then
-	[ ${LIOXKEEP:-0} -ne 1 ] && echo "Setting LIOXKEEP=1 because LIOXSAFE=1" && LIOXKEEP=1
-	[ ${LIOXPUT:-1} -ne 0 ]  && echo "Setting LIOXPUT=0  because LIOXSAFE=1" &&  LIOXPUT=0
-	# Use a post-processing which moves all files except empty one
-	POSTIOX=${POSTIOX:-$ECLIS/toolbox/postxios_nmonth.sh}
+	    [ ${LIOXKEEP:-0} -ne 1 ] && echo "Setting LIOXKEEP=1 because LIOXSAFE=1" && LIOXKEEP=1
+	    [ ${LIOXPUT:-1} -ne 0 ]  && echo "Setting LIOXPUT=0  because LIOXSAFE=1" &&  LIOXPUT=0
+	    # Use a post-processing which moves all files except empty one
+	    POSTIOX=${POSTIOX:-$ECLIS/toolbox/postxios_nmonth.sh}
     else
-	#  Use a dedicated post processing script, which analyzes completed files
-	POSTIOX=${POSTIOX:-$ECLIS/toolbox/postxios_inc.sh}
+	    #  Use a dedicated post processing script, which analyzes completed files
+	    POSTIOX=${POSTIOX:-$ECLIS/toolbox/postxios_inc.sh}
     fi
     echo -e "saved_name xios_name\n---------- ---------"> $RELDIR/iox_index  # for filename alias scheme
     #
@@ -475,19 +477,19 @@ if [ $LIOXOUT -eq 1 ] ; then
     fi
     IOXSAVEPER=${IOXSAVEPER:-0} # Period for output files backup (in months)
     if  [ "$IOXSAVEPER" != 0 ] ; then
-	if [ "$SAVE_RESTART_PER" != "all" ] ; then
-	    if [ ${INIDATE:4:4} != "0101" -a $SAVE_RESTART_PER != 1 ]; then
-		echo "When a run doesn't start from 1st January (here: ${INIDATE:4:4} and you want to use backups for incremental files,"
-		echo "you must save your restarts every month (and thus set SAVE_RESTART_PER to 1) "
-		echo "You can also forget about backups (by setting IOXSAVEPER to 0)"
-		err=1
-	    fi
-	    if [ $(( IOXSAVEPER % SAVE_RESTART_PER )) -ne 0 -a $LIOXRISKY -ne 1 ] ; then
-		echo "IOXSAVEPER ($IOXSAVEPER) must be a multiple of SAVE_RESTART_PER ($SAVE_RESTART_PER) "
-		echo "in order to be able to restart a simulation in any cases ;  "
-		echo "you may shunt this test by setting LIOXRISKY to 1 "&& err=1
-	    fi
-	fi
+        if [ "$SAVE_RESTART_PER" != "all" ] ; then
+            if [ ${INIDATE:4:4} != "0101" -a $SAVE_RESTART_PER != 1 ]; then
+                echo "When a run doesn't start from 1st January (here: ${INIDATE:4:4} and you want to use backups for incremental files,"
+                echo "you must save your restarts every month (and thus set SAVE_RESTART_PER to 1) "
+                echo "You can also forget about backups (by setting IOXSAVEPER to 0)"
+                err=1
+            fi
+            if [ $(( IOXSAVEPER % SAVE_RESTART_PER )) -ne 0 -a $LIOXRISKY -ne 1 ] ; then
+                echo "IOXSAVEPER ($IOXSAVEPER) must be a multiple of SAVE_RESTART_PER ($SAVE_RESTART_PER) "
+                echo "in order to be able to restart a simulation in any cases ;  "
+                echo "you may shunt this test by setting LIOXRISKY to 1 "&& err=1
+            fi
+        fi
 	if [ $(( IOXSAVEPER % NMONTH )) -ne 0 ] ; then
 	    echo "Note : when IOXSAVEPER ($IOXSAVEPER)is not a multiple of NMONTH ($NMONTH), you may end up with headaches when restarting a simulation"
 	fi
@@ -552,9 +554,9 @@ if [ $LOCE -eq 1 ] ; then
     LEAP=$(grep "^ *nn_leapy" $RELDIR/$OCENAM |  sed -r -e 's/.*= *(.).*/\1/')
     if [ $LCPL -eq 0 ] ; then
         # Diagnose special cases without MPI
-	NO_MPI=1
-	( $NM $OCEEXE | grep -q MPI_Send ) && NO_MPI=0
-	# Set dfeault set of forcings if not yet set
+        NO_MPI=1
+        ( $NM $OCEEXE | grep -q MPI_Send ) && NO_MPI=0
+        # Set dfeault set of forcings if not yet set
     fi
 else
     LOCEREST=0

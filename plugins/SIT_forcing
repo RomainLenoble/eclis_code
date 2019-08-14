@@ -15,7 +15,7 @@ You will basically only have to add in your ECLIS param_ file :
       is FORSST
     - setting UPDCLI to a script that handles the update of SIT in
       Surfex restart files (in april 2014, this was OK with : 
-      ~senesi/arpege/library/updcli_and_sit_5 )
+      ~rigoudyg/SAVE/arpege/library/updcli_and_sit_5 )
 
 "
 

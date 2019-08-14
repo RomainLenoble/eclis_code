@@ -14,7 +14,8 @@ CARRY_ON=0
 do_QC=1
 LSAVEORIGINALS=1        
                         
-PROJECT=CMIP6
+GROUP=CMIP6
+PROJECT="default"
 PATTERNS="*nc"           
 DontSaveList=""         # a file containing a list of erroneous files that shouldn't be saved
 QC_is_blocking=1        
@@ -22,13 +23,14 @@ DONT_SEND=0
 PREPARE_EXCLUDED_FILES=""
 NCTIME_EXCLUDED_FILES=""
 
-while getopts m:e:M:u:H:F:a:c:C:iQ:s:p:b:l:n:o:j:hxz:g:r:s:X:N: opt
+while getopts m:e:M:u:H:F:a:c:C:iQ:s:p:b:l:n:o:j:hxz:g:P:r:s:X:N: opt
 do
     case  $opt in
 	m) RUNMAIL=$OPTARG ;;
 	e) EXPID=$OPTARG; [ ${OPTARG:0:1} = "-" ] && echo "EXP cannot begin with '-'" && exit ;;
 	M) MIP=$OPTARG ;;
-	g) PROJECT=$OPTARG ;;
+	g) GROUP=$OPTARG ;;
+	P) PROJECT=$OPTARG ;;
 	u) user=$OPTARG ; [ ${OPTARG:0:1} = "-" ] && echo "USER cannot begin with '-'" && exit ;;
 	H) huser=$OPTARG ;;
 	F) FTUSER=$OPTARG ;;
@@ -76,6 +78,7 @@ Optionnels :
 \t-H USER_HENDRIX  Quel user cible sur hendrix (par défaut : idem -u USER)
 \t-F USER_FTPUT    Quel user utiliser pour FTPUT (par défaut : idem -u USER)
 \t-g GROUP         Pour simus non CMIP6 : champ GROUP d'Eclis (ça rend le MIP optionnel)
+\t-P PROJECT       Projet pour lequel sont produites les données
 \t-a from_archive  Faut-il aller chercher les données sur hendrix (0/1) (defaut 0)
 \t-c NCRCAT        Faut-il assembler les données (0/1) (defaut : 1); ne sert que si a=0
 \t-C CARRY_ON      Faut-il poursuivre un assemblage pas terminé (0/1) (defaut : 0)
@@ -109,7 +112,7 @@ $setx
 
 [ -z $RUNMAIL ] && echo "Argument '-m MAIL' is mandatory" && exit 
 [ -z $EXPID ] && echo "Argument '-e EXPID' is mandatory" && exit 
-[ -z "${PROJECT}${MIP}" ] && echo "Argument '-M MIP' or '-g GROUP' is mandatory" && exit 
+[ -z "${GROUP}${MIP}" ] && echo "Argument '-M MIP' or '-g GROUP' is mandatory" && exit
 [ "$DontSaveList" ] && [ ! -f $DontSaveList ] && echo "Cannot find $DontSaveList" && exit
 [ -z $huser ] && huser=$user 
 
@@ -121,7 +124,7 @@ $setx
 ################################################################
 
 #IOXOUTARCH is the input dir if from_hendrix=1; and ouput_dir if from_hendrix=0
-IOXOUTARCH=/home/${huser}/$PROJECT/${MIP}/${EXPID}/iox/output
+IOXOUTARCH=/home/${huser}/$GROUP/${MIP}/${EXPID}/iox/output
 
 here=$(cd $(dirname $0); pwd)
 
@@ -133,13 +136,13 @@ else
     NCTIME=""; PREPARE=""; PNQC=""
 fi
 
-eval CONFDIR=~${user}/relances/$PROJECT/${MIP}/${EXPID}
+eval CONFDIR=~${user}/relances/$GROUP/${MIP}/${EXPID}
 if [ $user = $(whoami) ] ; then
     # Use actual relance dir for listings
     RELDIR=$CONFDIR
 else
     # Create a dedicated dir for listings and (if requested) assembled data
-    RELDIR=/scratch/work/$(whoami)/postpros/$PROJECT/$MIP/$EXPID ;
+    RELDIR=/scratch/work/$(whoami)/postpros/$GROUP/$MIP/$EXPID ;
     mkdir -p $RELDIR $RELDIR/listings
 fi
 echo "Listings will be available in directory $RELDIR/listings"
@@ -148,9 +151,9 @@ echo "Listings will be available in directory $RELDIR/listings"
 if [ $from_hendrix -eq 0 ] ; then
     # if data are still stored on /scratch, compute and set input dir name
     if [ $NCRCAT -eq 0 ] && [ "$user" = "$(whoami)" ]; then
-        IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$PROJECT/${MIP}/${EXPID}/assembled}
+        IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$GROUP/${MIP}/${EXPID}/assembled}
     else
-        IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$PROJECT/${MIP}/${EXPID}}
+        IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$GROUP/${MIP}/${EXPID}}
     fi
     # Set a working dir name if data dir belongs to another user
     if [ $user != $(whoami) ] ; then
@@ -165,7 +168,7 @@ fi
 if [ $from_hendrix -ne 0 ] || [ $user != $(whoami) ] ; then
     # data are taken from hendrix or default hendrix output dir belongs to another user ->
     # want to set explicitly an output dir which is not the input dir
-    ALTOUTARCH=/home/$(whoami)/$PROJECT/${MIP}/${EXPID}/iox/output_postprocessed
+    ALTOUTARCH=/home/$(whoami)/$GROUP/${MIP}/${EXPID}/iox/output_postprocessed
 fi
 SPLIT_FREQ=${CONFDIR}/splitfreqs.dat
 if [ ! -f $SPLIT_FREQ ] ; then
@@ -184,5 +187,5 @@ TMP_GENERIC_FTPUT_DIR=/scratch/mtool/$(whoami)/cache/ftspool
 export ECLIS=$here/..
 
 export EXPID RUNMAIL PATTERNS NCTIME PREPARE PNQC IOXOUTARCH RELDIR ALTOUTARCH DATADIR QC_is_blocking IOXKEEPDIR DontSaveList FTUSER SPLIT_FREQ
-export PREPARE_EXCLUDED_FILES NCTIME_EXCLUDED_FILES
+export PREPARE_EXCLUDED_FILES NCTIME_EXCLUDED_FILES PROJECT
 $here/assemble_and_QC_new.sh $NCRCAT $DONT_SEND $CARRY_ON $LSAVEORIGINALS $TMP_GENERIC_FTPUT_DIR $jobout

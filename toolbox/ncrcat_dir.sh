@@ -32,7 +32,7 @@ size_ok () {
 	    duration=$(( (10#$yend-10#$ybegin) *12 + 10#$mend - 10#$mbegin))
 	fi
     fi
-    [ $duration -le $maxduration ]
+    [ "$duration" -le "$maxduration" ]
 }
 
 proche () {
@@ -81,7 +81,7 @@ maxduration=$(grep -E "^$var *$table " $sizes | awk '
        if ( u=="mo" ) print substr($3,1,length($3)-2) ;
        else print substr($3,1,length($3)-1)*12
     }' )
-[ -z $maxduration ] && echo "Issue : cannot get max duration for $var and $table in $sizes " >> $log && exit 1
+[ -z "$maxduration" ] && echo "Issue : cannot get max duration for $var and $table in $sizes " >> $log && exit 1
 #echo "for $var and $table, maxduration=$maxduration"
 
 do_cat () {
