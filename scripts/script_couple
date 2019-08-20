@@ -661,7 +661,7 @@ fi
       fi
   done
   [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL $LOCE ${LSFXIOS:-0} ${LRIVIOS:-0} ${LNISIOS:-0} ${LATMIOS:-0}
-  if  [ $LDR -ne 0 ] && [ $MONTH -eq 01 -o $AT_START -eq 1 ] ; then 
+  if  [ $LDR -ne 0 ] && [ $MONTH -eq 01 -o $RUNDATE -eq $RESDATE ] ; then 
     if [ $DO_DR2XML -ne 0 ]; then 
       rm -f dr2xml*xml
       out=$DIR_LISTING/$RESDATE/dr2xml_$YEAR.out
