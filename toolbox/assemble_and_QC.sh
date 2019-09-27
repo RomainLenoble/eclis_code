@@ -112,6 +112,9 @@ echo QC_is_blocking=${QC_is_blocking:=1} # Change to 0 under your own responsibi
 echo PREPARE_EXCLUDED_FILES=${PREPARE_EXCLUDED_FILES:-""} # Files that should be excluded from prepare launch
 echo NCTIME_EXCLUDED_FILES=${NCTIME_EXCLUDED_FILES:-$PREPARE_EXCLUDED_FILES} # Files that should be excluded from nctime launch
 echo PROJECT=${PROJECT:-"default"} # The project for which the data files are produced
+echo BEGIN_DATE=${BEGIN_DATE:-""} # Begin date of the files to be post-treated
+echo END_DATE=${END_DATE:-""} # End date of the files to be post-treated
+export BEGIN_DATE END_DATE
 
 function ERROR {
     ERROR_SUBJECT="Issue during final steps of $EXPID"

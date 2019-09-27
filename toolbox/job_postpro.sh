@@ -22,8 +22,10 @@ QC_is_blocking=1
 DONT_SEND=0
 PREPARE_EXCLUDED_FILES=""
 NCTIME_EXCLUDED_FILES=""
+BEGIN_DATE=""
+END_DATE=""
 
-while getopts m:e:M:u:H:F:a:c:C:iQ:s:p:b:l:n:o:j:hxz:g:P:r:s:X:N: opt
+while getopts m:e:M:u:H:F:a:c:C:iQ:s:p:b:l:n:o:j:hxz:g:P:r:s:X:N:B:E: opt
 do
     case  $opt in
 	m) RUNMAIL=$OPTARG ;;
@@ -51,6 +53,8 @@ do
 	x) setx="set -x" ;;
 	X) PREPARE_EXCLUDED_FILES=$OPTARG ;;
 	N) NCTIME_EXCLUDED_FILES=$OPTARG ;;
+	B) BEGIN_DATE=$OPTARG ;;
+	E) END_DATE=$OPTARG ;;
 	h) echo -e "
 $bn : pour re-traiter des données par assemble_and_QC, pour un peu tous les cas
 
@@ -93,6 +97,8 @@ Optionnels :
 \t                    -o 'export nctime_maxproc=10; export maxproc=20; export LFIX_STDNAMES=0; export UPOSTPRO=....'
 \t-j JOB_SETTINGS  Pour passer des arguments additionnels à la commande sbatch, e.g.
 \t                    -j '--time=600 --mem=60gb'
+\t-B BEGIN_DATE    Date à partir de laquelle le post-traitement doit être fait (format YYYY[MM[DD]])
+\t-E END_DATE      Date jusqu'à laquelle le post-traitement doit être fait (format YYYY[MM[DD]])
 
 Pour experts :
 \t-b QC_is_blocking Faut-il s'arrêter si PrePARE ou Nctime signalent un erreur (defaut=1)
@@ -116,8 +122,6 @@ $setx
 [ "$DontSaveList" ] && [ ! -f $DontSaveList ] && echo "Cannot find $DontSaveList" && exit
 [ -z $huser ] && huser=$user
 
-
-#user=michou
 
 ################################################################
 # No need to change anything below that line, usually
@@ -182,5 +186,5 @@ export jobout
 [ "$setdatadir" = "yes" ] && DATADIR=$IOXKEEPDIR
 eval $OTHER_SETTINGS
 export EXPID RUNMAIL PATTERNS NCTIME PREPARE PNQC IOXOUTARCH RELDIR ALTOUTARCH DATADIR QC_is_blocking IOXKEEPDIR DontSaveList FTUSER SPLIT_FREQ
-export PREPARE_EXCLUDED_FILES NCTIME_EXCLUDED_FILES PROJECT
+export PREPARE_EXCLUDED_FILES NCTIME_EXCLUDED_FILES PROJECT BEGIN_DATE ENDDATE
 sbatch -N 1 -J ${EXPID}_postpro $JOB_SETTINGS --out=$jobout $here/assemble_and_QC.sh $NCRCAT $DONT_SEND $CARRY_ON $LSAVEORIGINALS
