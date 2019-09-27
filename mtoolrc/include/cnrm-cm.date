@@ -46,5 +46,6 @@ if [ $INTERNAL_LOOP -eq 0 ] ; then
     NLEAP=$(nb_leap $RESDATE $JENDDATE )
     NDAY=$(( NDAY - NLEAP ))
   fi
-  AT_END=1
+  AT_END=0
+  [ JENDDATE -eq ${ENDDATE_1} ] && AT_END=1
 fi

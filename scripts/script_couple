@@ -111,9 +111,9 @@ set +vx
 #  RECUP, TOPUT, EFPUT, EFGET, RENUMBER and YEAR_EFF, FORCING, NBDAY_MONTH
 . $HOM_TOOL/run_functions.sh
 # cnrm-cm.date needs run_functions to be sources before
+set -vx
 #MTOOL include files=cnrm-cm.date
 
-set -vx
 EOJ_common
 
 if [ ${LSKIP_STEP1:-0} -ne 1 ] ; then
@@ -411,7 +411,7 @@ function ERROR {
   if [ $LIOXOUT -eq 1 ] ; then JENDDATEFF=$RESDATE  #because all months have to be re-run
   else JENDDATEFF=$RUNDATE ; fi
 #MTOOL include files=epilog.clean.step
-#MTOOL broadcast id=[next:id] vars=exec_error,JENDDATEFF,launch
+#MTOOL broadcast id=[next:id] vars=exec_error,JENDDATEFF_RUN,launch
 #MTOOL submit step=[next:number] out=[this:depot]/step.[next:number].out
  exit 0
 }
@@ -1163,6 +1163,7 @@ fi
 #MTOOL include files=COMPUTE_AFTER_LATE
   # End of loop on NMONTH
 #MTOOL include files=cnrm-cm.loop_end.[this:internal_loop]
+JENDDATEFF_RUN=$JENDDATEFF
 
 launch=3
 CPBEGIN=$(date +%s)
@@ -1239,7 +1240,7 @@ echo $RESDATE model $MODELSUM cp $CP_ELAPSE step $STEP2_ELAPSE dr $DRSUM $(date)
 cd [this:depot]
 #
 $JOBACCT || :
-#MTOOL broadcast id=[next:id] vars=exec_error,JENDDATEFF,WRITE_RESTART
+#MTOOL broadcast id=[next:id] vars=exec_error,JENDDATEFF_RUN,WRITE_RESTART
 #
 #
 #
@@ -1248,7 +1249,7 @@ $JOBACCT || :
 # Step/job for saving model outputs
 ###########################################################################################################
 #
-echo "JENDDATEFF:"$JENDDATEFF
+echo "JENDDATEFF_RUN:"$JENDDATEFF_RUN
 function ERROR {
  set +e
  set -x
@@ -1284,7 +1285,7 @@ exec_error=${exec_error:-0}
 if [ $ARCHIVING = DURING ] ; then
   # Relance, at beginning of step.03 (archiving will occur in parallel)
   #
-  if [ -z ${JENDDATEFF} ] ; then # this step3 has been launched directly by sbatch (and not by step2)
+  if [ -z ${JENDDATEFF_RUN} ] ; then # this step3 has been launched directly by sbatch (and not by step2)
      # assume it is a re-launch
      if [ ${LCHKARCH:-1} -eq 0 ] ; then
           ERROR_SUBJECT="$EXPID : can do nothing for this post-pro step - relaunch !"
@@ -1292,12 +1293,12 @@ if [ $ARCHIVING = DURING ] ; then
      fi
      if [ ! -f $FTEXP/a_postpro_is_pending ] ; then
        ERROR_SUBJECT="$EXPID : cannot re-run post-pro step "
-       ERROR_TEXT="No lock file nor JENDDATEFF, better relaunch from [DATE]"
+       ERROR_TEXT="No lock file nor JENDDATEFF_RUN, better relaunch from [DATE]"
        ERROR
      fi
-     # It is a re-run after a blocking by a step3 issue for a former date. Find JENDDATEFF
+     # It is a re-run after a blocking by a step3 issue for a former date. Find JENDDATEFF_RUN
      read RSDATE DEPOT JENDDATEFF exec_error < $FTEXP/a_postpro_is_pending
-     if [ -z $JENDDATEFF -o $RSDATE -ne $RESDATE ] ; then
+     if [ -z $JENDDATEFF_RUN -o $RSDATE -ne $RESDATE ] ; then
        ERROR_SUBJECT="$EXPID : cannot re-run post-pro step "
        ERROR_TEXT="$EXPID : crashed post-pro step cannot be relaunched : wrong info in lock file, see Eclis wizard"
        cat $FTEXP/a_postpro_is_pending 2>/dev/null
@@ -1305,9 +1306,9 @@ if [ $ARCHIVING = DURING ] ; then
        ERROR
      fi
   fi
-  DATFC=$( date -d "${JENDDATEFF} - 1day" '+%Y%m%d' )
+  DATFC=$( date -d "${JENDDATEFF_RUN} - 1day" '+%Y%m%d' )
   relan_opt=""
-  [ ${JENDDATEFF} -gt [DATF] ] && DATFC=[DATF]
+  [ ${JENDDATEFF_RUN} -gt [DATF] ] && DATFC=[DATF]
   [ $exec_error -ne 0 ] && relan_opt='-nogo' ;
   #
   if [ -f $FTEXP/a_postpro_is_pending -a ${LCHKARCH:-1} -eq 1 ] ; then
@@ -1336,7 +1337,7 @@ if [ $ARCHIVING = DURING ] ; then
 
              "
          ERROR_SUBJECT="$EXPID ftput error for $RSDATE is blocking ftput for $RESDATE"
-#MTOOL broadcast id=[this:id] vars=exec_error,JENDDATEFF,WRITE_RESTART
+#MTOOL broadcast id=[this:id] vars=exec_error,JENDDATEFF_RUN,WRITE_RESTART
          ERROR
      else
          echo """ Trying again to archive [MNEMO] for date $RSDATE  """
@@ -1345,7 +1346,7 @@ if [ $ARCHIVING = DURING ] ; then
 
   else # standard case, no pending postpro or no control for correct archiving
 
-     if [ ${JENDDATEFF} -gt [DATE] ] ; then
+     if [ ${JENDDATEFF_RUN} -gt [DATE] ] ; then
         rm -f [DIRREL]/steps_previous
         ln -sf $MTOOL_STEP_DEPOT [DIRREL]/steps_previous
         lrelan $relan_opt [MNEMO] ${DATFC} || \
@@ -1362,7 +1363,7 @@ if [ $ARCHIVING = DURING ] ; then
   fi
 
   # Write down a lock file with date and name of depot directory for this postpro
-  echo $RESDATE $MTOOL_STEP_DEPOT $JENDDATEFF $exec_error > $FTEXP/a_postpro_is_pending
+  echo $RESDATE $MTOOL_STEP_DEPOT $JENDDATEFF_RUN $exec_error > $FTEXP/a_postpro_is_pending
 fi     # case [ $ARCHIVING = DURING ]
 #
 
@@ -1543,7 +1544,7 @@ cd $FTEXP
 
 # Backup Xios incremental outputs (with a check by PrePARE if applicable)
 if [ $LIOXOUT -eq 1 -a ${LIOXSAFE:-0} -ne 1 ] ; then
-  if [ $JENDDATEFF ] ; then
+  if [ $JENDDATEFF_RUN ] ; then
     if [ $exec_error -eq 0 ] ; then
       if [ -d ${IOXDIR}.$RUNDATE ] ; then
         #
@@ -1551,7 +1552,7 @@ if [ $LIOXOUT -eq 1 -a ${LIOXSAFE:-0} -ne 1 ] ; then
           time python $HOM_TOOL/pcif.py ${IOXDIR}.$RUNDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 $RERUN || ERROR
           python $HOM_TOOL/clean_index.py [DIRREL]/iox_index
           LBACKUP_TS=$(LIOXSAVE $INIDATE $RUNDATE $NMONTH $IOXSAVEPER)
-          [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $JENDDATEFF >> [DIRREL]/iox_backups
+          [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $JENDDATEFF_RUN >> [DIRREL]/iox_backups
         fi
         if [ $LIOXKEEP -eq 1 ] ; then
            cfiles=${IOXDIR}.$RUNDATE/complete_files
@@ -1566,7 +1567,7 @@ if [ $LIOXOUT -eq 1 -a ${LIOXSAFE:-0} -ne 1 ] ; then
       OUT_PBS=" Crashed run with incremental Xios outputs"
     fi
   else
-    echo "Cannot save Xios incremental outputs if JENDDATEFF is not known (usually : in a step 3 relaunch)"
+    echo "Cannot save Xios incremental outputs if JENDDATEFF_RUN is not known (usually : in a step 3 relaunch)"
     echo "But this will be done in a later run (or by manual launch of a dedicated script)"
   fi
 fi
@@ -1599,7 +1600,7 @@ if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
     # Need to clean every non-necessary restart except a desired buffer
     # And also avoiding to erase restarts for later dates (because post-processing
     # may occur concurrently with the processing of the next year)
-    earliest=$( date -d "$JENDDATEFF - ${RESTARTS_BUFFER_LENGTH}months" '+%Y%m%d' )
+    earliest=$( date -d "$JENDDATEFF_RUN - ${RESTARTS_BUFFER_LENGTH}months" '+%Y%m%d' )
     (cd $RESTART ; for subdir in atm sfx oce ice riv nis cpl ;
         do
           if [ -d $subdir ] ; then
@@ -1635,7 +1636,7 @@ fi
 #MTOO clean path=$RESTART/atm old=5 recurse=on
 #MTOOL clean path=$FTEXP old=5 recurse=on
 
-if [ $JENDDATEFF -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
+if [ $JENDDATEFF_RUN -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
   echo "Congratulations " > filemssg.txt
   if [ $LIOXKEEP -eq 1 ] ; then
      if [ "$NCTIME$PREPARE$PNQC$UPOSTPRO" ] || [ ${LIOXSAFE:-0} -eq 1 ]  ; then
@@ -1649,7 +1650,7 @@ if [ $JENDDATEFF -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
          #echo -e "\nAlso, intermediate results can be seen in $(pwd)/pnqcout*.txt" >> filemssg.txt
      fi
   fi
-  mail -s "Experiment $EXPID is finished (at DATFC=$( date -d "${JENDDATEFF} - 1 day" '+%Y%m%d' )" $RUNMAIL < filemssg.txt
+  mail -s "Experiment $EXPID is finished (at DATFC=$( date -d "${JENDDATEFF_RUN} - 1 day" '+%Y%m%d' )" $RUNMAIL < filemssg.txt
 fi
 
 #
@@ -1658,11 +1659,11 @@ if [ $ARCHIVING = BEFORE ]
 then
   # Relance
   relan_opt=""
-  DATFC=$( date -d "${JENDDATEFF} - 1 day" '+%Y%m%d' )
+  DATFC=$( date -d "${JENDDATEFF_RUN} - 1 day" '+%Y%m%d' )
   if [ $exec_error -ne 0 ] ; then
      relan_opt='-nogo' ;
   else
-     if [ $JENDDATEFF -gt ${ENDDATE} ] ; then
+     if [ ${JENDDATEFF_RUN} -gt ${ENDDATE} ] ; then
          cp $RELDIR/${EXPID}_his $RELDIR/${EXPID}.conf $DIR_LISTING
          (cd $DIR_LISTING ; t=$EXPID.listings.tgz ; rm -f $t ; tar -czf $t * ;  $FTPUT $t $EXPARCHDIR/$t)
          [ $NEXTEXP != no ] && relan ${NEXTEXP}
@@ -1670,11 +1671,11 @@ then
      fi
   fi
   # Launch next job if job as made some progress (or, on error, just report what is finished)
-  [ ${JENDDATEFF} -gt [DATE] ] && lrelan $relan_opt [MNEMO] ${DATFC}
+  [ ${JENDDATEFF_RUN} -gt [DATE] ] && lrelan $relan_opt [MNEMO] ${DATFC}
 else     #   ARCHIVING = DURING case RSDATE has been defined in this case only
   if [ ${ARCHIVE_RETRY:-false} = true -a ! -z "$RUNMAIL" ] ; then
      # warn user to maybe relaunch next period once archiving is fixed
-     echo -e "\nSo, the last trial at archiving $EXPID results for the job begining at $RSDATE finally succeeded. \n\n What happened for next period (beginning at $JENDDATEFF) should be managed according to guidelines sent in another mail, if there is such a mail " >filemssg.txt
+     echo -e "\nSo, the last trial at archiving $EXPID results for the job begining at $RSDATE finally succeeded. \n\n What happened for next period (beginning at ${JENDDATEFF_RUN}) should be managed according to guidelines sent in another mail, if there is such a mail " >filemssg.txt
      mail -s "Archiving of $EXPID finally succeeded for $RSDATE" $RUNMAIL < filemssg.txt
   fi
 fi
