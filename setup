@@ -8,7 +8,7 @@
 
 if [ -z "$ECLIS" ] ; then 
    echo "You must set ECLIS to the directory of an ECLIS version" 
-   echo "Have a look at ~senesi/eclis or ~rjvg003/eclis"
+   echo "Have a look at ~rigoudyg/eclis"
    return
 fi
 [ ! -d $ECLIS ] && echo "\$ECLIS ($ECLIS) is not a directory" && return

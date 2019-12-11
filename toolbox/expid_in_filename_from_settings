@@ -2,6 +2,6 @@
 ln -sf $1 settings_tmp.py
 python <<EOF
 from settings_tmp import simulation_settings as s
-print s.get("expid_in_filename","")
+print(s.get("expid_in_filename",""))
 EOF
 rm settings_tmp.py* 

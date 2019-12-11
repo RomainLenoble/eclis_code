@@ -1,0 +1,2 @@
+# Activating Intel Hyperthreading using OpenMP
+export OMP_NUM_THREADS=$(( 2 * OMP_NUM_THREADS))

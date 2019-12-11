@@ -66,6 +66,8 @@ if [[  "$*"  == *-tdr* ]]; then
    [[  "$*"  == *-fyear* ]] && TDR_MODE=on_expt_and_year
    . $INSTALLER_DIR/run_dr2xml
    return 0
+else
+   export CMIP6=${CMIP6:-"/scratch/CMIP6/V2"}
 fi
 
 RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
