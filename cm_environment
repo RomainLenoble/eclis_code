@@ -18,10 +18,10 @@ if [[ $(uname -n) = beaufixlogin* || $(uname -n) = beaufixtransfer* || \
       $(uname -n) = eponalogin*  || $(uname -n) = eponatransfert* ]]
 then  
     if [[ $(uname -n) = beaufixlogin* || $(uname -n) = beaufixtransfer* ]] ; then  
-	export MTOOL_ROOT=~verolive/public/mtool-2.2.5
+	export MTOOL_ROOT=~verolive/public/mtool
 	export MTOOL_HOST=beaufix                     # Utilisé par l'install
     elif [[ $(uname -n) = prolixlogin* || $(uname -n) = prolixtransfer* ]] ; then
-	export MTOOL_ROOT=~verolive/public/mtool-2.2.5
+	export MTOOL_ROOT=~verolive/public/mtool
 	export MTOOL_HOST=prolix                      # Utilisé par l'install
 	  else
 	export MTOOL_ROOT=~verolive/public/mtool
