@@ -1,0 +1,9 @@
+import os
+import subprocess
+
+
+os.chdir("[this:depot]")
+mtool_step_logfile = os.environ["MTOOL_STEP_LOGFILE"]
+rep = subprocess.check_output("[this:root]/bin/mtool_grip.pl *.done *.out")
+with open(mtool_step_logfile, "w") as fic:
+    fic.write(rep)

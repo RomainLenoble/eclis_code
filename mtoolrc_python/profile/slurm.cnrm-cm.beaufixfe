@@ -1,0 +1,57 @@
+#SBATCH --verbose
+#SBATCH --job-name=[this:jobname]_[this:id]
+#MTOOL include files=slurm.cnrm-cm.account.[this:use_other_account]
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=1 
+#SBATCH --time=[this:elapsfront]
+#SBATCH --mem=[this:memfront]
+#SBATCH --export=ALL
+#SBATCH --partition=transfert
+#SBATCH --share
+
+from __future__ import unicode_literals, print_function, absolute_import, division
+import subprocess
+import sys
+import linecache
+import inspect
+
+
+sys.stderr = sys.stdout
+
+this_module = sys.modules['__main__']
+source_lines = inspect.getsource(this_module).splitlines()
+
+
+def module(*args):
+    command = ["/opt/modules/default/Modules/bin/modulecmd", "bash", " ".join(args)]
+    rep = subprocess.check_output(command)
+    print(rep)
+
+
+def traceit(frame, event, arg):
+    if event == "line":
+        lineno = frame.f_lineno
+        if "__file__" in frame.f_globals:
+            filename = frame.f_globals["__file__"]
+            if (filename.endswith(".pyc") or
+                filename.endswith(".pyo")):
+                filename = filename[:-1]
+            name = frame.f_globals["__name__"]
+            if name == "__main__":
+              line = linecache.getline(filename, lineno)
+              print("%s + %s" % (lineno, line.rstrip()))
+    return traceit
+
+
+def mytrace(frame, event, arg):
+    if source_lines and event in {'line', 'call', 'return'}:
+        line = source_lines[frame.f_lineno].strip()
+        print('+', line)
+    return mytrace
+
+
+sys.settrace(traceit)
+
+# module("purge")
+# module("add intel/16.1.150 intelmpi netcdf nco/4.5.5_transf")

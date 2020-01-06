@@ -1,0 +1,24 @@
+#SBATCH --verbose
+#SBATCH --job-name=[this:jobname]
+#MTOOL include files=slurm.cnrm-cm.account.[this:use_other_account]
+#SBATCH --ntasks=[this:nprocs] 
+#SBATCH --ntasks-per-core=[this:ntasks_per_core]
+#SBATCH --time=[this:elaps]
+#SBATCH --mem=[this:mem]
+#SBATCH --exclusive
+#SBATCH --export=ALL
+#SBATCH --partition=[this:queue]
+#SBATCH --qos=[this:qos]
+#SBATCH --no-requeue
+
+from __future__ import unicode_literals, print_function, absolute_import, division
+import subprocess
+import sys
+
+
+sys.stderr = sys.stdout
+
+def module(*args):
+    command = ["/opt/modules/default/Modules/bin/modulecmd", "bash", " ".join(args)]
+    rep = subprocess.check_output(command)
+    print(rep)

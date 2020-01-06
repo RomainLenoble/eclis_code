@@ -1,0 +1,1 @@
+open('[this:depot]/step.[this:number].done', "a").close()

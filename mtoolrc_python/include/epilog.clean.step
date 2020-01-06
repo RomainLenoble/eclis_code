@@ -1,0 +1,14 @@
+import os
+import shutil
+
+
+tmpdir = os.path.abspath(os.environ["TMPDIR"])
+tmp_dir = os.path.abspath(os.sep.join([os.environ["HOME"], "tmp"]))
+if os.path.isdir(tmpdir) and tmpdir != tmp_dir:
+    os.chdir(tmp_dir)
+    shutil.rmtree(tmpdir)
+
+tmploc = os.path.abspath(os.environ["TMP_LOC"])
+if os.path.isdir(tmploc) and tmpdir != tmp_dir:
+    os.chdir(tmp_dir)
+    shutil.rmtree(tmploc)

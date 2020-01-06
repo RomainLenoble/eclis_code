@@ -1,0 +1,6 @@
+# Setting platform-specific environment for parallel computations
+# For the time being, no use of a TMP_LOC on beaufix
+import os
+
+
+os.environ["TMP_LOC"] = os.environ["TMPDIR"]
