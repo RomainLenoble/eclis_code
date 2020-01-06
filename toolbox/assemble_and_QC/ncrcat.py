@@ -1,0 +1,360 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+"""
+Functions to ncrcat the different files.
+"""
+
+from __future__ import unicode_literals, print_function, absolute_import, division
+
+import os
+import glob
+import multiprocessing
+from functools import partial
+import re
+import uuid
+import sys
+
+from .utilities import add_to_log, create_log_file, concatenate_files, find_fixed_size, check_files_size
+from .date_utilities import find_max_duration, is_interval_between_dates_ok, is_time_continue_between_files,\
+    convert_date_to_string, date_formats, find_next_date, check_time_continuity
+from .mail_sender import send_mail
+
+
+# Regexp used to find files
+regexp = re.compile(r"(?P<start>(.*)_)(?P<date_begin>[0-9]{4,14})([-_])(?P<date_end>[0-9]{4,14})(?P<end>(.*).nc)")
+
+# Durations that are allowed for files
+durations_allowed = [["year", 1000], ["year", 500], ["year", 300], ["year", 200], ["year", 100], ["year", 50],
+                     ["year", 25], ["year", 10], ["year", 5], ["year", 2], ["year", 1],
+                     ["month", 6], ["month", 2], ["month", 1],
+                     ["day", 1],
+                     ["hour", 12], ["hour", 6], ["hour", 3]]
+
+
+def ncrcat(input_dirs, output_dir, log, sji=None, split_freqs="/scratch/CMIP6/V2/data/dr2xml/tl127/splitfreqs.dat",
+           patterns="*.nc", hdl="21.14100", testing=False, maxproc=None, verbose=False, no_delete=False, mail=None,
+           expid="Unknown"):
+    old_stdout = sys.stdout
+    old_stderr = sys.stderr
+    with open(log, "w") as log_fic:
+        sys.stdout = log_fic
+        sys.stderr = log_fic
+        # Correct max_proc if needed
+        if maxproc is None:
+            if sji is None:
+                maxproc = 1
+            else:
+                maxproc = 40
+
+        # Change current directory
+        os.chdir(output_dir)
+
+        # Actually ncrcating
+        # In each variable_table_grid subdir (except those with with 'fx_'), ncrcat all files
+        # using a constraint on max size or duration. This is done in parallel thanks to xargs
+        print("Ncrcat-ing these dirs", *input_dirs)
+        if len(input_dirs) > 0:
+            for pattern in patterns:
+                with multiprocessing.Pool(maxproc) as p:
+                    p.map(partial(do_ncrcat_dir, output_dir=output_dir, max_size=split_freqs, no_delete=no_delete,
+                                  testing=testing, hdl=hdl, verbose=verbose, pattern=pattern), input_dirs)
+            not_treated_dirs = [d for d in input_dirs if os.path.isdir(d)]
+            if len(not_treated_dirs) > 0:
+                # TODO: send the mail from a node where there is an access to the network
+                send_mail(dest=mail, subject="Experiment %s - final ncrcat has issue!" % expid,
+                          text="See %s and content of %s" % (log, os.sep.join([output_dir, "log"])))
+                raise Exception("Issue with some var-table pairs:", *not_treated_dirs)
+
+        transpose_last_date_file = os.path.sep.join([output_dir, "transpose_last_date"])
+        if os.path.isfile(transpose_last_date_file):
+            os.remove(transpose_last_date_file)
+        if len(glob.glob(os.sep.join([output_dir, "*.nc"]))) == 0:
+            raise Exception("Issue: no output in %s" % output_dir)
+    sys.stdout = old_stdout
+    sys.stderr = old_stderr
+    print("----------------------------------------------------------------------------------")
+    print("ncrcat-ing experiment outputs was successful. Output files are at", output_dir)
+    print("----------------------------------------------------------------------------------")
+
+
+def check_files_list(list_sizes, list_begins, list_ends, fixed_size, max_size, log=None, verbose=False):
+    """
+    Check if a list of files would not be too big is concatenate and if it represents time-continuity
+    :param list of int list_sizes: list of the size of the files
+    :param list of six.string_types list_begins: list of the begin date of the files
+    :param list of six.string_types list_ends: list of the end date of the files
+    :param int fixed_size: fixed size of a file
+    :param int max_size: allowed max size for the concatenate file
+    :param six.string_types log: log file name
+    :param bool verbose: verbose level
+    :return bool,int: boolean indicating if the list is correct (size and time-continuity) and the expected size of the
+                      concatenate file
+    """
+    # Check total size
+    (test, total_size) = check_files_size(sizes=list_sizes, fixedsize=fixed_size, max_size=max_size)
+    add_to_log("Can complete sequence be concatenate together?", test, logfile=log, verbose=verbose)
+    if test:
+        add_to_log("Yes... The total size will be", total_size, logfile=log, verbose=verbose)
+    else:
+        add_to_log("No... The file would be too big.", logfile=log, verbose=verbose)
+    # Check time continuity
+    if test:
+        test = check_time_continuity(begins=list_begins, ends=list_ends)
+        add_to_log("Do the files represent time continuity?", test, logfile=log, verbose=verbose)
+    return test, total_size
+
+
+def find_info_from_input_dir(input_dir):
+    """
+    Find out the variable, table and grid from the input directory
+    :param six.string_types input_dir: input directory for files
+    :return six.string_types,six.string_types,six.string_types: variable, table and grid names to be treated
+    """
+    directory_name = input_dir.split(os.path.sep)
+    if len(directory_name) > 0:
+        if len(directory_name) == 1:
+            directory_name = directory_name[0]
+        elif "_" in directory_name[-1]:
+            directory_name = directory_name[-1]
+        else:
+            directory_name = directory_name[-2]
+    var = directory_name.split("_")[1]
+    table = directory_name.split("_")[2]
+    grid = directory_name.split("_")[3]
+    return var, table, grid
+
+
+def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100", verbose=False, pattern="*.nc",
+                  no_delete=False):
+    """
+    Perform ncrcating
+    :param six.string_types input_dir: directory in which input files are
+    :param six.string_types output_dir: directory in which outputs will be
+    :param six.string_types or int max_size: split frequencies file or maximum size of the outputs
+    :param bool testing: is this launch a test?
+    :param six.string_types hdl: hdl of the output files
+    :param bool verbose: should the code be launched in verbose mode?
+    :param six.string_types pattern: pattern of the files to be considered
+    :param bool no_delete: should the input files and input_dir be deleted once the catting is done?
+    """
+    # Find variable, grid and table to be processed
+    var, table, grid = find_info_from_input_dir(input_dir=input_dir)
+
+    # Determine the log path and create the directory
+    if os.path.isfile(max_size):
+        log = create_log_file(output_dir=output_dir, args=[input_dir], verbose=verbose)
+    else:
+        log = create_log_file(output_dir=output_dir, args=[var, grid, table], verbose=verbose)
+    add_to_log("Variable/table/Grid to process:", var, table, grid, logfile=log, verbose=verbose)
+
+    # Move to current directory
+    oldcwd = os.getcwd()
+    os.chdir(input_dir)
+    add_to_log("Change current directory to %s" % input_dir, logfile=log, verbose=verbose)
+
+    # Find the files to be treated
+    allfiles = glob.glob(pattern)
+    allfiles = sorted(allfiles)
+
+    # Initialize the list of files which are still to be assembled and add the files size, begin date and end date
+    files = list()
+    sizes = list()
+    begins = list()
+    ends = list()
+    for a_file in allfiles:
+        a_match = regexp.match(a_file).groupdict()
+        files.append(a_file)
+        sizes.append(os.path.getsize(a_file))
+        begins.append(a_match["date_begin"])
+        ends.append(a_match["date_end"])
+
+    add_to_log("The files to be concatenate are (name/size/begin date/end date):", logfile=log, verbose=verbose)
+    for i in range(len(files)):
+        add_to_log("/".join([files[i], str(sizes[i]), begins[i], ends[i]]), logfile=log, verbose=verbose)
+
+    # Call specific treatments
+    if len(files) > 0:
+        if os.path.isfile(max_size):
+            do_ncrcat_dir_by_time(output_dir=output_dir, max_size=max_size, testing=testing, hdl=hdl, verbose=verbose,
+                                  var=var, log=log, files=files, begins=begins, ends=ends, table=table,
+                                  no_delete=no_delete)
+        else:
+            do_ncrcat_dir_by_size(output_dir=output_dir, max_size=max_size, testing=testing, hdl=hdl, verbose=verbose,
+                                  var=var, log=log, files=files, sizes=sizes, begins=begins, ends=ends,
+                                  no_delete=no_delete)
+
+    # Check results
+    allfiles = glob.glob(pattern)
+    if testing:
+        raise Exception("Test of ncrcatdir_by_size.py finished")
+    elif len(allfiles) > 0:
+        raise Exception("Issue with {} {} {}, see {}".format(var, table, grid, log))
+    else:
+        if os.path.exists(log):
+            try:
+                os.remove(log)
+            except OSError:
+                pass
+            finally:
+                if os.path.exists(log):
+                    raise OSError("Could not remove %s" % log)
+        os.chdir(oldcwd)
+        if not no_delete:
+            try:
+                os.removedirs(input_dir)
+            except OSError:
+                pass
+            finally:
+                if os.path.exists(input_dir):
+                    raise OSError("Could not remove %s" % input_dir)
+        add_to_log("processed var/table/grid :", var, table, grid, verbose=True)
+
+
+def do_ncrcat_dir_by_time(output_dir, max_size, testing, hdl, verbose, var, table, log, files, begins, ends,
+                          no_delete=False):
+    """
+    Perform ncrcating in case of split frequencies
+    :param six.string_types output_dir: directory in which outputs will be produced
+    :param six.string_types max_size: split frequencies file
+    :param bool testing: is this launch a test?
+    :param six.string_types hdl: hdl for the output files
+    :param bool verbose: should the code be launched in verbose mode?
+    :param six.string_types var: variable to be treated
+    :param six.string_types table: table to be treated
+    :param six.string_types log: log file name
+    :param list of six.string_types files: name of the files to be concatenate
+    :param list of six.string_types begins: begin date of the files to be concatenate
+    :param list of six.string_types ends: end dates of the files to be concatenate
+    :param bool no_delete: Should the files be deleted once catting is done?
+    """
+    # Find maximum duration allowed
+    max_duration_value, max_duration_type = find_max_duration(max_size=max_size, var=var, table=table)
+
+    # Find the correct list of files to concatenate
+    i_begin = 0
+    i_end = len(files)
+    while (i_begin <= i_end) and (i_begin < len(files)):
+        add_to_log("Indexes between %d and %d are treated" % (i_begin, i_end), logfile=log, verbose=verbose)
+        test = False
+        while not test and i_begin < i_end:
+            if is_interval_between_dates_ok(first_date=begins[i_begin], last_date=ends[i_end],
+                                            interval_type=max_duration_type, interval_duration=max_duration_value,
+                                            allow_less=True):
+                if is_time_continue_between_files(first_date=begins[i_begin:i_end + 1],
+                                                  last_date=ends[i_begin:i_end + 1]):
+                    test = True
+                else:
+                    i_end -= 1
+            else:
+                i_end -= 1
+        if not test:
+            # Copy only the first file
+            add_to_log("Deal with a single element", files[i_begin], logfile=log, verbose=verbose)
+            i_end = i_begin + 1
+            test = True
+        if test:
+            # Concatenate the files that where found and go on with the next ones
+            add_to_log("Concatenate the following list of files:", files[i_begin:i_end], logfile=log, verbose=verbose)
+            concatenate_files(list_files=files[i_begin:i_end], list_begins=begins[i_begin:i_end],
+                              output_dir=output_dir, hdl=hdl, uuidgen=str(uuid.uuid4()), log=log,
+                              testing=testing, verbose=verbose, no_delete=no_delete)
+            i_begin = i_end
+            i_end = len(files)
+        else:
+            raise Exception("Unable to cut the files into coherent periods...")
+
+
+def do_ncrcat_dir_by_size(output_dir, max_size, testing, hdl, verbose, var, log, files, sizes, begins, ends,
+                          no_delete=False):
+    """
+    Perform ncrcating in case of max size
+    :param six.string_types output_dir: directory in which outputs will be produced
+    :param six.string_types max_size: split frequencies file
+    :param bool testing: is this launch a test?
+    :param six.string_types hdl: hdl for the output files
+    :param bool verbose: should the code be launched in verbose mode?
+    :param six.string_types var: variable to be treated
+    :param six.string_types log: log file name
+    :param list of six.string_types files: name of the files to be concatenate
+    :param list of int sizes: size of the files to be concatenate
+    :param list of six.string_types begins: begin date of the files to be concatenate
+    :param list of six.string_types ends: end dates of the files to be concatenate
+    :param bool no_delete: Should the files be deleted once catting is done?
+    """
+    # Convert max size to kbytes
+    try:
+        max_size = int(max_size)
+    except:
+        raise Exception("Max size should be an integer. "
+                        "Should it be a file containing split frequencies, check that the file exists...")
+    max_size = max_size * 1000 * 1000
+
+    # Find the fixed size for the considered variable
+    fixed_size = find_fixed_size(a_file=files[0], var=var)
+    add_to_log("The fixed size of the files containing the variable %s is:" % var, fixed_size, logfile=log,
+               verbose=verbose)
+    # Find the correct list of files to concatenate
+    i_begin = 0
+    i_end = len(files)
+    while (i_begin <= i_end) and (i_begin < len(files)):
+        add_to_log("Indexes between %d and %d are treated" % (i_begin, i_end), logfile=log, verbose=verbose)
+        # ----------------------------------
+        # Case of complete sequence to check
+        # ----------------------------------
+        add_to_log("Treat the complete period", logfile=log, verbose=verbose)
+        (test, total_size) = check_files_list(list_sizes=sizes[i_begin:i_end], list_begins=begins[i_begin:i_end],
+                                              list_ends=ends[i_begin:i_end], fixed_size=fixed_size,
+                                              max_size=max_size, log=log, verbose=verbose)
+        # ---------------------------------------
+        # Case of a part of the sequence to check
+        # ---------------------------------------
+        if not test:
+            add_to_log("Treat part of the complete period", logfile=log, verbose=verbose)
+            i_duration = 0
+            begin_date = begins[i_begin]
+            add_to_log("Treat periods beginning on", begin_date, logfile=log, verbose=verbose)
+            # Loop on durations allowed
+            while i_duration < len(durations_allowed) and not test:
+                add_to_log("Deal with a period of", *durations_allowed[i_duration], logfile=log, verbose=verbose)
+                next_end_date = find_next_date(date=begin_date, interval_type=durations_allowed[i_duration][0],
+                                               interval_duration=durations_allowed[i_duration][1])
+                add_to_log("The end date for this duration is", next_end_date, logfile=log, verbose=verbose)
+                i_format = 0
+                # Loop on date formats
+                format_found = None
+                while format_found is None and i_format < len(date_formats):
+                    test_format = convert_date_to_string(a_date=next_end_date, format_index=i_format)
+                    add_to_log("Is the format %s in ends dates?" % test_format, logfile=log, verbose=verbose)
+                    if test_format in ends:
+                        format_found = ends.index(test_format) + 1
+                        add_to_log("Yes at pos", format_found, logfile=log, verbose=verbose)
+                    else:
+                        i_format += 1
+                        add_to_log("No", logfile=log, verbose=verbose)
+                if format_found:
+                    (test, total_size) = check_files_list(list_sizes=sizes[i_begin:format_found],
+                                                          list_begins=begins[i_begin:format_found],
+                                                          list_ends=ends[i_begin:format_found],
+                                                          fixed_size=fixed_size, max_size=max_size,
+                                                          log=log, verbose=verbose)
+                    if test:
+                        i_end = format_found
+                if not test:
+                    i_duration += 1
+            if i_duration == len(durations_allowed):
+                # Copy the first file only
+                add_to_log("Deal with a single element", files[i_begin], logfile=log, verbose=verbose)
+                i_end = i_begin + 1
+                total_size = sizes[i_begin]
+                add_to_log("Its size is", total_size, logfile=log, verbose=verbose)
+                test = True
+        if test:
+            # Concatenate the files that where found and go on with the next ones
+            add_to_log("Concatenate the following list of files:", files[i_begin:i_end], logfile=log, verbose=verbose)
+            concatenate_files(list_files=files[i_begin:i_end], list_begins=begins[i_begin:i_end],
+                              output_dir=output_dir, hdl=hdl, uuidgen=str(uuid.uuid4()), log=log,
+                              total_size=total_size, testing=testing, verbose=verbose, no_delete=no_delete)
+            i_begin = i_end
+            i_end = len(files)
+        else:
+            raise Exception("Unable to cut the files into coherent periods...")
