@@ -9,6 +9,8 @@ from __future__ import unicode_literals, print_function, absolute_import, divisi
 import datetime
 import re
 
+from .utilities import add_to_log
+
 
 # Dates format tools
 date_formats = ["%Y", "%Y%m", "%Y%m%d", "%Y%m%d%H", "%Y%m%d%H%M", "%Y%m%d%H%M%S"]
@@ -32,6 +34,8 @@ def convert_string_to_date(a_date):
     :param six.string_types a_date: a string containing a date
     :return datetime.datetime: a datetime object corresponding to the date
     """
+    if not re.compile(r"\d+").match(a_date):
+        raise ValueError("The input string is not a date: %s" % a_date)
     length = len(a_date)
     if length in [4, 6, 8, 10, 12, 14]:
         # The index of the date format is 0 for 4-digits date, 1 for 6-digits date...
@@ -58,7 +62,7 @@ def convert_date_to_string(a_date, format_index):
     return "".join(rep[0:format_index + 1])
 
 
-def find_max_duration(max_size, var, table):
+def find_max_duration(max_size, var, table, log=None, verbose=False):
     """
     Find the max duration for a variable and a table from split frequencies file
     :param six.string_types max_size: split frequencies file name
@@ -66,9 +70,12 @@ def find_max_duration(max_size, var, table):
     :param six.string_types table: table to be treated
     :return int,six.string_types: max duration and unit
     """
+    add_to_log("Opening max size file", max_size, verbose=verbose, logfile=log)
     with open(max_size) as f:
-        content = [tuple(l.split(" ")) for l in f.readlines()]
+        content = [tuple([value for value in l.split(" ") if len(value) > 0]) for l in f.readlines()]
+    add_to_log("Content found", content, verbose=verbose, logfile=log)
     max_durations = set([l[2] for l in content if len(l) > 2 and l[0] == var and l[1] == table])
+    add_to_log("Max durations found", max_durations, verbose=verbose, logfile=log)
     if len(max_durations) == 0:
         raise Exception("Can not get max duration for var %s and table %s in %s" % (var, table, max_size))
     elif len(max_durations) == 1:

@@ -54,16 +54,40 @@ def reformat_time_limit(time_limit):
 
 
 # --------------------------------------------------------------------
-# Build the parser
+# Build the parser and the check type functions needed
 # --------------------------------------------------------------------
+def check_bool(value):
+    if isinstance(value, bool):
+        return value
+    elif isinstance(value, six.string_types):
+        if value in ["", "0", "no", "None", "False"]:
+            return False
+        elif value in ["1", "yes", "True"]:
+            return True
+        else:
+            try:
+                return bool(value)
+            except ValueError:
+                raise argparse.ArgumentTypeError("%s is not a boolean" % value)
+    else:
+        raise TypeError("Unexpected case")
+
+
+def check_none_or_other(value):
+    if value is None or value in ["", "none", "None"]:
+        return None
+    else:
+        return str(value)
+
+
 parser = argparse.ArgumentParser()
-parser.add_argument("--must_ncrcat", default=False, type=bool,
+parser.add_argument("--must_ncrcat", default=False, type=check_bool,
                     help="Should we assemble data from subdirs before any other task?")
-parser.add_argument("--DONT_SEND", default=False, type=bool,
+parser.add_argument("--DONT_SEND", default=False, type=check_bool,
                     help="For the rare case one doesn't want to archive post-processed files")
-parser.add_argument("--carry_on_ncrcat", default=False, type=bool,
+parser.add_argument("--carry_on_ncrcat", default=False, type=check_bool,
                     help="Should a begun ncr-catting be carried on?")
-parser.add_argument("--LSAVEORIGINALS", default=True, type=bool,
+parser.add_argument("--LSAVEORIGINALS", default=True, type=check_bool,
                     help="If working with data from local dir, default is to save a copy after assembling (if any) and before post-pro")
 parser.add_argument("--max_trials", default=5, type=int,
                     help="Max trials number for archive server transfer")
@@ -99,69 +123,70 @@ parser.add_argument("--HDL", default=os.environ.get("HDL", "21.14100"),
                     help="...")
 parser.add_argument("--PROJECT", default=os.environ.get("PROJECT", "default"),
                     help="Project name")
-parser.add_argument("--testing", default=os.environ.get("testing", False), type=bool,
+parser.add_argument("--testing", default=os.environ.get("testing", False), type=check_bool,
                     help="Use testing mode?")
-parser.add_argument("--verbose", default=os.environ.get("verbose", False), type=bool,
+parser.add_argument("--verbose", default=os.environ.get("verbose", False), type=check_bool,
                     help="Use verbose mode?")
-parser.add_argument("--on_fly", default=os.environ.get("on_fly", False), type=bool,
+parser.add_argument("--on_fly", default=os.environ.get("on_fly", False), type=check_bool,
                     help="Is post-processing done on the fly?")
 parser.add_argument("--user", default=os.environ.get("user", os.environ["USER"]),
                     help="User who does the simulation")
-parser.add_argument("--archive_user", default=os.environ.get("archive_user", None),
+parser.add_argument("--archive_user", default=os.environ.get("archive_user", None), type=check_none_or_other,
                     help="User on the archive server")
 parser.add_argument("--archive_server", default=os.environ.get("archive_server", "hendrix.meteo.fr"),
                     help="Name of the archive server")
-parser.add_argument("--RUNMAIL", default=os.environ.get("RUNMAIL", None),
+parser.add_argument("--RUNMAIL", default=os.environ.get("RUNMAIL", None), type=check_none_or_other,
                     help="E-mail to which info on the run of Assemble and QC should be sent")
-parser.add_argument("--IOXKEEPDIR", default=os.environ.get("IOXKEEPDIR", None),
+parser.add_argument("--IOXKEEPDIR", default=os.environ.get("IOXKEEPDIR", None), type=check_none_or_other,
                     help='Local dir containing simulation output (can be "" -> get data from IOXOUTARCH)')
-parser.add_argument("--IOXOUTARCH", default=os.environ.get("IOXOUTARCH", None),
+parser.add_argument("--IOXOUTARCH", default=os.environ.get("IOXOUTARCH", None), type=check_none_or_other,
                     help="Archive server input dir (if IOXKEEPDIR is empty) and default output dir")
-parser.add_argument("--ALTOUTARCH", default=os.environ.get("ALTOUTARCH", None),
+parser.add_argument("--ALTOUTARCH", default=os.environ.get("ALTOUTARCH", None), type=check_none_or_other,
                     help="Archive server output dir (optional, default is IOXOUTARCH)")
-parser.add_argument("--DATADIR", default=os.environ.get("DATADIR", None),
+parser.add_argument("--DATADIR", default=os.environ.get("DATADIR", None), type=check_none_or_other,
                     help="Directory in which the data will be placed on the current server")
-parser.add_argument("--RELDIR", default=os.environ.get("RELDIR", None),
+parser.add_argument("--RELDIR", default=os.environ.get("RELDIR", None), type=check_none_or_other,
                     help="Relance directory")
-parser.add_argument("--WORKDIR", default=os.environ.get("WORKDIR", None),
+parser.add_argument("--WORKDIR", default=os.environ.get("WORKDIR", None), type=check_none_or_other,
                     help="Directory in which the treatment will be done")
-parser.add_argument("--RAZ_DATADIR", default=os.environ.get("RAZ_DATADIR", False), type=bool,
+parser.add_argument("--RAZ_DATADIR", default=os.environ.get("RAZ_DATADIR", False), type=check_bool,
                     help="When getting files from hendrix, default is to re-use already dowloaded data")
 parser.add_argument("--CAN_ERASE_DATADIR", default=os.environ.get("CAN_ERASE_DATADIR", None),
                     help="Can the data directory be deleted once assemble and QC is finished?")
-parser.add_argument("--DONT_SAVE_LIST", default=os.environ.get("DONT_SAVE_LIST", None),
+parser.add_argument("--DONT_SAVE_LIST", default=os.environ.get("DONT_SAVE_LIST", None), type=check_none_or_other,
                     help="File containing the list of files not to save")
-parser.add_argument("--DONT_SAVE_DIR", default=os.environ.get("DONT_SAVE_DIR", None),
+parser.add_argument("--DONT_SAVE_DIR", default=os.environ.get("DONT_SAVE_DIR", None), type=check_none_or_other,
                     help="Directory in which files not to save will be moved")
 parser.add_argument("--EXPID", default=os.environ.get("EXPID", "Unknown"),
                     help="Id of the experiment")
-parser.add_argument("--begin_date", default=os.environ.get("BEGIN_DATE", None),
+parser.add_argument("--begin_date", default=os.environ.get("BEGIN_DATE", None), type=check_none_or_other,
                     help="Begin date of the data to post-process")
-parser.add_argument("--end_date", default=os.environ.get("END_DATE", None),
+parser.add_argument("--end_date", default=os.environ.get("END_DATE", None), type=check_none_or_other,
                     help="End date of the data to post-process")
 parser.add_argument("--patterns", action="append", default=list(),
                     help="Directory in which the treatment will be done")
-parser.add_argument("--split_freq", default=os.environ.get("SPLIT_FREQ", None),
+parser.add_argument("--split_freq", default=os.environ.get("SPLIT_FREQ", None), type=check_none_or_other,
                     help="Either a file telling which split duration per (variable,table) or a MAXSIZE (Mbytes)")
-parser.add_argument("--upostpro", default=os.environ.get("UPOSTPRO", None),
+parser.add_argument("--upostpro", default=os.environ.get("UPOSTPRO", None), type=check_none_or_other,
                     help="Script implementing datafiles post-processing")
-parser.add_argument("--pre_upostpro", default=os.environ.get("PRE_UPOSTPRO", None),
+parser.add_argument("--pre_upostpro", default=os.environ.get("PRE_UPOSTPRO", None), type=check_none_or_other,
                     help="Script implementing datafiles post-processing before ncrcatting")
-parser.add_argument("--QC_is_blocking", default=os.environ.get("QC_is_blocking", True), type=bool,
-                    help="Should the quality control check be blocking or not? Change to 0 under your own responsibility")
-parser.add_argument("--PrePARE", default=os.environ.get("PREPARE", None),
+parser.add_argument("--QC_is_blocking", default=os.environ.get("QC_is_blocking", True), type=check_bool,
+                    help="Should the quality control check be blocking or not?"
+                         "Change to 0 under your own responsibility")
+parser.add_argument("--PrePARE", default=os.environ.get("PREPARE", None), type=check_none_or_other,
                     help="PrePARE script to be used")
-parser.add_argument("--prepare_excluded_files", default=os.environ.get("PREPARE_EXCLUDED_FILES", None),
+parser.add_argument("--prepare_excluded_files", default=os.environ.get("PREPARE_EXCLUDED_FILES", None), type=check_none_or_other,
                     help="Files that should be excluded from prepare launch")
 parser.add_argument("--lfix_stdnames", default=os.environ.get("LFIX_STDNAMES", 0), type=int,
                     help="...")
-parser.add_argument("--NCTIME", default=os.environ.get("NCTIME", None),
+parser.add_argument("--NCTIME", default=os.environ.get("NCTIME", None), type=check_none_or_other,
                     help="NCTIME quality control script to be used")
-parser.add_argument("--nctime_excluded_files", default=os.environ.get("NCTIME_EXCLUDED_FILES", None),
+parser.add_argument("--nctime_excluded_files", default=os.environ.get("NCTIME_EXCLUDED_FILES", None), type=check_none_or_other,
                     help="Files that should be excluded from nctime launch")
 parser.add_argument("--nctime_max_proc", default=os.environ.get("NCTIME_MAX_PROC", 10), type=int,
                     help="Max proc number for NCTIME")
-parser.add_argument("--PNQC", default=os.environ.get("PNQC", None),
+parser.add_argument("--PNQC", default=os.environ.get("PNQC", None), type=check_none_or_other,
                     help="PNQC script to be used")
 args = parser.parse_args()
 

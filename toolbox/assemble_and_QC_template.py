@@ -84,10 +84,10 @@ add_to_log("expid:", expid, verbose=verbose)
 begin_date = "${begin_date}"  # Begin date of the data to post-process
 end_date = "${end_date}"  # End date of the data to post-process
 # Correct input dates if needed
-if isinstance(begin_date, six.string_types) and len(begin_date) == 0:
+if isinstance(begin_date, six.string_types) and (len(begin_date) == 0 or begin_date == "None"):
     begin_date = None
-if isinstance(end_date, six.string_types) and len(end_date) == 0:
-    begin_date = None
+if isinstance(end_date, six.string_types) and (len(end_date) == 0 or end_date == "None"):
+    end_date = None
 add_to_log("begin_date:", begin_date, verbose=verbose)
 add_to_log("end_date:", end_date, verbose=verbose)
 patterns = ${patterns}  # Patterns to be treated
@@ -193,6 +193,8 @@ add_to_log("output_originals_archive_dir:", output_originals_archive_dir, verbos
 
 files_to_save = os.sep.join([listings, "files_to_save.{}".format(sji)])
 add_to_log("files_to_save:", files_to_save, verbose=verbose)
+listings_to_save = os.sep.join([listings, "listings_to_save.{}".format(sji)])
+add_to_log("listings_to_save:", listings_to_save, verbose=verbose)
 
 if ioxoutarch.startswith("~"):
     ioxoutarch = ioxoutarch.replace("~", "/home/{}".format(archive_user), 1)
@@ -201,7 +203,15 @@ add_to_log("ioxoutarch:", ioxoutarch, verbose=verbose)
 datadir = "${DATADIR}"  # Directory in which the data will be placed on the current server
 if ioxkeepdir is None:
     datadir = os.sep.join([workdir, "postpro{}".format(ioxoutarch.replace(os.sep, "%"))])
+elif not must_ncrcat and datadir is None:
+    datadir = ioxkeepdir
+elif must_ncrcat and datadir is None:
+    datadir = os.sep.join([ioxkeepdir, "assembled"])
 add_to_log("datadir:", datadir, verbose=verbose)
+
+vtdirs_file = os.sep.join([datadir, "vtdirs_list_{}".format(sji)])
+add_to_log("vtdirs_file:", vtdirs_file, verbose=verbose)
+
 
 #---------------------------------------------------------------------------------------
 # From this part, the script is launched on a transfer node
@@ -224,7 +234,7 @@ if ioxkeepdir is None:
     get_datafiles_from_archive(datadir=datadir, ioxoutarch=ioxoutarch, archive_server=archive_server,
                                archive_user=archive_user, log=ftget_log, patterns=patterns,
                                raz_datadir=raz_datadir, verbose=verbose)
-    add_to_transfer_file(current_file=ftget_log, archive_dir=listings_arch_dir, transfert_file=files_to_save)
+    add_to_transfer_file(current_file=ftget_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
 
 ########################################################################################
 # Data are already on the current server and no ncrcat is needed
@@ -233,8 +243,6 @@ if ioxkeepdir is None:
 ########################################################################################
 elif not must_ncrcat:
     add_to_log("Data is already on the current server and don't need to be concatenate", verbose=verbose)
-    if datadir is None:
-        datadir = ioxkeepdir
     if l_save_originals:
         add_content_to_transfer_file(directory=datadir, archive_dir=output_originals_archive_dir,
                                      transfert_file=files_to_save, patterns=patterns)
@@ -244,32 +252,57 @@ elif not must_ncrcat:
 # On transfer node, only assembling and fix fields treatment will be done
 ########################################################################################
 else:
-    add_to_log("Data is already on the current server and concatenation is needed")
-    if datadir is None:
-        datadir = os.sep.join([ioxkeepdir, "assembled"])
+    add_to_log("Data is already on the current server and concatenation is needed", verbose=verbose)
+    if not os.path.isdir(datadir):
+        os.makedirs(datadir)
     transpose_log = os.sep.join([listings, "transpose.out.{}".format(sji)])
     vtdirs = do_transpose(input_dir=ioxkeepdir, output_dir=datadir, log=transpose_log, carry_on=carry_on_ncrcat,
                           raz=raz_datadir, on_fly=on_fly, sji=sji, patterns=patterns, begin_date=begin_date,
                           end_date=end_date, maxproc=maxproc, postpros=upostpro, project=project, verbose=verbose)
-    add_to_transfer_file(current_file=transpose_log, archive_dir=listings_arch_dir, transfert_file=files_to_save)
+    add_to_transfer_file(current_file=transpose_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
+    with open(vtdirs_file, "w") as vtdirs_fic:
+        vtdirs_fic.writelines(vtdirs)
+
 
 ########################################################################################
 # If there are files to be stored on the archive server, do it
 ########################################################################################
-transfer_1_log = os.sep.join([listings, "ftput_1.out.{}".format(sji)])
-with open(files_to_save, "r") as files_to_save_fic:
-    content = files_to_save_fic.readlines()
-    content = [line for line in content if len(line.strip()) > 0]
-anything_to_transfer = len(content) > 0
-if anything_to_transfer:
-    do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=archive_user,
-                ftarchive=archive_server, expid=expid, step="save originals", log=transfer_1_log)
-    add_to_transfer_file(current_file=transfer_1_log, archive_dir=listings_arch_dir, transfert_file=files_to_save)
+transfer_1_files_log = os.sep.join([listings, "ftput_1_files.out.{}".format(sji)])
+if os.path.exists(files_to_save):
+    with open(files_to_save, "r") as files_to_save_fic:
+        content = files_to_save_fic.readlines()
+        content = [line for line in content if len(line.strip()) > 0]
+    anything_to_transfer = len(content) > 0
+    if anything_to_transfer:
+        do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=archive_user,
+                    ftarchive=archive_server, expid=expid, step="save originals", log=transfer_1_files_log)
+        add_to_transfer_file(current_file=transfer_1_files_log, archive_dir=listings_arch_dir,
+                             transfert_file=listings_to_save)
+transfer_1_listings_log = os.sep.join([listings, "ftput_1_listings.out.{}".format(sji)])
+if os.path.isfile(listings_to_save):
+    with open(listings_to_save, "r") as listings_to_save_fic:
+        content = listings_to_save_fic.readlines()
+        content = [line for line in content if len(line.strip()) > 0]
+    anything_to_transfer = len(content) > 0
+    if anything_to_transfer:
+        do_transfer(files_list=listings_to_save, mail=mail, max_trials=max_trials, ftuser=archive_user,
+                    ftarchive=archive_server, expid=expid, step="save originals", log=transfer_1_listings_log,
+                    remove_files=False)
+        add_to_transfer_file(current_file=transfer_1_listings_log, archive_dir=listings_arch_dir,
+                             transfert_file=listings_to_save)
 
 #---------------------------------------------------------------------------------------
 # From this part, the script is launched on a compute node
 #---------------------------------------------------------------------------------------
 #MTOOL step id=compute target=[this:cpunodes] proftag=cnrm-cm
+
+if ioxkeepdir is not None and must_ncrcat:
+    if os.path.isfile(vtdirs_file):
+        with open(vtdirs_file, "r") as vtdirs_fic:
+            vtdirs = vtdirs_fic.readlines()
+        os.remove(vtdirs_file)
+    else:
+        raise Exception("Could not find vtdirs:", vtdirs)
 
 ########################################################################################
 # Concatenate the originals files if needed
@@ -283,16 +316,22 @@ if ioxkeepdir is not None and must_ncrcat and pre_upostpro is not None and l_sav
     add_content_to_transfer_file(directory=tmp_originals_ftput_dir, archive_dir=output_originals_archive_dir,
                                  transfert_file=files_to_save, patterns=patterns)
     add_to_transfer_file(current_file=originals_ncrcat_log, archive_dir=listings_arch_dir,
-                         transfert_file=files_to_save)
+                         transfert_file=listings_to_save)
 
 ########################################################################################
 # Perform post-processing (before ncrcat)
 ########################################################################################
 if pre_upostpro is not None:
     pre_upostpro_log = os.sep.join([listings, "pre_postpro.out.{}".format(sji)])
-    perform_post_processing(upostpro=pre_upostpro, datadir=datadir, expid=expid, listings=listings, maxproc=maxproc,
-                            sji=sji, log=pre_upostpro_log)
-    add_to_transfer_file(current_file=pre_upostpro_log, archive_dir=listings_arch_dir, transfert_file=files_to_save)
+    if ioxkeepdir is not None and must_ncrcat:
+        for vtdir in vtdirs:
+            perform_post_processing(upostpro=pre_upostpro, datadir=vtdir, expid=expid, listings=listings,
+                                    maxproc=maxproc, sji=sji, log=pre_upostpro_log)
+    else:
+        perform_post_processing(upostpro=pre_upostpro, datadir=datadir, expid=expid, listings=listings, maxproc=maxproc,
+                                    sji=sji, log=pre_upostpro_log)
+    add_to_transfer_file(current_file=pre_upostpro_log, archive_dir=listings_arch_dir,
+                         transfert_file=listings_to_save)
 
 ########################################################################################
 # Concatenate the post-processed files if needed
@@ -301,7 +340,7 @@ if ioxkeepdir is not None and must_ncrcat:
     ncrcat_log = os.sep.join([listings, "ncrcat.out.{}".format(sji)])
     ncrcat(input_dirs=vtdirs, output_dir=datadir, log=ncrcat_log, sji=sji, split_freqs=split_freq, patterns=patterns,
            hdl=hdl, testing=testing, maxproc=maxproc, verbose=verbose, mail=mail, expid=expid)
-    add_to_transfer_file(current_file=ncrcat_log, archive_dir=listings_arch_dir, transfert_file=files_to_save)
+    add_to_transfer_file(current_file=ncrcat_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
 
 ########################################################################################
 # Perform post-processing (after ncrcat)
@@ -310,7 +349,7 @@ if upostpro is not None:
     upostpro_log = os.sep.join([listings, "postpro.out.{}".format(sji)])
     perform_post_processing(upostpro=upostpro, datadir=datadir, expid=expid, listings=listings, maxproc=maxproc,
                             sji=sji, log=upostpro_log)
-    add_to_transfer_file(current_file=upostpro_log, archive_dir=listings_arch_dir, transfert_file=files_to_save)
+    add_to_transfer_file(current_file=upostpro_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
 
 ########################################################################################
 # QC steps
@@ -320,18 +359,18 @@ if NCTIME is not None:
     perform_nctime(nctime=NCTIME, datadir=datadir, log=nctime_log, nctime_excluded_files=nctime_excluded_files,
                    nctime_max_proc=nctime_max_proc, maxproc=maxproc, process_axis_ckeck=must_ncrcat,
                    fatal=QC_is_blocking)
-    add_to_transfer_file(current_file=nctime_log, archive_dir=listings_arch_dir, transfert_file=files_to_save)
+    add_to_transfer_file(current_file=nctime_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
 
 if PrePARE is not None:
     prepare_log = os.sep.join([listings, "prepare.out.{}".format(sji)])
     perform_prepare(prepare=PrePARE, datadir=datadir, log=prepare_log, maxproc=maxproc,
                     prepare_excluded_files=prepare_excluded_files, lfix_stdnames=lfix_stdnames, fatal=QC_is_blocking)
-    add_to_transfer_file(current_file=prepare_log, archive_dir=listings_arch_dir, transfert_file=files_to_save)
+    add_to_transfer_file(current_file=prepare_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
 
 if PNQC is not None:
     pnqc_log = os.sep.join([listings, "pnqc.out.{}".format(sji)])
     perform_PNQC(PNQC=PNQC, datadir=datadir, log=pnqc_log, maxproc=10)
-    add_to_transfer_file(current_file=pnqc_log, archive_dir=listings_arch_dir, transfert_file=files_to_save)
+    add_to_transfer_file(current_file=pnqc_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
 
 #---------------------------------------------------------------------------------------
 # From this part, the script is launched on a transfer node
@@ -358,17 +397,31 @@ add_content_to_transfer_file(directory=datadir, archive_dir=output_originals_arc
 ########################################################################################
 # If there are files to be stored on the archive server, do it
 ########################################################################################
-transfer_2_log = os.sep.join([listings, "ftput_2.out.{}".format(sji)])
-with open(files_to_save, "r") as files_to_save_fic:
-    content = files_to_save_fic.readlines()
-    content = [line for line in content if len(line.strip()) > 0]
-    anything_to_transfer = len(content) > 0
-if anything_to_transfer:
-    do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=archive_user,
-                ftarchive=archive_server, expid=expid, step="save post-processed", log=transfer_2_log)
-    add_to_transfer_file(current_file=transfer_2_log, archive_dir=listings_arch_dir, transfert_file=files_to_save)
-    do_transfer(files_list=files_to_save, max_trials=max_trials, ftuser=archive_user, ftarchive=archive_server,
-                expid=expid, step="save originals")
+transfer_2_files_log = os.sep.join([listings, "ftput_2_files.out.{}".format(sji)])
+if os.path.isfile(files_to_save):
+    with open(files_to_save, "r") as files_to_save_fic:
+        content = files_to_save_fic.readlines()
+        content = [line for line in content if len(line.strip()) > 0]
+        anything_to_transfer = len(content) > 0
+    if anything_to_transfer:
+        do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=archive_user,
+                    ftarchive=archive_server, expid=expid, step="save post-processed", log=transfer_2_files_log)
+        add_to_transfer_file(current_file=transfer_2_files_log, archive_dir=listings_arch_dir,
+                             transfert_file=listings_to_save)
+transfer_2_listings_log = os.sep.join([listings, "ftput_2_listings.out.{}".format(sji)])
+if os.path.isfile(listings_to_save):
+    with open(listings_to_save, "r") as listings_to_save_fic:
+        content = listings_to_save_fic.readlines()
+        content = [line for line in content if len(line.strip()) > 0]
+        anything_to_transfer = len(content) > 0
+    if anything_to_transfer:
+        do_transfer(files_list=listings_to_save, mail=mail, max_trials=max_trials, ftuser=archive_user,
+                    ftarchive=archive_server, expid=expid, step="save post-processed", log=transfer_2_files_log,
+                    remove_files=False)
+        add_to_transfer_file(current_file=transfer_2_files_log, archive_dir=listings_arch_dir,
+                             transfert_file=listings_to_save)
+        do_transfer(files_list=listings_to_save, max_trials=max_trials, ftuser=archive_user, ftarchive=archive_server,
+                    expid=expid, step="save originals", remove_files=False)
 
 ########################################################################################
 # Perform house keeping if needed

@@ -18,6 +18,7 @@ from .utilities import add_to_log, create_log_file, concatenate_files, find_fixe
 from .date_utilities import find_max_duration, is_interval_between_dates_ok, is_time_continue_between_files,\
     convert_date_to_string, date_formats, find_next_date, check_time_continuity
 from .mail_sender import send_mail
+from .multiprocessing_interface import launch_several_processes
 
 
 # Regexp used to find files
@@ -45,9 +46,13 @@ def ncrcat(input_dirs, output_dir, log, sji=None, split_freqs="/scratch/CMIP6/V2
                 maxproc = 1
             else:
                 maxproc = 40
+        if verbose:
+            print("Correct maxprocs if needed:", maxproc)
 
         # Change current directory
         os.chdir(output_dir)
+        if verbose:
+            print("Change current directory to", output_dir)
 
         # Actually ncrcating
         # In each variable_table_grid subdir (except those with with 'fx_'), ncrcat all files
@@ -55,12 +60,12 @@ def ncrcat(input_dirs, output_dir, log, sji=None, split_freqs="/scratch/CMIP6/V2
         print("Ncrcat-ing these dirs", *input_dirs)
         if len(input_dirs) > 0:
             for pattern in patterns:
-                with multiprocessing.Pool(maxproc) as p:
-                    p.map(partial(do_ncrcat_dir, output_dir=output_dir, max_size=split_freqs, no_delete=no_delete,
-                                  testing=testing, hdl=hdl, verbose=verbose, pattern=pattern), input_dirs)
+                launch_several_processes(func=do_ncrcat_dir, list_values=input_dirs, max_procs=maxproc,
+                                         fixed_options=dict(output_dir=output_dir, max_size=split_freqs,
+                                                            no_delete=no_delete, testing=testing, hdl=hdl,
+                                                            verbose=verbose, pattern=pattern))
             not_treated_dirs = [d for d in input_dirs if os.path.isdir(d)]
             if len(not_treated_dirs) > 0:
-                # TODO: send the mail from a node where there is an access to the network
                 send_mail(dest=mail, subject="Experiment %s - final ncrcat has issue!" % expid,
                           text="See %s and content of %s" % (log, os.sep.join([output_dir, "log"])))
                 raise Exception("Issue with some var-table pairs:", *not_treated_dirs)
@@ -175,10 +180,12 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
     # Call specific treatments
     if len(files) > 0:
         if os.path.isfile(max_size):
+            add_to_log("Deal with split freqs file", max_size, logfile=log, verbose=verbose)
             do_ncrcat_dir_by_time(output_dir=output_dir, max_size=max_size, testing=testing, hdl=hdl, verbose=verbose,
                                   var=var, log=log, files=files, begins=begins, ends=ends, table=table,
                                   no_delete=no_delete)
         else:
+            add_to_log("Deal with max size", max_size, logfile=log, verbose=verbose)
             do_ncrcat_dir_by_size(output_dir=output_dir, max_size=max_size, testing=testing, hdl=hdl, verbose=verbose,
                                   var=var, log=log, files=files, sizes=sizes, begins=begins, ends=ends,
                                   no_delete=no_delete)
@@ -228,7 +235,9 @@ def do_ncrcat_dir_by_time(output_dir, max_size, testing, hdl, verbose, var, tabl
     :param bool no_delete: Should the files be deleted once catting is done?
     """
     # Find maximum duration allowed
-    max_duration_value, max_duration_type = find_max_duration(max_size=max_size, var=var, table=table)
+    max_duration_value, max_duration_type = find_max_duration(max_size=max_size, var=var, table=table,
+                                                              log=log, verbose=verbose)
+    add_to_log("Max duration interval found", max_duration_value, max_duration_type, logfile=log, verbose=verbose)
 
     # Find the correct list of files to concatenate
     i_begin = 0

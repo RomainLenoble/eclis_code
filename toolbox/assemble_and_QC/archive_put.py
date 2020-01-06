@@ -31,7 +31,7 @@ def parse_args():
 
 
 def do_transfer(files_list, mail=None, max_trials=5, ftuser=os.environ["USER"], ftarchive="hendrix.meteo.fr",
-                expid="unknown", step="unknown", log=None):
+                expid="unknown", step="unknown", log=None, remove_files=True):
     if log is not None:
         log_fic = open(log, "w")
         old_stdout = sys.stdout
@@ -59,7 +59,8 @@ def do_transfer(files_list, mail=None, max_trials=5, ftuser=os.environ["USER"], 
                                                                                         archive_file), shell=True)
                 # This test should be useless (an error is raised in case of not existing file)
                 if "FT_OK" in str(out):
-                    os.remove(local_file)
+                    if remove_files:
+                        os.remove(local_file)
                 else:
                     tmp_to_transfer.append([local_file, archive_file])
             except subprocess.CalledProcessError:

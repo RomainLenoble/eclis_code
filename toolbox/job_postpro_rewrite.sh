@@ -104,7 +104,8 @@ Optionnels :
 \t-p PATTERNS      regexp de filtre sur les données, quand on les récupère d'hendrix (defaut='.*')
                    autorisée après concaténation
 \t-B BEGIN_DATE    Faut-il commencer le traitement des fichiers à une date particulière (défaut non via \"\") ?
-\t-B END_DATE      Faut-il finir le traitement des fichiers à une date particulière (défaut non via \"\") ?\t-z MAXSIZE       si pas de fichier splitfreqs.dat alors est la taille maximale des fichiers
+\t-B END_DATE      Faut-il finir le traitement des fichiers à une date particulière (défaut non via \"\") ?
+\t-z MAXSIZE       si pas de fichier splitfreqs.dat alors est la taille maximale des fichiers
 \t-o OTHER_SETTINGS commandes shell additionnelles pour transmettre des variables
 \t                    d'environnement au script appelé (assemble_and_QC.sh). Example :
 \t                    -o 'export nctime_maxproc=10; export maxproc=20; export LFIX_STDNAMES=0; export UPOSTPRO=....'
