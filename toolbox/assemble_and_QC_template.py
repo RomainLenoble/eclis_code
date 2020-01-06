@@ -250,7 +250,7 @@ else:
     transpose_log = os.sep.join([listings, "transpose.out.{}".format(sji)])
     vtdirs = do_transpose(input_dir=ioxkeepdir, output_dir=datadir, log=transpose_log, carry_on=carry_on_ncrcat,
                           raz=raz_datadir, on_fly=on_fly, sji=sji, patterns=patterns, begin_date=begin_date,
-                          end_date=end_date, maxproc=maxproc, postpros=upostpro, verbose=verbose)
+                          end_date=end_date, maxproc=maxproc, postpros=upostpro, project=project, verbose=verbose)
     add_to_transfer_file(current_file=transpose_log, archive_dir=listings_arch_dir, transfert_file=files_to_save)
 
 ########################################################################################

@@ -19,15 +19,21 @@ import sys
 from .date_utilities import convert_string_to_date
 
 
-def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_files_per_dir, upostpro, verbose):
+def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_files_per_dir, upostpro, project,
+                       verbose):
     # Check that the input directory exists
     if not os.path.isdir(input_dir):
         raise ValueError("Directory %s does not exist." % input_dir)
     # Determine which part of the file corresponds to the different variables that are interested
     if upostpro == "no" or "cordex" not in upostpro:
-        index_var = 0
-        index_freq = 1
-        index_grid = 5
+        if project == "ALADIN":
+            index_var = 0
+            index_freq = 6
+            index_grid = 1
+        else:
+            index_var = 0
+            index_freq = 1
+            index_grid = 5
     else:
         index_var = 7
         index_freq = 6
@@ -135,7 +141,7 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
 
 
 def do_transpose(input_dir, output_dir, log, carry_on=False, raz=True, on_fly=False, sji=None, patterns="*.nc",
-                 begin_date=None, end_date=None, maxproc=None, postpros="no", verbose=False):
+                 begin_date=None, end_date=None, maxproc=None, postpros="no", project="default", verbose=False):
     old_stdout = sys.stdout
     old_stderr = sys.stderr
     with open(log, "w") as log_fic:
@@ -209,8 +215,10 @@ def do_transpose(input_dir, output_dir, log, carry_on=False, raz=True, on_fly=Fa
 
             for pattern in patterns:
                 with multiprocessing.Pool(maxproc) as p:
-                    p.map(partial(do_transpose, prefix=prefix, output_dir=output_dir, outliers=outliers, pattern=pattern,
-                                  max_nb_files_per_dir=max_files_per_dir, upostpro=postpros, verbose=verbose), dirs)
+                    p.map(partial(do_transpose_a_dir, prefix=prefix, output_dir=output_dir, outliers=outliers,
+                                  pattern=pattern, max_nb_files_per_dir=max_files_per_dir, upostpro=postpros,
+                                  project=project, verbose=verbose),
+                          dirs)
 
             os.chdir(output_dir)
 
