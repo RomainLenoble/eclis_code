@@ -14,11 +14,15 @@
 from __future__ import unicode_literals, print_function, absolute_import, division
 import subprocess
 import sys
+import os
 
 
 sys.stderr = sys.stdout
 
-def module(*args):
-    command = ["/opt/modules/default/Modules/bin/modulecmd", "bash", " ".join(args)]
-    rep = subprocess.check_output(command)
-    print(rep)
+exec(open("/opt/modules/default/Modules/init/python.py").read())
+
+module("purge")
+module("add", "intel/16.1.150")
+module("add", "intelmpi")
+module("add", "netcdf")
+module("add", "nco/4.5.5_transf")

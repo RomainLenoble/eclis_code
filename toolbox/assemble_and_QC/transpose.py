@@ -36,7 +36,7 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
         if upostpro == "no" or "cordex" not in upostpro:
             if project == "ALADIN":
                 index_var = 0
-                index_freq = 6
+                index_freq = -2
                 index_grid = 1
             else:
                 index_var = 0
@@ -288,7 +288,7 @@ def do_transpose(input_dir, output_dir, log, carry_on=False, raz=True, on_fly=Fa
 
         # Deal with fixed fields
         vtdirs = list()
-        for d in glob.glob("_".join([prefix, "*", "*", "*"])):
+        for d in glob.glob(os.sep.join([output_dir, "_".join([prefix, "*", "*", "*"])])):
             if os.path.isdir(d) and not d.endswith("fx") and not d.endswith("fix"):
                 list_content = glob.glob(os.path.sep.join([d, "*"]))
                 list_dirs = sorted([subd for subd in list_content if os.path.isdir(subd)])

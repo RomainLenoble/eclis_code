@@ -22,6 +22,19 @@ dates_precision["8"] = "day"
 dates_precision["10"] = "hour"
 dates_precision["12"] = "minute"
 dates_precision["14"] = "second"
+dates_shortcut = dict()
+dates_shortcut["y"] = "year"
+dates_shortcut["year"] = "year"
+dates_shortcut["m"] = "month"
+dates_shortcut["month"] = "month"
+dates_shortcut["d"] = "day"
+dates_shortcut["day"] = "day"
+dates_shortcut["H"] = "hour"
+dates_shortcut["hour"] = "hour"
+dates_shortcut["M"] = "minute"
+dates_shortcut["minute"] = "minute"
+dates_shortcut["S"] = "second"
+dates_shortcut["second"] = "second"
 
 # Regexp used for max duration
 # y -> year ; m -> month ; d -> day ; H -> hour ; M -> minute ; S -> second
@@ -74,23 +87,38 @@ def find_max_duration(max_size, var, table, log=None, verbose=False):
     with open(max_size) as f:
         content = [tuple([value for value in l.split(" ") if len(value) > 0]) for l in f.readlines()]
     add_to_log("Content found", content, verbose=verbose, logfile=log)
-    max_durations = set([l[2] for l in content if len(l) > 2 and l[0] == var and l[1] == table])
-    add_to_log("Max durations found", max_durations, verbose=verbose, logfile=log)
+    max_durations = list(set([l[2] for l in content if len(l) > 2 and l[0] == var and l[1] == table]))
+    add_to_log("Max durations found", max_durations, len(max_durations), verbose=verbose, logfile=log)
     if len(max_durations) == 0:
+        add_to_log("Can not get max duration for var %s and table %s in %s" % (var, table, max_size), verbose=verbose,
+                   logfile=log)
         raise Exception("Can not get max duration for var %s and table %s in %s" % (var, table, max_size))
     elif len(max_durations) == 1:
         max_duration = max_durations[0]
+        add_to_log("First max duration taken", max_duration, verbose=verbose, logfile=log)
         match_regexp = max_duration_regexp.match(max_duration)
+        add_to_log("Max duration regexp match", match_regexp, verbose=verbose, logfile=log)
         if match_regexp:
-            return match_regexp.groupdict()["duration"], match_regexp.groupdict()["type"]
+            add_to_log("Match regexp groupdict:", match_regexp.groupdict(), verbose=verbose, logfile=log)
+            duration = match_regexp.groupdict()["duration"]
+            duration = int(duration)
+            type = match_regexp.groupdict()["type"]
+            type = dates_shortcut[type]
+            return duration, type
         else:
+            add_to_log("Could not interpret max duration %s for var %s and table %s in %s" % (max_duration, var, table,
+                                                                                              max_size),
+                       verbose=verbose, logfile=log)
             raise Exception("Could not interpret max duration %s for var %s and table %s in %s" % (max_duration, var,
                                                                                                    table, max_size))
     else:
+        add_to_log("Found several max duration for var %s and table %s in %s" % (var, table, max_size), verbose=verbose,
+                   logfile=log)
         raise Exception("Found several max duration for var %s and table %s in %s" % (var, table, max_size))
 
 
-def is_interval_between_dates_ok(first_date, last_date, interval_type, interval_duration, allow_less=False):
+def is_interval_between_dates_ok(first_date, last_date, interval_type, interval_duration, allow_less=False, log=None,
+                                 verbose=False):
     """
     Check that the interval between to dates is equal or less than the one specified.
     :param datetime.datetime first_date: initial date
@@ -99,22 +127,28 @@ def is_interval_between_dates_ok(first_date, last_date, interval_type, interval_
     :param int interval_duration: duration of the interval
     :param bool allow_less: Can the duration between the two dates be less than the interval duration or should it be
                             strictly equal?
+    :param six.string_types log: log file
+    :param bool verbose: active verbose mode?
     :return bool: a boolean indicating whether the interval between the two dates is equal (or less if allowed) to the
                   interval's duration
     """
+    add_to_log("Interval type considered", interval_type, verbose=verbose, logfile=log)
     if interval_type in ["year", "month"]:
         year = first_date.year
         month = first_date.month
+        add_to_log("First date year and month", year, month)
+        add_to_log("Interval duration and type", interval_duration, interval_type)
         if interval_type == "year":
-            year += 1
+            year += interval_duration
         else:
-            if month == 12:
+            month += interval_duration
+            while month > 12:
                 year += 1
-                month = 1
-            else:
-                month += 1
+                month -= 12
+        add_to_log("First date + interval year and month", year, month)
         new_end_date = find_next_correct_date(year=year, month=month, day=first_date.day, hour=first_date.hour,
                                               minute=first_date.minute, second=first_date.second)
+        add_to_log("New end date found", new_end_date)
         if allow_less:
             return last_date <= new_end_date
         else:
@@ -159,7 +193,7 @@ def find_next_correct_date(year, month, day, hour, minute, second):
     return new_end_date
 
 
-def is_time_continue_between_files(first_date, last_date):
+def is_time_continue_between_files(first_date, last_date, log=None, verbose=False):
     """
     Check that two files represent time continuity
     :param six.string_types first_date: first date of the second file

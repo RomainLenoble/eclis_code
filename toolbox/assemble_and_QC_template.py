@@ -34,7 +34,7 @@ import shutil
 import six
 import sys
 
-sys.path.append("${ECLIS}")
+sys.path.append(${ECLIS})
 
 from toolbox.assemble_and_QC.utilities import add_to_transfer_file, add_content_to_transfer_file, add_to_log
 from toolbox.assemble_and_QC.mail_sender import send_mail
@@ -53,9 +53,9 @@ verbose = ${verbose}  # Active verbose mode?
 add_to_log("verbose:", verbose, verbose=verbose)
 maxproc = ${maxproc}  # Assemble and quality control max proc
 add_to_log("maxproc:", maxproc, verbose=verbose)
-hdl = "${HDL}"  #
+hdl = ${HDL}  #
 add_to_log("hdl:", hdl, verbose=verbose)
-project = "${PROJECT}"  # The project for which the data files are produced
+project = ${PROJECT}  # The project for which the data files are produced
 add_to_log("project:", project, verbose=verbose)
 testing = ${testing}  # Do not do the job, just write what would have been done
 add_to_log("testing:", testing, verbose=verbose)
@@ -63,26 +63,26 @@ on_fly = ${on_fly}  # Is post-processing launched on the fly?
 add_to_log("on_fly:", on_fly, verbose=verbose)
 max_trials = ${max_trials}  # Max trials for ftput
 add_to_log("max_trials:", max_trials, verbose=verbose)
-log = "${LOG}"  # Output file
+log = ${LOG}  # Output file
 add_to_log("log:", log, verbose=verbose)
 
-user = "${user}"  # User who does the post-processing
+user = ${user}  # User who does the post-processing
 add_to_log("user:", user, verbose=verbose)
-archive_user = "${archive_user}"  # User to be used on the archive user, if different from user
+archive_user = ${archive_user}  # User to be used on the archive user, if different from user
 if archive_user is None:
     archive_user = user
 add_to_log("archive_user:", archive_user, verbose=verbose)
-archive_server = "${archive_server}"  # Archive server to be used
+archive_server = ${archive_server}  # Archive server to be used
 add_to_log("archive_server:", archive_server, verbose=verbose)
-init_mail = "${RUNMAIL}"  # Mail to which info on the run of assemble and QC should be sent
+init_mail = ${RUNMAIL}  # Mail to which info on the run of assemble and QC should be sent
 if len(init_mail) == 0:
     init_mail = None
 add_to_log("init_mail:", init_mail, verbose=verbose)
 
-expid = "${EXPID}"  # Id of the experiment
+expid = ${EXPID}  # Id of the experiment
 add_to_log("expid:", expid, verbose=verbose)
-begin_date = "${begin_date}"  # Begin date of the data to post-process
-end_date = "${end_date}"  # End date of the data to post-process
+begin_date = ${begin_date}  # Begin date of the data to post-process
+end_date = ${end_date}  # End date of the data to post-process
 # Correct input dates if needed
 if isinstance(begin_date, six.string_types) and (len(begin_date) == 0 or begin_date == "None"):
     begin_date = None
@@ -102,31 +102,30 @@ else:
 add_to_log("mail:", mail, verbose=verbose)
 l_save_originals = ${LSAVEORIGINALS}  # If working with data from local dir, default is to save a copy after assembling (if any) and before post-pro
 add_to_log("l_save_originals:", l_save_originals, verbose=verbose)
-dont_save_list = "${DONT_SAVE_LIST}"  # File containing the list of files not to save
+dont_save_list = ${DONT_SAVE_LIST}  # File containing the list of files not to save
 if dont_save_list == "None":
     dont_save_list = None
 add_to_log("dont_save_list:", dont_save_list, verbose=verbose)
-dont_save_dir = "${DONT_SAVE_DIR}"  # Directory in which files not to save will be moved
+dont_save_dir = ${DONT_SAVE_DIR}  # Directory in which files not to save will be moved
 if dont_save_dir == "None":
     dont_save_dir = None
 add_to_log("dont_save_dir:", dont_save_dir, verbose=verbose)
 
-ioxkeepdir = "${IOXKEEPDIR}"  # Local dir containing simulation output (can be "" -> get data from IOXOUTARCH)
+ioxkeepdir = ${IOXKEEPDIR}  # Local dir containing simulation output (can be "" -> get data from IOXOUTARCH)
 if ioxkeepdir is not None and (not os.path.isdir(ioxkeepdir) or len(os.listdir(ioxkeepdir)) == 0):
     ioxkeepdir = None
 add_to_log("ioxkeepdir:", ioxkeepdir, verbose=verbose)
-ioxoutarch = "${IOXOUTARCH}"  # Archive server input dir (if IOXKEEPDIR is empty) and default output dir
-add_to_log("ioxoutarch:", ioxoutarch, verbose=verbose)
-altoutarch = "${ALTOUTARCH}"  # Archive server output dir (optional, default is IOXOUTARCH)
+ioxoutarch = ${IOXOUTARCH}  # Archive server input dir (if IOXKEEPDIR is empty) and default output dir
+altoutarch = ${ALTOUTARCH}  # Archive server output dir (optional, default is IOXOUTARCH)
 add_to_log("altoutarch:", altoutarch, verbose=verbose)
 if altoutarch is None:
     outarch = ioxoutarch
 else:
     outarch = altoutarch
 add_to_log("outarch:", outarch, verbose=verbose)
-workdir = "${WORKDIR}"  # Directory in which the treatment will be done
+workdir = ${WORKDIR}  # Directory in which the treatment will be done
 add_to_log("workdir:", workdir, verbose=verbose)
-reldir = "${RELDIR}"  # Relance directory
+reldir = ${RELDIR}  # Relance directory
 add_to_log("reldir:", reldir, verbose=verbose)
 raz_datadir = ${RAZ_DATADIR}  # When getting files from hendrix, default is to re-use already dowloaded data
 add_to_log("raz_datadir:", raz_datadir, verbose=verbose)
@@ -137,36 +136,36 @@ must_ncrcat = ${must_ncrcat}  # Should we assemble data from subdirs before any 
 add_to_log("must_ncrcat:", must_ncrcat, verbose=verbose)
 carry_on_ncrcat = ${carry_on_ncrcat}  # Should a begun ncr-catting be carried on?
 add_to_log("carry_on_ncrcat:", carry_on_ncrcat, verbose=verbose)
-split_freq = "${split_freq}"  # Either a file telling which split duration per (variable,table) or a MAXSIZE (Mbytes)
+split_freq = ${split_freq}  # Either a file telling which split duration per (variable,table) or a MAXSIZE (Mbytes)
 add_to_log("split_freq:", split_freq, verbose=verbose)
-upostpro = "${upostpro}"  # Script implementing datafiles post-processing
+upostpro = ${upostpro}  # Script implementing datafiles post-processing
 if upostpro in ["no", "None"]:
     upostpro = None
 add_to_log("upostpro:", upostpro, verbose=verbose)
-pre_upostpro = "${pre_upostpro}"  # Script implementing datafiles post-processing before ncrcatting
+pre_upostpro = ${pre_upostpro}  # Script implementing datafiles post-processing before ncrcatting
 if pre_upostpro in ["no", "None"]:
     pre_upostpro = None
 add_to_log("pre_upostpro:", pre_upostpro, verbose=verbose)
 
 QC_is_blocking = ${QC_is_blocking}  # Should the quality control check be blocking or not?
 add_to_log("QC_is_blocking:", QC_is_blocking, verbose=verbose)
-NCTIME = "${NCTIME}"  # NCTIME quality control script to be used
+NCTIME = ${NCTIME}  # NCTIME quality control script to be used
 if NCTIME in ["no", "None"]:
     NCTIME = None
 add_to_log("NCTIME:", NCTIME, verbose=verbose)
-nctime_excluded_files = "${nctime_excluded_files}"  # Files that should be excluded from nctime launch
+nctime_excluded_files = ${nctime_excluded_files}  # Files that should be excluded from nctime launch
 add_to_log("nctime_excluded_files:", nctime_excluded_files, verbose=verbose)
 nctime_max_proc = ${nctime_max_proc}  # Max proc number for NCTIME
 add_to_log("nctime_max_proc:", nctime_max_proc, verbose=verbose)
-PrePARE = "${PrePARE}"  # PrePARE script to be used
+PrePARE = ${PrePARE}  # PrePARE script to be used
 if PrePARE in ["no", "None"]:
     PrePARE = None
 add_to_log("PrePARE:", PrePARE, verbose=verbose)
-prepare_excluded_files = "${prepare_excluded_files}"  # Files that should be excluded from prepare launch
+prepare_excluded_files = ${prepare_excluded_files}  # Files that should be excluded from prepare launch
 add_to_log("prepare_excluded_files:", prepare_excluded_files, verbose=verbose)
 lfix_stdnames = ${lfix_stdnames}  #
 add_to_log("lfix_stdnames:", lfix_stdnames, verbose=verbose)
-PNQC = "${PNQC}"  # PNQC script to be used
+PNQC = ${PNQC}  # PNQC script to be used
 if PNQC in ["no", "None"]:
     PNQC = None
 add_to_log("PNQC:", PNQC, verbose=verbose)
@@ -187,7 +186,7 @@ listings_arch_dir = os.sep.join([outarch, ".."])
 add_to_log("listings_arch_dir:", listings_arch_dir, verbose=verbose)
 tmp_originals_ftput_dir = os.sep.join([tmp_ftput_dir, "output_originals"])
 add_to_log("tmp_originals_ftput_dir:", tmp_originals_ftput_dir, verbose=verbose)
-output_originals_archive_dir = os.sep.join([ioxoutarch, "..", "output_originals"])
+output_originals_archive_dir = os.sep.join([outarch, "..", "output_originals"])
 add_to_log("output_originals_archive_dir:", output_originals_archive_dir, verbose=verbose)
 
 
@@ -200,17 +199,20 @@ if ioxoutarch.startswith("~"):
     ioxoutarch = ioxoutarch.replace("~", "/home/{}".format(archive_user), 1)
 add_to_log("ioxoutarch:", ioxoutarch, verbose=verbose)
 
-datadir = "${DATADIR}"  # Directory in which the data will be placed on the current server
+datadir = ${DATADIR}  # Directory in which the data will be placed on the current server
 if ioxkeepdir is None:
     datadir = os.sep.join([workdir, "postpro{}".format(ioxoutarch.replace(os.sep, "%"))])
-elif not must_ncrcat and datadir is None:
+elif datadir is None and not must_ncrcat:
     datadir = ioxkeepdir
-elif must_ncrcat and datadir is None:
+elif datadir is None and must_ncrcat:
     datadir = os.sep.join([ioxkeepdir, "assembled"])
 add_to_log("datadir:", datadir, verbose=verbose)
 
 vtdirs_file = os.sep.join([datadir, "vtdirs_list_{}".format(sji)])
 add_to_log("vtdirs_file:", vtdirs_file, verbose=verbose)
+
+# Define the output file
+os.environ["MTOOL_STEP_LOGFILE"] = "assemble_and_QC.out"
 
 
 #---------------------------------------------------------------------------------------
@@ -391,8 +393,7 @@ if dont_save_list is not None:
 ########################################################################################
 # Add output files to the list of files to transfer
 ########################################################################################
-add_content_to_transfer_file(directory=datadir, archive_dir=output_originals_archive_dir, transfert_file=files_to_save,
-                             patterns=patterns)
+add_content_to_transfer_file(directory=datadir, archive_dir=outarch, transfert_file=files_to_save, patterns=patterns)
 
 ########################################################################################
 # If there are files to be stored on the archive server, do it
@@ -416,12 +417,12 @@ if os.path.isfile(listings_to_save):
         anything_to_transfer = len(content) > 0
     if anything_to_transfer:
         do_transfer(files_list=listings_to_save, mail=mail, max_trials=max_trials, ftuser=archive_user,
-                    ftarchive=archive_server, expid=expid, step="save post-processed", log=transfer_2_files_log,
+                    ftarchive=archive_server, expid=expid, step="save post-processed", log=transfer_2_listings_log,
                     remove_files=False)
-        add_to_transfer_file(current_file=transfer_2_files_log, archive_dir=listings_arch_dir,
+        add_to_transfer_file(current_file=transfer_2_listings_log, archive_dir=listings_arch_dir,
                              transfert_file=listings_to_save)
         do_transfer(files_list=listings_to_save, max_trials=max_trials, ftuser=archive_user, ftarchive=archive_server,
-                    expid=expid, step="save originals", remove_files=False)
+                    expid=expid, step="save post-processed", remove_files=False)
 
 ########################################################################################
 # Perform house keeping if needed

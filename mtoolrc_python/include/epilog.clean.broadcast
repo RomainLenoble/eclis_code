@@ -1,0 +1,6 @@
+import glob
+import os
+
+files_to_delete = glob.glob(os.sep.join(["[this:depot]", "mtool.bcast.*"]))
+for f in files_to_delete:
+    os.remove(f)

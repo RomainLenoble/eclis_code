@@ -16,7 +16,7 @@ import sys
 
 from .utilities import add_to_log, create_log_file, concatenate_files, find_fixed_size, check_files_size
 from .date_utilities import find_max_duration, is_interval_between_dates_ok, is_time_continue_between_files,\
-    convert_date_to_string, date_formats, find_next_date, check_time_continuity
+    convert_date_to_string, date_formats, find_next_date, check_time_continuity, convert_string_to_date
 from .mail_sender import send_mail
 from .multiprocessing_interface import launch_several_processes
 
@@ -119,13 +119,18 @@ def find_info_from_input_dir(input_dir):
     if len(directory_name) > 0:
         if len(directory_name) == 1:
             directory_name = directory_name[0]
-        elif "_" in directory_name[-1]:
+        elif len(directory_name) > 1 and "_" in directory_name[-1]:
             directory_name = directory_name[-1]
-        else:
+        elif len(directory_name) > 2 and "_" in directory_name[-2]:
             directory_name = directory_name[-2]
-    var = directory_name.split("_")[1]
-    table = directory_name.split("_")[2]
-    grid = directory_name.split("_")[3]
+        else:
+            raise ValueError("Directory name %s do not seem to be well structured..." % directory_name)
+    else:
+        raise ValueError("Directory name %s do not seem to be well structured..." % directory_name)
+    directory_name = directory_name.split("_")
+    var = directory_name[1]
+    table = directory_name[2]
+    grid = directory_name[3]
     return var, table, grid
 
 
@@ -147,7 +152,7 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
 
     # Determine the log path and create the directory
     if os.path.isfile(max_size):
-        log = create_log_file(output_dir=output_dir, args=[input_dir], verbose=verbose)
+        log = create_log_file(output_dir=output_dir, args=[os.path.basename(input_dir)], verbose=verbose)
     else:
         log = create_log_file(output_dir=output_dir, args=[var, grid, table], verbose=verbose)
     add_to_log("Variable/table/Grid to process:", var, table, grid, logfile=log, verbose=verbose)
@@ -158,7 +163,7 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
     add_to_log("Change current directory to %s" % input_dir, logfile=log, verbose=verbose)
 
     # Find the files to be treated
-    allfiles = glob.glob(pattern)
+    allfiles = glob.glob(os.sep.join([input_dir, pattern]))
     allfiles = sorted(allfiles)
 
     # Initialize the list of files which are still to be assembled and add the files size, begin date and end date
@@ -179,6 +184,7 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
 
     # Call specific treatments
     if len(files) > 0:
+        add_to_log("Is max size %s a file?" % max_size, os.path.isfile(max_size), logfile=log, verbose=verbose)
         if os.path.isfile(max_size):
             add_to_log("Deal with split freqs file", max_size, logfile=log, verbose=verbose)
             do_ncrcat_dir_by_time(output_dir=output_dir, max_size=max_size, testing=testing, hdl=hdl, verbose=verbose,
@@ -241,20 +247,27 @@ def do_ncrcat_dir_by_time(output_dir, max_size, testing, hdl, verbose, var, tabl
 
     # Find the correct list of files to concatenate
     i_begin = 0
-    i_end = len(files)
+    i_end = len(files) - 1
     while (i_begin <= i_end) and (i_begin < len(files)):
         add_to_log("Indexes between %d and %d are treated" % (i_begin, i_end), logfile=log, verbose=verbose)
         test = False
-        while not test and i_begin < i_end:
-            if is_interval_between_dates_ok(first_date=begins[i_begin], last_date=ends[i_end],
-                                            interval_type=max_duration_type, interval_duration=max_duration_value,
-                                            allow_less=True):
-                if is_time_continue_between_files(first_date=begins[i_begin:i_end + 1],
-                                                  last_date=ends[i_begin:i_end + 1]):
+        while i_begin < i_end and not test:
+            add_to_log("Begin and end strings:", begins[i_begin], ends[i_end])
+            begin = convert_string_to_date(begins[i_begin])
+            end = convert_string_to_date(ends[i_end])
+            add_to_log("First and last dates treated", begin, end, logfile=log, verbose=verbose)
+            if is_interval_between_dates_ok(first_date=begin, last_date=end, interval_type=max_duration_type,
+                                            interval_duration=max_duration_value, allow_less=True, log=log,
+                                            verbose=verbose):
+                add_to_log("Interval between dates corresponds", logfile=log, verbose=verbose)
+                if check_time_continuity(begins=begins[i_begin:i_end + 1], ends=ends[i_begin:i_end + 1]):
                     test = True
+                    add_to_log("Time is continued between files", logfile=log, verbose=verbose)
                 else:
+                    add_to_log("Time is not continued between files", logfile=log, verbose=verbose)
                     i_end -= 1
             else:
+                add_to_log("Interval between dates does not correspond", logfile=log, verbose=verbose)
                 i_end -= 1
         if not test:
             # Copy only the first file
@@ -263,13 +276,15 @@ def do_ncrcat_dir_by_time(output_dir, max_size, testing, hdl, verbose, var, tabl
             test = True
         if test:
             # Concatenate the files that where found and go on with the next ones
-            add_to_log("Concatenate the following list of files:", files[i_begin:i_end], logfile=log, verbose=verbose)
-            concatenate_files(list_files=files[i_begin:i_end], list_begins=begins[i_begin:i_end],
+            add_to_log("Concatenate the following list of files:", files[i_begin:i_end + 1], logfile=log,
+                       verbose=verbose)
+            concatenate_files(list_files=files[i_begin:i_end + 1], list_begins=begins[i_begin:i_end + 1],
                               output_dir=output_dir, hdl=hdl, uuidgen=str(uuid.uuid4()), log=log,
                               testing=testing, verbose=verbose, no_delete=no_delete)
-            i_begin = i_end
-            i_end = len(files)
+            i_begin = i_end + 1
+            i_end = len(files) - 1
         else:
+            add_to_log("Unable to cut the files into coherent periods...", logfile=log, verbose=verbose)
             raise Exception("Unable to cut the files into coherent periods...")
 
 

@@ -23,19 +23,21 @@ END_DATE=""
 
 LSAVEORIGINALS=1
 
-PROJECT=CMIP6
+GROUP=CMIP6
+PROJECT="default"
 PATTERNS="*nc"
 DontSaveList=""         # a file containing a list of erroneous files that shouldn't be saved
 QC_is_blocking=1
 DONT_SEND=0
 
-while getopts m:e:M:u:H:F:a:c:C:iQ:s:p:b:l:n:o:j:hxz:g:r:N:P:q:B:E: opt
+while getopts m:e:M:u:H:F:a:c:C:iQ:s:p:b:l:n:o:j:hxz:g:G:r:N:P:q:B:E: opt
 do
     case  $opt in
 	m) RUNMAIL=$OPTARG ;;
 	e) EXPID=$OPTARG; [ ${OPTARG:0:1} = "-" ] && echo "EXP cannot begin with '-'" && exit ;;
 	M) MIP=$OPTARG ;;
-	g) PROJECT=$OPTARG ;;
+	g) GROUP=$OPTARG ;;
+  G) PROJECT=$OPTARG ;;
 	u) user=$OPTARG ; [ ${OPTARG:0:1} = "-" ] && echo "USER cannot begin with '-'" && exit ;;
 	H) huser=$OPTARG ;;
 	F) FTUSER=$OPTARG ;;
@@ -86,6 +88,7 @@ Optionnels :
 \t-H USER_HENDRIX  Quel user cible sur hendrix (par défaut : idem -u USER)
 \t-F USER_FTPUT    Quel user utiliser pour FTPUT (par défaut : idem -u USER)
 \t-g GROUP         Pour simus non CMIP6 : champ GROUP d'Eclis (ça rend le MIP optionnel)
+\t-G PROJECT       Pour spécifier le projet auquel se rattache la simulation (ex ALADIN), defaut default
 \t-a from_archive  Faut-il aller chercher les données sur hendrix (0/1) (defaut 0)
 \t-c NCRCAT        Faut-il assembler les données (0/1) (defaut : 1); ne sert que si a=0
 \t-C CARRY_ON      Faut-il poursuivre un assemblage pas terminé (0/1) (defaut : 0)
@@ -127,7 +130,7 @@ $setx
 
 [ -z $RUNMAIL ] && echo "Argument '-m MAIL' is mandatory" && exit
 [ -z $EXPID ] && echo "Argument '-e EXPID' is mandatory" && exit
-[ -z "${PROJECT}${MIP}" ] && echo "Argument '-M MIP' or '-g GROUP' is mandatory" && exit
+[ -z "${GROUP}${MIP}" ] && echo "Argument '-M MIP' or '-g GROUP' is mandatory" && exit
 [ "$DontSaveList" ] && [ ! -f $DontSaveList ] && echo "Cannot find $DontSaveList" && exit
 [ -z $huser ] && huser=$user
 
@@ -146,7 +149,7 @@ $setx
 ################################################################
 
 #IOXOUTARCH is the input dir if from_hendrix=1; and ouput_dir if from_hendrix=0
-IOXOUTARCH=/home/${user}/$PROJECT/${MIP}/${EXPID}/iox/output
+IOXOUTARCH=/home/${user}/$GROUP/${MIP}/${EXPID}/iox/output
 
 if [[ ! $do_QC -eq 1 ]] ; then
   do_nctime=0
@@ -169,13 +172,13 @@ elif [[ ! $do_pnqc -eq 1 ]] || [[ -z $do_pnqc ]] ; then
   PNQC=""
 fi
 
-eval CONFDIR=~${user}/relances/$PROJECT/${MIP}/${EXPID}
+eval CONFDIR=~${user}/relances/$GROUP/${MIP}/${EXPID}
 if [ $user = $(whoami) ] ; then
     # Use actual relance dir for listings
     RELDIR=$CONFDIR
 else
     # Create a dedicated dir for listings and (if requested) assembled data
-    RELDIR=/scratch/work/$(whoami)/postpros/$PROJECT/$MIP/$EXPID ;
+    RELDIR=/scratch/work/$(whoami)/postpros/$GROUP/$MIP/$EXPID ;
     mkdir -p $RELDIR $RELDIR/listings
 fi
 echo "Listings will be available in directory $RELDIR/listings"
@@ -183,7 +186,7 @@ echo "Listings will be available in directory $RELDIR/listings"
 
 if [ $from_hendrix -eq 0 ] ; then
     # if data are still stored on /scratch, compute and set input dir name
-    IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$PROJECT/${MIP}/${EXPID}}
+    IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$GROUP/${MIP}/${EXPID}}
     # Set a working dir name if data dir belongs to another user
     if [ $user != $(whoami) ] ; then
 	# Cannot use default DATADIR, which we do not own
@@ -197,7 +200,7 @@ fi
 if [ $from_hendrix -ne 0 ] || [ $user != $(whoami) ] ; then
     # data are taken from hendrix or default hendrix output dir belongs to another user ->
     # want to set explicitly an output dir which is not the input dir
-    ALTOUTARCH=/home/$(whoami)/$PROJECT/${MIP}/${EXPID}/iox/output_postprocessed
+    ALTOUTARCH=/home/$(whoami)/$GROUP/${MIP}/${EXPID}/iox/output_postprocessed
 fi
 SPLIT_FREQ=${CONFDIR}/splitfreqs.dat
 if [ ! -f $SPLIT_FREQ ] ; then
@@ -217,5 +220,5 @@ eval $OTHER_SETTINGS
 eval $JOB_SETTINGS
 [ "$setx" = "set -x" ] && verbose=1 || verbose=0
 export archive_user=$huser
-export EXPID RUNMAIL PATTERNS NCTIME PREPARE PNQC IOXOUTARCH RELDIR ALTOUTARCH DATADIR QC_is_blocking IOXKEEPDIR DontSaveList FTUSER SPLIT_FREQ
+export EXPID RUNMAIL PATTERNS NCTIME PREPARE PNQC IOXOUTARCH RELDIR ALTOUTARCH DATADIR QC_is_blocking IOXKEEPDIR DontSaveList FTUSER SPLIT_FREQ PROJECT
 python $here/assemble_and_QC_rewrite.py --must_ncrcat=$NCRCAT --DONT_SEND=$DONT_SEND --carry_on_ncrcat=$CARRY_ON --LSAVEORIGINALS=$LSAVEORIGINALS --verbose=$verbose >> $jobout 2>&1

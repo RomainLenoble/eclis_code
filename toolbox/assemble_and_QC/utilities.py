@@ -125,9 +125,11 @@ def concatenate_files(list_files, list_begins, output_dir, hdl, uuidgen, log, to
     if testing:
         add_to_log("Cat-ing theses files %s" % list_files, logfile=log, verbose=verbose)
     if len(list_files) <= 0:
+        add_to_log("Void list of files", logfile=log, verbose=verbose)
         raise ValueError("Void list of files")
     elif len(list_files) == 1:
         list_files = list_files[0]
+        add_to_log("Deal with the concatenation of a single file", list_files, verbose=verbose, logfile=log)
         if testing:
             name = os.path.basename(list_files)
             name.replace(".nc", "_{}.nc".format(str(total_size)))
@@ -135,20 +137,32 @@ def concatenate_files(list_files, list_begins, output_dir, hdl, uuidgen, log, to
             add_to_log("Create %s" % name, logfile=log, verbose=verbose)
         else:
             shutil.copy(list_files, output_dir)
+            add_to_log("Copy the file to", output_dir, verbose=verbose, logfile=log)
     else:
         actual_begin = list_begins[0]
         old_begin = list_begins[-1]
         name = list_files[-1].replace(old_begin, actual_begin, 1)
+        name = os.sep.join([output_dir, os.path.basename(name)])
+        add_to_log("The name of the newly concatenate file will be", name, verbose=verbose, logfile=log)
         if testing:
             name = name.replace(".nc", "_{}.nc".format(str(total_size)))
-            open(os.path.sep.join([output_dir, name]), "a").close()
+            open(name, "a").close()
             add_to_log("Create %s" % name, logfile=log, verbose=verbose)
         else:
-            subprocess.check_call('ncrcat -h -H -O {} {}'.format(" ".join(list_files),
-                                                                 os.path.sep.join([output_dir, name])), shell=True)
-            subprocess.check_call('ncatted -h -O -a tracking_id,global,m,c,"hdl:{}/{}" {}'
-                                  .format(hdl, uuidgen, os.path.sep.join([output_dir, name])), shell=True)
+            add_to_log("Launch ncrcat...", verbose=verbose, logfile=log)
+            with open(log, "a") as logfic:
+                subprocess.check_call("ncrcat --version", shell=True, stdout=logfic)
+                command_line = 'ncrcat -h -H -O {} {}'.format(" ".join(list_files), name)
+                add_to_log(command_line, verbose=verbose, logfile=log)
+                subprocess.check_call(command_line, shell=True, stdout=logfic)
+            add_to_log("Launch ncatted...", verbose=verbose, logfile=log)
+            with open(log, "a") as logfic:
+                subprocess.check_call("ncatted --version", shell=True, stdout=logfic)
+                command_line = 'ncatted -h -O -a tracking_id,global,m,c,"hdl:{}/{}" {}'.format(hdl, uuidgen, name)
+                add_to_log(command_line, verbose=verbose, logfile=log)
+                subprocess.check_call(command_line, shell=True, stdout=logfic)
     if not testing and not no_delete:
+        add_to_log("Make house keeping", verbose=verbose, logfile=log)
         for a_file in list_files:
             os.remove(a_file)
 

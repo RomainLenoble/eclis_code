@@ -5,3 +5,10 @@
 #SBATCH --time=[this:elaps]
 #SBATCH --mem=[this:mem]
 #SBATCH --partition=M
+
+
+import os
+
+os.environ["ncrcat_command"] = "ncrcat"
+os.environ["ncatted_command"] = "ncatted"
+os.environ["ncks_command"] = "ncks"

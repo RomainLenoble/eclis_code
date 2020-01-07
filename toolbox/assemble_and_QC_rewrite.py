@@ -30,9 +30,13 @@ if not os.path.isdir(ECLIS):
     print("It was:", ECLIS)
     print("If post-processing is launched within a simulation, you may try to set variable ECLIS in [DIRREL]/[MNEMO].conf to a more recent version.")
     print("Else, point to a more recent version of job_postpro or try to export ECLIS variable before launch.")
+else:
+    print("The version of ECLIS used for the post-treatment is:", ECLIS)
 
 os.environ["ECLIS"] = ECLIS
 sys.path.append(ECLIS)
+print("Update the path and python path to include ECLIS:")
+print("PATH=%s" % os.environ["PATH"])
 # --------------------------------------------------------------------
 # Change the environment to use mtool
 # --------------------------------------------------------------------
@@ -77,7 +81,7 @@ def check_none_or_other(value):
     if value is None or value in ["", "none", "None"]:
         return None
     else:
-        return str(value)
+        return str(value).strip()
 
 
 parser = argparse.ArgumentParser()
@@ -131,8 +135,8 @@ parser.add_argument("--on_fly", default=os.environ.get("on_fly", False), type=ch
                     help="Is post-processing done on the fly?")
 parser.add_argument("--user", default=os.environ.get("user", os.environ["USER"]),
                     help="User who does the simulation")
-parser.add_argument("--archive_user", default=os.environ.get("archive_user", None), type=check_none_or_other,
-                    help="User on the archive server")
+parser.add_argument("--archive_user", default=os.environ.get("archive_user", os.environ["USER"]),
+                    type=check_none_or_other, help="User on the archive server")
 parser.add_argument("--archive_server", default=os.environ.get("archive_server", "hendrix.meteo.fr"),
                     help="Name of the archive server")
 parser.add_argument("--RUNMAIL", default=os.environ.get("RUNMAIL", None), type=check_none_or_other,
@@ -196,14 +200,10 @@ args = parser.parse_args()
 # --------------------------------------------------------------------
 args.ELAPSFRONT_AQC = reformat_time_limit(args.ELAPSFRONT_AQC)
 args.ELAPS_AQC = reformat_time_limit(args.ELAPS_AQC)
-if args.archive_user is None:
-    args.archive_user = args.user
 if args.nctime_excluded_files is None:
     args.nctime_excluded_files = args.prepare_excluded_files
 if len(args.patterns) == 0:
     args.patterns.append(os.environ.get("PATTERNS", "*.nc"))
-args.patterns = ", ".join(["'{}'".format(pattern) for pattern in args.patterns])
-args.patterns = "[{}]".format(args.patterns)
 
 
 # Temporary job and output files
@@ -212,6 +212,22 @@ tmp_file_name = random.randint(0, 999999)
 job_template = os.sep.join([ECLIS, "toolbox", "assemble_and_QC_template.py"])
 job = os.path.abspath("assemble_and_QC.{}.job".format(tmp_file_name))
 output = os.path.abspath("assemble_and_QC.{}.out".format(tmp_file_name))
+
+
+def format_string(a_dict):
+
+    def change_string(a_value):
+        if isinstance(a_value, six.string_types):
+            return "'%s'" % a_value
+        if isinstance(a_value, (str, tuple, set, dict, int)):
+            return str(a_value)
+        else:
+            return a_value
+
+    for (key, value) in a_dict.items():
+        a_dict[key] = change_string(value)
+    return a_dict
+
 
 substitute_dict = dict()
 for key in sorted(args.__dict__):
@@ -222,7 +238,10 @@ for key in sorted(args.__dict__):
         substitute_dict[key] = value
 substitute_dict["ECLIS"] = ECLIS
 substitute_dict["LOG"] = output
-substitute_dict["MTOOL_PYTHON_INTERPRETER"] = os.environ["MTOOL_PYTHON_INTERPRETER"]
+substitute_dict = format_string(substitute_dict)
+substitute_dict["MTOOL_PYTHON_INTERPRETER"] = os.environ.get("MTOOL_PYTHON_INTERPRETER", None)
+if substitute_dict["MTOOL_PYTHON_INTERPRETER"] is None:
+    raise ValueError("Could not found an interpreter")
 
 
 # --------------------------------------------------------------------
@@ -252,7 +271,9 @@ with open(job, "w") as job_fic:
 # --------------------------------------------------------------------
 mtool_command = os.sep.join([os.environ["MTOOL_ROOT"], "bin", "mtool_filter.pl"])
 mtool_command = " ".join(["time", mtool_command])
-mtool_command = " ".join([mtool_command, job, os.environ["CM_SUBMIT_METHOD"], "--root={}".format(os.environ["MTOOL_ROOT"])])
+mtool_command = " ".join([mtool_command, job, os.environ["CM_SUBMIT_METHOD"],
+                          "--root={}".format(os.environ["MTOOL_ROOT"])])
 print(mtool_command)
 rep = subprocess.check_output(mtool_command, shell=True, stderr=subprocess.STDOUT)
 print(rep)
+os.remove(job)

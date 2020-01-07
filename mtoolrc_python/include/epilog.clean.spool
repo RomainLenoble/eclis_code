@@ -1,0 +1,7 @@
+import os
+import shutil
+
+current_spool = os.sep.join(["[this:depot]", "..", "..", "spool", "[this:spool]"])
+if os.path.isdir(current_spool):
+    os.chdir(os.environ["HOME"])
+    shutil.rmtree(current_spool)
