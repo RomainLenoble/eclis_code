@@ -11,9 +11,12 @@ import subprocess
 import os
 import copy
 
+from .logger import get_logger
+
 
 def perform_post_processing(upostpro, datadir, expid, listings, maxproc, sji, log):
-    print("User defined post-processing (after ncrcat):", upostpro)
+    logger = get_logger()
+    logger.info("User defined post-processing (after ncrcat): %s" % upostpro)
     if upostpro is not None:
         subprocess_env = copy.deepcopy(os.environ)
         subprocess_env["EXPID"] = expid
@@ -25,4 +28,4 @@ def perform_post_processing(upostpro, datadir, expid, listings, maxproc, sji, lo
         time_init = time.time()
         with open(log, "a") as log_fic:
             subprocess.call(command_line, stdout=log_fic, stderr=log_fic, env=subprocess_env, shell=True)
-        print("Running time (in seconds):", time.time() - time_init)
+        logger.info("Running time (in seconds): %s" % (time.time() - time_init))

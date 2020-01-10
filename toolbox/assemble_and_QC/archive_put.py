@@ -14,6 +14,9 @@ import subprocess
 import smtplib
 import sys
 
+from .logger import get_logger, change_log_level
+from .multiprocessing_interface import launch_several_processes
+
 
 def parse_args():
     parser = argparse.ArgumentParser()
@@ -30,14 +33,33 @@ def parse_args():
     return parser.parse_args()
 
 
+def call_transfer(files_transfert, ftuser=os.environ["USER"], ftarchive="hendrix.meteo.fr", remove_files=True):
+    logger = get_logger()
+    local_file, archive_file = files_transfert
+    ftput_command = "ftput -o mkdir -u {} -h {} {} {}".format(ftuser, ftarchive, local_file, archive_file)
+    logger.debug("FTPUT command launched %s" % ftput_command)
+    try:
+        out = subprocess.check_output(ftput_command, shell=True)
+        logger.debug(out)
+        # This test should be useless (an error is raised in case of not existing file)
+        if "FT_OK" in str(out):
+            logger.debug("File transfer OK for %s" % local_file)
+            if remove_files:
+                os.remove(local_file)
+                return None
+        else:
+            logger.warning("File transfer nOK for %s" % local_file)
+            return local_file
+    except subprocess.CalledProcessError:
+        logger.warning("File transfer nOK for %s" % local_file)
+        return local_file
+
+
 def do_transfer(files_list, mail=None, max_trials=5, ftuser=os.environ["USER"], ftarchive="hendrix.meteo.fr",
-                expid="unknown", step="unknown", log=None, remove_files=True):
-    if log is not None:
-        log_fic = open(log, "w")
-        old_stdout = sys.stdout
-        old_stderr = sys.stderr
-        sys.stdout = log_fic
-        sys.stderr = log_fic
+                expid="unknown", step="unknown", log=None, remove_files=True, verbose=False, max_procs=1):
+    logger = get_logger()
+    if verbose:
+        change_log_level("debug")
     if mail is not None and len(mail) == 0:
         mail = None
     # Read the files to be transfered
@@ -47,25 +69,17 @@ def do_transfer(files_list, mail=None, max_trials=5, ftuser=os.environ["USER"], 
             to_transfer.append(line.split(" "))
     nb_files = len(to_transfer)
     os.remove(files_list)
+    logger.debug("Files to transfer: %s" % to_transfer)
 
     trial = 0
 
     while len(to_transfer) > 0 and trial < max_trials:
         trial += 1
-        tmp_to_transfer = list()
-        for (local_file, archive_file) in to_transfer:
-            try:
-                out = subprocess.check_output("ftput -o mkdir -u {} -h {} {} {}".format(ftuser, ftarchive, local_file,
-                                                                                        archive_file), shell=True)
-                # This test should be useless (an error is raised in case of not existing file)
-                if "FT_OK" in str(out):
-                    if remove_files:
-                        os.remove(local_file)
-                else:
-                    tmp_to_transfer.append([local_file, archive_file])
-            except subprocess.CalledProcessError:
-                tmp_to_transfer.append([local_file, archive_file])
-        to_transfer = tmp_to_transfer
+        logger.debug("Trial's number %d" % trial)
+        tmp_to_transfer = launch_several_processes(call_transfer, list_values=to_transfer, max_procs=max_procs,
+                                                   fixed_options=dict(ftuser=ftuser, ftarchive=ftarchive,
+                                                                      remove_files=remove_files))
+        to_transfer = [f for f in tmp_to_transfer if f is not None]
 
     if len(to_transfer) > 0:
         msg_content = "After {} transfer trials, transfer failure for the following files\n".format(trial) + \
@@ -79,15 +93,10 @@ def do_transfer(files_list, mail=None, max_trials=5, ftuser=os.environ["USER"], 
             smtp.close()
     else:
         msg_content = "Transfer successful for {} files [ after {} trial(s) ]".format(nb_files, trial)
-    print(msg_content)
+    logger.info(msg_content)
 
     if len(to_transfer) > 0:
         raise Exception("Could not put all files...")
-
-    if log is not None:
-        sys.stdout = old_stdout
-        sys.stderr = old_stderr
-        log_fic.close()
 
 
 if __name__ == "__main__":

@@ -11,6 +11,10 @@ import smtplib
 import shutil
 import subprocess
 import glob
+import sys
+import inspect
+
+from .logger import get_logger
 
 
 class AssembleAndQCError(Exception):
@@ -47,10 +51,15 @@ def add_to_transfer_file(current_file, archive_dir, transfert_file):
 
 
 def add_content_to_transfer_file(directory, archive_dir, transfert_file, patterns):
+    logger = get_logger()
     for pattern in patterns:
+        logger.debug("Deal with pattern: %s" % pattern)
         files_list = glob.glob(os.sep.join([directory, pattern]))
+        logger.debug("Elements found: %s" % files_list)
         files_list = [f for f in files_list if os.path.isfile(f)]
+        logger.debug("Files found: %s" % files_list)
         for f in files_list:
+            logger.debug("Add file to %s to transfer list %s" % (f, transfert_file))
             add_to_transfer_file(current_file=f, archive_dir=archive_dir, transfert_file=transfert_file)
 
 
@@ -65,46 +74,6 @@ def move_file_and_add_to_transfer_file(current_file, archive_dir, tmp_dir, trans
     else:
         local_filename = os.path.abspath(current_file)
     add_to_transfer_file(local_filename, archive_dir, transfert_file)
-
-
-def add_to_log(*args, **kwargs):
-    """
-    Add string to the logfile if verbose level is set accordingly.
-    :param args: string to be writen
-    :param kwargs: must contain logfile (name of the log file) and verbose (boolean used to set the verbose level)
-    """
-    logfile = kwargs.get("logfile", None)
-    verbose = kwargs.get("verbose", False)
-    if verbose:
-        if logfile is None:
-            print(*args)
-        else:
-            with open(logfile, "a") as f:
-                f.write(" ".join([str(arg) for arg in args]))
-                f.write("\n")
-
-
-def create_log_file(output_dir, args, verbose=False):
-    """
-    Create the log file
-    :param six.string_types output_dir: directory in which outputs are produced
-    :param list of six.string_types args: arguments to be used in logfile name
-    :param bool verbose: verbose level
-    :return: the log file name
-    """
-    log_dir = os.path.sep.join([output_dir, "log"])
-    log = os.path.sep.join([log_dir, "_".join(args) + ".txt"])
-    if os.path.exists(log):
-        os.remove(log)
-    try:
-        os.makedirs(log_dir)
-    except OSError:
-        pass
-    finally:
-        if not os.path.isdir(log_dir):
-            raise OSError("Could not create log directory %s" % log_dir)
-        add_to_log("Create the log directory %s" % os.path.sep.join([output_dir, "log"]), logfile=log, verbose=verbose)
-    return log
 
 
 def concatenate_files(list_files, list_begins, output_dir, hdl, uuidgen, log, total_size=0, testing=False,
@@ -122,48 +91,47 @@ def concatenate_files(list_files, list_begins, output_dir, hdl, uuidgen, log, to
     :param bool verbose: should the code be launched in verbose mode?
     :param bool no_delete: should the files be deleted once catting is done?
     """
+    logger = get_logger()
     if testing:
-        add_to_log("Cat-ing theses files %s" % list_files, logfile=log, verbose=verbose)
+        logger.debug("Cat-ing theses files %s" % list_files)
     if len(list_files) <= 0:
-        add_to_log("Void list of files", logfile=log, verbose=verbose)
+        logger.error("Void list of files")
         raise ValueError("Void list of files")
     elif len(list_files) == 1:
-        list_files = list_files[0]
-        add_to_log("Deal with the concatenation of a single file", list_files, verbose=verbose, logfile=log)
+        logger.debug("Deal with the concatenation of a single file", list_files[0])
         if testing:
-            name = os.path.basename(list_files)
+            name = os.path.basename(list_files[0])
             name.replace(".nc", "_{}.nc".format(str(total_size)))
             open(os.path.sep.join([output_dir, name]), "a").close()
-            add_to_log("Create %s" % name, logfile=log, verbose=verbose)
+            logger.debug("Create %s" % name)
         else:
-            shutil.copy(list_files, output_dir)
-            add_to_log("Copy the file to", output_dir, verbose=verbose, logfile=log)
+            shutil.copy(list_files[0], output_dir)
+            logger.debug("Copy the file to %s" % output_dir)
     else:
         actual_begin = list_begins[0]
         old_begin = list_begins[-1]
         name = list_files[-1].replace(old_begin, actual_begin, 1)
         name = os.sep.join([output_dir, os.path.basename(name)])
-        add_to_log("The name of the newly concatenate file will be", name, verbose=verbose, logfile=log)
+        logger.debug("The name of the newly concatenate file will be %s" % name)
         if testing:
             name = name.replace(".nc", "_{}.nc".format(str(total_size)))
             open(name, "a").close()
-            add_to_log("Create %s" % name, logfile=log, verbose=verbose)
+            logger.debug("Create %s" % name)
         else:
-            add_to_log("Launch ncrcat...", verbose=verbose, logfile=log)
-            with open(log, "a") as logfic:
-                subprocess.check_call("ncrcat --version", shell=True, stdout=logfic)
-                command_line = 'ncrcat -h -H -O {} {}'.format(" ".join(list_files), name)
-                add_to_log(command_line, verbose=verbose, logfile=log)
-                subprocess.check_call(command_line, shell=True, stdout=logfic)
-            add_to_log("Launch ncatted...", verbose=verbose, logfile=log)
-            with open(log, "a") as logfic:
-                subprocess.check_call("ncatted --version", shell=True, stdout=logfic)
-                command_line = 'ncatted -h -O -a tracking_id,global,m,c,"hdl:{}/{}" {}'.format(hdl, uuidgen, name)
-                add_to_log(command_line, verbose=verbose, logfile=log)
-                subprocess.check_call(command_line, shell=True, stdout=logfic)
+            logger.debug("Launch ncrcat...")
+            logger.debug(subprocess.check_output("ncrcat --version", shell=True))
+            command_line = 'ncrcat -h -H -O {} {}'.format(" ".join(list_files), name)
+            logger.debug(command_line)
+            logger.debug(subprocess.check_output(command_line, shell=True))
+            logger.debug("Launch ncatted...")
+            logger.debug(subprocess.check_output("ncatted --version", shell=True))
+            command_line = 'ncatted -h -O -a tracking_id,global,m,c,"hdl:{}/{}" {}'.format(hdl, uuidgen, name)
+            logger.debug(command_line)
+            logger.debug(subprocess.check_output(command_line, shell=True))
     if not testing and not no_delete:
-        add_to_log("Make house keeping", verbose=verbose, logfile=log)
+        logger.debug("Make house keeping")
         for a_file in list_files:
+            logger.debug("Remove %s" % a_file)
             os.remove(a_file)
 
 

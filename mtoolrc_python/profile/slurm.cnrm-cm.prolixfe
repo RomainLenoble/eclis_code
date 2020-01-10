@@ -49,7 +49,7 @@ def mytrace(frame, event, arg):
     return mytrace
 
 
-sys.settrace(traceit)
+# sys.settrace(traceit)
 
 module("purge")
 module("add", "intel/16.1.150")

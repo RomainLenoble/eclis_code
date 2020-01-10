@@ -9,7 +9,7 @@ from __future__ import unicode_literals, print_function, absolute_import, divisi
 import datetime
 import re
 
-from .utilities import add_to_log
+from .logger import get_logger
 
 
 # Dates format tools
@@ -47,13 +47,16 @@ def convert_string_to_date(a_date):
     :param six.string_types a_date: a string containing a date
     :return datetime.datetime: a datetime object corresponding to the date
     """
+    logger = get_logger()
     if not re.compile(r"\d+").match(a_date):
+        logger.error("The input string is not a date: %s" % a_date)
         raise ValueError("The input string is not a date: %s" % a_date)
     length = len(a_date)
     if length in [4, 6, 8, 10, 12, 14]:
         # The index of the date format is 0 for 4-digits date, 1 for 6-digits date...
         pattern = date_formats[(length - 4) // 2]
     else:
+        logger.error("The entry date has a length of %d, can not handle it" % len(a_date))
         raise ValueError("The entry date has a length of %d, can not handle it" % len(a_date))
     new_date = datetime.datetime.strptime(a_date, pattern)
     return new_date
@@ -75,7 +78,7 @@ def convert_date_to_string(a_date, format_index):
     return "".join(rep[0:format_index + 1])
 
 
-def find_max_duration(max_size, var, table, log=None, verbose=False):
+def find_max_duration(max_size, var, table):
     """
     Find the max duration for a variable and a table from split frequencies file
     :param six.string_types max_size: split frequencies file name
@@ -83,42 +86,39 @@ def find_max_duration(max_size, var, table, log=None, verbose=False):
     :param six.string_types table: table to be treated
     :return int,six.string_types: max duration and unit
     """
-    add_to_log("Opening max size file", max_size, verbose=verbose, logfile=log)
+    logger = get_logger()
+    logger.debug("Opening max size file %s" % max_size)
     with open(max_size) as f:
         content = [tuple([value for value in l.split(" ") if len(value) > 0]) for l in f.readlines()]
-    add_to_log("Content found", content, verbose=verbose, logfile=log)
+    logger.debug("Content found %s" % content)
     max_durations = list(set([l[2] for l in content if len(l) > 2 and l[0] == var and l[1] == table]))
-    add_to_log("Max durations found", max_durations, len(max_durations), verbose=verbose, logfile=log)
+    logger.debug("Max durations found %s (len %s)" %(max_durations, len(max_durations)))
     if len(max_durations) == 0:
-        add_to_log("Can not get max duration for var %s and table %s in %s" % (var, table, max_size), verbose=verbose,
-                   logfile=log)
+        logger.error("Can not get max duration for var %s and table %s in %s" % (var, table, max_size))
         raise Exception("Can not get max duration for var %s and table %s in %s" % (var, table, max_size))
     elif len(max_durations) == 1:
         max_duration = max_durations[0]
-        add_to_log("First max duration taken", max_duration, verbose=verbose, logfile=log)
+        logger.debug("First max duration taken %s" % max_duration)
         match_regexp = max_duration_regexp.match(max_duration)
-        add_to_log("Max duration regexp match", match_regexp, verbose=verbose, logfile=log)
+        logger.debug("Max duration regexp match %s" % match_regexp)
         if match_regexp:
-            add_to_log("Match regexp groupdict:", match_regexp.groupdict(), verbose=verbose, logfile=log)
+            logger.debug("Match regexp groupdict: %s" % match_regexp.groupdict())
             duration = match_regexp.groupdict()["duration"]
             duration = int(duration)
             type = match_regexp.groupdict()["type"]
             type = dates_shortcut[type]
             return duration, type
         else:
-            add_to_log("Could not interpret max duration %s for var %s and table %s in %s" % (max_duration, var, table,
-                                                                                              max_size),
-                       verbose=verbose, logfile=log)
+            logger.error("Could not interpret max duration %s for var %s and table %s in %s" % (max_duration, var,
+                                                                                                table, max_size))
             raise Exception("Could not interpret max duration %s for var %s and table %s in %s" % (max_duration, var,
                                                                                                    table, max_size))
     else:
-        add_to_log("Found several max duration for var %s and table %s in %s" % (var, table, max_size), verbose=verbose,
-                   logfile=log)
+        logger.error("Found several max duration for var %s and table %s in %s" % (var, table, max_size))
         raise Exception("Found several max duration for var %s and table %s in %s" % (var, table, max_size))
 
 
-def is_interval_between_dates_ok(first_date, last_date, interval_type, interval_duration, allow_less=False, log=None,
-                                 verbose=False):
+def is_interval_between_dates_ok(first_date, last_date, interval_type, interval_duration, allow_less=False):
     """
     Check that the interval between to dates is equal or less than the one specified.
     :param datetime.datetime first_date: initial date
@@ -127,17 +127,16 @@ def is_interval_between_dates_ok(first_date, last_date, interval_type, interval_
     :param int interval_duration: duration of the interval
     :param bool allow_less: Can the duration between the two dates be less than the interval duration or should it be
                             strictly equal?
-    :param six.string_types log: log file
-    :param bool verbose: active verbose mode?
     :return bool: a boolean indicating whether the interval between the two dates is equal (or less if allowed) to the
                   interval's duration
     """
-    add_to_log("Interval type considered", interval_type, verbose=verbose, logfile=log)
+    logger = get_logger()
+    logger.debug("Interval type considered %s" % interval_type)
     if interval_type in ["year", "month"]:
         year = first_date.year
         month = first_date.month
-        add_to_log("First date year and month", year, month)
-        add_to_log("Interval duration and type", interval_duration, interval_type)
+        logger.debug("First date year and month %s %s" % (year, month))
+        logger.debug("Interval duration and type %s %s" % (interval_duration, interval_type))
         if interval_type == "year":
             year += interval_duration
         else:
@@ -145,10 +144,10 @@ def is_interval_between_dates_ok(first_date, last_date, interval_type, interval_
             while month > 12:
                 year += 1
                 month -= 12
-        add_to_log("First date + interval year and month", year, month)
+        logger.debug("First date + interval year and month %s %s" % (year, month))
         new_end_date = find_next_correct_date(year=year, month=month, day=first_date.day, hour=first_date.hour,
                                               minute=first_date.minute, second=first_date.second)
-        add_to_log("New end date found", new_end_date)
+        logger.debug("New end date found %s" % new_end_date)
         if allow_less:
             return last_date <= new_end_date
         else:
@@ -161,7 +160,8 @@ def is_interval_between_dates_ok(first_date, last_date, interval_type, interval_
         else:
             return delta == max_delta
     else:
-        raise ValueError("Unknown duration type %s", interval_type)
+        logger.error("Unknown duration type %s" % interval_type)
+        raise ValueError("Unknown duration type %s" % interval_type)
 
 
 def find_next_correct_date(year, month, day, hour, minute, second):
@@ -176,6 +176,7 @@ def find_next_correct_date(year, month, day, hour, minute, second):
     :param int second: seconds of the date
     :return datetime.datetime: object corresponding to the next existing date
     """
+    logger = get_logger()
     new_end_date = None
     offset = 0
     while new_end_date is None and day > 0:
@@ -185,6 +186,7 @@ def find_next_correct_date(year, month, day, hour, minute, second):
             day -= 1
             offset += 1
     if day <= 0:
+        logger.error("Could not find a correct date")
         raise ValueError("Could not find a correct date")
     if offset > 0:
         month += 1
@@ -193,18 +195,20 @@ def find_next_correct_date(year, month, day, hour, minute, second):
     return new_end_date
 
 
-def is_time_continue_between_files(first_date, last_date, log=None, verbose=False):
+def is_time_continue_between_files(first_date, last_date):
     """
     Check that two files represent time continuity
     :param six.string_types first_date: first date of the second file
     :param six.string_types last_date: last date of the first file
     :return bool: boolean indicating whether the two files are time-continued
     """
+    logger = get_logger()
     l_first = len(first_date)
     first_date = convert_string_to_date(first_date)
     last_date = convert_string_to_date(last_date)
     if first_date > last_date:
-        raise ValueError("The last date %s is before the first date %s", last_date, first_date)
+        logger.error("The last date %s is before the first date %s"% (last_date, first_date))
+        raise ValueError("The last date %s is before the first date %s" % (last_date, first_date))
     if l_first == 4:
         return is_interval_between_dates_ok(first_date=first_date, last_date=last_date, interval_type="year",
                                             interval_duration=1, allow_less=True)
@@ -224,10 +228,12 @@ def find_next_date(date, interval_type, interval_duration):
     :param int interval_duration: duration of the interval to be considered
     :return datetime.datetime: object corresponding to the input date shifted by the interval
     """
+    logger = get_logger()
     date_precision = str(len(date))
     if date_precision in dates_precision:
         date_precision = dates_precision[date_precision]
     else:
+        logger.error("Unknown length %d for a date" % date_precision)
         raise ValueError("Unknown length %d for a date" % date_precision)
     date = convert_string_to_date(date)
     # Deal with time precision (must go back from one time unity)
@@ -260,7 +266,8 @@ def find_next_date(date, interval_type, interval_duration):
     elif interval_type in ["day", "hour", "minute", "second"]:
         return date + datetime.timedelta(seconds=nb_seconds[interval_type] * interval_duration)
     else:
-        raise ValueError("Unknown duration type %s", interval_type)
+        logger.error("Unknown duration type %s" % interval_type)
+        raise ValueError("Unknown duration type %s" % interval_type)
 
 
 def check_time_continuity(begins, ends):

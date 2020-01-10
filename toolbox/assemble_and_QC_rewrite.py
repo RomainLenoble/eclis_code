@@ -23,7 +23,7 @@ import six
 # Directory in which the Assemble and QC are placed
 here = os.path.dirname(__file__)
 # Directory in which ECliS scripts are placed
-ECLIS = os.environ.get("ECLIS", os.sep.join([here, ".."]))
+ECLIS = os.sep.join([here, ".."])
 
 if not os.path.isdir(ECLIS):
     print("The version of ECLIS scripts used at experiment setup is no more available!")
@@ -50,7 +50,7 @@ set_eclis_environment()
 # Define useful functions
 # --------------------------------------------------------------------
 def reformat_time_limit(time_limit):
-    if ":" in time_limit:
+    if isinstance(time_limit, six.string_types) and ":" in time_limit:
         hh, mm, ss = time_limit.split(":")
         if int(mm) > 0:
             time_limit = 60 * int(hh) + int(mm)
@@ -64,7 +64,7 @@ def check_bool(value):
     if isinstance(value, bool):
         return value
     elif isinstance(value, six.string_types):
-        if value in ["", "0", "no", "None", "False"]:
+        if value in ["", "0", "no", "none", "None", "False"]:
             return False
         elif value in ["1", "yes", "True"]:
             return True
@@ -80,6 +80,8 @@ def check_bool(value):
 def check_none_or_other(value):
     if value is None or value in ["", "none", "None"]:
         return None
+    elif isinstance(value, six.string_types):
+        return value.strip()
     else:
         return str(value).strip()
 
@@ -97,11 +99,11 @@ parser.add_argument("--max_trials", default=5, type=int,
                     help="Max trials number for archive server transfer")
 parser.add_argument("--OUTPUTLOG", default="assemble_and_QC.out",
                     help="Output log file")
-parser.add_argument("--ELAPSFRONT_AQC", default=os.environ.get("ELAPSFRONT_AQC", "00:10:00"),
+parser.add_argument("--ELAPSFRONT_AQC", default=os.environ.get("ELAPSFRONT_AQC", "08:00:00"),
                     help="Transfer job time limit")
 parser.add_argument("--MEMFRONT_AQC", default=os.environ.get("MEMFRONT_AQC", "100Mb"),
                     help="Transfer job memory limit")
-parser.add_argument("--ELAPS_AQC", default=os.environ.get("ELAPS_AQC", "00:10:00"),
+parser.add_argument("--ELAPS_AQC", default=os.environ.get("ELAPS_AQC", 1440),
                     help="Compute job time limit")
 parser.add_argument("--MEM_AQC", default=os.environ.get("MEM_AQC", "60gb"),
                     help="Compute job memory limit")
@@ -117,12 +119,15 @@ parser.add_argument("--NPROC_AQC", default=os.environ.get("NPROC_AQC", 1), type=
                     help="Compute job process number")
 parser.add_argument("--NN_AQC", default=os.environ.get("NN_AQC", 1), type=int,
                     help="Compute job node number")
+parser.add_argument("--ACCOUNT", default=os.environ.get("ACCOUNT", ""), help="Other account to be used (e.g. mgie)")
 if os.uname()[1].startswith("beaufix") or os.uname()[1].startswith("prolix"):
     default_maxproc = 40
 else:
     default_maxproc = 1
 parser.add_argument("--maxproc", default=os.environ.get("maxproc", default_maxproc), type=int,
                     help="Compute job max process")
+parser.add_argument("--maxproc_ftput", default=os.environ.get("maxproc_ftput", default_maxproc), type=int,
+                    help="Ftput max simultaneous processes")
 parser.add_argument("--HDL", default=os.environ.get("HDL", "21.14100"),
                     help="...")
 parser.add_argument("--PROJECT", default=os.environ.get("PROJECT", "default"),
@@ -240,6 +245,11 @@ substitute_dict["ECLIS"] = ECLIS
 substitute_dict["LOG"] = output
 substitute_dict = format_string(substitute_dict)
 substitute_dict["MTOOL_PYTHON_INTERPRETER"] = os.environ.get("MTOOL_PYTHON_INTERPRETER", None)
+if substitute_dict["ACCOUNT"] == None:
+    substitute_dict["ACCOUNT"] = '""'
+    substitute_dict["USE_OTHER_ACCOUNT"] = '"no"'
+else:
+    substitute_dict["USE_OTHER_ACCOUNT"] = '"yes"'
 if substitute_dict["MTOOL_PYTHON_INTERPRETER"] is None:
     raise ValueError("Could not found an interpreter")
 

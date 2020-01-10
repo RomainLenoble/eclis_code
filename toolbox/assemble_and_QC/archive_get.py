@@ -12,16 +12,20 @@ import subprocess
 import re
 import time
 
-from .utilities import AssembleAndQCError, add_to_log
+from .utilities import AssembleAndQCError
+from .logger import get_logger, change_log_level
 
 
 def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, archive_user, log, patterns=["*.nc", ],
                                raz_datadir=False, verbose=False):
+    logger = get_logger()
+    if verbose:
+        change_log_level("debug")
     if not os.path.exists(datadir):
         os.makedirs(datadir)
     os.chdir(datadir)
     # if this dir has already been used for a transfer, test if for same patterns
-    add_to_log("Check if this directory have already been used for a transfer", verbose=verbose)
+    logger.debug("Check if this directory have already been used for a transfer")
     pattern_file = "patterns"
     if os.path.isfile(pattern_file):
         with open(pattern_file, "r") as pattern_fic:
@@ -34,9 +38,9 @@ def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, archive_user
         files_to_delete.extend(glob.glob("*nc"))
         files_to_delete.extend(glob.glob(pattern_file))
         files_to_delete.extend(glob.glob("*files_to_get"))
-        add_to_log("Remove the following files:", verbose=verbose)
+        logger.debug("Remove the following files:")
         for f in files_to_delete:
-            add_to_log(f, verbose=verbose)
+            logger.debug(f)
             os.remove(f)
     with open(pattern_file, "w") as pattern_fic:
         pattern_fic.writelines(patterns)
@@ -53,31 +57,31 @@ def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, archive_user
         os.remove(files_to_get)
         content = [" ".join([p for p in line.split() if len(p) > 0])
                    for line in content if not (line.startswith("GSSAPI"))]
-        add_to_log("Content found on the archive server", verbose=verbose)
+        logger.debug("Content found on the archive server")
         for line in content:
-            add_to_log(line, verbose=verbose)
+            logger.debug(line)
         content = [line.split()[8] for line in content if len(line.split()) > 8]
-        add_to_log("Files found on the archive server", verbose=verbose)
+        logger.debug("Files found on the archive server")
         for line in content:
-            add_to_log(line, verbose=verbose)
+            logger.debug(line)
         print("Filtering silently using", patterns)
         content = [line for line in content
                    if any([re.compile(pattern).match(line) is not None for pattern in patterns])]
-        add_to_log("Files found on the archive server and filtered by pattern", verbose=verbose)
+        logger.debug("Files found on the archive server and filtered by pattern")
         for line in content:
-            add_to_log(line, verbose=verbose)
+            logger.debug(line)
         list_of_files_to_get.extend(content)
     else:
-        add_to_log("Files containing files to get found:", files_to_get, verbose=verbose)
+        logger.debug("Files containing files to get found:", files_to_get)
         with open(files_to_get, "r") as files_to_get_fic:
             list_of_files_to_get.extend(files_to_get_fic.readlines())
         os.remove(files_to_get)
     # Filter existing files out of list in files_to_get
     print("Silently filtering existing files")
     list_of_files_to_get = [f for f in list_of_files_to_get if not(os.path.isfile(f))]
-    add_to_log("Files found on the archive server and filtered by pattern and existing files", verbose=verbose)
+    logger.debug("Files found on the archive server and filtered by pattern and existing files")
     for line in list_of_files_to_get:
-        add_to_log(line, verbose=verbose)
+        logger.debug(line)
     with open(files_to_get, "w") as files_to_get_fic:
         files_to_get_fic.write("\n".join(list_of_files_to_get))
     time_init = time.time()
@@ -90,6 +94,7 @@ def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, archive_user
                                    stdout=log_fic, stderr=log_fic, shell=True)
     print("Running time (in seconds):", time.time() - time_init)
     if rep != 0:
+        logger.error("Issue getting datafiles")
         raise AssembleAndQCError("Issue getting datafiles")
     else:
         os.remove(files_to_get)

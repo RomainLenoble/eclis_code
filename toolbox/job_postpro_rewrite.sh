@@ -29,8 +29,9 @@ PATTERNS="*nc"
 DontSaveList=""         # a file containing a list of erroneous files that shouldn't be saved
 QC_is_blocking=1
 DONT_SEND=0
+ONLY_MAKE_TRANSFER=0
 
-while getopts m:e:M:u:H:F:a:c:C:iQ:s:p:b:l:n:o:j:hxz:g:G:r:N:P:q:B:E: opt
+while getopts m:e:M:u:H:F:a:c:C:iQ:s:p:b:l:n:o:j:hxz:g:G:r:N:P:q:B:E:T opt
 do
     case  $opt in
 	m) RUNMAIL=$OPTARG ;;
@@ -60,6 +61,7 @@ do
 	o) OTHER_SETTINGS=$OPTARG ;;
 	j) JOB_SETTINGS=$OPTARG ;;
 	r) here=$OPTARG ;;
+  T) ONLY_MAKE_TRANSFER=1 ;;
 	x) setx="set -x" ;;
 	h) echo -e "
 $bn : pour re-traiter des données par assemble_and_QC, pour un peu tous les cas
@@ -92,6 +94,9 @@ Optionnels :
 \t-a from_archive  Faut-il aller chercher les données sur hendrix (0/1) (defaut 0)
 \t-c NCRCAT        Faut-il assembler les données (0/1) (defaut : 1); ne sert que si a=0
 \t-C CARRY_ON      Faut-il poursuivre un assemblage pas terminé (0/1) (defaut : 0)
+\t-T ONLY_MAKE_TRANSFER Faut-il lancer le transfert des fichiers uniquement (désactive l'assemblage, le post-traitement,
+                      le contrôle qualité et la sauvegarde des fichiers originaux) ? A n'utiliser que quand les fichiers
+                      finaux ont déjà été traités.
 \t-i               simu purement Incrémentale, assemblage sans objet
 \t-Q doQC          Faut-il activer le contrôle qualité par nctime et Prepare (default=1)
 \t-N do_nctime     Faut-il activer NCTIME (defaut, oui et utilisation du NCTIME sur /scratch/CMIP6/V2) ?
@@ -147,6 +152,15 @@ $setx
 ################################################################
 # No need to change anything below that line, usually
 ################################################################
+if [[ $ONLY_MAKE_TRANSFER -eq 1 ]] ; then
+  do_QC=0
+  do_nctime=0
+  do_prepare=0
+  do_pnqc=0
+  NCRCAT=0
+  LSAVEORIGINALS=0
+fi
+
 
 #IOXOUTARCH is the input dir if from_hendrix=1; and ouput_dir if from_hendrix=0
 IOXOUTARCH=/home/${user}/$GROUP/${MIP}/${EXPID}/iox/output
@@ -186,8 +200,11 @@ echo "Listings will be available in directory $RELDIR/listings"
 
 if [ $from_hendrix -eq 0 ] ; then
     # if data are still stored on /scratch, compute and set input dir name
-    IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$GROUP/${MIP}/${EXPID}}
-    # Set a working dir name if data dir belongs to another user
+    if [ $NCRCAT -eq 0 ] && [ "$user" = "$(whoami)" ]; then
+        IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$GROUP/${MIP}/${EXPID}/assembled}
+    else
+        IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$GROUP/${MIP}/${EXPID}}
+    fi    # Set a working dir name if data dir belongs to another user
     if [ $user != $(whoami) ] ; then
 	# Cannot use default DATADIR, which we do not own
 	DATADIR=$RELDIR/assembled
@@ -218,6 +235,10 @@ export jobout
 [ "$setdatadir" = "yes" ] && DATADIR=$IOXKEEPDIR
 eval $OTHER_SETTINGS
 eval $JOB_SETTINGS
+if [[ $ONLY_MAKE_TRANSFER -eq 1 ]] ; then
+  UPOSTPRO=""
+  PRE_UPOSTPRO=""
+fi
 [ "$setx" = "set -x" ] && verbose=1 || verbose=0
 export archive_user=$huser
 export EXPID RUNMAIL PATTERNS NCTIME PREPARE PNQC IOXOUTARCH RELDIR ALTOUTARCH DATADIR QC_is_blocking IOXKEEPDIR DontSaveList FTUSER SPLIT_FREQ PROJECT
