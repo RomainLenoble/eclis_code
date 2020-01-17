@@ -736,6 +736,7 @@ fi
        if [ ! -z "$UPDCLIARP" ] ; then
           cp $( FORCING $BCOND $RESYEAR $RESMONTH $YEAR_BCD ) Const.Clim
 #MTOOL include files=cnrm-cm.loop_begin
+#MTOOL include files=COMPUTE_BEFORE_NO_INTERNAL_LOOP
             [ "$FORBCA" ] && ln -sf $( FORCING $FORBCA $YEAR $MONTH $YEAR_BCA ) aero_bc
             [ "$FORORA" ] && ln -sf $( FORCING $FORORA $YEAR $MONTH $YEAR_ORA ) aero_or
             [ "$FORSDA" ] && ln -sf $( FORCING $FORSDA $YEAR $MONTH $YEAR_SDA ) aero_sd

@@ -76,8 +76,12 @@ done
     ln -sf $( FORCING $FOREMISSO2H $YEAR $MONTH $YEAR_SO2H ) so2h
     ln -sf $( FORCING $FOREMISSOGF $YEAR $MONTH $YEAR_SOGF ) sogf
     ln -sf $( FORCING $FOREMISSOA  $YEAR $MONTH $YEAR_SOA  ) soa
-  else
-#MTOOL include files=cnrm-cm.loop_begin
+  fi
+
+#################################################################################
+
+[ PLUGIN_COMPUTE_BEFORE_NO_INTERNAL_LOOP]
+
     ln -sf $( FORCING $FOREMISBCFF $YEAR $MONTH $YEAR_BCFF ) bcff
     ln -sf $( FORCING $FOREMISBCGF $YEAR $MONTH $YEAR_BCGF ) bcgf
     ln -sf $( FORCING $FOREMISOMFF $YEAR $MONTH $YEAR_OMFF ) omff
@@ -86,9 +90,6 @@ done
     ln -sf $( FORCING $FOREMISSO2H $YEAR $MONTH $YEAR_SO2H ) so2h
     ln -sf $( FORCING $FOREMISSOGF $YEAR $MONTH $YEAR_SOGF ) sogf
     ln -sf $( FORCING $FOREMISSOA  $YEAR $MONTH $YEAR_SOA  ) soa
-#MTOOL include files=cnrm-cm.loop_end
-#MTOOL include files=cnrm-cm.date
-  fi
 
 ###############################################################################
 [ PLUGIN_COMPUTE_END ]
