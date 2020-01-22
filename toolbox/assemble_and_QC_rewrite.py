@@ -47,19 +47,24 @@ set_eclis_environment()
 
 
 # --------------------------------------------------------------------
-# Define useful functions
+# Build the parser and the check type functions needed
 # --------------------------------------------------------------------
 def reformat_time_limit(time_limit):
-    if isinstance(time_limit, six.string_types) and ":" in time_limit:
-        hh, mm, ss = time_limit.split(":")
-        if int(mm) > 0:
-            time_limit = 60 * int(hh) + int(mm)
+    if isinstance(time_limit, six.string_types):
+        if ":" in time_limit:
+            time_limit = time_limit.split(":")
+            # Build JJ:HH:MM:SS
+            for i in range(4 - len(time_limit)):
+                time_limit.insert(0, "00")
+            # Convert into minutes
+            time_limit = (int(time_limit[0] * 24) + int(time_limit[1])) * 60 + int(time_limit[2])
+        else:
+            time_limit = int(time_limit)
+    if not isinstance(time_limit, int):
+        raise argparse.ArgumentTypeError("Time limit should be an integer or a string [JJ:]HH:MM:SS.")
     return time_limit
 
 
-# --------------------------------------------------------------------
-# Build the parser and the check type functions needed
-# --------------------------------------------------------------------
 def check_bool(value):
     if isinstance(value, bool):
         return value
@@ -99,11 +104,11 @@ parser.add_argument("--max_trials", default=5, type=int,
                     help="Max trials number for archive server transfer")
 parser.add_argument("--OUTPUTLOG", default="assemble_and_QC.out",
                     help="Output log file")
-parser.add_argument("--ELAPSFRONT_AQC", default=os.environ.get("ELAPSFRONT_AQC", "08:00:00"),
+parser.add_argument("--ELAPSFRONT_AQC", default=os.environ.get("ELAPSFRONT_AQC", "08:00:00"), type=reformat_time_limit,
                     help="Transfer job time limit")
 parser.add_argument("--MEMFRONT_AQC", default=os.environ.get("MEMFRONT_AQC", "100Mb"),
                     help="Transfer job memory limit")
-parser.add_argument("--ELAPS_AQC", default=os.environ.get("ELAPS_AQC", 1440),
+parser.add_argument("--ELAPS_AQC", default=os.environ.get("ELAPS_AQC", 1440), type=reformat_time_limit,
                     help="Compute job time limit")
 parser.add_argument("--MEM_AQC", default=os.environ.get("MEM_AQC", "60gb"),
                     help="Compute job memory limit")
@@ -203,8 +208,6 @@ args = parser.parse_args()
 # --------------------------------------------------------------------
 # Define additional variables and fix some values
 # --------------------------------------------------------------------
-args.ELAPSFRONT_AQC = reformat_time_limit(args.ELAPSFRONT_AQC)
-args.ELAPS_AQC = reformat_time_limit(args.ELAPS_AQC)
 if args.nctime_excluded_files is None:
     args.nctime_excluded_files = args.prepare_excluded_files
 if len(args.patterns) == 0:
