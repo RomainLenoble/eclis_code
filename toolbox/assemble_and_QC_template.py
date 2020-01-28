@@ -287,7 +287,8 @@ if os.path.exists(files_to_save):
     if anything_to_transfer:
         do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=archive_user,
                     ftarchive=archive_server, expid=expid, step="save originals", log=transfer_1_files_log,
-                    verbose=verbose, max_procs=maxproc_ftput)
+                    verbose=verbose, max_procs=maxproc_ftput,
+                    remove_files=not(ioxkeepdir is not None and not must_ncrcat))
         add_to_transfer_file(current_file=transfer_1_files_log, archive_dir=listings_arch_dir,
                              transfert_file=listings_to_save)
 change_log_file(default=True)

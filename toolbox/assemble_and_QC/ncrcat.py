@@ -178,11 +178,16 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
     begins = list()
     ends = list()
     for a_file in allfiles:
-        a_match = regexp.match(a_file).groupdict()
-        files.append(a_file)
-        sizes.append(os.path.getsize(a_file))
-        begins.append(a_match["date_begin"])
-        ends.append(a_match["date_end"])
+        a_match = regexp.match(a_file)
+        if a_match is not None:
+            a_match = a_match.groupdict()
+            files.append(a_file)
+            sizes.append(os.path.getsize(a_file))
+            begins.append(a_match["date_begin"])
+            ends.append(a_match["date_end"])
+        else:
+            logger.error("The following file does not match regexp: %s" % a_file)
+            raise ValueError("The following file does not match regexp: %s" % a_file)
 
     logger.info("The files to be concatenate are (name/size/begin date/end date):")
     for i in range(len(files)):

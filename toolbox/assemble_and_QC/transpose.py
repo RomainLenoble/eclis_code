@@ -22,14 +22,14 @@ from .logger import change_log_level, get_logger
 dirs_regexp = re.compile(r"\d{8}")
 
 
-def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_files_per_dir, upostpro, project,
-                       log=None):
+def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_files_per_dir, upostpro, project):
     logger = get_logger()
+    prefix_log = os.path.basename(input_dir)
     # Check that the input directory exists
-    logger.info("Deal with directory %s" % input_dir)
+    logger.info("%s: Deal with directory %s" % (prefix_log, input_dir))
     if not os.path.isdir(input_dir):
-        logger.error("Directory %s does not exist." % input_dir)
-        raise ValueError("Directory %s does not exist." % input_dir)
+        logger.error("%s: Directory %s does not exist." % (prefix_log, input_dir))
+        raise ValueError("%s: Directory %s does not exist." % (prefix_log, input_dir))
     # Determine which part of the file corresponds to the different variables that are interested
     if upostpro is None or "cordex" not in upostpro:
         if project == "ALADIN":
@@ -44,11 +44,11 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
         index_var = 7
         index_freq = 6
         index_grid = None
-    logger.debug("Indexes found for var, freq and grid: %d %d %d" %(index_var, index_freq, index_grid))
+    logger.debug("%s: Indexes found for var, freq and grid: %d %d %d" %(prefix_log, index_var, index_freq, index_grid))
 
     # Move to the input directory
     os.chdir(input_dir)
-    logger.debug("Change current directory to %s" % input_dir)
+    logger.debug("%s: Change current directory to %s" % (prefix_log, input_dir))
 
     # List all files contained in the input directory
     files_list = glob.glob(pattern)
@@ -66,40 +66,43 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
             grid = split_file[index_grid]
         else:
             grid = ""
-        if a_file.endswith("_fx.nc") or a_file.endswith("_fix.nc"):
+        if a_file.endswith("_fx.nc") or a_file.endswith("_fix.nc") or "fx" in freq or "fix" in freq:
             fix_files_dict[var][freq][grid].append(a_file)
         else:
             files_dict[var][freq][grid].append(a_file)
-    logger.debug("Find the following (var, freq, grid) tuple while filling the fixed fields dictionary:")
+    logger.debug("%s: Find the following (var, freq, grid) tuple while filling the fixed fields dictionary:" %
+                 prefix_log)
     for var in fix_files_dict:
         for freq in fix_files_dict[var]:
             for grid in fix_files_dict[var][freq]:
-                logger.debug("%s %s %s" % (var, freq, grid))
-    logger.debug("Find the following (var, freq, grid) tuple while filling the other fields dictionary:")
+                logger.debug("%s: %s %s %s" % (prefix_log, var, freq, grid))
+    logger.debug("%s: Find the following (var, freq, grid) tuple while filling the other fields dictionary:" %
+                 prefix_log)
     for var in files_dict:
         for freq in files_dict[var]:
             for grid in files_dict[var][freq]:
-                logger.debug("%s %s %s" % (var, freq, grid))
+                logger.debug("%s: %s %s %s" % (prefix_log, var, freq, grid))
 
     del files_list
 
     # Deal with fixed fields
-    logger.info("Deal with fixed fields")
-    for var in fix_files_dict:
-        for freq in fix_files_dict[var]:
-            if upostpro in ["no", ]:
+    logger.info("%s: Deal with fixed fields" % prefix_log)
+    if upostpro is not None and upostpro not in ["no", ]:
+        # Check this condition... Where the fixed fields should be put in the other cases?
+        for var in fix_files_dict:
+            for freq in fix_files_dict[var]:
                 for grid in fix_files_dict[var][freq]:
                     for a_file in fix_files_dict[var][freq][grid]:
-                        logger.debug("Copy %s to %s" % (a_file, os.path.sep.join([output_dir, a_file])))
+                        logger.debug("%s: Copy %s to %s" % (prefix_log, a_file, os.path.sep.join([output_dir, a_file])))
                         shutil.copy(a_file, os.path.sep.join([output_dir, a_file]))
 
     # Deal with other fields
-    logger.info("Deal with other fields")
+    logger.info("%s: Deal with other fields" % prefix_log)
     for var in files_dict:
         for freq in files_dict[var]:
             for grid in files_dict[var][freq]:
                 files_list = files_dict[var][freq][grid]
-                logger.debug("Treat (%s, %s, %s) files list: %s" % (var, freq, grid, files_list))
+                logger.debug("%s: Treat (%s, %s, %s) files list: %s" % (prefix_log, var, freq, grid, files_list))
                 check_list = ["_".join([var, freq]) == a_file for a_file in files_list]
                 if check_list.count(True) > 0:
                     new_list = list()
@@ -107,36 +110,36 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
                         if not isTrue:
                             new_list.append(a_file)
                         else:
-                            logger.warning("Issue with file %s" % a_file)
+                            logger.warning("%s: Issue with file %s" % (prefix_log, a_file))
                             shutil.move(a_file, outliers)
                     files_list = new_list
                     del new_list
 
                 id = "_".join([prefix, var, freq, grid])
-                logger.debug("The id is: %s" % id)
+                logger.debug("%s: The id is: %s" % (prefix_log, id))
 
                 if len(files_list) > max_nb_files_per_dir:
                     suffix = input_dir.split(os.path.sep)[-1][0:4]
                     out_dir = os.path.sep.join([output_dir, id, suffix])
                 else:
                     out_dir = os.path.sep.join([output_dir, id])
-                logger.debug("The output dir is: %s" % out_dir)
+                logger.debug("%s: The output dir is: %s" % (prefix_log, out_dir))
                 try:
                     os.makedirs(out_dir)
                 except OSError:
                     pass
                 finally:
                     if not os.path.isdir(out_dir):
-                        raise OSError("Could not create the output directory %s" % out_dir)
+                        raise OSError("%s: Could not create the output directory %s" % (prefix_log, out_dir))
 
                 for a_file in files_list:
                     new_place = os.path.sep.join([out_dir, a_file])
                     if not os.path.exists(new_place):
                         os.symlink(os.path.sep.join([input_dir, a_file]), new_place)
-                        logger.debug("Make symbolic link between %s and %s" %
-                                     (os.path.sep.join([input_dir, a_file]), new_place))
+                        logger.debug("%s: Make symbolic link between %s and %s" %
+                                     (prefix_log, os.path.sep.join([input_dir, a_file]), new_place))
 
-    logger.info("processed dir %s" % input_dir)
+    logger.info("%s: Processed dir %s" % (prefix_log, input_dir))
 
 
 def do_transpose(input_dir, output_dir, log, carry_on=False, raz=True, on_fly=False, sji=None, patterns="*.nc",
@@ -238,7 +241,7 @@ def do_transpose(input_dir, output_dir, log, carry_on=False, raz=True, on_fly=Fa
             launch_several_processes(func=do_transpose_a_dir, list_values=dirs, max_procs=maxproc,
                                      fixed_options=dict(prefix=prefix, output_dir=output_dir, outliers=outliers,
                                                         pattern=pattern, max_nb_files_per_dir=max_files_per_dir,
-                                                        upostpro=postpros, project=project, log=log)
+                                                        upostpro=postpros, project=project)
                                      )
         os.chdir(output_dir)
 
