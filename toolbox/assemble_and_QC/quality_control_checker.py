@@ -26,6 +26,9 @@ def perform_nctime(nctime, datadir, log, nctime_excluded_files=None, nctime_max_
             nctime_max_proc = min(maxproc, 10)
         # Perform overlap check
         logger.info("Running nctime overlap")
+        if not os.path.isfile(nctime):
+            logger.error("The nctime script %s does not exists..." % nctime)
+            raise OSError("The nctime script %s does not exists..." % nctime)
         subprocess_env = copy.deepcopy(os.environ)
         subprocess_env["nctime_maxproc"] = str(nctime_max_proc)
         command_line = " ".join([nctime, datadir])
@@ -63,6 +66,9 @@ def perform_prepare(prepare, datadir, log, maxproc=40, prepare_excluded_files=No
     logger = get_logger()
     if prepare is not None:
         logger.info("Launching PrePARE")
+        if not os.path.isfile(prepare):
+            logger.error("The PrePARE script %s does not exists..." % prepare)
+            raise OSError("The PrePARE script %s does not exists..." % prepare)
         # Perform PrePARE check
         subprocess_env = copy.deepcopy(os.environ)
         subprocess_env["LFIX_STDNAMES"] = str(lfix_stdnames)
@@ -86,6 +92,9 @@ def perform_PNQC(PNQC, datadir, log, maxproc=10):
     logger = get_logger()
     if PNQC is not None:
         logger.info("Launching PNQC")
+        if not os.path.isfile(PNQC):
+            logger.error("The PNQC script %s does not exists..." % PNQC)
+            raise OSError("The PNQC script %s does not exists..." % PNQC)
         # Perform PNQC
         subprocess_env = copy.deepcopy(os.environ)
         subprocess_env["maxproc"] = str(maxproc)

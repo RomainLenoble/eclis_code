@@ -98,7 +98,7 @@ def concatenate_files(list_files, list_begins, output_dir, hdl, uuidgen, log, to
         logger.error("Void list of files")
         raise ValueError("Void list of files")
     elif len(list_files) == 1:
-        logger.debug("Deal with the concatenation of a single file", list_files[0])
+        logger.debug("Deal with the concatenation of a single file %s" % list_files[0])
         if testing:
             name = os.path.basename(list_files[0])
             name.replace(".nc", "_{}.nc".format(str(total_size)))

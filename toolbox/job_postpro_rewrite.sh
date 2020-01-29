@@ -94,9 +94,8 @@ Optionnels :
 \t-a from_archive  Faut-il aller chercher les données sur hendrix (0/1) (defaut 0)
 \t-c NCRCAT        Faut-il assembler les données (0/1) (defaut : 1); ne sert que si a=0
 \t-C CARRY_ON      Faut-il poursuivre un assemblage pas terminé (0/1) (defaut : 0)
-\t-T ONLY_MAKE_TRANSFER Faut-il lancer le transfert des fichiers uniquement (désactive l'assemblage, le post-traitement,
-                      le contrôle qualité et la sauvegarde des fichiers originaux) ? A n'utiliser que quand les fichiers
-                      finaux ont déjà été produits.
+\t-T ONLY_MAKE_TRANSFER Désactive l'assemblage, le post-traitement, le contrôle qualité et la sauvegarde des fichiers
+                        originaux). A n'utiliser que quand les fichiers finaux ont déjà été produits.
 \t-i               simu purement Incrémentale, assemblage sans objet
 \t-Q doQC          Faut-il activer le contrôle qualité par nctime et Prepare (default=1)
 \t-N do_nctime     Faut-il activer NCTIME (defaut, oui et utilisation du NCTIME sur /scratch/CMIP6/V2) ?

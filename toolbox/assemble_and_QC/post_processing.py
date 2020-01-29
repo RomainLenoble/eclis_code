@@ -17,6 +17,9 @@ from .logger import get_logger
 def perform_post_processing(upostpro, datadir, expid, listings, maxproc, sji, log):
     logger = get_logger()
     logger.info("User defined post-processing (after ncrcat): %s" % upostpro)
+    if not os.path.isfile(upostpro):
+        logger.error("The post-treatment script %s does not exists..." % upostpro)
+        raise OSError("The post-treatment script %s does not exists..." % upostpro)
     if upostpro is not None:
         subprocess_env = copy.deepcopy(os.environ)
         subprocess_env["EXPID"] = expid
