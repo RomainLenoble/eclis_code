@@ -26,9 +26,10 @@ def perform_nctime(nctime, datadir, log, nctime_excluded_files=None, nctime_max_
             nctime_max_proc = min(maxproc, 10)
         # Perform overlap check
         logger.info("Running nctime overlap")
-        if not os.path.isfile(nctime):
-            logger.error("The nctime script %s does not exists..." % nctime)
-            raise OSError("The nctime script %s does not exists..." % nctime)
+        nctime_path = nctime.split(" ")[-1]
+        if not os.path.isfile(nctime_path):
+            logger.error("The nctime script %s does not exists..." % nctime_path)
+            raise OSError("The nctime script %s does not exists..." % nctime_path)
         subprocess_env = copy.deepcopy(os.environ)
         subprocess_env["nctime_maxproc"] = str(nctime_max_proc)
         command_line = " ".join([nctime, datadir])
