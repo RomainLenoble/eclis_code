@@ -1641,10 +1641,26 @@ if [ $JENDDATEFF_RUN -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
   if [ $LIOXKEEP -eq 1 ] ; then
      if [ "$NCTIME$PREPARE$PNQC$UPOSTPRO" ] || [ ${LIOXSAFE:-0} -eq 1 ]  ; then
          DONT_SEND=0 ; [ ${LIOXPUT:-1} -eq 1 ] && [ $LIOXSAFE -eq 0 ] && DONT_SEND=1
-         sbatch --partition=${QUEUE_AQC} -N 1 --mem=${MEM_AQC} --qos=${QOS_AQC} \
-             -J $EXPID"_final" --out=[DIRREL]/listings/assemble_and_QC.out.%A --time=${ELAPS_AQC} \
-             --export=EXPID=$EXPID,RELDIR=$RELDIR,IOXKEEPDIR=$IOXKEEPDIR,RUNMAIL=$RUNMAIL,NCTIME="$NCTIME",PREPARE=$PREPARE,PNQC=$PNQC,IOXOUTARCH=$IOXOUTARCH,UPOSTPRO=$UPOSTPRO,SPLIT_FREQ=$ASSEMBLE_MAXSIZE,FTUSER=$FTPUTOPT,HDL=$HDL,PROJECT=$PROJECT \
-             $HOM_TOOL/assemble_and_QC.sh ${LIOXSAFE:-0} $DONT_SEND 0 ${LSAVE_BEFORE_POSTPROS:-1}
+         python ${HOM_tool}/assemble_and_QC_rewrite.py --must_ncrcat=${LIOXSAFE:-0} --DONT_SEND=${DONT_SEND} \
+                                                       --carry_on_ncrcat=0 \
+                                                       --LSAVEORIGINALS=${LSAVE_BEFORE_POSTPROS:-1} \
+                                                       --OUTPUTLOG=[DIRREL]/listings/assemble_and_QC.out.%A \
+                                                       --ELAPSFRONT_AQC=${ELAPSFRONT_AQC} \
+                                                       --MEMFRONT_AQC=${MEMFRONT_AQC} \
+                                                       --ELAPS_AQC=${ELAPS_AQC} --MEM_AQC=${MEM_AQC} \
+                                                       --QOS_AQC=${QOS_AQC} \
+                                                       --QUEUE_AQC=${QUEUE_AQC} --TASKSPN_AQC=${TASKSPN_AQC} \
+                                                       --NNP_AQC=${NNP_AQC} --NPROC_AQC=${NPROC_AQC} \
+                                                       --NN_AQC=${NN_AQC} --ACCOUNT=$ACCOUNT \
+                                                       --HDL=$HDL --PROJECT=$PROJECT --verbose=${setx:-0} \
+                                                       --archive_user=${FTPUTOPT} \
+                                                       --archive_server=${ARCHIVE_SERVER:-hendrix.meteo.fr} \
+                                                       --RUNMAIL=$RUNMAIL --IOXKEEPDIR=$IOXKEEPDIR \
+                                                       --IOXOUTARCH=$IOXOUTARCH --RELDIR=$RELDIR --EXPID=$EXPID \
+                                                       --NCTIME=$NCTIME -- PrePARE=$PREPARE --PNQC=$PNQC \
+                                                       --upostpro=$UPOSTPRO --pre_upostpro=${PRE_UPOSTPRO} \
+                                                       --split_freq=${ASSEMBLE_MAXSIZE} \
+                                                       >> [DIRREL]/listings/assemble_and_QC.out.%A 2>&1
          echo -e "\nFinal assembly and QC has been launched, you will get a mail." >> filemssg.txt
          echo -e "If you don't, see [DIRREL]/listings/assemble_and_QC.out and *.out\n" >> filemssg.txt
          #echo -e "\nAlso, intermediate results can be seen in $(pwd)/pnqcout*.txt" >> filemssg.txt
