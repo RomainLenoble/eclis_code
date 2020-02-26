@@ -1,0 +1,28 @@
+#SBATCH --verbose
+#SBATCH --job-name=[this:jobname]
+#MTOOL include files=slurm.cnrm-cm.account.[this:use_other_account]
+#SBATCH --ntasks=[this:nprocs] 
+#SBATCH --ntasks-per-core=[this:ntasks_per_core]
+#SBATCH --time=[this:elaps]
+#SBATCH --mem=[this:mem]
+#SBATCH --exclusive
+#SBATCH --export=ALL
+#SBATCH --partition=[this:queue]
+#SBATCH --qos=[this:qos]
+#SBATCH --no-requeue
+
+from __future__ import unicode_literals, print_function, absolute_import, division
+import subprocess
+import sys
+import os
+
+
+sys.stderr = sys.stdout
+
+exec(open("/opt/modules/default/Modules/init/python.py").read())
+
+module("purge")
+module("add", "intel/2018.5.274")
+module("add", "intelmpi/2018.4.274")
+module("add", "netcdf-c/4.7.1")
+module("add", "nco/4.6.2")
