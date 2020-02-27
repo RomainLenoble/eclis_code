@@ -1687,6 +1687,7 @@ then
      fi
   fi
   # Launch next job if job as made some progress (or, on error, just report what is finished)
+  export RELAN_CHECK_POSTPRO=0
   [ ${JENDDATEFF_RUN} -gt [DATE] ] && lrelan $relan_opt [MNEMO] ${DATFC}
 else     #   ARCHIVING = DURING case RSDATE has been defined in this case only
   if [ ${ARCHIVE_RETRY:-false} = true -a ! -z "$RUNMAIL" ] ; then

@@ -24,6 +24,7 @@ Next exit values are for re-launch (which actually occurs only with '-go') :
 "
 }
 
+export RELAN_CHECK_POSTPRO=${RELAN_CHECK_POSTPRO:-1}
 
 commands=""
 echo 

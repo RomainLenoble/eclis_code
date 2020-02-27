@@ -82,6 +82,8 @@ go="" ; [[ "$*" == *-go* ]] && go=go
 #----------------------------------------------------------------------------------------
 
 
+export RELAN_CHECK_POSTPRO=${RELAN_CHECK_POSTPRO:-1}
+
 [[ $* == *--version* ]] && echo "6.31" && exit 31 # This value is relied upon by verifrelan !
 add_command "# This is xrelan version 6.31 at $(cd $(dirname $0); pwd)"
 

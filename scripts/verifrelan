@@ -482,7 +482,8 @@ BACK=${BACK:-1}
 analargs $*
 MACHINE=${MACHINE:-beaufix}
 [ $MACHINE = beaufix -o $MACHINE = prolix ] && WBASH=bash_  # Prefix for .profile
-xrelan=brelan 
+xrelan=brelan
+export RELAN_CHECK_POSTPRO=0
 
 # 1.4. Argument error detection
 # ---------------------------
