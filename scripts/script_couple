@@ -1641,7 +1641,7 @@ if [ $JENDDATEFF_RUN -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
   if [ $LIOXKEEP -eq 1 ] ; then
      if [ "$NCTIME$PREPARE$PNQC$UPOSTPRO" ] || [ ${LIOXSAFE:-0} -eq 1 ]  ; then
          DONT_SEND=0 ; [ ${LIOXPUT:-1} -eq 1 ] && [ $LIOXSAFE -eq 0 ] && DONT_SEND=1
-         python ${HOM_tool}/assemble_and_QC_rewrite.py --must_ncrcat=${LIOXSAFE:-0} --DONT_SEND=${DONT_SEND} \
+         python ${HOM_TOOL}/assemble_and_QC_rewrite.py --must_ncrcat=${LIOXSAFE:-0} --DONT_SEND=${DONT_SEND} \
                                                        --carry_on_ncrcat=0 \
                                                        --LSAVEORIGINALS=${LSAVE_BEFORE_POSTPROS:-1} \
                                                        --OUTPUTLOG=[DIRREL]/listings/assemble_and_QC.out.%A \
