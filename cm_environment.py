@@ -23,22 +23,38 @@ def set_eclis_environment():
 
     # Specific treatment according to the server
     if host_name.startswith("beaufixlogin") or host_name.startswith("beaufixtransfer") or \
-        host_name.startswith("prolixlogin") or host_name.startswith("prolixtransfer"):
+        host_name.startswith("prolixlogin") or host_name.startswith("prolixtransfer") or \
+            host_name.startswith("eponalogin") or host_name.startswith("eponatransfer"):
         # Case of beaufix and prolix, login and transfer partitions
         if host_name.startswith("beaufix"):
             mtool_root = "/home/mf/dp/marp/verolive/public/mtool"
             mtool_host = "beaufix"
-        else:
+            # Python interpreter
+            # The suffix _-u is used to pass the -u option to the interpreter, no other way to do so...
+            os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/python/2.7.5/bin/python_-u"
+        elif host_name.startswith("prolix"):
             mtool_root = "/home/mf/dp/marp/verolive/public/mtool"
             mtool_host = "prolix"
+            # Python interpreter
+            # The suffix _-u is used to pass the -u option to the interpreter, no other way to do so...
+            os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/python/2.7.5/bin/python_-u"
+        elif host_name.startswith("epona"):
+            mtool_root = "/home/mf/dp/marp/verolive/public/mtool"
+            mtool_host = "epona"
+            # Python interpreter
+            # The suffix _-u is used to pass the -u option to the interpreter, no other way to do so...
+            os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/anaconda3/envs/Python27/bin/python_-u"
+        else:
+            raise ValueError("Unknown host_name %s" % host_name)
         os.environ["MTOOL_ROOT"] = mtool_root
         # Use for install
         os.environ["MTOOL_HOST"] = mtool_host
         # Avoid issue with beaufixtransfer
-        if "CM_SUBMIT_METHOD" in os.environ:
-            os.environ["CM_SUBMIT_METHOD"] += " --host={}".format(mtool_host)
+        cm_submit_method_host = " --host={}".format(mtool_host)
+        if "CM_SUBMIT_METHOD" in os.environ and os.environ["CM_SUBMIT_METHOD"] is not None:
+            os.environ["CM_SUBMIT_METHOD"] += cm_submit_method_host
         else:
-            os.environ["CM_SUBMIT_METHOD"] = " --host={}".format(mtool_host)
+            os.environ["CM_SUBMIT_METHOD"] = cm_submit_method_host
         # Server used to archive model outputs
         os.environ["CM_ARCHIVE"] = "hendrix"
         # Use of system-cleaned FTDIR and RUNDIR
@@ -49,9 +65,6 @@ def set_eclis_environment():
         os.environ["MTOOLDIR"] = os.sep.join(["/scratch", "mtool", os.environ["USER"]])
         # Efficient 'ls' on Lustre file system
         os.environ["LFS"] = "lfs ls"
-        # Python interpreter
-        # The suffix _-u is used to pass the -u option to the interpreter, no other way to do so...
-        os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/python/2.7.5/bin/python_-u"
     elif host_name.startswith("ada"):
         # The current machine has a full ECLIS package, with mtool sources
         # Version of Mtool adequate for CNRM-CM
