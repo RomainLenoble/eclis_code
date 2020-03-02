@@ -28,9 +28,20 @@
    else
      filenew=$1
    fi
+   file_archive=$1
+   path_local=$2
+   path_archive=$3
+   file_get=$4
+   archive_user=${FTPUTOPT:-$USER}
+   if [ "${path_archive:0:2}" = '~/' ] ; then
+      path_archive="~${archive_user}${path_archive#\~}"
+   fi
+   if [ "${path_local:0:2}" = '~/' ] ; then
+      path_local="~${USER}${path_local#\~}"
+   fi
 
-   if [ ! -s $2/$filenew -a ! -s $2/${filenew/.gz/} ] ; then
-     echo "$3"/$1 $2/$filenew >> $4
+   if [ ! -s ${path_local}/$filenew -a ! -s ${path_local}/${filenew/.gz/} ] ; then
+     echo "${path_archive}"/${file_archive} ${path_local}/$filenew >> ${file_get}
    fi ; 
 }
 # ===============================================================

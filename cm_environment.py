@@ -50,7 +50,7 @@ def set_eclis_environment():
         # Use for install
         os.environ["MTOOL_HOST"] = mtool_host
         # Avoid issue with beaufixtransfer
-        cm_submit_method_host = " --host={}".format(mtool_host)
+        cm_submit_method_host = " --host={host}".format(host=mtool_host)
         if "CM_SUBMIT_METHOD" in os.environ and os.environ["CM_SUBMIT_METHOD"] is not None:
             os.environ["CM_SUBMIT_METHOD"] += cm_submit_method_host
         else:
