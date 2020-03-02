@@ -68,10 +68,10 @@ def reformat_time_limit(time_limit):
 def check_bool(value):
     if isinstance(value, bool):
         return value
-    elif isinstance(value, six.string_types):
-        if value in ["", "0", "no", "none", "None", "False"]:
+    elif isinstance(value, (six.string_types, int)):
+        if value in ["", "0", "no", "none", "None", "False", "false", 0]:
             return False
-        elif value in ["1", "yes", "True"]:
+        elif value in ["1", "yes", "True", "true", 1]:
             return True
         else:
             try:
@@ -80,6 +80,27 @@ def check_bool(value):
                 raise argparse.ArgumentTypeError("%s is not a boolean" % value)
     else:
         raise TypeError("Unexpected case")
+
+
+def check_int(value):
+    if isinstance(value, int):
+        return value
+    elif isinstance(value, six.string_types) and value in ["none", "None", ""]:
+        return None
+    else:
+        try:
+            value = int(value)
+            return value
+        except ValueError:
+            raise argparse.ArgumentTypeError("%s is not an integer" % value)
+
+
+class CheckIntAction(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if values is not None:
+            setattr(namespace, self.dest, values)
+        else:
+            setattr(namespace, self.dest, self.default)
 
 
 def check_none_or_other(value):
@@ -100,7 +121,7 @@ parser.add_argument("--carry_on_ncrcat", default=False, type=check_bool,
                     help="Should a begun ncr-catting be carried on?")
 parser.add_argument("--LSAVEORIGINALS", default=True, type=check_bool,
                     help="If working with data from local dir, default is to save a copy after assembling (if any) and before post-pro")
-parser.add_argument("--max_trials", default=5, type=int,
+parser.add_argument("--max_trials", default=5, type=check_int, action=CheckIntAction,
                     help="Max trials number for archive server transfer")
 parser.add_argument("--OUTPUTLOG", default="assemble_and_QC.out",
                     help="Output log file")
@@ -116,23 +137,23 @@ parser.add_argument("--QOS_AQC", default=os.environ.get("QOS_AQC", "normal"),
                     help="Compute job Quality Of Service")
 parser.add_argument("--QUEUE_AQC", default=os.environ.get("QUEUE_AQC", "normal64"),
                     help="Compute job queue")
-parser.add_argument("--TASKSPN_AQC", default=os.environ.get("TASKSPN_AQC", 1), type=int,
+parser.add_argument("--TASKSPN_AQC", default=os.environ.get("TASKSPN_AQC", 1), type=check_int, action=CheckIntAction,
                     help="Compute job tasks per node")
-parser.add_argument("--NNP_AQC", default=os.environ.get("NNP_AQC", 40), type=int,
+parser.add_argument("--NNP_AQC", default=os.environ.get("NNP_AQC", 40), type=check_int, action=CheckIntAction,
                     help="Compute job ...")
-parser.add_argument("--NPROC_AQC", default=os.environ.get("NPROC_AQC", 1), type=int,
+parser.add_argument("--NPROC_AQC", default=os.environ.get("NPROC_AQC", 1), type=check_int, action=CheckIntAction,
                     help="Compute job process number")
-parser.add_argument("--NN_AQC", default=os.environ.get("NN_AQC", 1), type=int,
+parser.add_argument("--NN_AQC", default=os.environ.get("NN_AQC", 1), type=check_int, action=CheckIntAction,
                     help="Compute job node number")
 parser.add_argument("--ACCOUNT", default=os.environ.get("ACCOUNT", ""), help="Other account to be used (e.g. mgie)")
 if os.uname()[1].startswith("beaufix") or os.uname()[1].startswith("prolix"):
     default_maxproc = 40
 else:
     default_maxproc = 1
-parser.add_argument("--maxproc", default=os.environ.get("maxproc", default_maxproc), type=int,
-                    help="Compute job max process")
-parser.add_argument("--maxproc_ftput", default=os.environ.get("maxproc_ftput", default_maxproc), type=int,
-                    help="Ftput max simultaneous processes")
+parser.add_argument("--maxproc", default=os.environ.get("maxproc", default_maxproc), type=check_int,
+                    action=CheckIntAction, help="Compute job max process")
+parser.add_argument("--maxproc_ftput", default=os.environ.get("maxproc_ftput", default_maxproc), type=check_int,
+                    action=CheckIntAction, help="Ftput max simultaneous processes")
 parser.add_argument("--HDL", default=os.environ.get("HDL", "21.14100"),
                     help="...")
 parser.add_argument("--PROJECT", default=os.environ.get("PROJECT", "default"),
@@ -192,14 +213,14 @@ parser.add_argument("--PrePARE", default=os.environ.get("PREPARE", None), type=c
                     help="PrePARE script to be used")
 parser.add_argument("--prepare_excluded_files", default=os.environ.get("PREPARE_EXCLUDED_FILES", None), type=check_none_or_other,
                     help="Files that should be excluded from prepare launch")
-parser.add_argument("--lfix_stdnames", default=os.environ.get("LFIX_STDNAMES", 0), type=int,
-                    help="...")
+parser.add_argument("--lfix_stdnames", default=os.environ.get("LFIX_STDNAMES", 0), type=check_int,
+                    action=CheckIntAction, help="...")
 parser.add_argument("--NCTIME", default=os.environ.get("NCTIME", None), type=check_none_or_other,
                     help="NCTIME quality control script to be used")
 parser.add_argument("--nctime_excluded_files", default=os.environ.get("NCTIME_EXCLUDED_FILES", None), type=check_none_or_other,
                     help="Files that should be excluded from nctime launch")
-parser.add_argument("--nctime_max_proc", default=os.environ.get("NCTIME_MAX_PROC", 10), type=int,
-                    help="Max proc number for NCTIME")
+parser.add_argument("--nctime_max_proc", default=os.environ.get("NCTIME_MAX_PROC", 10), type=check_int,
+                    action=CheckIntAction, help="Max proc number for NCTIME")
 parser.add_argument("--PNQC", default=os.environ.get("PNQC", None), type=check_none_or_other,
                     help="PNQC script to be used")
 args = parser.parse_args()
@@ -218,8 +239,8 @@ if len(args.patterns) == 0:
 random.seed(time.time())
 tmp_file_name = random.randint(0, 999999)
 job_template = os.sep.join([ECLIS, "toolbox", "assemble_and_QC_template.py"])
-job = os.path.abspath("assemble_and_QC.{}.job".format(tmp_file_name))
-output = os.path.abspath("assemble_and_QC.{}.out".format(tmp_file_name))
+job = os.path.abspath("assemble_and_QC.{tmp}.job".format(tmp=tmp_file_name))
+output = os.path.abspath("assemble_and_QC.{tmp}.out".format(tmp=tmp_file_name))
 
 
 def format_string(a_dict):
@@ -263,7 +284,7 @@ if substitute_dict["MTOOL_PYTHON_INTERPRETER"] is None:
 print("here=", here)
 
 for (key, value) in substitute_dict.items():
-    print("{}={}".format(key, value))
+    print("{key}={value}".format(key=key, value=value))
 
 
 # --------------------------------------------------------------------
@@ -285,7 +306,7 @@ with open(job, "w") as job_fic:
 mtool_command = os.sep.join([os.environ["MTOOL_ROOT"], "bin", "mtool_filter.pl"])
 mtool_command = " ".join(["time", mtool_command])
 mtool_command = " ".join([mtool_command, job, os.environ["CM_SUBMIT_METHOD"],
-                          "--root={}".format(os.environ["MTOOL_ROOT"])])
+                          "--root={root}".format(root=os.environ["MTOOL_ROOT"])])
 print(mtool_command)
 rep = subprocess.check_output(mtool_command, shell=True, stderr=subprocess.STDOUT)
 print(rep)

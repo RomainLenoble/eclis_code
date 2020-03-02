@@ -33,12 +33,8 @@
    path_archive=$3
    file_get=$4
    archive_user=${FTPUTOPT:-$USER}
-   if [ "${path_archive:0:2}" = '~/' ] ; then
-      path_archive="~${archive_user}${path_archive#\~}"
-   fi
-   if [ "${path_local:0:2}" = '~/' ] ; then
-      path_local="~${USER}${path_local#\~}"
-   fi
+   path_archive=$(echo ${path_archive} | sed s/'^\~\/'/"\~${archive_user}\/"/g)
+   path_local=$(echo ${path_local} | sed s/'^\~\/'/"\~${USER}\/"/g)
 
    if [ ! -s ${path_local}/$filenew -a ! -s ${path_local}/${filenew/.gz/} ] ; then
      echo "${path_archive}"/${file_archive} ${path_local}/$filenew >> ${file_get}

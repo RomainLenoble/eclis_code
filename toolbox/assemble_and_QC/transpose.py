@@ -53,12 +53,16 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
     # List all files contained in the input directory
     files_list = glob.glob(pattern)
 
+    # Discard dummy files
+    files_list = [f for f in files_list if "dummy" not in f]
+
     # Initialize dictionaries
     files_dict = defaultdict(partial(defaultdict, partial(defaultdict, list)))
     fix_files_dict = defaultdict(partial(defaultdict, partial(defaultdict, list)))
 
     # Fill dictionaries
     for a_file in files_list:
+        logger.debug("%s: Treat file %s" % (prefix_log, a_file))
         split_file = a_file.split("_")
         var = split_file[index_var]
         freq = split_file[index_freq]

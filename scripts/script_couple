@@ -1657,7 +1657,7 @@ if [ $JENDDATEFF_RUN -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
                                                        --archive_server=${ARCHIVE_SERVER:-hendrix.meteo.fr} \
                                                        --RUNMAIL=$RUNMAIL --IOXKEEPDIR=$IOXKEEPDIR \
                                                        --IOXOUTARCH=$IOXOUTARCH --RELDIR=$RELDIR --EXPID=$EXPID \
-                                                       --NCTIME=$NCTIME -- PrePARE=$PREPARE --PNQC=$PNQC \
+                                                       --NCTIME='$NCTIME' --PrePARE=$PREPARE --PNQC=$PNQC \
                                                        --upostpro=$UPOSTPRO --pre_upostpro=${PRE_UPOSTPRO} \
                                                        --split_freq=${ASSEMBLE_MAXSIZE} \
                                                        >> [DIRREL]/listings/assemble_and_QC.out.%A 2>&1

@@ -36,7 +36,9 @@ def parse_args():
 def call_transfer(files_transfert, ftuser=os.environ["USER"], ftarchive="hendrix.meteo.fr", remove_files=True):
     logger = get_logger()
     local_file, archive_file = files_transfert
-    ftput_command = "ftput -o mkdir -u {} -h {} {} {}".format(ftuser, ftarchive, local_file, archive_file)
+    if archive_file.startswith("~/"):
+        archive_file = archive_file.replace("~/", "~{}/".format(ftuser), 1)
+    ftput_command = "ftput -o mkdir -u {} -h {} '{}' '{}'".format(ftuser, ftarchive, local_file, archive_file)
     logger.debug("FTPUT command launched %s" % ftput_command)
     try:
         out = subprocess.check_output(ftput_command, shell=True)
@@ -49,10 +51,10 @@ def call_transfer(files_transfert, ftuser=os.environ["USER"], ftarchive="hendrix
                 return None
         else:
             logger.warning("File transfer nOK for %s" % local_file)
-            return local_file
+            return (local_file, archive_file)
     except subprocess.CalledProcessError:
         logger.warning("File transfer nOK for %s" % local_file)
-        return local_file
+        return (local_file, archive_file)
 
 
 def do_transfer(files_list, mail=None, max_trials=5, ftuser=os.environ["USER"], ftarchive="hendrix.meteo.fr",
