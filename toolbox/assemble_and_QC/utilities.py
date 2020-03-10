@@ -13,6 +13,7 @@ import subprocess
 import glob
 import sys
 import inspect
+import re
 
 from .logger import get_logger
 
@@ -54,7 +55,7 @@ def add_content_to_transfer_file(directory, archive_dir, transfert_file, pattern
     logger = get_logger()
     for pattern in patterns:
         logger.debug("Deal with pattern: %s" % pattern)
-        files_list = glob.glob(os.sep.join([directory, pattern]))
+        files_list = glob_re_regexp(pattern=pattern, input_dir=directory)
         logger.debug("Elements found: %s" % files_list)
         files_list = [f for f in files_list if os.path.isfile(f)]
         logger.debug("Files found: %s" % files_list)
@@ -164,3 +165,13 @@ def check_files_size(sizes, fixedsize, max_size):
         return True, total_size
     else:
         return False, None
+
+
+def glob_re_regexp(pattern, input_dir=None):
+    compiled_pattern = re.compile(pattern)
+    if input_dir is None:
+        obj_list = glob.glob(r"*")
+    else:
+        obj_list = glob.glob(os.sep.join([input_dir, r"*"]))
+    obj_list = [f for f in obj_list if compiled_pattern.match(os.path.basename(f)) is not None]
+    return obj_list

@@ -206,11 +206,13 @@ if [ $from_hendrix -eq 0 ] ; then
     fi    # Set a working dir name if data dir belongs to another user
     if [ $user != $(whoami) ] ; then
 	# Cannot use default DATADIR, which we do not own
-	DATADIR=$RELDIR/assembled
+	DATADIR=${DATADIR:-/scratch/work/$(whoami)/outputs/$GROUP/${MIP}/${EXPID}/assembled}
 	if [ $NCRCAT -eq 0 ] && [ ! -d $DATADIR ] ; then
 	    echo "When processing data on scratch owned by another user, must yet have NCRCAT=1 " && exit 1
 	fi
     fi
+else
+  DATADIR=${DATADIR:-/scratch/work/$(whoami)/outputs/$GROUP/${MIP}/${EXPID}/assembled}
 fi
 
 if [ $from_hendrix -ne 0 ] || [ $user != $(whoami) ] ; then

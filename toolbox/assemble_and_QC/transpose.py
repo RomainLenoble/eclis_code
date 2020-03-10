@@ -17,6 +17,7 @@ import re
 from .date_utilities import convert_string_to_date
 from .multiprocessing_interface import launch_several_processes
 from .logger import change_log_level, get_logger
+from .utilities import glob_re_regexp
 
 
 dirs_regexp = re.compile(r"\d{8}")
@@ -51,7 +52,7 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
     logger.debug("%s: Change current directory to %s" % (prefix_log, input_dir))
 
     # List all files contained in the input directory
-    files_list = glob.glob(pattern)
+    files_list = glob_re_regexp(pattern)
 
     # Discard dummy files
     files_list = [f for f in files_list if "dummy" not in f]

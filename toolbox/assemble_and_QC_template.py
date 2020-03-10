@@ -198,11 +198,11 @@ if ioxoutarch.startswith("~"):
 logger.debug("ioxoutarch: %s" % ioxoutarch)
 
 datadir = ${DATADIR}  # Directory in which the data will be placed on the current server
-if ioxkeepdir is None:
+if ioxkeepdir is None and datadir is None:
     datadir = os.sep.join([workdir, "postpro{}".format(ioxoutarch.replace(os.sep, "%"))])
-elif datadir is None and not must_ncrcat:
+elif ioxkeepdir is not None and datadir is None and not must_ncrcat:
     datadir = ioxkeepdir
-elif datadir is None and must_ncrcat:
+elif ioxkeepdir is not None and datadir is None and must_ncrcat:
     datadir = os.sep.join([ioxkeepdir, "assembled"])
 logger.debug("datadir: %s" % datadir)
 
@@ -229,13 +229,12 @@ os.makedirs(tmp_originals_ftput_dir)
 ########################################################################################
 if ioxkeepdir is None:
     logger.info("Get data from the archive server...")
-    can_erase_datadir = True
     ftget_log = os.sep.join([listings, "ftget.out.{}".format(sji)])
     logger.info("See dedicated log file for more information: %s" % ftget_log)
     change_log_file(ftget_log)
     get_datafiles_from_archive(datadir=datadir, ioxoutarch=ioxoutarch, archive_server=archive_server,
                                archive_user=archive_user, log=ftget_log, patterns=patterns,
-                               raz_datadir=raz_datadir, verbose=verbose)
+                               raz_datadir=raz_datadir, verbose=verbose, max_trials=max_trials, max_procs=maxproc_ftput)
     change_log_file(default=True)
     add_to_transfer_file(current_file=ftget_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
 
@@ -443,8 +442,9 @@ if dont_save_list is not None:
 ########################################################################################
 # Add output files to the list of files to transfer
 ########################################################################################
-logger.info("List files to be transfered...")
-add_content_to_transfer_file(directory=datadir, archive_dir=outarch, transfert_file=files_to_save, patterns=patterns)
+if not dont_send:
+    logger.info("List files to be transfered...")
+    add_content_to_transfer_file(directory=datadir, archive_dir=outarch, transfert_file=files_to_save, patterns=patterns)
 
 ########################################################################################
 # If there are files to be stored on the archive server, do it

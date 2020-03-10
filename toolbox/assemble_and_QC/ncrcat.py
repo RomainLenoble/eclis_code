@@ -11,7 +11,7 @@ import glob
 import re
 import uuid
 
-from .utilities import concatenate_files, find_fixed_size, check_files_size
+from .utilities import concatenate_files, find_fixed_size, check_files_size, glob_re_regexp
 from .date_utilities import find_max_duration, is_interval_between_dates_ok, convert_date_to_string, date_formats, \
     find_next_date, check_time_continuity, convert_string_to_date
 from .mail_sender import send_mail
@@ -36,6 +36,7 @@ def ncrcat(input_dirs, output_dir, log, sji=None, split_freqs="/scratch/CMIP6/V2
     logger = get_logger()
     if verbose:
         change_log_level("debug")
+
     # Correct max_proc if needed
     if maxproc is None:
         if sji is None:
@@ -43,6 +44,10 @@ def ncrcat(input_dirs, output_dir, log, sji=None, split_freqs="/scratch/CMIP6/V2
         else:
             maxproc = 40
     logger.debug("Correct maxprocs if needed: %d" % maxproc)
+
+    # Correct split_freqs if needed
+    if split_freqs is None:
+        split_freqs = "/scratch/CMIP6/V2/data/dr2xml/tl127/splitfreqs.dat"
 
     # Change current directory
     os.chdir(output_dir)
@@ -134,10 +139,14 @@ def find_info_from_input_dir(input_dir):
         logger.error("Directory name %s do not seem to be well structured..." % directory_name)
         raise ValueError("Directory name %s do not seem to be well structured..." % directory_name)
     directory_name = directory_name.split("_")
-    var = directory_name[1]
-    table = directory_name[2]
-    grid = directory_name[3]
-    return var, table, grid
+    if len(directory_name) != 4:
+        logger.error("Directory's name %s does not fit the template." % "_".join(directory_name))
+        raise ValueError("Directory's name %s does not fit the template." % "_".join(directory_name))
+    else:
+        var = directory_name[1]
+        table = directory_name[2]
+        grid = directory_name[3]
+        return var, table, grid
 
 
 def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100", verbose=False, pattern="*.nc",
@@ -160,7 +169,7 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
     else:
         subprocess_log = os.sep.join([output_dir, "log", "_".join([var, grid, table]) + ".txt"])
     logger = change_log_file(subprocess_log)
-    logger.debug("Variable/table/Grid to process: %s/%s/%s" %(var, table, grid))
+    logger.debug("Variable/table/Grid to process: %s/%s/%s" % (var, table, grid))
     logger.debug("Directory to be treated: %s" % input_dir)
 
     # Move to current directory
@@ -169,7 +178,7 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
     logger.debug("Change current directory to %s" % input_dir)
 
     # Find the files to be treated
-    allfiles = glob.glob(os.sep.join([input_dir, pattern]))
+    allfiles = glob_re_regexp(pattern=pattern, input_dir=input_dir)
     allfiles = sorted(allfiles)
 
     # Initialize the list of files which are still to be assembled and add the files size, begin date and end date
@@ -209,7 +218,7 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
 
     logger = change_log_file(log)
     # Check results
-    allfiles = glob.glob(pattern)
+    allfiles = glob_re_regexp(pattern=pattern)
     if testing:
         logger.error("Test of ncrcatdir_by_size.py finished")
         raise Exception("Test of ncrcatdir_by_size.py finished")

@@ -13,11 +13,12 @@ import re
 import time
 
 from .utilities import AssembleAndQCError
+from .multiprocessing_interface import launch_several_processes
 from .logger import get_logger, change_log_level
 
 
-def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, archive_user, log, patterns=["*.nc", ],
-                               raz_datadir=False, verbose=False):
+def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, archive_user, log, patterns=[".*.nc", ],
+                               raz_datadir=False, verbose=False, max_trials=5, max_procs=1):
     logger = get_logger()
     if verbose:
         change_log_level("debug")
@@ -64,7 +65,7 @@ def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, archive_user
         logger.debug("Files found on the archive server")
         for line in content:
             logger.debug(line)
-        print("Filtering silently using", patterns)
+        logger.info("Filtering silently using %s" % patterns)
         content = [line for line in content
                    if any([re.compile(pattern).match(line) is not None for pattern in patterns])]
         logger.debug("Files found on the archive server and filtered by pattern")
@@ -77,7 +78,7 @@ def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, archive_user
             list_of_files_to_get.extend(files_to_get_fic.readlines())
         os.remove(files_to_get)
     # Filter existing files out of list in files_to_get
-    print("Silently filtering existing files")
+    logger.info("Silently filtering existing files")
     list_of_files_to_get = [f for f in list_of_files_to_get if not(os.path.isfile(f))]
     logger.debug("Files found on the archive server and filtered by pattern and existing files")
     for line in list_of_files_to_get:
@@ -85,16 +86,43 @@ def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, archive_user
     with open(files_to_get, "w") as files_to_get_fic:
         files_to_get_fic.write("\n".join(list_of_files_to_get))
     time_init = time.time()
-    rep = 0
-    for f in list_of_files_to_get:
-        archive_file = os.sep.join([ioxoutarch, f])
-        local_file = os.sep.join([os.getcwd(), f])
-        with open(log, "w") as log_fic:
-            rep += subprocess.call("ftget -h {} -u {} {} {}".format(archive_server, archive_user, archive_file, local_file),
-                                   stdout=log_fic, stderr=log_fic, shell=True)
-    print("Running time (in seconds):", time.time() - time_init)
-    if rep != 0:
+
+    # Get the files found
+    list_of_files_to_get = [(os.sep.join([os.getcwd(), f]), os.sep.join([ioxoutarch, f])) for f in list_of_files_to_get]
+    trial = 0
+
+    while len(list_of_files_to_get) > 0 and trial < max_trials:
+        trial += 1
+        logger.debug("Trial's number %d" % trial)
+        list_of_files_to_get = launch_several_processes(call_transfer, list_values=list_of_files_to_get,
+                                                        max_procs=max_procs, fixed_options=dict(ftuser=archive_user,
+                                                                                                ftarchive=archive_server))
+        list_of_files_to_get = [f for f in list_of_files_to_get if f is not None]
+
+    logger.info("Running time (in seconds): %s" % (time.time() - time_init))
+    if len(list_of_files_to_get) > 0:
         logger.error("Issue getting datafiles")
         raise AssembleAndQCError("Issue getting datafiles")
     else:
         os.remove(files_to_get)
+
+
+def call_transfer(files_transfert, ftuser=os.environ["USER"], ftarchive="hendrix.meteo.fr"):
+    logger = get_logger()
+    local_file, archive_file = files_transfert
+    if archive_file.startswith("~/"):
+        archive_file = archive_file.replace("~/", "~{}/".format(ftuser), 1)
+    ftput_command = "ftget -u {} -h {} '{}' '{}'".format(ftuser, ftarchive, archive_file, local_file)
+    logger.debug("FTPUT command launched %s" % ftput_command)
+    try:
+        out = subprocess.check_output(ftput_command, shell=True)
+        logger.debug(out)
+        # This test should be useless (an error is raised in case of not existing file)
+        if "FT_OK" in str(out):
+            logger.debug("File transfer OK for %s" % local_file)
+        else:
+            logger.warning("File transfer nOK for %s" % local_file)
+            return (local_file, archive_file)
+    except subprocess.CalledProcessError:
+        logger.warning("File transfer nOK for %s" % local_file)
+        return (local_file, archive_file)

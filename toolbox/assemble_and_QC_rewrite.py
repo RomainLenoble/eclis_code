@@ -232,7 +232,7 @@ args = parser.parse_args()
 if args.nctime_excluded_files is None:
     args.nctime_excluded_files = args.prepare_excluded_files
 if len(args.patterns) == 0:
-    args.patterns.append(os.environ.get("PATTERNS", "*.nc"))
+    args.patterns.append(os.environ.get("PATTERNS", ".*.nc"))
 
 
 # Temporary job and output files

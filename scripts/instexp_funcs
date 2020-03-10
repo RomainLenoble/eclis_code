@@ -206,7 +206,7 @@ function create_his_file () {
     add_param $hisfile ELAPSFRONT_AQC    ${ELAPSFRONT_AQC:-05:00:00} "Elapsed time requested for assemble and quality control"
     add_param $hisfile MEM_AQC    ${MEM_AQC:-60gb} "Memory requested for assemble and quality control"
     add_param $hisfile MEMFRONT_AQC    ${MEMFRONT_AQC:-100Mb} "Partition / job queue for assemble and quality control"
-    add_param $hisfile QOS_AQC    ${QOS_AQC:-libre} "QoS for assemble and quality control"
+    add_param $hisfile QOS_AQC    ${QOS_AQC:-normal} "QoS for assemble and quality control"
     add_param $hisfile QUEUE_AQC  ${QUEUE_AQC:-normal64} "Partition / job queue (if applicable) for assemble and quality control"
     USE_OTHER_ACCOUNT=no ;     [ $ACCOUNT ]&& USE_OTHER_ACCOUNT=yes
     add_param $hisfile OTHER_ACCOUNT  ${ACCOUNT:-nil} "Alternate account charged if USE_OTHER_ACCOUNT is set to yes"

@@ -25,12 +25,16 @@ def change_log_file(logfile=log_file, default=False):
     if default:
         logger = get_logger()
         for hdlr in logger.handlers[:]:
+            hdlr.flush()
+            hdlr.close()
             logger.removeHandler(hdlr)
         logger.addHandler(logging.StreamHandler(sys.stdout))
     else:
         log_file = logfile
         logger = logging.getLogger()
         for hdlr in logger.handlers[:]:
+            hdlr.flush()
+            hdlr.close()
             logger.removeHandler(hdlr)
         new_hdlr = logging.FileHandler(log_file)
         logger.addHandler(new_hdlr)

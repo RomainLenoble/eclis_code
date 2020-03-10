@@ -67,8 +67,7 @@ def do_transfer(files_list, mail=None, max_trials=5, ftuser=os.environ["USER"], 
     # Read the files to be transfered
     to_transfer = list()
     with open(files_list) as fic:
-        for line in fic:
-            to_transfer.append(line.split(" "))
+        to_transfer = [line.rstrip("\n").split(" ") for line in fic.readlines()]
     nb_files = len(to_transfer)
     os.remove(files_list)
     logger.debug("Files to transfer: %s" % to_transfer)
