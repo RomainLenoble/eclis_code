@@ -31,7 +31,7 @@ durations_allowed = [["year", 1000], ["year", 500], ["year", 300], ["year", 200]
 
 
 def ncrcat(input_dirs, output_dir, log, sji=None, split_freqs="/scratch/CMIP6/V2/data/dr2xml/tl127/splitfreqs.dat",
-           patterns="*.nc", hdl="21.14100", testing=False, maxproc=None, verbose=False, no_delete=False, mail=None,
+           patterns=".*.nc", hdl="21.14100", testing=False, maxproc=None, verbose=False, no_delete=False, mail=None,
            expid="Unknown"):
     logger = get_logger()
     if verbose:

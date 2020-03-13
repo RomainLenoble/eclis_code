@@ -24,7 +24,7 @@ def launch_several_processes(func, list_values, max_procs=1, fixed_options=dict(
     logger = get_logger()
     logger.debug("Call subprocesses")
     logger.debug("Function to be called: %s" % func)
-    logger.debug("List of values to be used: %s" %list_values)
+    logger.debug("List of values to be used: %s" % list_values)
     logger.debug("Max processes: %s" % max_procs)
     logger.debug("Fixed options: %s" % fixed_options)
     with poolcontext(max_procs) as pool:

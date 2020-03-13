@@ -25,7 +25,7 @@ LSAVEORIGINALS=1
 
 GROUP=CMIP6
 PROJECT="default"
-PATTERNS="*nc"
+PATTERNS=".*nc"
 DontSaveList=""         # a file containing a list of erroneous files that shouldn't be saved
 QC_is_blocking=1
 DONT_SEND=0
