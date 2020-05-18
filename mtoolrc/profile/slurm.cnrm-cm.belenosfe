@@ -1,0 +1,18 @@
+#!/bin/bash
+#SBATCH --verbose
+#SBATCH --job-name=[this:jobname]_[this:id]
+#MTOOL include files=slurm.cnrm-cm.account.[this:use_other_account]
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=1 
+#SBATCH --time=[this:elapsfront]
+#SBATCH --mem=[this:memfront]
+#SBATCH --export=ALL
+#SBATCH --partition=transfert
+#SBATCH --share
+
+set -x
+uname -n
+module() { eval `/usr/modulecmd bash $*`; }
+module purge
+module add intel/2018.5.274 intelmpi/2018.4.274 netcdf-c/4.7.1 nco/4.6.2

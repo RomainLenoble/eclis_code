@@ -1,7 +1,7 @@
 ARCHIVE=hendrix # Used by run_functions
 
 #################################################################
-# Functions for emulating MF ftput and ftget on beaufix login nodes
+# Functions for emulating MF ftput and ftget on epona login nodes
 FTGET_ON_LOGIN="ssh eponalogin0 ftget $FTGETOPT | grep -v 'Fin du transfert FT_OK' "
 FTPUT_ON_LOGIN="ftput2 $FTPUTOPT -o mkdir" 
 ftput2 () {

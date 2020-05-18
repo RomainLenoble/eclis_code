@@ -24,7 +24,9 @@ def set_eclis_environment():
     # Specific treatment according to the server
     if host_name.startswith("beaufixlogin") or host_name.startswith("beaufixtransfer") or \
         host_name.startswith("prolixlogin") or host_name.startswith("prolixtransfer") or \
-            host_name.startswith("eponalogin") or host_name.startswith("eponatransfer"):
+            host_name.startswith("eponalogin") or host_name.startswith("eponatransfer") or \
+            host_name.startswith("taranislogin") or host_name.startswith("taranistransfer") or \
+            host_name.startswith("belenoslogin") or host_name.startswith("belenostransfer") :
         # Case of beaufix and prolix, login and transfer partitions
         if host_name.startswith("beaufix"):
             mtool_root = "/home/mf/dp/marp/verolive/public/mtool"
@@ -41,6 +43,18 @@ def set_eclis_environment():
         elif host_name.startswith("epona"):
             mtool_root = "/home/mf/dp/marp/verolive/public/mtool"
             mtool_host = "epona"
+            # Python interpreter
+            # The suffix _-u is used to pass the -u option to the interpreter, no other way to do so...
+            os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/anaconda3/envs/Python27/bin/python_-u"
+        elif host_name.startswith("belenos"):
+            mtool_root = "/home/mf/dp/marp/verolive/public/mtool"
+            mtool_host = "belenos"
+            # Python interpreter
+            # The suffix _-u is used to pass the -u option to the interpreter, no other way to do so...
+            os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/anaconda3/envs/Python27/bin/python_-u"
+        elif host_name.startswith("taranis"):
+            mtool_root = "/home/mf/dp/marp/verolive/public/mtool"
+            mtool_host = "taranis"
             # Python interpreter
             # The suffix _-u is used to pass the -u option to the interpreter, no other way to do so...
             os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/anaconda3/envs/Python27/bin/python_-u"

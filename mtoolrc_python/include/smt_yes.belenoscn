@@ -1,0 +1,5 @@
+# Activating Intel Hyperthreading using OpenMP
+import os
+
+
+os.environ["OMP_NUM_THREADS"] *= 2

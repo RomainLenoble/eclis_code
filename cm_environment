@@ -15,7 +15,9 @@ export MTOOL_NODE=$(uname -n)
 
 if [[ $(uname -n) = beaufixlogin* || $(uname -n) = beaufixtransfer* || \
       $(uname -n) = prolixlogin*  || $(uname -n) = prolixtransfert* || \
-      $(uname -n) = eponalogin*  || $(uname -n) = eponatransfert* ]]
+      $(uname -n) = eponalogin*  || $(uname -n) = eponatransfert* || \
+      $(uname -n) = belenoslogin*  || $(uname -n) = belenostransfert* || \
+      $(uname -n) = taranislogin*  || $(uname -n) = taranistransfert* ]]
 then  
     if [[ $(uname -n) = beaufixlogin* || $(uname -n) = beaufixtransfer* ]] ; then  
 	export MTOOL_ROOT=~verolive/public/mtool
@@ -23,7 +25,13 @@ then
     elif [[ $(uname -n) = prolixlogin* || $(uname -n) = prolixtransfer* ]] ; then
 	export MTOOL_ROOT=~verolive/public/mtool
 	export MTOOL_HOST=prolix                      # Utilisé par l'install
-	  else
+    elif [[ $(uname -n) = belenoslogin* || $(uname -n) = belenostransfer* ]] ; then
+	export MTOOL_ROOT=~verolive/public/mtool
+	export MTOOL_HOST=belenos                      # Utilisé par l'install
+    elif [[ $(uname -n) = taranislogin* || $(uname -n) = taranistransfer* ]] ; then
+	export MTOOL_ROOT=~verolive/public/mtool
+	export MTOOL_HOST=taranis                      # Utilisé par l'install
+	  else # For epona
 	export MTOOL_ROOT=~verolive/public/mtool
 	export MTOOL_HOST=epona                      # Utilisé par l'install
     fi

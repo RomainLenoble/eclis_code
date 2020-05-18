@@ -1,0 +1,103 @@
+# Setting environment variables for Arpege (Fortran, DrHook), MPI , OpenMP
+# and defining MPI launch functions for CNRM-CM and MF's prefix
+
+#JOBACCT="sacct -j $SLURM_JOBID --format=JobName%20,TotalCPU%8,NNodes%6,NCPUS%5,MaxRSS,MaxRSSNode,MaxRSSTask \n /opt/softs/bin/ja_BULL $SLURM_JOBID "
+JOBACCT="${CM_ACCT:-/opt/softs/bin/ja} $SLURM_JOBID "
+
+# Settings for Arpege
+export EC_PROFILE_HEAP=0
+export EC_MPI_ATEXIT=0  # pour faire fonctionner l' abort collectif de MPI dans IFS
+# Taille de la boite aux lettres MPI d'ODB (pour Arpege : idem en namelist)
+export MPL_MBX_SIZE=2048000000 
+
+# Settings for DRHOOK
+export DR_HOOK=0
+#export DR_HOOK=1
+export DR_HOOK_OPT=prof
+export DR_HOOK_IGNORE_SIGNALS=-1
+export DR_HOOK_SILENT=1
+export DR_HOOK_NOT_MPI=1
+
+# TODO
+export GRIB_SAMPLES_PATH=/home/gmap/mrpm/khatib/opt/i-13.1.4.183/grib_api/share/grib_api/ifs_samples/grib1
+export GRIB_DEFINITION_PATH=/home/gmap/mrpm/khatib/opt/i-13.1.4.183/grib_api/share/grib_api/definitions 
+
+# OpenMP
+# TODO
+export OMP_NUM_THREADS=[this:nthreads_per_task]
+# Pour la pile spécifique à OpenMP, le cas échéant
+export KMP_STACKSIZE=128M
+export KMP_MONITOR_STACKSIZE=128M
+
+# Option d'environnement pour l execution de nemo
+# TODO
+export NC_BLOCKSIZE=33554432
+
+#export I_MPI_DEBUG=10
+
+# No limit for the stack, the VM, the locked pages 
+ulimit -l unlimited -v unlimited -s unlimited
+
+mpi_list () {
+# Function building the args for mpirun with multiple binaries 
+    set -x
+    args=""
+    while read model number reste; do 
+	if [ $number -ne 0 ] ; then 
+      	    if [ "$args" ] ;then args=$args" : -np  $number $model"
+	    else args=$args" : -np  $number $model" ; fi
+	fi
+    done <<-EOMN
+           ./nis     ${6:-0}
+           ./arpege  ${1:-0}
+           ./ionemo  ${8:-0}
+           ./oasis   ${7:-0}
+           ./surfex  ${2:-0}
+           ./ocean   ${3:-0}
+           ./gelato  ${4:-0}
+           ./trip    ${5:-0}
+	EOMN
+    echo $args
+}
+
+mpi_launch () {
+    export OMP_NUM_THREADS=1
+    /opt/softs/bin/flush-lustre-locks
+
+    # TODO
+    export I_MPI_FABRICS=shm:dapl
+    export I_MPI_FALLBACK=disable
+    export I_MPI_SLURM_EXT=1
+    export I_MPI_LARGE_SCALE_THRESHOLD=8192
+    export I_MPI_DYNAMIC_CONNECTION=1
+    export I_MPI_CHECK_DAPL_PROVIDER_COMPATIBILITY=0
+    export DAPL_UCM_REP_TIME=8000
+    export DAPL_UCM_RTU_TIME=8000
+    export DAPL_UCM_CQ_SIZE=2000
+    export DAPL_UCM_QP_SIZE=2000
+    export DAPL_UCM_DREQ_RETRY=4
+    export DAPL_UCM_WAIT_TIME=10000
+
+    # Tuning IntelMPI - from Mercator hints
+    #export I_MPI_FABRICS=shm:ofa
+    export I_MPI_EXTRA_FILESYSTEM=on
+    export I_MPI_EXTRA_FILESYSTEM_LIST=lustre
+    export I_MPI_FAST_COLLECTIVES=1
+
+    # Binding IntelMPI
+    #MAP_CPU="0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39"
+    #INTELMPI_BINDING="-env I_MPI_PIN_PROCESSOR_LIST ${MAP_CPU}"
+    #I_IMPI_BINDING="-env I_MPI_PERHOST 40 ${INTELMPI_BINDING}"
+    
+    # Define host list
+    HOSTLIST=$(nodeset -S"," -e $SLURM_NODELIST)
+
+    #
+    module unload intelmpi intel grib_api
+    module load intel/2018.5.274 intelmpi/2018.4.274 python/3.7.3
+    # TODO
+    export GRIB_SAMPLES_PATH=~alias/public/GNU/grib_api/ifs_samples/grib1
+    export GRIB_DEFINITION_PATH=~alias/public/GNU/grib_api/share/definitions
+    mpirun -ordered-output -prepend-rank $I_IMPI_BINDING -host $HOSTLIST -rr $(mpi_list $*) > run_stdout 2> run_stderr
+}
+
