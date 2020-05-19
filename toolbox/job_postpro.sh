@@ -12,27 +12,36 @@ from_hendrix=0
 NCRCAT=1
 CARRY_ON=0
 do_QC=1
+NCTIME="CFsubhr_frequency=30 /scratch/CMIP6/V2/externals/nctime-4.5/nctime_wrapper.sh"
+PREPARE="/scratch/CMIP6/V2/externals/prepare/do_prepare_V2.sh"
+PNQC="$here/pnqc.sh"   # For now, pnqc do not scale
+do_nctime=1
+do_prepare=1
+do_pnqc=0
+BEGIN_DATE=""
+END_DATE=""
+
 LSAVEORIGINALS=1
 
 GROUP=CMIP6
 PROJECT="default"
-PATTERNS="*nc"
+PATTERNS=".*nc"
 DontSaveList=""         # a file containing a list of erroneous files that shouldn't be saved
 QC_is_blocking=1
 DONT_SEND=0
-PREPARE_EXCLUDED_FILES=""
-NCTIME_EXCLUDED_FILES=""
+ONLY_MAKE_TRANSFER=0
+EXCLUDED_FILES=""
 BEGIN_DATE=""
 END_DATE=""
 
-while getopts m:e:M:u:H:F:a:c:C:iQ:s:p:b:l:n:o:j:hxz:g:P:r:s:X:N:B:E: opt
+while getopts m:e:M:u:H:F:a:c:C:iQ:s:p:b:l:n:o:j:hxz:g:G:r:s:X:N:P:q:B:E:T opt
 do
     case  $opt in
 	m) RUNMAIL=$OPTARG ;;
 	e) EXPID=$OPTARG; [ ${OPTARG:0:1} = "-" ] && echo "EXP cannot begin with '-'" && exit ;;
 	M) MIP=$OPTARG ;;
 	g) GROUP=$OPTARG ;;
-	P) PROJECT=$OPTARG ;;
+  G) PROJECT=$OPTARG ;;
 	u) user=$OPTARG ; [ ${OPTARG:0:1} = "-" ] && echo "USER cannot begin with '-'" && exit ;;
 	H) huser=$OPTARG ;;
 	F) FTUSER=$OPTARG ;;
@@ -40,21 +49,24 @@ do
 	c) NCRCAT=$OPTARG ;;
 	C) CARRY_ON=$OPTARG ;;
 	Q) do_QC=$OPTARG ;;
+  N) do_nctime=$OPTARG ;;
+  P) do_prepare=$OPTARG ;;
+  q) do_pnqc=$OPTARG ;;
 	i) setdatadir=yes ;;
 	s) LSAVEORIGINALS=$OPTARG; [ ${OPTARG:0:1} = "-" ] && echo "VERSION cannot begin with '-'" && exit ;;
 	z) MAXSIZE=$OPTARG ;;
 	p) PATTERNS=$OPTARG; [ ${OPTARG:0:1} = "-" ] && echo "PATTERNS cannot begin with '-'" && exit ;;
+  B) BEGIN_DATE=$OPTARG ;;
+  E) END_DATE=$OPTARG ;;
 	b) QC_is_blocking=$OPTARG ;;
 	l) DontSaveList=$OPTARG ;;
 	n) DONT_SEND=$OPTARG ;;
 	o) OTHER_SETTINGS=$OPTARG ;;
 	j) JOB_SETTINGS=$OPTARG ;;
 	r) here=$OPTARG ;;
+  T) ONLY_MAKE_TRANSFER=1 ;;
 	x) setx="set -x" ;;
-	X) PREPARE_EXCLUDED_FILES=$OPTARG ;;
-	N) NCTIME_EXCLUDED_FILES=$OPTARG ;;
-	B) BEGIN_DATE=$OPTARG ;;
-	E) END_DATE=$OPTARG ;;
+	X) EXCLUDED_FILES=$OPTARG ;;
 	h) echo -e "
 $bn : pour re-traiter des données par assemble_and_QC, pour un peu tous les cas
 
@@ -82,21 +94,32 @@ Optionnels :
 \t-H USER_HENDRIX  Quel user cible sur hendrix (par défaut : idem -u USER)
 \t-F USER_FTPUT    Quel user utiliser pour FTPUT (par défaut : idem -u USER)
 \t-g GROUP         Pour simus non CMIP6 : champ GROUP d'Eclis (ça rend le MIP optionnel)
-\t-P PROJECT       Projet pour lequel sont produites les données
+\t-G PROJECT       Pour spécifier le projet auquel se rattache la simulation (ex ALADIN), defaut default
 \t-a from_archive  Faut-il aller chercher les données sur hendrix (0/1) (defaut 0)
 \t-c NCRCAT        Faut-il assembler les données (0/1) (defaut : 1); ne sert que si a=0
 \t-C CARRY_ON      Faut-il poursuivre un assemblage pas terminé (0/1) (defaut : 0)
+\t-T ONLY_MAKE_TRANSFER Désactive l'assemblage, le post-traitement, le contrôle qualité et la sauvegarde des fichiers
+                        originaux). A n'utiliser que quand les fichiers finaux ont déjà été produits.
 \t-i               simu purement Incrémentale, assemblage sans objet
 \t-Q doQC          Faut-il activer le contrôle qualité par nctime et Prepare (default=1)
+\t-N do_nctime     Faut-il activer NCTIME (defaut, oui et utilisation du NCTIME sur /scratch/CMIP6/V2) ?
+                   Possibilité de spécifier une autre chemin pour NCTIME.
+                   Désactivation via 0 ou \"\"
+\t-P do_prepare    Faut-il activer PrePARE (defaut, oui et utilisation du PrePARE sur /scratch/CMIP6/V2) ?
+                   Possibilité de spécifier une autre chemin pour PrePARE.
+                   Désactivation via 0 ou \"\"
+\t-q do_pnqc       Faut-il activer PNQC (defaut, oui et utilisation du PNQC sur disponible dans Eclis) ?
+                   Possibilité de spécifier une autre chemin pour PNQC.
+                   Désactivation vi 0 ou \"\"
 \t-s SAVE_ORIGINALS  Faut-il sauver sur hendrix une copie des données assemblées avant post-pro (defaut=1)
 \t-p PATTERNS      regexp de filtre sur les données, quand on les récupère d'hendrix (defaut='.*')
+\t-B BEGIN_DATE    Faut-il commencer le traitement des fichiers à une date particulière (défaut non via \"\") ?
+\t-E END_DATE      Faut-il finir le traitement des fichiers à une date particulière (défaut non via \"\") ?
 \t-z MAXSIZE       si pas de fichier splitfreqs.dat alors est la taille maximale des fichiers
-                   autorisée après concaténation
 \t-o OTHER_SETTINGS commandes shell additionnelles pour transmettre des variables
 \t                    d'environnement au script appelé (assemble_and_QC.sh). Example :
 \t                    -o 'export nctime_maxproc=10; export maxproc=20; export LFIX_STDNAMES=0; export UPOSTPRO=....'
-\t-j JOB_SETTINGS  Pour passer des arguments additionnels à la commande sbatch, e.g.
-\t                    -j '--time=600 --mem=60gb'
+\t-j JOB_SETTINGS  Pour passer des arguments additionnels liés au job (e.g. export MEM_AQC=250gb par exemple)
 \t-B BEGIN_DATE    Date à partir de laquelle le post-traitement doit être fait (format YYYY[MM[DD]])
 \t-E END_DATE      Date jusqu'à laquelle le post-traitement doit être fait (format YYYY[MM[DD]])
 
@@ -107,8 +130,7 @@ Pour experts :
 \t-r REF_DIR      Répertoire où trouver les scripts auxilliaires PNQC.sh et assemble_and_QC.sh
 \t                  (par défaut : même répertoire que le présent script)
 \t-x              Pour forcer un echo des commandes (set -x)
-\t-X              Pour indiquer un fichier contenant les pattern des fichiers devant être exclus pour PREPARE.
-\t-N              Pour indiquer un fichier contenant les pattern des fichiers devant être exclus pour NCTIME.
+\t-X              Pour indiquer un fichier contenant les pattern des fichiers devant être exclus pour PREPARE et NCTIME.
 " ; exit ;;
 	*) echo "option $opt is unknown" ; exit 10 ;;
     esac
@@ -116,28 +138,55 @@ done
 
 $setx
 
-[ -z $RUNMAIL ] && echo "Argument '-m MAIL' is mandatory" && exit 
-[ -z $EXPID ] && echo "Argument '-e EXPID' is mandatory" && exit 
+[ -z $RUNMAIL ] && echo "Argument '-m MAIL' is mandatory" && exit
+[ -z $EXPID ] && echo "Argument '-e EXPID' is mandatory" && exit
 [ -z "${GROUP}${MIP}" ] && echo "Argument '-M MIP' or '-g GROUP' is mandatory" && exit
 [ "$DontSaveList" ] && [ ! -f $DontSaveList ] && echo "Cannot find $DontSaveList" && exit
 [ -z $huser ] && huser=$user
 
 
 ################################################################
+# Load the correct python version
+################################################################
+[[ $(uname -n) == beaufix* ]] && module load python/2.7.5-2 2>/dev/null
+[[ $(uname -n) == prolix*  ]] && module load python/2.7.5   2>/dev/null
+
+
+################################################################
 # No need to change anything below that line, usually
 ################################################################
+if [[ $ONLY_MAKE_TRANSFER -eq 1 ]] ; then
+  do_QC=0
+  do_nctime=0
+  do_prepare=0
+  do_pnqc=0
+  NCRCAT=0
+  LSAVEORIGINALS=0
+fi
+
 
 #IOXOUTARCH is the input dir if from_hendrix=1; and ouput_dir if from_hendrix=0
-IOXOUTARCH=/home/${huser}/$GROUP/${MIP}/${EXPID}/iox/output
+IOXOUTARCH=/home/${user}/$GROUP/${MIP}/${EXPID}/iox/output
 
-here=$(cd $(dirname $0); pwd)
-
-if [ $do_QC -eq 1 ] ; then 
-    NCTIME="CFsubhr_frequency=30 /scratch/CMIP6/V2/externals/nctime-4.6.4/nctime_wrapper.sh"
-    PREPARE=/scratch/CMIP6/V2/externals/prepare/do_prepare_V2.sh
-    #PNQC=$here/pnqc.sh  # For now, pnqc do not scale
-else
-    NCTIME=""; PREPARE=""; PNQC=""
+if [[ ! $do_QC -eq 1 ]] ; then
+  do_nctime=0
+  do_prepare=0
+  do_pnqc=0
+fi
+if [[ -a $do_nctime ]] ; then
+  NCTIME=$do_nctime
+elif [[ ! $do_nctime -eq 1 ]] || [[ -z $do_nctime ]] ; then
+  NCTIME=""
+fi
+if [[ -a $do_prepare ]] ; then
+  PREPARE=$do_prepare
+elif [[ ! $do_prepare -eq 1 ]] || [[ -z $do_prepare ]] ; then
+  PREPARE=""
+fi
+if [[ -a $do_pnqc ]] ; then
+  PNQC=$do_pnqc
+elif [[ ! $do_pnqc -eq 1 ]] || [[ -z $do_pnqc ]] ; then
+  PNQC=""
 fi
 
 eval CONFDIR=~${user}/relances/$GROUP/${MIP}/${EXPID}
@@ -158,15 +207,16 @@ if [ $from_hendrix -eq 0 ] ; then
         IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$GROUP/${MIP}/${EXPID}/assembled}
     else
         IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$GROUP/${MIP}/${EXPID}}
-    fi
-    # Set a working dir name if data dir belongs to another user
+    fi    # Set a working dir name if data dir belongs to another user
     if [ $user != $(whoami) ] ; then
 	# Cannot use default DATADIR, which we do not own
-	DATADIR=$RELDIR/assembled
+	DATADIR=${DATADIR:-/scratch/work/$(whoami)/outputs/$GROUP/${MIP}/${EXPID}/assembled}
 	if [ $NCRCAT -eq 0 ] && [ ! -d $DATADIR ] ; then
 	    echo "When processing data on scratch owned by another user, must yet have NCRCAT=1 " && exit 1
 	fi
     fi
+else
+  DATADIR=${DATADIR:-/scratch/work/$(whoami)/outputs/$GROUP/${MIP}/${EXPID}/assembled}
 fi
 
 if [ $from_hendrix -ne 0 ] || [ $user != $(whoami) ] ; then
@@ -178,13 +228,23 @@ SPLIT_FREQ=${CONFDIR}/splitfreqs.dat
 if [ ! -f $SPLIT_FREQ ] ; then
   MAXSIZECONF=$(grep ASSEMBLE_MAXSIZE $CONFDIR/*conf)
   SPLIT_FREQ=${MAXSIZECONF%%#*}
+  SPLIT_FREQ=${SPLIT_FREQ##A*=}
 fi
 SPLIT_FREQ=${MAXSIZE:-$SPLIT_FREQ}
 echo $SPLIT_FREQ
 jobout=${RELDIR}/listings/assemble_and_QC_postpro.out.%A
+if [[ -f $jobout ]] ; then
+  rm -f $jobout
+fi
 export jobout
 [ "$setdatadir" = "yes" ] && DATADIR=$IOXKEEPDIR
 eval $OTHER_SETTINGS
-export EXPID RUNMAIL PATTERNS NCTIME PREPARE PNQC IOXOUTARCH RELDIR ALTOUTARCH DATADIR QC_is_blocking IOXKEEPDIR DontSaveList FTUSER SPLIT_FREQ
-export PREPARE_EXCLUDED_FILES NCTIME_EXCLUDED_FILES PROJECT BEGIN_DATE ENDDATE
-sbatch -N 1 -J ${EXPID}_postpro $JOB_SETTINGS --out=$jobout $here/assemble_and_QC.sh $NCRCAT $DONT_SEND $CARRY_ON $LSAVEORIGINALS
+eval $JOB_SETTINGS
+if [[ $ONLY_MAKE_TRANSFER -eq 1 ]] ; then
+  UPOSTPRO=""
+  PRE_UPOSTPRO=""
+fi
+[ "$setx" = "set -x" ] && verbose=1 || verbose=0
+export archive_user=$huser BEGIN_DATE=$BEGIN_DATE END_DATE=$END_DATE PREPARE_EXCLUDED_FILES=$EXCLUDED_FILES NCTIME_EXCLUDED_FILES=$EXCLUDED_FILES
+export EXPID RUNMAIL PATTERNS NCTIME PREPARE PNQC IOXOUTARCH RELDIR ALTOUTARCH DATADIR QC_is_blocking IOXKEEPDIR DontSaveList FTUSER SPLIT_FREQ PROJECT
+python $here/assemble_and_QC.py --must_ncrcat=$NCRCAT --DONT_SEND=$DONT_SEND --carry_on_ncrcat=$CARRY_ON --LSAVEORIGINALS=$LSAVEORIGINALS --verbose=$verbose >> $jobout 2>&1

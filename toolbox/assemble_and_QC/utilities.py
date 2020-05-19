@@ -27,7 +27,7 @@ class AssembleAndQCError(Exception):
         send = kwargs.get("send", os.environ["USER"])
         subject = "Issue during final steps of {}".format(expid)
         self.value = "\n".join(args)
-        self.text = "Some steps performed by script assemble_and_QC_rewrite.sh did not succeed. You must cure that.\n" \
+        self.text = "Some steps performed by script assemble_and_QC.py did not succeed. You must cure that.\n" \
                     "Investigate the issue by looking at the two last listings in directory {}.".format(listings)
         if len(args) > 0:
             self.text = "\n".join([self.text, self.value])
