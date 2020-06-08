@@ -9,7 +9,7 @@
 #SBATCH --mem=[this:memfront]
 #SBATCH --export=ALL
 #SBATCH --partition=transfert
-#SBATCH --share
+#SBATCH --oversubscribe
 
 set -x
 uname -n
