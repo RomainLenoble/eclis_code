@@ -37,20 +37,27 @@ EOF
 
 
 #################################################################################
+[ FETCH_LOOP]
+RECUPFORCING SIT FORSIT $PREVYEAR $PREVMONTH ${YEAR_SIT:-$YEAR_SST} ftfor
+RECUPFORCING SIT FORSIT $YEARP1 $MONTHP1 ${YEAR_SIT:-$YEAR_SST} ftfor
+RECUPFORCING SIT FORSIT $YEARP2 $MONTHP2 ${YEAR_SIT:-$YEAR_SST} ftfor
+RECUPFORCING SIT FORSIT $YEAR $MONTH ${YEAR_SIT:-$YEAR_SST} ftfor
+
+
 [ PLUGIN_COMPUTE_BEFORE ]
   # Prepare SIT forcing files for updsst
   if [ ${INTERNAL_LOOP} -eq 1 ] ; then
 #  OLD CASE
-    ln -sf $( FORCING $FORSIT $PREVYEAR $PREVMONTH $YEAR_SIT ) SIT_PREC
-    ln -sf $( FORCING $FORSIT $YEAR     $MONTH     $YEAR_SIT ) SIT
-    ln -sf $( FORCING $FORSIT $YEARP1   $MONTHP1   $YEAR_SIT ) SIT_SUIV
-    ln -sf $( FORCING $FORSIT $YEARP2   $MONTHP2   $YEAR_SIT ) SIT_SUIV2
+    ln -sf $( FORCING ${FORSIT_LOC} $PREVYEAR $PREVMONTH $YEAR_SIT ) SIT_PREC
+    ln -sf $( FORCING ${FORSIT_LOC} $YEAR     $MONTH     $YEAR_SIT ) SIT
+    ln -sf $( FORCING ${FORSIT_LOC} $YEARP1   $MONTHP1   $YEAR_SIT ) SIT_SUIV
+    ln -sf $( FORCING ${FORSIT_LOC} $YEARP2   $MONTHP2   $YEAR_SIT ) SIT_SUIV2
 # NEW CASE
-    ln -sf $( FORCING $FORSIT $PREVYEAR $PREVMONTH $YEAR_SIT ) SIT_00
-    ln -sf $( FORCING $FORSIT $YEAR     $MONTH     $YEAR_SIT ) SIT_01
-    ln -sf $( FORCING $FORSIT $YEARP1   $MONTHP1   $YEAR_SIT ) SIT_02
-    ln -sf $( FORCING $FORSIT $YEARP2   $MONTHP2   $YEAR_SIT ) SIT_03
-# need to read 14 files in updclisfx but not used in the model 
+    ln -sf $( FORCING ${FORSIT_LOC} $PREVYEAR $PREVMONTH $YEAR_SIT ) SIT_00
+    ln -sf $( FORCING ${FORSIT_LOC} $YEAR     $MONTH     $YEAR_SIT ) SIT_01
+    ln -sf $( FORCING ${FORSIT_LOC} $YEARP1   $MONTHP1   $YEAR_SIT ) SIT_02
+    ln -sf $( FORCING ${FORSIT_LOC} $YEARP2   $MONTHP2   $YEAR_SIT ) SIT_03
+# need to read 14 files in updclisfx but not used in the model
     i=4
     while [ $i -le 14 ] ; do
       ln -sf $( FORCING $FORSIT $YEARP2   $MONTHP2   $YEAR_SIT ) SIT_$( printf "%02d" $i )
@@ -64,10 +71,10 @@ EOF
     ENDDATE_1=$JENDDATE
     i=0
 #MTOOL include files=cnrm-cm.loop_begin
-    ln -sf $( FORCING $FORSIT $PREVYEAR     $PREVMONTH     $YEAR_SIT ) SIT_$( printf "%02d" $i )
+    ln -sf $( FORCING ${FORSIT_LOC} $PREVYEAR     $PREVMONTH     $YEAR_SIT ) SIT_$( printf "%02d" $i )
     i=$(( i + 1 ))
 #MTOOL include files=cnrm-cm.loop_end
-    ln -sf $( FORCING $FORSIT $YEAR $MONTH $YEAR_SIT ) SIT_$( printf "%02d" $i )
-    ln -sf $( FORCING $FORSIT $YEARP1   $MONTHP1   $YEAR_SIT ) SIT_$( printf "%02d" $(( i+1 )) )
+    ln -sf $( FORCING ${FORSIT_LOC} $YEAR $MONTH $YEAR_SIT ) SIT_$( printf "%02d" $i )
+    ln -sf $( FORCING ${FORSIT_LOC} $YEARP1   $MONTHP1   $YEAR_SIT ) SIT_$( printf "%02d" $(( i+1 )) )
   fi
 #MTOOL include files=cnrm-cm.date

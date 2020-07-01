@@ -82,21 +82,22 @@
   RECUPFORCING () {
 # ======
    FORCING_KIND=$1
-   YEAR=$2
-   MONTH=$3
-   file_get=$4
-   forcing_prefix=${5:-"FOR"}
-   year_prefix=${6:-"YEAR_"}
-   FORBCD=$( echo "${forcing_prefix}${FORCING_KIND}" )
-   YEAR_BCD=$( echo "${year_prefix}${FORCING_KIND}" )
-   FORCING_BCD_DIRNAME=$( echo "FORCING_${FORCING_KIND}_DIR" )
-   FORCING_BCD_ALTDIRNAME=$( echo "FORCING_${FORCING_KIND}_DIR" )
+   FORCING_NAME=$2
+   YEAR=$3
+   MONTH=$4
+   FORCING_YEAR=$5
+   file_get=$6
+   FORBCD=$( echo "${FORCING_NAME}" )
+   FORCING_BCD_DIRNAME=${7:-"FORCING_${FORCING_NAME}_DIR"}
+   FORCING_BCD_DIRNAME=$( echo ${FORCING_BCD_DIRNAME} )
+   FORCING_BCD_ALTDIRNAME=${8:-"FORCING_${FORCING_NAME}_ALTDIR"}
+   FORCING_BCD_ALTDIRNAME=$( echo ${FORCING_BCD_ALTDIRNAME} )
    FORCING_BCD_DIR=${FORCING_BCD_DIRNAME:-"${FORCING_DIR}/${FORCING_KIND}"}
    FORCING_BCD_ALTDIR=${FORCING_BCD_ALTDIRNAME:-"${FORCING_ALTDIR}/${FORCING_KIND}"}
-   FORBCDNAME=$( FORCING $FORBCD $YEAR $MONTH $YEAR_BCD )
+   FORBCDNAME=$( FORCING $FORBCD $YEAR $MONTH $FORCING_YEAR )
    mkdir -p ${FORCING_BCD_DIR}
    RECUPALT "$( basename $FORBCDNAME )" "$( dirname $FORBCDNAME )" ${FORCING_BCD_ALTDIR} ${FORCING_BCD_DIR} ${file_get}
-   eval "export ${forcing_prefix}/${FORCING_KIND}_LOC=${FORCING_BCD_DIRNAME}/$( basename $FORBCD )"
+   eval "export ${FORCING_NAME}_LOC=${FORCING_BCD_DIRNAME}/$( basename $FORBCD )"
    }
 # ===============================================================
 # --  As TOPUT but indicate directly the complete path of the archive file

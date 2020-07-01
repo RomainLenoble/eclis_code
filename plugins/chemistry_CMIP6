@@ -58,6 +58,13 @@ done
 
 #################################################################################
 
+[ PLUGIN_FETCH_LOOP]
+
+RECUPFORCING H2SO4 FORH2SO4 $YEAR $MONTH ${YEAR_H2SO4} ftfor
+RECUPFORCING DROP FORDROP $YEAR $MONTH ${YEAR_DROP} ftfor
+RECUPFORCING JDATA FORJDATA $YEAR $MONTH ${YEAR_JDATA} ftfor
+
+
 [ PLUGIN_COMPUTE_BEFORE]
 
   ln -sf $( FORCING $FORH2SO4 $YEAR $MONTH $YEAR_H2SO4 ) aero_chem_h2so4

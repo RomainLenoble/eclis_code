@@ -42,12 +42,19 @@ YEAR_CO2ANTH=$YEAR_CO2ANTH
 EOF
 
 #################################################################################
+[ PLUGIN_FETCH_LOOP]
+if [ ${YEAR_CO2ANTH} != "no" ]
+then
+   RECUPFORCING CO2ANTH FORCO2ANTH $YEAR $MONTH ${YEAR_CO2ANTH:-$YEAR_SST} ftfor
+fi
+
+
 [ PLUGIN_COMPUTE_BEFORE ]
 # Prepare CO2ANTH forcing files for updwgt
 if [ ${YEAR_CO2ANTH} != "no" ]
 then
     if [ $INTERNAL_LOOP -eq 1 ] ; then
-        ln -sf $( FORCING $FORCO2ANTH $YEAR     $MONTH     ${YEAR_CO2ANTH:-$YEAR_SST} ) CO2
+        ln -sf $( FORCING ${FORCO2ANTH_LOC} $YEAR     $MONTH     ${YEAR_CO2ANTH:-$YEAR_SST} ) CO2
     else
 #MTOOL include files=cnrm-cm.loop_begin
         ln -sf $( FORCING $FORCO2ANTH $YEAR     $MONTH     ${YEAR_CO2ANTH:-$YEAR_SST} ) CO2

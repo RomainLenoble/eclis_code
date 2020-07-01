@@ -39,25 +39,32 @@ EOF
 [ -z $FORSST ] && echo "dans plugin SST FORSST should be set"
 
 
+[ FETCH_LOOP]
+RECUPFORCING SST FORSST $PREVYEAR $PREVMONTH ${YEAR_SST} ftfor
+RECUPFORCING SST FORSST $YEARP1 $MONTHP1 ${YEAR_SST} ftfor
+RECUPFORCING SST FORSST $YEARP2 $MONTHP2 ${YEAR_SST} ftfor
+RECUPFORCING SST FORSST $YEAR $MONTH ${YEAR_SST} ftfor
+
+
 [ PLUGIN_COMPUTE_BEFORE ]
   # Prepare SST forcing files for updcli
   if [ ${INTERNAL_LOOP} -eq 1 ] ; then
 # 2 noms possibles attendus pas updclisfx, selon la version d'ARPEGE -> on link les 2 et comme ca c'est independant
 # car SST_SUIV, SST_PREC a supprimer a terme
 #  OLD CASE
-    ln -sf $( FORCING $FORSST $PREVYEAR $PREVMONTH $YEAR_SST ) SST_PREC
-    ln -sf $( FORCING $FORSST $YEAR $MONTH $YEAR_SST )         SST
-    ln -sf $( FORCING $FORSST $YEARP1   $MONTHP1   $YEAR_SST ) SST_SUIV
-    ln -sf $( FORCING $FORSST $YEARP2   $MONTHP2   $YEAR_SST ) SST_SUIV2
+    ln -sf $( FORCING ${FORSST_LOC} $PREVYEAR $PREVMONTH $YEAR_SST ) SST_PREC
+    ln -sf $( FORCING ${FORSST_LOC} $YEAR $MONTH $YEAR_SST )         SST
+    ln -sf $( FORCING ${FORSST_LOC} $YEARP1   $MONTHP1   $YEAR_SST ) SST_SUIV
+    ln -sf $( FORCING ${FORSST_LOC} $YEARP2   $MONTHP2   $YEAR_SST ) SST_SUIV2
 # NEW CASE
-    ln -sf $( FORCING $FORSST $PREVYEAR $PREVMONTH $YEAR_SST ) SST_00
-    ln -sf $( FORCING $FORSST $YEAR $MONTH $YEAR_SST )         SST_01
-    ln -sf $( FORCING $FORSST $YEARP1   $MONTHP1   $YEAR_SST ) SST_02
-    ln -sf $( FORCING $FORSST $YEARP2   $MONTHP2   $YEAR_SST ) SST_03
-# need to read 14 files in updclisfx but not used in the model 
+    ln -sf $( FORCING ${FORSST_LOC} $PREVYEAR $PREVMONTH $YEAR_SST ) SST_00
+    ln -sf $( FORCING ${FORSST_LOC} $YEAR $MONTH $YEAR_SST )         SST_01
+    ln -sf $( FORCING ${FORSST_LOC} $YEARP1   $MONTHP1   $YEAR_SST ) SST_02
+    ln -sf $( FORCING ${FORSST_LOC} $YEARP2   $MONTHP2   $YEAR_SST ) SST_03
+# need to read 14 files in updclisfx but not used in the model
     i=4
     while [ $i -le 14 ] ; do
-      ln -sf $( FORCING $FORSST $YEARP2   $MONTHP2   $YEAR_SST ) SST_$( printf "%02d" $i )
+      ln -sf $( FORCING ${FORSST_LOC} $YEARP2   $MONTHP2   $YEAR_SST ) SST_$( printf "%02d" $i )
       i=$(( i + 1 ))
     done
   else
@@ -68,10 +75,10 @@ EOF
     ENDDATE_1=$JENDDATE
     i=0
 #MTOOL include files=cnrm-cm.loop_begin
-    ln -sf $( FORCING $FORSST $PREVYEAR $PREVMONTH $YEAR_SST ) SST_$( printf "%02d" $i ) 
+    ln -sf $( FORCING ${FORSST_LOC} $PREVYEAR $PREVMONTH $YEAR_SST ) SST_$( printf "%02d" $i )
     i=$(( i + 1 ))
 #MTOOL include files=cnrm-cm.loop_end
-    ln -sf $( FORCING $FORSST $YEAR $MONTH $YEAR_SST ) SST_$( printf "%02d" $i )
-    ln -sf $( FORCING $FORSST $YEARP1   $MONTHP1   $YEAR_SST ) SST_$( printf "%02d" $(( i+1 )) )
+    ln -sf $( FORCING ${FORSST_LOC} $YEAR $MONTH $YEAR_SST ) SST_$( printf "%02d" $i )
+    ln -sf $( FORCING ${FORSST_LOC} $YEARP1   $MONTHP1   $YEAR_SST ) SST_$( printf "%02d" $(( i+1 )) )
   fi
 #MTOOL include files=cnrm-cm.date
