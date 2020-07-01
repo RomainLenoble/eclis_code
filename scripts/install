@@ -921,7 +921,8 @@ if [ $LATM -eq 1 ] ; then
     else LMSE=1 ; fi
 fi
 #
-
+FORCING_DIR=$FTEXP/forcing
+mkdir -p ${FORCING_DIR}
 RESTART=$FTEXP/restart
 mkdir -p $RESTART
 (cd $RELDIR ; rm -f ftexp ; ln -sf ${FTEXP} ftexp )

@@ -62,34 +62,47 @@ done
 
 #################################################################################
 
+[ FETCH_LOOP]
+
+RECUPFORCING BCFF $YEAR $MONTH ftfor FOREMIS
+RECUPFORCING BCGF $YEAR $MONTH ftfor FOREMIS
+RECUPFORCING OMFF $YEAR $MONTH ftfor FOREMIS
+RECUPFORCING OMGF $YEAR $MONTH ftfor FOREMIS
+RECUPFORCING SO2L $YEAR $MONTH ftfor FOREMIS
+RECUPFORCING SO2H $YEAR $MONTH ftfor FOREMIS
+RECUPFORCING SOGF $YEAR $MONTH ftfor FOREMIS
+RECUPFORCING SOA $YEAR $MONTH ftfor FOREMIS
+
+#################################################################################
+
 [ PLUGIN_COMPUTE_BEFORE]
 
 # A noter que les fichiers bcbf, ombf  dont la structure est presente  dans le code ARPEGE-Climat (historiquement)
 # mais contenant des emissions nulles, ne sont plus traites par ce plugin
 
   if [ $INTERNAL_LOOP -eq 1 ] ; then
-    ln -sf $( FORCING $FOREMISBCFF $YEAR $MONTH $YEAR_BCFF ) bcff
-    ln -sf $( FORCING $FOREMISBCGF $YEAR $MONTH $YEAR_BCGF ) bcgf
-    ln -sf $( FORCING $FOREMISOMFF $YEAR $MONTH $YEAR_OMFF ) omff
-    ln -sf $( FORCING $FOREMISOMGF $YEAR $MONTH $YEAR_OMGF ) omgf
-    ln -sf $( FORCING $FOREMISSO2L $YEAR $MONTH $YEAR_SO2L ) so2l
-    ln -sf $( FORCING $FOREMISSO2H $YEAR $MONTH $YEAR_SO2H ) so2h
-    ln -sf $( FORCING $FOREMISSOGF $YEAR $MONTH $YEAR_SOGF ) sogf
-    ln -sf $( FORCING $FOREMISSOA  $YEAR $MONTH $YEAR_SOA  ) soa
+    ln -sf $( FORCING ${FOREMISBCFF_LOC} $YEAR $MONTH $YEAR_BCFF ) bcff
+    ln -sf $( FORCING ${FOREMISBCGF_LOC} $YEAR $MONTH $YEAR_BCGF ) bcgf
+    ln -sf $( FORCING ${FOREMISOMFF_LOC} $YEAR $MONTH $YEAR_OMFF ) omff
+    ln -sf $( FORCING ${FOREMISOMGF_LOC} $YEAR $MONTH $YEAR_OMGF ) omgf
+    ln -sf $( FORCING ${FOREMISSO2L_LOC} $YEAR $MONTH $YEAR_SO2L ) so2l
+    ln -sf $( FORCING ${FOREMISSO2H_LOC} $YEAR $MONTH $YEAR_SO2H ) so2h
+    ln -sf $( FORCING ${FOREMISSOGF_LOC} $YEAR $MONTH $YEAR_SOGF ) sogf
+    ln -sf $( FORCING ${FOREMISSOA_LOC}  $YEAR $MONTH $YEAR_SOA  ) soa
   fi
 
 #################################################################################
 
 [ PLUGIN_COMPUTE_BEFORE_NO_INTERNAL_LOOP]
 
-    ln -sf $( FORCING $FOREMISBCFF $YEAR $MONTH $YEAR_BCFF ) bcff
-    ln -sf $( FORCING $FOREMISBCGF $YEAR $MONTH $YEAR_BCGF ) bcgf
-    ln -sf $( FORCING $FOREMISOMFF $YEAR $MONTH $YEAR_OMFF ) omff
-    ln -sf $( FORCING $FOREMISOMGF $YEAR $MONTH $YEAR_OMGF ) omgf
-    ln -sf $( FORCING $FOREMISSO2L $YEAR $MONTH $YEAR_SO2L ) so2l
-    ln -sf $( FORCING $FOREMISSO2H $YEAR $MONTH $YEAR_SO2H ) so2h
-    ln -sf $( FORCING $FOREMISSOGF $YEAR $MONTH $YEAR_SOGF ) sogf
-    ln -sf $( FORCING $FOREMISSOA  $YEAR $MONTH $YEAR_SOA  ) soa
+    ln -sf $( FORCING ${FOREMISBCFF_LOC} $YEAR $MONTH $YEAR_BCFF ) bcff
+    ln -sf $( FORCING ${FOREMISBCGF_LOC} $YEAR $MONTH $YEAR_BCGF ) bcgf
+    ln -sf $( FORCING ${FOREMISOMFF_LOC} $YEAR $MONTH $YEAR_OMFF ) omff
+    ln -sf $( FORCING ${FOREMISOMGF_LOC} $YEAR $MONTH $YEAR_OMGF ) omgf
+    ln -sf $( FORCING ${FOREMISSO2L_LOC} $YEAR $MONTH $YEAR_SO2L ) so2l
+    ln -sf $( FORCING ${FOREMISSO2H_LOC} $YEAR $MONTH $YEAR_SO2H ) so2h
+    ln -sf $( FORCING ${FOREMISSOGF_LOC} $YEAR $MONTH $YEAR_SOGF ) sogf
+    ln -sf $( FORCING ${FOREMISSOA_LOC}  $YEAR $MONTH $YEAR_SOA  ) soa
 
 ###############################################################################
 [ PLUGIN_COMPUTE_END ]

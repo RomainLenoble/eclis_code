@@ -41,6 +41,64 @@
    fi ; 
 }
 # ===============================================================
+# -- To retrieve non local files from $ARCHIVE
+#  Test before if the file is not already on the local file system
+#  Also test if it exists as an un-compressed file (i.e. discarding .gz at end of filename)
+#
+  RECUPALT () {
+# ===== RECUPFORCING basename source_dir altsource_dir target_dir command_file [new_basename]
+   file_archive=$1
+   path_archive=$2
+   path_altdir=$3
+   path_local=$4
+   file_get=$5
+   if [ $# -gt 5 ] ; then
+     filenew=$6
+   else
+     filenew=$1
+   fi
+   archive_user=${FTPUTOPT:-$USER}
+   path_archive=$(echo ${path_archive} | sed s/'^\~\/'/"\~${archive_user}\/"/g)
+   path_local=$(echo ${path_local} | sed s/'^\~\/'/"\~${USER}\/"/g)
+   path_altdir=$(echo ${path_altdir} | sed s/'^\~\/'/"\~${USER}\/"/g)
+
+   if [ ! -s ${path_local}/$filenew ] ; then
+     if [ -s ${path_altdir}/$filenew ] ; then
+       ln -h ${path_altdir}/${filenew} ${path_local}/$filenew
+     else
+       if [ -s ${path_altdir}/${file_archive} ] ; then
+         ln -h ${path_altdir}/${file_archive} ${path_local}/$filenew
+       else
+         if [ -s ${path_archive}/${file_archive} ] ; then
+           ln -h ${path_archive}/${file_archive} ${path_local}/$filenew
+         else
+           echo "${path_archive}"/${file_archive} ${path_local}/$filenew >> ${file_get}
+         fi
+       fi
+     fi
+   fi ;
+}
+# ===============================================================
+  RECUPFORCING () {
+# ======
+   FORCING_KIND=$1
+   YEAR=$2
+   MONTH=$3
+   file_get=$4
+   forcing_prefix=${5:-"FOR"}
+   year_prefix=${6:-"YEAR_"}
+   FORBCD=$( echo "${forcing_prefix}${FORCING_KIND}" )
+   YEAR_BCD=$( echo "${year_prefix}${FORCING_KIND}" )
+   FORCING_BCD_DIRNAME=$( echo "FORCING_${FORCING_KIND}_DIR" )
+   FORCING_BCD_ALTDIRNAME=$( echo "FORCING_${FORCING_KIND}_DIR" )
+   FORCING_BCD_DIR=${FORCING_BCD_DIRNAME:-"${FORCING_DIR}/${FORCING_KIND}"}
+   FORCING_BCD_ALTDIR=${FORCING_BCD_ALTDIRNAME:-"${FORCING_ALTDIR}/${FORCING_KIND}"}
+   FORBCDNAME=$( FORCING $FORBCD $YEAR $MONTH $YEAR_BCD )
+   mkdir -p ${FORCING_BCD_DIR}
+   RECUPALT "$( basename $FORBCDNAME )" "$( dirname $FORBCDNAME )" ${FORCING_BCD_ALTDIR} ${FORCING_BCD_DIR} ${file_get}
+   eval "export ${forcing_prefix}/${FORCING_KIND}_LOC=${FORCING_BCD_DIRNAME}/$( basename $FORBCD )"
+   }
+# ===============================================================
 # --  As TOPUT but indicate directly the complete path of the archive file
 #
   RECUPD () {

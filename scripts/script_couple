@@ -248,16 +248,34 @@ if [ $LIOXOUT -eq 1 ] ; then
 
 fi
 
+mkdir -p ${FORCING_DIR} ;
+mkdir -p ${FTEXP?} # Exits if FTEXP is not set
+cd $FTEXP
+
 #
-# Two loops on months for plugins
+# Two loops on months for plugins and to get forcing files
 #
 #MTOOL include files=cnrm-cm.loop_begin
+
+if [ $LATM -eq 1 ] ; then
+  RECUPFORCING BCOND $YEAR $MONTH ftfor
+  [ "$FORBCA" ] && RECUPFORCING BCA $YEAR $MONTH ftfor
+  [ "$FORORA" ] && RECUPFORCING ORA $YEAR $MONTH ftfor
+  [ "$FORSDA" ] && RECUPFORCING SDA $YEAR $MONTH ftfor
+  [ "$FORSSA" ] && RECUPFORCING SSA $YEAR $MONTH ftfor
+  [ "$FORSUL" ] && RECUPFORCING SUL $YEAR $MONTH ftfor
+  [ "$FORVOL" ] && RECUPFORCING VOL $YEAR $MONTH ftfor
+  [ "$FOROZO" ] && RECUPFORCING OZO $YEAR $MONTH ftfor
+fi
+
 #MTOOL include files=FETCH_LOOP1,FETCH_LOOP
+
 #MTOOL include files=cnrm-cm.loop_end
 
 #MTOOL include files=FETCH
 cd $FTEXP
 EFGET ftres
+EFGET ftfor
 if [ "$LLSM" -eq 1 ] && [ "$LSFXPGD" -eq 1 ] ; then
   cd $RESTART/sfx
   [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES
@@ -724,26 +742,26 @@ fi
   #
   if [ $LATM -eq 1 ] ; then
     if [ $INTERNAL_LOOP -eq 1 ] ; then
-       cp $( FORCING $BCOND $YEAR $MONTH $YEAR_BCD ) Const.Clim
-       [ "$FORBCA" ] && ln -sf $( FORCING $FORBCA $YEAR $MONTH $YEAR_BCA ) aero_bc
-       [ "$FORORA" ] && ln -sf $( FORCING $FORORA $YEAR $MONTH $YEAR_ORA ) aero_or
-       [ "$FORSDA" ] && ln -sf $( FORCING $FORSDA $YEAR $MONTH $YEAR_SDA ) aero_sd
-       [ "$FORSSA" ] && ln -sf $( FORCING $FORSSA $YEAR $MONTH $YEAR_SSA ) aero_ss
-       [ "$FORSUL" ] && ln -sf $( FORCING $FORSUL $YEAR $MONTH $YEAR_SUL ) aero_su
-       [ "$FORVOL" ] && ln -sf $( FORCING $FORVOL $YEAR $MONTH $YEAR_VOL ) aero_vo
-       [ "$FOROZO" ] && ln -sf $( FORCING $FOROZO $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
+       cp $( FORCING ${BCOND_LOC} $YEAR $MONTH $YEAR_BCD ) Const.Clim
+       [ "$FORBCA" ] && ln -sf $( FORCING ${FORBCA_LOC} $YEAR $MONTH $YEAR_BCA ) aero_bc
+       [ "$FORORA" ] && ln -sf $( FORCING ${FORORA_LOC} $YEAR $MONTH $YEAR_ORA ) aero_or
+       [ "$FORSDA" ] && ln -sf $( FORCING ${FORSDA_LOC} $YEAR $MONTH $YEAR_SDA ) aero_sd
+       [ "$FORSSA" ] && ln -sf $( FORCING ${FORSSA_LOC} $YEAR $MONTH $YEAR_SSA ) aero_ss
+       [ "$FORSUL" ] && ln -sf $( FORCING ${FORSUL_LOC} $YEAR $MONTH $YEAR_SUL ) aero_su
+       [ "$FORVOL" ] && ln -sf $( FORCING ${FORVOL_LOC} $YEAR $MONTH $YEAR_VOL ) aero_vo
+       [ "$FOROZO" ] && ln -sf $( FORCING ${FOROZO_LOC} $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
     else
        if [ ! -z "$UPDCLIARP" ] ; then
-          cp $( FORCING $BCOND $RESYEAR $RESMONTH $YEAR_BCD ) Const.Clim
+          cp $( FORCING ${BCOND_LOC} $RESYEAR $RESMONTH $YEAR_BCD ) Const.Clim
 #MTOOL include files=cnrm-cm.loop_begin
 #MTOOL include files=COMPUTE_BEFORE_NO_INTERNAL_LOOP
-            [ "$FORBCA" ] && ln -sf $( FORCING $FORBCA $YEAR $MONTH $YEAR_BCA ) aero_bc
-            [ "$FORORA" ] && ln -sf $( FORCING $FORORA $YEAR $MONTH $YEAR_ORA ) aero_or
-            [ "$FORSDA" ] && ln -sf $( FORCING $FORSDA $YEAR $MONTH $YEAR_SDA ) aero_sd
-            [ "$FORSSA" ] && ln -sf $( FORCING $FORSSA $YEAR $MONTH $YEAR_SSA ) aero_ss
-            [ "$FORSUL" ] && ln -sf $( FORCING $FORSUL $YEAR $MONTH $YEAR_SUL ) aero_su
-            [ "$FORVOL" ] && ln -sf $( FORCING $FORVOL $YEAR $MONTH $YEAR_VOL ) aero_vo
-            [ "$FOROZO" ] && ln -sf $( FORCING $FOROZO $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
+            [ "$FORBCA" ] && ln -sf $( FORCING ${FORBCA_LOC} $YEAR $MONTH $YEAR_BCA ) aero_bc
+            [ "$FORORA" ] && ln -sf $( FORCING ${FORORA_LOC} $YEAR $MONTH $YEAR_ORA ) aero_or
+            [ "$FORSDA" ] && ln -sf $( FORCING ${FORSDA_LOC} $YEAR $MONTH $YEAR_SDA ) aero_sd
+            [ "$FORSSA" ] && ln -sf $( FORCING ${FORSSA_LOC} $YEAR $MONTH $YEAR_SSA ) aero_ss
+            [ "$FORSUL" ] && ln -sf $( FORCING ${FORSUL_LOC} $YEAR $MONTH $YEAR_SUL ) aero_su
+            [ "$FORVOL" ] && ln -sf $( FORCING ${FORVOL_LOC} $YEAR $MONTH $YEAR_VOL ) aero_vo
+            [ "$FOROZO" ] && ln -sf $( FORCING ${FOROZO_LOC} $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
             $UPDCLIARP > stdo_updcliarp.${YEAR}${MONTH}.lst 2>&1 || \
             { cp stdo_updcliarp.${YEAR}${MONTH}.lst [DIRREL]/last_stdo_updcliarp.lst  ; $LS -l ; ERROR ;  }
             echo '\n $YEAR $MONTH' >> stdo_updcliarp.lst
