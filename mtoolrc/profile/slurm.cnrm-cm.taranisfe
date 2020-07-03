@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #SBATCH --verbose
 #SBATCH --job-name=[this:jobname]_[this:id]
 #MTOOL include files=slurm.cnrm-cm.account.[this:use_other_account]
@@ -9,10 +9,10 @@
 #SBATCH --mem=[this:memfront]
 #SBATCH --export=ALL
 #SBATCH --partition=transfert
-#SBATCH --oversubscribe
+#SBATCH --share
 
 set -x
 uname -n
-module() { eval `/usr/modulecmd bash $*`; }
+module() { eval `/usr/bin/modulecmd bash $*`; }
 module purge
-module add intel/2018.5.274 intelmpi/2018.4.274 netcdf-c/4.7.1 nco/4.6.2
+module add intel/2018.5.274 intelmpi/2018.5.274 netcdf-c/4.7.1 nco/4.6.2 python/2.7.17

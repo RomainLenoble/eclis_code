@@ -24,7 +24,7 @@ this_module = sys.modules['__main__']
 source_lines = inspect.getsource(this_module).splitlines()
 
 
-exec(open("/opt/modules/default/Modules/init/python.py").read())
+exec(open("/usr/share/Modules/init/python.py").read())
 
 
 def traceit(frame, event, arg):
@@ -53,6 +53,7 @@ def mytrace(frame, event, arg):
 
 module("purge")
 module("add", "intel/2018.5.274")
-module("add", "intelmpi/2018.4.274")
+module("add", "intelmpi/2018.5.274")
 module("add", "netcdf-c/4.7.1")
 module("add", "nco/4.6.2")
+module("add", "python/2.7.17")

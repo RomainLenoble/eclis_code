@@ -19,10 +19,10 @@ import os
 
 sys.stderr = sys.stdout
 
-exec(open("/opt/modules/default/Modules/init/python.py").read())
+exec(open("/usr/share/Modules/init/python.py").read())
 
 module("purge")
 module("add", "intel/2018.5.274")
-module("add", "intelmpi/2018.4.274")
+module("add", "intelmpi/2018.5.274")
 module("add", "netcdf-c/4.7.1")
 module("add", "nco/4.6.2")
