@@ -36,6 +36,12 @@ def change_node(function):
     elif sys_name.startswith("prolix") and not(sys_name.startswith("prolixtransfert")
                                                or sys_name.startswith("prolixlogin")):
         target = "prolixtransfert7"
+    if sys_name.startswith("belenos") and not(sys_name.startswith("belenostransfert")
+                                              or sys_name.startswith("belenoslogin")):
+        target = "belenostransfert7"
+    elif sys_name.startswith("taranis") and not(sys_name.startswith("taranistransfert")
+                                               or sys_name.startswith("taranislogin")):
+        target = "taranistransfert7"
     else:
         target = None
     if target is None:
@@ -46,7 +52,7 @@ def change_node(function):
 
 @change_node
 def send_mail(sender=os.environ["USER"], dest=None, subject=None, text=None):
-    if dest is not None:
+    if dest is not None and not os.uname()[1].startswith("belenos"):
         msg = "From: {}\nSubject: {}\n\n{}".format(sender, subject, text)
         smtp = smtplib.SMTP("localhost")
         smtp.sendmail(sender, dest, msg)
