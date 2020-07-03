@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #
 # transpose_and_ncrcat.sh
 #
@@ -141,7 +141,7 @@ vtdirs="" ; for d in $vtdirs1 ; do [ -d $d ] && [[ ! $d == *fx ]]  && [[ ! $d ==
 echo "ncrcat-ing these dirs : $vtdirs"
 if [ "$vtdirs" ] ; then
     module purge >/dev/null 2>&1
-    module load intel netcdf/4.4.0 nco >/dev/null  2>&1
+    module load intel netcdf-c nco >/dev/null  2>&1
     #   echo $vtdirs | cut -d " " -f 1-1  | \
     set +e
     # Choose a script depending on split_freqs being a file (or a max size)

@@ -1,11 +1,15 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # The set of post-processing that were used for most CMIP6 simulation with CNRM-CM
 set -x
 
 here=${scripts_dir:-$(cd $(dirname $0) ; pwd)}
 
 module purge >/dev/null 2>&1
-module load intel netcdf/4.4.0 nco/4.5.5 >/dev/null 2>&1
+if [[ $(uname -n) == beaufix* ]] || [[ $(uname -n) == prolix* ]]; then
+    module load intel netcdf/4.4.0 nco/4.5.5 >/dev/null 2>&1
+else # assume belenos and taranis
+    module load intel/2018.5.274 netcdf-c/4.7.1 nco/4.6.2 >/dev/null  2>&1
+fi
 
 # Remove a variable that is erroneously produced by CNRM-CM6
 rm -f $DATADIR/nep_*_CNRM-CM6-1_*.nc 2>/dev/null

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -ex
 #---------------------------------
 # General doc for a script for post-processing some run outputs (e.g. Xios ones) in Eclis 
@@ -55,7 +55,7 @@ shift ; target_dir=$8
 
 > $postsave
 if [ $month -eq 12 -o $at_end -eq 1 ]; then
-    module load nco
+    module load intel/2018.5.274 nco/4.6.2
     #cd $ftexp/$iosdir.$year$month
     cd $ftios
     for patt in $(ls $patterns); do

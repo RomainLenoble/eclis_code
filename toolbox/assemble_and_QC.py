@@ -127,15 +127,15 @@ parser.add_argument("--OUTPUTLOG", default="assemble_and_QC.out",
                     help="Output log file")
 parser.add_argument("--ELAPSFRONT_AQC", default=os.environ.get("ELAPSFRONT_AQC", "08:00:00"), type=reformat_time_limit,
                     help="Transfer job time limit")
-parser.add_argument("--MEMFRONT_AQC", default=os.environ.get("MEMFRONT_AQC", "100Mb"),
+parser.add_argument("--MEMFRONT_AQC", default=os.environ.get("MEMFRONT_AQC", "2Gb"),
                     help="Transfer job memory limit")
 parser.add_argument("--ELAPS_AQC", default=os.environ.get("ELAPS_AQC", 1440), type=reformat_time_limit,
                     help="Compute job time limit")
-parser.add_argument("--MEM_AQC", default=os.environ.get("MEM_AQC", "60gb"),
+parser.add_argument("--MEM_AQC", default=os.environ.get("MEM_AQC", "240gb"),
                     help="Compute job memory limit")
 parser.add_argument("--QOS_AQC", default=os.environ.get("QOS_AQC", "normal"),
                     help="Compute job Quality Of Service")
-parser.add_argument("--QUEUE_AQC", default=os.environ.get("QUEUE_AQC", "normal64"),
+parser.add_argument("--QUEUE_AQC", default=os.environ.get("QUEUE_AQC", "normal256"),
                     help="Compute job queue")
 parser.add_argument("--TASKSPN_AQC", default=os.environ.get("TASKSPN_AQC", 1), type=check_int, action=CheckIntAction,
                     help="Compute job tasks per node")

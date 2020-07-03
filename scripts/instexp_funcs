@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # To be sourced. Set of functions shared by the installation scripts
 # for coupled, atmosphere-only and ocean-only experiments
@@ -195,25 +195,28 @@ function create_his_file () {
 	"The 'restarts buffer' allows to recover from any month within this limit (in months):"
     add_param $hisfile ARCHIVING ${ARCHIVING:-BEFORE} \
 	"ARCHIVING = DURING allows to archive outputs during next compute phase (complicates recovering from crashes)"
-    add_param $hisfile MEMFRONT  ${MEMFRONT:-100Mb} "Memory requested for scalar steps"
+    add_param $hisfile MEMFRONT  ${MEMFRONT:-2Gb} "Memory requested for scalar steps"
     add_param $hisfile ELAPSFRONT ${ELAPSFRONT:-05:00:00} "Elapsed time requested for scalar steps"
-    add_param $hisfile MEM       ${MEM:-60gb} "Memory requested for vector/parallel steps"
+    add_param $hisfile MEM       ${MEM:-240Gb} "Memory requested for vector/parallel steps"
     add_param $hisfile ELAPS     ${ELAPS:-04:00:00} "Elapsed time requested for vector/parallel steps"
     add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job"
     add_param $hisfile INTERNAL_LOOP ${INTERNAL_LOOP:-1} "internal loop on month or unique model run for NMONTH"
     add_param $hisfile QOS       ${QOS:-normal} "QoS for for slurm"
     add_param $hisfile ELAPS_AQC  ${ELAPS_AQC:-01:00:00} "Elapsed time requested for assemble and quality control"
     add_param $hisfile ELAPSFRONT_AQC    ${ELAPSFRONT_AQC:-05:00:00} "Elapsed time requested for assemble and quality control"
-    add_param $hisfile MEM_AQC    ${MEM_AQC:-60gb} "Memory requested for assemble and quality control"
-    add_param $hisfile MEMFRONT_AQC    ${MEMFRONT_AQC:-100Mb} "Partition / job queue for assemble and quality control"
+    add_param $hisfile MEM_AQC    ${MEM_AQC:-240Gb} "Memory requested for assemble and quality control"
+    add_param $hisfile MEMFRONT_AQC    ${MEMFRONT_AQC:-2Gb} "Partition / job queue for assemble and quality control"
     add_param $hisfile QOS_AQC    ${QOS_AQC:-normal} "QoS for assemble and quality control"
-    add_param $hisfile QUEUE_AQC  ${QUEUE_AQC:-normal64} "Partition / job queue (if applicable) for assemble and quality control"
+    add_param $hisfile QUEUE_AQC  ${QUEUE_AQC:-normal256} "Partition / job queue (if applicable) for assemble and quality control"
+    add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job"
+    add_param $hisfile QOS       ${QOS:-normal} "QoS for slurm"
     USE_OTHER_ACCOUNT=no ;     [ $ACCOUNT ]&& USE_OTHER_ACCOUNT=yes
     add_param $hisfile OTHER_ACCOUNT  ${ACCOUNT:-nil} "Alternate account charged if USE_OTHER_ACCOUNT is set to yes"
     add_param $hisfile USE_OTHER_ACCOUNT  $USE_OTHER_ACCOUNT \
 	"Should we charge OTHER_ACCOUNT rather than default account for the user (yes/no)"
-    add_param $hisfile QUEUE     ${QUEUE:-normal64} "Partition / job queue (if applicable)"
+    add_param $hisfile QUEUE     ${QUEUE:-normal256} "Partition / job queue (if applicable)"
     add_param $hisfile HYPERTHREADING ${HYPERTHREADING:-no} "Use two threads on each proc ?"
+    add_param $hisfile MASK_PARAMETER ${MASK_PARAMETER:-128x1} "Parameter used to define MPI mask"
     # add_param $hisfile TASKS_PER_NODE ${TASKS_PER_NODE:-${NNP:-24}} "Number of MPI task per node "
     add_param EEE_his NPROC_DUMMY ${NPROC_DUMMY:-0} "Unused procs (for de-populating nodes)"
     if [ $LATM -eq 1 ] ; then

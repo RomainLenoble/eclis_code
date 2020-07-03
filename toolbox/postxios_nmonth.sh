@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -ex
 # Comments below use these argument names :
 dummy1=$1  
@@ -25,11 +25,15 @@ init_file_OK () {
     #
     # ncdump needs machine-dependant libraries
     module purge
-    module load intel/16.1.150 intelmpi/5.1.2.150
-    if [[ $(uname -n) == *login* ]]; then  
-	module load netcdf-c/4.4.0_par_giec hdf5/1.8.16_par_thrsaf szip/2.1  zlib/1.2.8
-    else # assume it is beaufixtransfer or prolixtransfert
-	module load netcdf-c/4.4.0_transf hdf5/1.8.16_transf szip/2.1_transf  zlib/1.2.8_transf
+    if [[ $(uname -n) == beaufix* ]] || [[ $(uname -n) == prolix* ]]; then
+        module load intel/16.1.150 intelmpi/5.1.2.150
+        if [[ $(uname -n) == *login* ]]; then  
+            module load netcdf-c/4.4.0_par_giec hdf5/1.8.16_par_thrsaf szip/2.1  zlib/1.2.8
+        else # assume it is beaufixtransfer or prolixtransfert
+	    module load netcdf-c/4.4.0_transf hdf5/1.8.16_transf szip/2.1_transf  zlib/1.2.8_transf
+        fi
+    else
+        module load intel/2018.5.274 intelmpi/2018.5.274 netcdf-c/4.7.1 hdf5/1.10.5 szip/2.1.1 zlib/1.2.11
     fi
 }
 
