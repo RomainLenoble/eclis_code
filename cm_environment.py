@@ -34,30 +34,40 @@ def set_eclis_environment():
             # Python interpreter
             # The suffix _-u is used to pass the -u option to the interpreter, no other way to do so...
             os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/python/2.7.5/bin/python_-u"
+            # Efficient 'ls' on Lustre file system
+            os.environ["LS"] = "lfs ls"
         elif host_name.startswith("prolix"):
             mtool_root = "/home/mf/dp/marp/verolive/public/mtool"
             mtool_host = "prolix"
             # Python interpreter
             # The suffix _-u is used to pass the -u option to the interpreter, no other way to do so...
             os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/python/2.7.5/bin/python_-u"
+            # Efficient 'ls' on Lustre file system
+            os.environ["LS"] = "lfs ls"
         elif host_name.startswith("epona"):
             mtool_root = "/home/mf/dp/marp/verolive/public/mtool"
             mtool_host = "epona"
             # Python interpreter
             # The suffix _-u is used to pass the -u option to the interpreter, no other way to do so...
             os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/anaconda3/envs/Python27/bin/python_-u"
+            # Efficient 'ls' on Lustre file system
+            os.environ["LS"] = "ls"
         elif host_name.startswith("belenos"):
             mtool_root = "/home/mf/dp/marp/verolive/public/mtool"
             mtool_host = "belenos"
             # Python interpreter
             # The suffix _-u is used to pass the -u option to the interpreter, no other way to do so...
             os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/anaconda3/envs/Python27/bin/python_-u"
+            # Efficient 'ls' on Lustre file system
+            os.environ["LS"] = "ls"
         elif host_name.startswith("taranis"):
             mtool_root = "/home/mf/dp/marp/verolive/public/mtool"
             mtool_host = "taranis"
             # Python interpreter
             # The suffix _-u is used to pass the -u option to the interpreter, no other way to do so...
             os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/anaconda3/envs/Python27/bin/python_-u"
+            # Efficient 'ls' on Lustre file system
+            os.environ["LS"] = "ls"
         else:
             raise ValueError("Unknown host_name %s" % host_name)
         os.environ["MTOOL_ROOT"] = mtool_root
