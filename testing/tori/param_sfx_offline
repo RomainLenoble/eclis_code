@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Surfex-only technical test run, NOT FOR SCIENCE. 
 
 [ -z $EXPID ] && [ -z $EXPID ] && EXPID=sfx_offline

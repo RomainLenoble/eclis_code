@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Post-process Trip2 outputs and echoes the list of post-processed files to save
 
 # Actually, with Trip2, nothing to do except tell which files are useful and rename them according to the date

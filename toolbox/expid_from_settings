@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Compute and echoes an Eclis EXPID such as :
 # with option=1
 #    CNRM-CM6-1_1pctCO2_r1i1p1f1, or

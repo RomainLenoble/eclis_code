@@ -1,4 +1,4 @@
-#!/bin/bash 
+#!/usr/bin/env bash 
 
 # An example script to be launched by the postpros plugin of an ECLIS
 # simulation and which performs some post-processing (and which does 
@@ -67,7 +67,7 @@ if [[ "$*" == *--run ]] ; then
     if [ $newmonths ]; then 
 	cd $(dirname $log)
 	cat > job <<-EOF
-		#!/bin/bash
+		#!/usr/bin/env bash
 		#SBATCH --verbose
 		#SBATCH --job-name=$EXPID_$name_$RESDATE
 		#SBATCH --nodes=1

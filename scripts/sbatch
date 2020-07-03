@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # This is a fake sbatch, for use by mtool, in the context of running
 # CNRM-CM on a PC or server at CNRM.

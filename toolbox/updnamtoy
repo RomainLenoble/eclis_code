@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Example script for updating the namelist of an additional CNRM-CM component
 namelist=$1
 EXPID=$2

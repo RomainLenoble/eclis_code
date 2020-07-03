@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -ex
 for ofile in $* ; do
     # fix values only if not already done

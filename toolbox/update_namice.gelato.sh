@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Update a Gelato naemlist regarding the flag which drives the construction of an inital state
 

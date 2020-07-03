@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Arpege-only test run, with SFX V7.2. Technical test run, NOT FOR SCIENCE. 
 
 [ -z $EXPID ] && EXPID=arp6_sfx7

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 cd $DATADIR
 time echo $(ls o3_*nc 2>/dev/null)| \

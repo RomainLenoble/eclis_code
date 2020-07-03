@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 doc="Compute differences between two experiment's outputs, for all oce files of one month"
 exp1=$1
 exp2=$2

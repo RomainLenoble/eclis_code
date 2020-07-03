@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Arpege-only test run, restarts on tori, plugin atm_post
 # Technical test run, NOT FOR SCIENCE. 
 

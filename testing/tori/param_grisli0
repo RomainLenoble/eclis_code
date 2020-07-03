@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # This is an example for running an additional component model, which
 # is derived from a coupled global experiment (param_cpl_glob). The

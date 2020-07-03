@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
 Reorganisation d'un fichier de parametres pour mettre les lignes dans l'ordre d'un autre.
@@ -19,7 +19,7 @@ frefbrut = fref + '_brut'
 fref = open(fref)
 frefbrut = open(frefbrut, 'w')
 # un peu adhoc
-frefbrut.write("#!/bin/bash\n")
+frefbrut.write("#!/usr/bin/env bash\n")
 clefs_ord = []
 param_ref = dict()
 command = []
@@ -81,7 +81,7 @@ forig.close()
 
 fnew = open(fnew, 'w')
 # un peu adhoc
-fnew.write("#!/bin/bash\n")
+fnew.write("#!/usr/bin/env bash\n")
 # Reecriture du fichier dans l'ordre voulu
 for kk in clefs_ord:
     if kk in param_orig.keys():

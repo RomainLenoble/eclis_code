@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Surfex-only technical test run, NOT FOR SCIENCE. 
 
 # Except if EXPID is set, it is derived from this parameter file's name

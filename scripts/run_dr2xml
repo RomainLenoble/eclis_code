@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Replaces real experiment install, to launch only dr2xml ,
 
 # TBD : ENDDATE should be changed to next day after ENDDATE

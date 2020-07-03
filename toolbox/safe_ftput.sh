@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # transfer all files of a dir matching a pattern (default= *.nc) to ARCHIVE,
 # with a check on correct transfer report
 #

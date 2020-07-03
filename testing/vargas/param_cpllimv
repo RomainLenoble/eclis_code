@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Based on CPICTL, but with LIM
 # Oce namelist embarks changes between namelists for forced cases NEMLIM1 and NEMGLTa0
 

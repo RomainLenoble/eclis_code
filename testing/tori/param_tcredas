@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Parameter file for CNRM-CM5.2 CMIP5 PICTL experiment using a CREDAS (CNRM-CM REference DAta Set)
 
 [ -z $EXPID ] && EXPID=tcredas

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 [ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
 TITRE="Testing the handling of multiple NetCDF Gelato restarts (derived from ~salas/param_NG10)"
 GROUP=ECLIS

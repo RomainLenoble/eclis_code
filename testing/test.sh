@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # See README in same dir.
 doc="
 test.sh do either 

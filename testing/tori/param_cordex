@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # A Cordex-like run (ALadin + COrdex postpro)
 # Technical test run, NOT FOR SCIENCE. 
 

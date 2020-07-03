@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Surfex-only technical-only test run, with txt PREP and PGD 
 
 # Except if EXPID is set, it is derived from this parameter file's name

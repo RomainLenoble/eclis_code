@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Nemo+Glt// test run; technical test run, NOT FOR SCIENCE. 
 [ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
 GROUP=TEST_CM/

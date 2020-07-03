@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # coupled to NEMO3.6-ARP6_TRIP with OASIS-MCT3 using XIOS1 for NEMO
 # On Beaufix.
 

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # This is a very short example of CNRM-CM script for running Arpege
 # (here with Surfex; you should comment out lines for SFX parameters 

@@ -15,7 +15,7 @@
   Their default values are the one used by Florence Sevault as of mid 2012
 
   This plugin also changes some conventions w.r.t. CNRM-CM global
-  runs, especially regarding the organization and naming of outputs
+  runs, especially reagrding the organization and naming of outputs
   and restart files,and the name of various input files expected by
   the Nemo binary
 

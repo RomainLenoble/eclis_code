@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # An example script to be launched by relan and which performs 
 # some post-processing of an ECLIS simulation
 

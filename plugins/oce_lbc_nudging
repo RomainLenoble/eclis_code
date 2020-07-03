@@ -53,7 +53,7 @@ OCE_NUDLBC_ANNUAL  Nudging files can be purely annual files (put 1) , or files h
 
 OCE_NUDLBC_SO, OCE_NUDLBC_TO, OCE_NUDLBC_SOS, OCE_NUDLBC_TOS, OCE_NUDLBC_SSH : Names expected by Nemo 
                for the nudging data  file. Default values fit usual namelists for 'global Nemo'. 
-               Ultimately, this plugin will extract it automatically from this namelist
+               Utlimately, this plugin will extract it automatically from this namelist 
 
 FTOCE_NUDLBC    Local temporary directory for nudging files. Defaults to $FTEXP/oce_nudlbc_data
 

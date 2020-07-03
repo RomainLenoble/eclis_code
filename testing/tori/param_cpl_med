@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Executable param_file for installing an experiment which 
 # reproduces regional coupled experiment CNT2.2,

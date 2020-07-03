@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # See transpose_and_ncrcat.sh in same dir for comments
 #
 # (Must have a separate script in order to use xargs there for easy parallel execution)

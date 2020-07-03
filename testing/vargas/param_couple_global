@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # This is an example of a CNRM-CM experiment definition and installation script
 # Just execute it to 'install' and launch the experiment 

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # A script for ECLIS postpro feature : it creates a relance 
 # which : 
 #  - depends on ECLIS experiment $EXPNS, 

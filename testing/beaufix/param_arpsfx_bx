@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Arpege-only test run. global on BEAUFIX. Based on Antoinette s ZZW
 
 [ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')

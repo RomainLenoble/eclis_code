@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Change the standard name in NetCDF file contained in dir arg#1 and
 # which name starts with a variable name found in first column of file
 # standard_names_27 colocated with current script
@@ -11,7 +11,7 @@ list=$here/standard_names_27
 #
 script=~/tmp/$$_fix_stdname 
 cat > $script <<-'EOF'
-	#!/bin/bash
+	#!/usr/bin/env bash
 	file=$1
 	new_standard_name=$2
 	var=$(echo $file | cut -d "_" -f 1)

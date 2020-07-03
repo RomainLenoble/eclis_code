@@ -1,4 +1,4 @@
-#!/bin/bash 
+#!/usr/bin/env bash 
 
 # Calls UPDCLI without args, and then repetititvely for updating all
 # fiels in ATM and LSM restart that should be updated, according to

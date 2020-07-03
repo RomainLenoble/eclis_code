@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # ===================================================================
 # A parameter file for defining a CNRM-CM experiment

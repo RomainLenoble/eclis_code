@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # A one-day long Aladin simulation on CNRM's cluster 'aneto'
 
 [ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')

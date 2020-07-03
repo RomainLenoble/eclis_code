@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Updates Surfex FA PREP file (which name is provided as arg $1) with the 3 monthly files 
 # provided as args 2-4

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 doc=""" 
 For all Netcdf files matching pattern arg $1, check if last
 time_counter value is so large that it is probably a missing value,

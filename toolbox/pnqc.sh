@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #
 # Passage du quality control pnqc.ncl (script co-localisé)
 # en mode série ou parallèle

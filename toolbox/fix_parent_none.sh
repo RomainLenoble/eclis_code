@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Set a number of parent-related attributes to 'no parent', because
 # PrePARE delivered with CMOR3.3 does not conform to the CMIP6 requirements,

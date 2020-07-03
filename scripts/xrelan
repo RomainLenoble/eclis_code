@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Script xrelan has been replaced by script brelan which is more burte force,
 # but more reliable

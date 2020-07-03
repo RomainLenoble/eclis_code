@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Nudged Nemo+Glt test run; technical test run, NOT FOR SCIENCE. 
 
 [ -z $EXPID ] && EXPID=nemglt_ndg

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Change the value of branch_time_in_child and branch_time_in_parent for all NetCDF datafiles in a directory (arg #1)
 # Both metadata are set to the same value (match the assumption that ref_year is 1850 for all experiments);

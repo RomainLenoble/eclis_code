@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Surfex-only ECLIS technical test run for , NOT FOR SCIENCE. 
 # Testing Surfex offline with an 'open spinup' : spinup can be carried on 
 

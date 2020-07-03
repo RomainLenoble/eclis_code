@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # The strictly necessary commands for running ECLIS, the Environment 
 # for CLImate Simulation; 
 

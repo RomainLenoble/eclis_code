@@ -1,4 +1,4 @@
-#!/bin/bash 
+#!/usr/bin/env bash 
 # Change the date and time in a SFX PREP file. Arguments : see below
 # Formats are OK for Surfex V7.2, at least
 

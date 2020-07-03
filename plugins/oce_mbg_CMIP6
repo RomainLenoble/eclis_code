@@ -81,7 +81,7 @@ UPDNAMTOP=${UPDNAMTOP:-~seferian/public/scripts/update_namoce.top.sh}
 UPDNAMMBG=${UPDNAMMBG:-~seferian/public/scripts/update_nammbg.pisces.ghg.sh}
 UPDDMPMBG=${UPDDMPMBG:-~seferian/public/scripts/update_nammbg.pisces.dmp.sh}
 
-#- output xml:
+#- ouput xml:
 # no other choice standard iodef doesn't manage tracer's output
 # change it in waiting for new iodef with 'include' option...
 IOXNAMREF=${IOXNAMREF:-~seferian/public/PISCES/Namelists/iodef_nemo-cm.xml}

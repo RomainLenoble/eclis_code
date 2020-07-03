@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #SBATCH --verbose
 #SBATCH --job-name=[this:jobname]_[this:id]
 #MTOOL include files=slurm.cnrm-cm.account.[this:use_other_account]

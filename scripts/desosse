@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #
 # Analyse de stderr pour décoder les adresses 
 #

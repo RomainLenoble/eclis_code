@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Change the value of parent_variant_label if experiment needs it :
 # must be a hist* or abrupt* experiment, must have a parent, with wrong number

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # ECLIS parameter file for CNRM-CM5.2 CMIP5 experiment with Arpege+Sfx
 # only, using a CREDAS (CNRM-CM REference DAta Set).
 

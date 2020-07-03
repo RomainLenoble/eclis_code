@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Parameter file similat ro CNRM-CM5 CMIP5 PICTL experiment
 # Technical test run, NOT FOR SCIENCE. 
 [ -z $EXPID ] && EXPID=cpl_glob

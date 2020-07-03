@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -x 
 # Applies ncrcat across files scattered in all subdirs of a dir, taking as much
 # file as exists in each dir

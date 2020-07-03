@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Check that
 
 #  6hrPlev : hus4 et wap4

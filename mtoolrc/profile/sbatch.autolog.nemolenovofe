@@ -1,4 +1,4 @@
-##!/bin/bash -l
+##!/usr/bin/env bash -l
 #SBATCH --job-name [this:jobname]
 #SBATCH --time=00:15:00
 #SBATCH --nodes=[this:nn] --ntasks-per-node=24

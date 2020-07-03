@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Assembly, post-pro, quality control and output archival at end of a CNRM-CM CMIP6 simulation
 

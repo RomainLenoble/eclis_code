@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Use postxios_inc.sh to save Xios incremental outputs 
 
 # The outputs are renamed as if the simulation was finished at date

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Used by transpose_and_ncrcat.sh. See doc there
 # Launched by xargs

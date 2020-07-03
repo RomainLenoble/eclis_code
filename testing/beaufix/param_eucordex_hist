@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Script preparing a nudged Arpege run using ECLIS, mimicking Michel experiment 'eurocordex_hist'
 
 [ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')

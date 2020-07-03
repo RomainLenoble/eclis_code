@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # An experiment for testing the aunch of post-processing by plugin 'postpros'
 # (see bottom)

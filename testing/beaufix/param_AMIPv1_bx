@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 [ -z $EXPID ] && EXPID=$(basename $0 | sed -e 's/param_//g')
 # ===================================================================
 # Example of a parameter file for defining a CNRM-CM experiment

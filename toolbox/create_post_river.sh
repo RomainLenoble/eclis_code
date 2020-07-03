@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 TARGET=$(cd $(dirname $0); pwd)/post_river
 . ~/arpege/library/compile_setup

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -ex
 #---------------------------------
 # General doc for a script for post-processing some run outputs (e.g. Xios ones) in Eclis 

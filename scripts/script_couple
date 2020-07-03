@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Script for generating and launching a job running the CNRM-CM Climate Coupled Model
 # or any coupled configuration (sfx+trip, sfx+trip+oce, sfx+trip+oce+ice)
 # Must be executed by 'relan', which instantiates some values between square brackets
@@ -22,7 +22,7 @@ cat >$JOB <<EOJ1
 #MTOOL autoclean
 #MTOOL setconf files=targets.[this:host]
 #MTOOL set jobname=${JOBNAME:-[MNEMO]_[AN][MOIS]}
-#MTOOL set bangline=/bin/bash
+#MTOOL set bangline=/usr/bin/env bash
 #MTOOL set jobtag=[this:jobname]
 #MTOOL set qos=${QOS:-normal}
 

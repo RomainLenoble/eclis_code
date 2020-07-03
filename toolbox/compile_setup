@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Mise en place de flags de compilation pour updlci, updozo, et autres tools
 
 mach=$(uname -n)
