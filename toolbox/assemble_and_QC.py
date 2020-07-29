@@ -233,6 +233,14 @@ if args.nctime_excluded_files is None:
     args.nctime_excluded_files = args.prepare_excluded_files
 if len(args.patterns) == 0:
     args.patterns.append(os.environ.get("PATTERNS", ".*.nc"))
+if args.split_freq is None:
+    host_name = os.uname()[1]
+    if host_name.startswith("beaufix") or host_name.startswith("prolix"):
+        args.split_freq = "/scratch/CMIP6/V2/data/dr2xml/tl127/splitfreqs.dat"
+    elif host_name.startswith("belenos") or host_name.startswith("taranis"):
+        args.split_freq = "/scratch/work/rigoudyg/CMIP6/data/dr2xml/tl127/splitfreqs.dat"
+    else:
+        raise ValueError("Could not find a split_freq value.")
 
 
 # Temporary job and output files

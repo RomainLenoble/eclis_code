@@ -31,5 +31,5 @@ def perform_post_processing(upostpro, datadir, expid, listings, maxproc, sji, lo
         command_line = " ".join([upostpro, datadir])
         time_init = time.time()
         with open(log, "a") as log_fic:
-            subprocess.call(command_line, stdout=log_fic, stderr=log_fic, env=subprocess_env, shell=True)
+            subprocess.check_call(command_line, stdout=log_fic, stderr=log_fic, env=subprocess_env, shell=True)
         logger.info("Running time (in seconds): %s" % (time.time() - time_init))

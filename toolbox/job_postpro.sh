@@ -12,8 +12,13 @@ from_hendrix=0
 NCRCAT=1
 CARRY_ON=0
 do_QC=1
-NCTIME="CFsubhr_frequency=30 /scratch/CMIP6/V2/externals/nctime-4.5/nctime_wrapper.sh"
-PREPARE="/scratch/CMIP6/V2/externals/prepare/do_prepare_V2.sh"
+if [[ $(uname -n) == belenos* || $(uname -n) == taranis* ]] ; then
+  NCTIME="CFsubhr_frequency=30 /home/gmgec/mrgu/rigoudyg/tools/nctime-4.6.4/nctime_wrapper.sh"
+  PREPARE="/home/gmgec/mrgu/rigoudyg/tools/prepare/do_prepare.sh"
+else
+  NCTIME="CFsubhr_frequency=30 /scratch/CMIP6/V2/externals/nctime-4.5/nctime_wrapper.s"
+  PREPARE="/scratch/CMIP6/V2/externals/prepare/do_prepare_V2.sh"
+fi
 PNQC="$here/pnqc.sh"   # For now, pnqc do not scale
 do_nctime=1
 do_prepare=1
