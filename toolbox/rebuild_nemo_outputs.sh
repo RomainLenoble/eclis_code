@@ -24,15 +24,19 @@ if [ "$filenames" ] ; then
 	nproc=$(echo $tomerge | wc -w)
 	if [ $nproc -gt 1 ] ; then 
 	    # Launch rebuild on files list, test result, and clean input files
-	    if [ -z "$REBUILD" ] # REBUILD must be set for 'new' rebuild script
-	    then 
-              echo "&nam_rebuild" > nam_rebuild
-              echo "filebase='"${pat}"'" >> nam_rebuild
-              echo "ndomain="$nproc >> nam_rebuild
-              echo "/" >> nam_rebuild
-              module load intel > /dev/null 2>&1
-              $(dirname $0)/rebuild_nemo -f -o ${pat}.nc $tomerge > /dev/null
- 	    else $REBUILD ${pat} $nproc ; fi 
+	    module load intel > /dev/null 2>&1
+	    # $REBUILD -f -o ${pat}.nc $tomerge > /dev/null
+	    # $REBUILD ${pat} $nproc
+	    # if [ -z "$REBUILD" ] # REBUILD must be set for 'new' rebuild script
+	    # then
+      echo "&nam_rebuild" > nam_rebuild
+      echo "filebase='"${pat}"'" >> nam_rebuild
+      echo "ndomain="$nproc >> nam_rebuild
+      echo "/" >> nam_rebuild
+      #         module load intel > /dev/null 2>&1
+      $REBUILD -f -o ${pat}.nc $tomerge > /dev/null
+      # $(dirname $0)/rebuild_nemo -f -o ${pat}.nc $tomerge > /dev/null
+ 	    # else $REBUILD ${pat} $nproc ; fi
 	    if [ $? -eq 0 ] ; then 
 		if [ -f ${pat}.nc ] ; then  rm -f $tomerge nam_rebuild
 		else echo "Issue while rebuilding $pat" >&2 ; exit 1 ; fi
