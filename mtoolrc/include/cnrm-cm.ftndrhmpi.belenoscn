@@ -113,9 +113,11 @@ mpi_launch () {
     module unload intelmpi intel grib_api
     module load intel/2018.5.274 intelmpi/2018.5.274 python/3.7.6
     # TODO
-    export GRIB_SAMPLES_PATH=/opt/softs/libraries/ICC_2018.5.274/grib_api-1.26/share/grib_api/ifs_samples/grib1
-    export GRIB_DEFINITION_PATH=/opt/softs/libraries/ICC_2018.5.274/grib_api-1.26/share/grib_api/definitions
-    MASK=$(/opt/softs/bull/utils/build_mask_EPYC_7742.sh ${MASK_PARAMETER})
+    export GRIB_SAMPLES_PATH=~alias/public/GNU/grib_api/ifs_samples/grib1
+    export GRIB_DEFINITION_PATH=~alias/public/GNU/grib_api/share/definitions
+    if [[ ! -z "${MASK_PARAMETER}" ]] ; then
+       MASK=$(/opt/softs/bull/utils/build_mask_EPYC_7742.sh ${MASK_PARAMETER})
+    fi
     mpirun -ordered-output -prepend-rank $I_IMPI_BINDING -host $HOSTLIST -genv I_MPI_PIN_DOMAIN=[$MASK]  -rr $(mpi_list $*) > run_stdout 2> run_stderr
 }
 

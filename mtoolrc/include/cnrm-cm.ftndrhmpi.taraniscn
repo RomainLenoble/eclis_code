@@ -98,6 +98,9 @@ mpi_launch () {
     # TODO
     export GRIB_SAMPLES_PATH=~alias/public/GNU/grib_api/ifs_samples/grib1
     export GRIB_DEFINITION_PATH=~alias/public/GNU/grib_api/share/definitions
-    mpirun -ordered-output -prepend-rank $I_IMPI_BINDING -host $HOSTLIST -rr $(mpi_list $*) > run_stdout 2> run_stderr
+    if [[ ! -z "${MASK_PARAMETER}" ]] ; then
+       MASK=$(/opt/softs/bull/utils/build_mask_EPYC_7742.sh ${MASK_PARAMETER})
+    fi
+    mpirun -ordered-output -prepend-rank $I_IMPI_BINDING -host $HOSTLIST -genv I_MPI_PIN_DOMAIN=[$MASK]  -rr $(mpi_list $*) > run_stdout 2> run_stderr
 }
 
