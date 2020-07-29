@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # ==================================================================================
 # -- Merges Nemo outputs of the designated directory, making a smart analysis 
 # of filenames (and removes files taking part in the merge )
