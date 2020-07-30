@@ -64,13 +64,13 @@
 
    if [ ! -s ${path_local}/$filenew ] ; then
      if [ -s ${path_ref_dir}/$filenew ] ; then
-       ln -h ${path_ref_dir}/${filenew} ${path_local}/$filenew
+       ln ${path_ref_dir}/${filenew} ${path_local}/$filenew
      else
        if [ -s ${path_ref_dir}/${file_archive} ] ; then
-         ln -h ${path_ref_dir}/${file_archive} ${path_local}/$filenew
+         ln ${path_ref_dir}/${file_archive} ${path_local}/$filenew
        else
          if [ -s ${path_archive}/${file_archive} ] ; then
-           ln -h ${path_archive}/${file_archive} ${path_local}/$filenew
+           ln ${path_archive}/${file_archive} ${path_local}/$filenew
          else
            echo "${path_archive}"/${file_archive} ${path_local}/$filenew >> ${file_get}
          fi
