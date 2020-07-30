@@ -70,7 +70,6 @@ EOF
   for forname in $OCEFORCINGS ; do
      eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} for=\$FOR${forname}
      if [ "$forgen" ] ; then
-       RECUPFORCING ${forname} FOR${forname}
        ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $YEAR $MONTH)
        if [ $LINTERP_FORCING -eq 1  ] ; then
            ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $PREVYEAR $PREVMONTH)

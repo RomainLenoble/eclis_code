@@ -3,7 +3,7 @@
 
 [ PLUGIN_FETCH_LOOP ]
    for forname in $NISFORCINGS ; do
-       RECUPFORCING $forname "FORNIS${forname}" $YEAR $MONTH $( echo "${NISYEAR_${forname}}" ) ftfor NISFRC
+       RECUPFORCING $forname $(echo "FORNIS${forname}") $YEAR $MONTH $( echo "${NISYEAR_${forname}}" ) ftfor $NISFRC
    done
 
 [ PLUGIN_PUT_LOOP ]
