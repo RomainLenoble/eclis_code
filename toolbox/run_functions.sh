@@ -37,46 +37,94 @@
    path_local=$(echo ${path_local} | sed s/'^\~\/'/"\~${USER}\/"/g)
 
    if [ ! -s ${path_local}/$filenew -a ! -s ${path_local}/${filenew/.gz/} ] ; then
-     echo "${path_archive}"/${file_archive} ${path_local}/$filenew >> ${file_get}
+     echo ${path_archive}/${file_archive} ${path_local}/$filenew >> ${file_get}
    fi ; 
 }
+# ===============================================================
+# -- To retrieve non local files from $ARCHIVE
+#
+  GETFOREIGN () {
+# ===== GETFOREIGN basename source_dir altsource_dir target_dir command_file [new_basename]
+   file_archive=$1
+   file_local=$2
+   archive_server=$3
+   file_get=$4
+
+   case ${archive_server} in
+       `uname -n`) echo "Could not find the file ${file_archive} on the current server" ; export err=1 ;;
+       $ARCHIVE|cougar|hendrix) echo "${file_archive} ${file local}" >> ${file_get} ;;
+       login0|login|nemo1|nemo2) scp "${archive_server}:${file_archive}" ${file_local} ;;
+       *) ${RCP:-rcp} "${archive_server}:${file_archive}" ${file_local} ;;
+   esac
+}
+# ===============================================================
+# -- To send local files to $ARCHIVE
+#
+  PUTFOREIGN () {
+# ===== PUTFOREIGN basename source_dir altsource_dir target_dir command_file [new_basename]
+   file_local_basename=$1
+   file_local_path=${2}
+   if [[ -z $file_local_path ]] ; then
+       file_local_path=$(dirname $file_local_basename)
+       file_local_basename=$(basename $file_local_basename)
+   fi
+   file_archive_path=$3
+   archive_server=$4
+   file_get=$5
+   file_archive_basename=${6:-${file_local_basename}}}
+
+   file_local=${file_local_path}/${file_local_basename}
+   file_archive=${file_archive_path}/${file_archive_basename}
+
+   case ${archive_server} in
+       `uname -n`) cp ${file_local} ${file_archive} ;;
+       $ARCHIVE|cougar|hendrix) echo "${file_local} ${file_archive}" >> ${file_get} ;;
+       login0|login|nemo1|nemo2) scp ${file_local} "${archive_server}:${file_archive}" ;;
+       *) ${RCP:-rcp} ${file_local} "${archive_server}:${file_archive}" ;;
+   esac
+}
+#
 # ===============================================================
 # -- To retrieve non local files from $ARCHIVE
 #  Test before if the file is not already on the local file system
 #  Also test if it exists as an un-compressed file (i.e. discarding .gz at end of filename)
 #
   RECUPALT () {
-# ===== RECUPALT basename source_dir altsource_dir target_dir command_file [new_basename]
+# ===== RECUPALT basename source_dir altsource_dir target_dir command_file archive_server [new_basename]
    file_archive=$1
    path_archive=$2
    path_ref_dir=$3
    path_local=$4
    file_get=$5
-   if [ $# -gt 5 ] ; then
-     filenew=$6
-   else
-     filenew=$1
-   fi
+   archive_server=$6
+   filenew=${7:-${file_archive}}
+   action=${8:-"ln -f"}
+
    archive_user=${FTPUTOPT:-$USER}
    path_archive=$(echo ${path_archive} | sed s/'^\~\/'/"\~${archive_user}\/"/g)
    path_local=$(echo ${path_local} | sed s/'^\~\/'/"\~${USER}\/"/g)
    path_ref_dir=$(echo ${path_ref_dir} | sed s/'^\~\/'/"\~${USER}\/"/g)
 
-   if [ ! -s ${path_local}/$filenew ] ; then
-     if [ -s ${path_ref_dir}/$filenew ] ; then
-       ln ${path_ref_dir}/${filenew} ${path_local}/$filenew
+   path_local_filenew=$(eval realpath -m ${path_local}/$filenew)
+   path_ref_dir_filenew=$(eval realpath -m ${path_ref_dir}/$filenew)
+   path_ref_dir_filearch=$(eval realpath -m ${path_ref_dir}/${file_archive})
+   path_archive_filearch=$(eval realpath -m ${path_archive}/${file_archive})
+
+   if [[ ! -s $path_local_filenew ]] ; then
+     if [[ -s $path_ref_dir_filenew ]] ; then
+       ${action} $path_ref_dir_filenew $path_local_filenew
      else
-       if [ -s ${path_ref_dir}/${file_archive} ] ; then
-         ln ${path_ref_dir}/${file_archive} ${path_local}/$filenew
+       if [[ -s $path_ref_dir_filearch ]] ; then
+         ${action} $path_ref_dir_filearch $path_local_filenew
        else
-         if [ -s ${path_archive}/${file_archive} ] ; then
-           ln ${path_archive}/${file_archive} ${path_local}/$filenew
+         if [[ -s $path_archive_filearch ]] ; then
+           ${action} $path_archive_filearch $path_local_filenew
          else
-           echo "${path_archive}"/${file_archive} ${path_local}/$filenew >> ${file_get}
+           GETFOREIGN "${path_archive}/${file_archive}" "$path_local_filenew" ${archive_server} ${file_get}
          fi
        fi
      fi
-   fi ;
+   fi
 }
 # ===============================================================
   RECUPFORCING () {
@@ -89,14 +137,36 @@
    file_get=$6
    FORCING_DIRNAME=${7:-"${FORCING_DIR}/${FORCING_KIND}"}
    FORCING_REF_DIRNAME=${8:-"${FORCING_REF_DIR}/${FORCING_KIND}"}
-   if [[ ! -d "${FORCING_REF_DIRNAME}" ]] ; then
-     FORCING_REF_DIRNAME="/none/"
-   fi
    FORCING_TITLE=${9:-"FOR${FORCING_KIND}"}
-   FORCING_FILENAME=$( FORCING $FORCING_NAME $YEAR $MONTH $FORCING_YEAR )
+   FORCING_FILENAME=$( FORCING "$FORCING_NAME" "$YEAR" "$MONTH" "$FORCING_YEAR" )
    mkdir -p ${FORCING_DIRNAME}
-   RECUPALT "$( basename $FORCING_FILENAME )" "$( dirname $FORCING_FILENAME )" ${FORCING_REF_DIRNAME} ${FORCING_DIRNAME} ${file_get}
+   RECUPALT "$(basename $FORCING_FILENAME)" "$(dirname $FORCING_FILENAME)" "${FORCING_REF_DIRNAME}" "${FORCING_DIRNAME}" "${file_get}" "${MACH_FORCING}"
    eval "export ${FORCING_TITLE}_LOC=${FORCING_DIRNAME}/$( basename $FORCING_NAME )"
+   }
+# ===============================================================
+  RECUPNAMELIST () {
+# ======
+   NAMELIST_FILENAME=$1
+   NAMELIST_MODEL_FILENAME=$2
+   NAMELIST_DIRNAME=$3
+   NAMELIST_REF_DIRNAME=$4
+   file_get=$5
+   RECUPALT "$(basename $NAMELIST_FILENAME)" "$(dirname $NAMELIST_FILENAME)" "${NAMELIST_REF_DIRNAME}" "${NAMELIST_DIRNAME}" "${file_get}" "${MACH_NAMELIST}" "$NAMELIST_MODEL_FILENAME" "cp"
+   if [[ -s "$NAMELIST_DIRNAME/$NAMELIST_MODEL_FILENAME" ]] ; then
+       chmod u+w $NAMELIST_DIRNAME/$NAMELIST_MODEL_FILENAME
+   fi
+   }
+# ===============================================================
+  RECUPRESTART () {
+# ======
+   RESTART_FILENAME=$1
+   RESTART_TYPE=$2
+   RESTART_MODEL_NAME=$3
+   RESTART_DIRNAME=$4
+   RESTART_REF_DIRNAME=$5
+   file_get=$6
+   mkdir -p $RESTART_DIRNAME/$RESTART_TYPE
+   RECUPALT "$(basename $RESTART_FILENAME)" "$(dirname $RESTART_FILENAME)" "$RESTART_REF_DIRNAME/${RESTART_TYPE}" "$RESTART_DIRNAME/${RESTART_TYPE}" "${file_get}" "${MACH_RESTART}" "$RESTART_MODEL_NAME" "cp"
    }
 # ===============================================================
 # --  As TOPUT but indicate directly the complete path of the archive file
@@ -203,6 +273,27 @@
      #\rm -f $1
    fi ; 
 }
+# ===============================================================
+# -- Retrieve a series of files (commands written in a file) from a login node
+#  The files list is sorted unique, for avoiding redundant retrieval
+#
+  EFGETNEW () {
+# =====
+   ftget_files=$1
+   archive_server=$2
+   cat_ftget_files=$3
+   err=$4
+   ftget_func=${5:-FTGET}
+   if [ -s $ftget_files ] ; then
+     set +e
+     [[ "${cat_ftget_files}" == *showftget* ]] && cat ${ftget_files}
+     sort -u $ftget_files | ${ftget_func} > $$.ftgetout || errftget=1
+     grep -v "Debut de la demande" $$.ftgetout | grep -v "File send OK." | grep -v "transfer Ok" | grep -v "MB/s"
+     [ ${errftget:-0} -ne 0 ] && cat ${ftget_files} $$.ftgetout && rm -f ${ftget_files} $$.ftgetout && err=1
+   fi ;
+   rm -f ${ftget_files}
+   echo $err
+}
 #
 # ===============================================================
 #  -- TOPUT : To move output files and prepare ftput files
@@ -245,7 +336,7 @@
    fi ; }
 #
 # ===============================================================
-# EFPUT with a check of FTPUT ouput for aborted transfers, and a loop of trials
+# EFPUT with a check of FTPUT output for aborted transfers, and a loop of trials
 #
   EFPUT () {
 # =====
@@ -253,6 +344,8 @@
      typeset filelist=$1
      typeset erase=$2
      typeset trials=${3:-0}
+     typeset ftput_func=${4:-"FTPUT"}
+     typeset err_func=${5:-"ERROR"}
      typeset maxtrials=3
      typeset log=ftputout.$trials.$$
      typeset rest=ftputin.$trials.$$
@@ -260,24 +353,25 @@
 
      set +e
      # echo "Trying to transfer:" && cat $filelist
-     $FTPUT<$filelist | tee $log 2>&1
+     ${ftput_func}<$filelist | tee $log 2>&1
      cat $log | grep $FTABORT | grep -v "vide" | awk "{print \$$FTFIELDNUMBER}" | sort > $errs
      if [ -s $errs ] ; then
 	 # cat $log
 	 trials=$(( 10#$trials + 1 ))
-	 if [ $trials == $maxtrials ] ; then ERROR
+	 if [ $trials == $maxtrials ] ; then ${err_func}
 	 else
 	     echo "Trying again for these files (trial #$trials) :" && cat $errs
-	     sort $filelist | join - $errs > $rest ; EFPUT $rest "$erase" $trials ;
+	     sort $filelist | join - $errs > $rest ; ${ftput_func} $rest "$erase" $trials ;
 	 fi
        set -e
      fi
      if [ ${erase:-no} = erase ] ; then
 	 sort $filelist | join -v 1 - $errs | xargs rm 2>/dev/null
      fi
-     rm -f $filelist
      rm -f $log $rest $errs
-   fi ; }
+   fi
+   rm -f $filelist
+   }
 #
 # ===============================================================
 # -- RENUMBER : To rename output arpege files 

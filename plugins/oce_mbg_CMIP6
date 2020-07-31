@@ -154,22 +154,13 @@ EOF
 #-----------------------------------------------------------------
 
 echo " ****** Fetching namelists of biogeochemical model ******"
-case ${MACH_NAMELIST:-`uname -n`} in
-   `uname -n`)  ACT="cp"  ;;
-   $ARCHIVE)    ACT=""  ;;
-   *)           ACT=rcp; machn="$MACH_NAMELIST:" ;;
-esac
+> getnam
+RECUPNAMELIST $TOPNAMREF $TOPNAM $RELDIR "$NAMELIST_REF_DIR" getnam
+[ $LMBG -eq 1 ] && RECUPNAMELIST $MBGNAMREF $MBGNAM $RELDIR "$NAMELIST_REF_DIR" getnam
+[ $LCFC -eq 1 ] && RECUPNAMELIST $CFCNAMREF $CFCNAM $RELDIR "$NAMELIST_REF_DIR" getnam
+RECUPNAMELIST $IOXNAMREF $IOXNAM $RELDIR "$NAMELIST_REF_DIR" getnam
 
-echo "$ACT $machn$TOPNAMREF $RELDIR/$TOPNAM" >> getnam
-[ $LMBG -eq 1 ] && echo "$ACT $machn$MBGNAMREF $RELDIR/$MBGNAM" >> getnam
-[ $LCFC -eq 1 ] && echo "$ACT $machn$CFCNAMREF $RELDIR/$CFCNAM" >> getnam
-echo "$ACT $machn$IOXNAMREF $RELDIR/$IOXNAM" >> getnam
-
-case ${MACH_NAMELIST:-$(uname -n)} in
-   $(uname -n)) chmod +x getnam && ./getnam ;;
-   $ARCHIVE) $FTGET_ON_LOGIN < getnam ; break ;;
-   *) chmod +x getnam && ./getnam ;;
-esac
+err=$(EFGETNEW getnam $MACH_NAMELIST "$*" $err "EFGET_ON_LOGIN")
 
 echo " ****** Creating directories needed on FTDIR for Marine Biogeochemistry component ****** "
 mkdir -p $RESTART/mbg && rm -f $RESTART/mbg/*
@@ -178,46 +169,23 @@ mkdir -p $RESTART/mbg && rm -f $RESTART/mbg/*
 >getrest
 if [ $LMBGREST -eq 1 ] ; then
 #
-  case $MACH_RESTART in
-      `uname -n`)  ACT="cp" ;;
-        $ARCHIVE|cougar|hendrix)  ACT=""  ;;
-        *)         ACT=${RCP:-rcp}; machr="$MACH_RESTART:" ; \
-                     [ $(uname -n) = login0 -o $(uname -n) = login -o $(uname -n) = nemo1 -o $(uname -n) = nemo2 ] && ACT=scp;;
-  esac
-#
   echo " ****** Retrieving restarts for Marine Biogeochemistry component******"
-  echo "$ACT $machr$MBGREST   $RESTART/mbg/$(SUBM $MBGRESGEN _DDDD_ ${INIDATE} _NUMPROC '')" >> getrest
-  if [ -s getrest ] ; then
-    case $MACH_RESTART in
-    $(uname -n)) chmod +x getrest && ./getrest > $$.ftgetout ;;
-    $ARCHIVE|cougar|hendrix) $FTGET_ON_LOGIN < getrest > $$.ftgetout ;;
-                        *) chmod +x getrest && ./getrest > $$.ftgetout ;;
-    esac || errftget=1
-    grep -v "Debut de la demande" $$.ftgetout | grep -v "File send OK." | grep -v "transfer Ok" | grep -v "MB/s"
-    [ ${errftget:-0} -ne 0 ] && cat getrest $$.ftgetout && rm -f getrest $$.ftgetout && err=1
-  fi
+  RECUPRESTART $MBGREST mbg $(SUBM $MBGRESGEN _DDDD_ ${INIDATE} _NUMPROC '') $RESTART ${RESTART_REF_DIR} getrest
+  err=$(EFGETNEW getrest $MACH_RESTART "$*" $err "EFGET_ON_LOGIN")
 
   echo " ****** Copying Marine Biogeochemistry restart files on archive machine ******"
   manage_tar_restart $MBGRESGEN $OCEREST $OCE_PROCN_REGEXP "$OCE_REBUILD_ON_INSTALL" $NPROC_OCE mbg
   mbgrestart=$(SUBM $MBGRESGEN _DDDD_ ${INIDATE} _NUMPROC '')
-  echo "$RESTART/mbg/$mbgrestart $MBGRESARCH/$mbgrestart"    >> putrest
-  if [ -s putrest ] ; then
-    $FTPUT_ON_LOGIN < putrest > $$.ftputout
-    # Displaying ftput results while discarding informationnal warnings
-    cat $$.ftputout
-    grep -q -E "(FT_ABORT|HPSS Error)" $$.ftputout && \
-    echo "Issue when providing ftput with input below - please try that manually" && \
-    cat putrest && err=1
-    rm -f $$.ftputout putrest
-  fi
+  PUTFOREIGN $mbgrestart $RESTART/mbg $MBGRESARCH $ARCHIVE putrest
+  err=$(EFPUT putrest no "" "FTPUT_ON_LOGIN" "echo 1")
 fi
 
 # Namelists are managed with the others at once
 echo " ****** Copying namelists of Marine Biogeochemistry component on archive machine ******"
-[ $LMBG -eq 1 ] && echo " $RELDIR/$MBGNAM $OCEARCH/namelist.mbg" >> putnam
-[ $LCFC -eq 1 ] && echo " $RELDIR/$CFCNAM $OCEARCH/namelist.cfc" >> putnam
-echo " $RELDIR/$TOPNAM $OCEARCH/namelist.top" >> putnam
-$FTPUT_ON_LOGIN < putnam | grep -v "successful" | grep -v "Debut de la demande:"
+[ $LMBG -eq 1 ] && PUTFOREIGN $MBGNAM $RELDIR $OCEARCH $ARCHIVE putnam namelist.mbg
+[ $LCFC -eq 1 ] && PUTFOREIGN $CFCNAM $RELDIR $OCEARCH $ARCHIVE putnam namelist.cfc
+PUTFOREIGN $TOPNAM $RELDIR $OCEARCH $ARCHIVE putnam namelist.top
+err=$(EFPUT putnam no "" "FTPUT_ON_LOGIN" "echo 1")
 
 
 ###################################################

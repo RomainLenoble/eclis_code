@@ -237,32 +237,18 @@ CPLNAM=${CPLNAM:-namcouple}
 
 [ "$IOSNAMREF" -a -z "$IOSNAM" ] &&  IOSNAM=iodef.xml
 
-cp_and_chmod () {
-    src=$1 ; dest=$2 ; cp $src $dest ; chmod u+w $dest
-}
-
-case $MACH_NAMELIST in
-   `uname -n`)  ACT="cp_and_chmod"  ;;
-   $ARCHIVE|cougar|hendrix)    ACT=""  ;;
-   *)           ACT=${RCP:-rcp}; machn="$MACH_NAMELIST:" ; \
-                   [ $(uname -n) = login0 -o $(uname -n) = login -o $(uname -n) = nemo1 -o $(uname -n) = nemo2 ] && ACT=scp;;
-esac
 > getnam
-[ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  echo "$ACT $machn$ATMNAMREF $RELDIR/$ATMNAM" >> getnam
-[ $LLSM -eq 1 ] && rm -f $RELDIR/$SFXNAM &&  echo "$ACT $machn$SFXNAMREF $RELDIR/$SFXNAM" >> getnam
-[ $LOCE -eq 1 ] && rm -f $RELDIR/$OCENAM &&  echo "$ACT $machn$OCENAMREF $RELDIR/$OCENAM" >> getnam
-[ $IOSNAMREF  ] && rm -f $RELDIR/$IOSNAM &&  echo "$ACT $machn$IOSNAMREF $RELDIR/$IOSNAM" >> getnam
-[ $IOXNAMREF  ] && rm -f $RELDIR/$IOXNAM &&  echo "$ACT $machn$IOXNAMREF $RELDIR/$IOXNAM" >> getnam
-[ $LNIS -eq 1 ] && rm -f $RELDIR/$NISNAM &&  echo "$ACT $machn$NISNAMREF $RELDIR/$NISNAM" >> getnam
-[ $LICE -eq 1 ] && rm -f $RELDIR/$ICENAM &&  echo "$ACT $machn$ICENAMREF $RELDIR/$ICENAM" >> getnam
-[ $LCPL -eq 1 ] && rm -f $RELDIR/$CPLNAM &&  echo "$ACT $machn$CPLNAMREF $RELDIR/$CPLNAM" >> getnam
-[ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  echo "$ACT $machn$RIVNAMREF $RELDIR/$RIVNAM" >> getnam
-case $MACH_NAMELIST in
-   $(uname -n)) chmod +x getnam && . ./getnam ;;
-   $ARCHIVE|cougar|hendrix) [[ $* == *showftget* ]] && cat getnam ; $FTGET_ON_LOGIN < getnam ;;
-   *) chmod +x getnam && ./getnam ;;
-esac || err=1
-rm -f getnam
+[ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  RECUPNAMELIST $ATMNAMREF $ATMNAM $RELDIR "$NAMELIST_REF_DIR" getnam
+[ $LLSM -eq 1 ] && rm -f $RELDIR/$SFXNAM &&  RECUPNAMELIST $SFXNAMREF $SFXNAM $RELDIR "$NAMELIST_REF_DIR" getnam
+[ $LOCE -eq 1 ] && rm -f $RELDIR/$OCENAM &&  RECUPNAMELIST $OCENAMREF $OCENAM $RELDIR "$NAMELIST_REF_DIR" getnam
+[ $IOSNAMREF  ] && rm -f $RELDIR/$IOSNAM &&  RECUPNAMELIST $IOSNAMREF $IOSNAM $RELDIR "$NAMELIST_REF_DIR" getnam
+[ $IOXNAMREF  ] && rm -f $RELDIR/$IOXNAM &&  RECUPNAMELIST $IOXNAMREF $IOXNAM $RELDIR "$NAMELIST_REF_DIR" getnam
+[ $LNIS -eq 1 ] && rm -f $RELDIR/$NISNAM &&  RECUPNAMELIST $NISNAMREF $NISNAM $RELDIR "$NAMELIST_REF_DIR" getnam
+[ $LICE -eq 1 ] && rm -f $RELDIR/$ICENAM &&  RECUPNAMELIST $ICENAMREF $ICENAM $RELDIR "$NAMELIST_REF_DIR" getnam
+[ $LCPL -eq 1 ] && rm -f $RELDIR/$CPLNAM &&  RECUPNAMELIST $CPLNAMREF $CPLNAM $RELDIR "$NAMELIST_REF_DIR" getnam
+[ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  RECUPNAMELIST $RIVNAMREF $RIVNAM $RELDIR "$NAMELIST_REF_DIR" getnam
+
+err=$(EFGETNEW getnam $MACH_NAMELIST "$*" $err "$FTGET_ON_LOGIN")
 #
 
 if [ $LLSM -eq 1 ] ; then
@@ -945,47 +931,26 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     echo " ****** Retrieving restarts from $MACH_RESTART with options : '$FTGETOPT'"
 #
 #
-    case $MACH_RESTART in
-	`uname -n`)  ACT="cp" ;;
-          $ARCHIVE|cougar|hendrix)  ACT=""  ;;
-          *)         ACT=${RCP:-rcp}; machr="$MACH_RESTART:" ; \
-	               [ $(uname -n) = login0 -o $(uname -n) = login -o $(uname -n) = nemo1 -o $(uname -n) = nemo2 ] && ACT=scp;;
-    esac
-
-    [ $LATM -eq 1 ]     && echo "$ACT $machr$ATMREST   $RESTART/atm/$(SUBS $ATMRESGEN _DDDD_ ${INIDATE})" >> getrest
-    [ $LOCEREST -eq 1 ] && echo "$ACT $machr$OCEREST   $RESTART/oce/$(SUBM $OCERESGEN _DDDD_ ${INIDATE} _NUMPROC '')" >> getrest
+    [ $LATM -eq 1 ]     && RECUPRESTART $ATMREST atm $(SUBS $ATMRESGEN _DDDD_ ${INIDATE}) $RESTART ${RESTART_REF_DIR} getrest
+    [ $LOCEREST -eq 1 ] && RECUPRESTART $OCEREST oce $(SUBM $OCERESGEN _DDDD_ ${INIDATE} _NUMPROC '') $RESTART ${RESTART_REF_DIR} getrest
     if [ $LLSM == 1 ] ; then
-	rm -f  $RESTART/sfx/$SFXPGDIN  $RESTART/sfx/SFXREST
-	echo "$ACT $machr$SFXREST $RESTART/sfx/SFXREST  "  >> getrest
-	echo "$ACT $machr$SFXPGD  $RESTART/sfx/$SFXPGDIN"  >> getrest
+	    rm -f  $RESTART/sfx/$SFXPGDIN  $RESTART/sfx/SFXREST
+	    RECUPRESTART $SFXREST sfx SFXREST $RESTART ${RESTART_REF_DIR} getrest
+	    RECUPRESTART $SFXPGD sfx $SFXPGDIN $RESTART ${RESTART_REF_DIR} getrest
     fi
-    [ $LICEREST -eq 1 ] && echo "$ACT $machr$ICEREST     $RESTART/ice/$(SUBM $ICERESGEN _DDDD_ ${INIDATE} _NUMPROC '')" >> getrest
-    [ $LRIV -eq 1 ]     && echo "$ACT $machr$RIVREST     $RESTART/riv/$(SUBS $RIVRESGEN _DDDD_ ${INIDATE})"    >> getrest
-    [ $LNISREST -eq 1 ] && echo "$ACT $machr$NISREST     $RESTART/nis/$(SUBM $NISRESGEN _DDDD_ ${INIDATE} _NUMPROC '')"    >> getrest
+    [ $LICEREST -eq 1 ] && RECUPRESTART $ICEREST ice $(SUBM $ICERESGEN _DDDD_ ${INIDATE} _NUMPROC '') $RESTART ${RESTART_REF_DIR} getrest
+    [ $LRIV -eq 1 ]     && RECUPRESTART $RIVREST riv $(SUBS $RIVRESGEN _DDDD_ ${INIDATE}) $RESTART ${RESTART_REF_DIR} getrest
+    [ $LNISREST -eq 1 ] && RECUPRESTART $NISREST nis $(SUBM $NISRESGEN _DDDD_ ${INIDATE} _NUMPROC '') $RESTART ${RESTART_REF_DIR} getrest
     if [ $LCPL -eq 1 ] ; then
-        [ $LATM -eq 1 ] && \
-	    echo "$ACT $machr$CPLATMRES   $RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" >> getrest
-        [ $LLSM -eq 1 ] && [ "$CPLLSMRESGEN" ] && \
-	    echo "$ACT $machr$CPLLSMRES   $RESTART/cpl/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE})" >> getrest
-        [ $LOCE -eq 1 ] && \
-	    echo "$ACT $machr$CPLOCERES   $RESTART/cpl/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" >> getrest
-        [ $LICE -eq 1 ] && [ "$CPLICERESGEN" ] &&\
-	    echo "$ACT $machr$CPLICERES   $RESTART/cpl/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE})" >> getrest
-        [ $LRIV -eq 1 ] && [ "$CPLRIVRESGEN" ] && \
-	    echo "$ACT $machr$CPLRIVRES   $RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" >> getrest
-        [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && \
-	    echo "$ACT $machr$CPLNISRES   $RESTART/cpl/$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" >> getrest
+        [ $LATM -eq 1 ] && RECUPRESTART $CPLATMRES cpl $( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) $RESTART ${RESTART_REF_DIR} getrest
+        [ $LLSM -eq 1 ] && [ "$CPLLSMRESGEN" ] && RECUPRESTART $CPLLSMRES cpl $( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE}) $RESTART ${RESTART_REF_DIR} getrest
+        [ $LOCE -eq 1 ] && RECUPRESTART $CPLOCERES cpl $( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE}) $RESTART ${RESTART_REF_DIR} getrest
+        [ $LICE -eq 1 ] && [ "$CPLICERESGEN" ] && RECUPRESTART $CPLICERES cpl $( SUBS $CPLICERESGEN _DDDD_ ${INIDATE}) $RESTART ${RESTART_REF_DIR} getrest
+        [ $LRIV -eq 1 ] && [ "$CPLRIVRESGEN" ] && RECUPRESTART $CPLRIVRES cpl $( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE}) $RESTART ${RESTART_REF_DIR} getrest
+        [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && RECUPRESTART $CPLNISRES cpl $( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE}) $RESTART ${RESTART_REF_DIR} getrest
     fi
-    [[ $* == *showftget* ]] && cat getrest
-    if [ -s getrest ] ; then
-	case $MACH_RESTART in
-	    $(uname -n)) chmod +x getrest && ./getrest > $$.ftgetout ;;
-	    $ARCHIVE|cougar|hendrix) $FTGET_ON_LOGIN < getrest > $$.ftgetout ;;
-	    *) chmod +x getrest && ./getrest > $$.ftgetout ;;
-	esac || errftget=1
-	grep -v "Debut de la demande" $$.ftgetout | grep -v "File send OK." | grep -v "transfer Ok" | grep -v "MB/s"
-	[ ${errftget:-0} -ne 0 ] && cat getrest $$.ftgetout && rm -f getrest $$.ftgetout && err=1
-    fi
+
+    err=$(EFGETNEW getrest $MACH_RESTART "$*" $err "$FTGET_ON_LOGIN")
 
     [ $LATM -eq 1 ]     && [ ! -f  $RESTART/atm/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE}) ] && \
 	err=1 && echo "    atmospheric restart $machr$ATMREST" >> $$.diag
@@ -1028,7 +993,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	[ $LATM -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) ] && \
 	    err=1 && echo "    coupler atmospheric restart $machr$CPLATMRES" >> $$.diag
 	[ $LLSM -eq 1 ] && [ $SFXEXE ] && [ "$CPLLSMRESGEN" ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE}) ] && \
-	    err=1 && echo "    coupler lans model restart $machr$CPLLSMRES" >> $$.diag
+	    err=1 && echo "    coupler land model restart $machr$CPLLSMRES" >> $$.diag
 	[ $LOCE -eq 1 ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE}) ] && \
 	    err=1 && echo "    coupler oceanic restart $machr$CPLOCERES" >> $$.diag
 	[ $LICE -eq 1 ] && [ "$ICEEXE" ] && [ "$CPLICERESGEN" ] && [ ! -f  $RESTART/cpl/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE}) ] && \
@@ -1041,53 +1006,46 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 #
     echo " ****** Copying restarts to $ARCHIVE (with option '$FTPUTOPT',and renamed with $EXPID and $INIDATE) "
 #
-    [ $LATM -eq 1 ] && echo "$RESTART/atm/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE}) $ATMRESARCH/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})"    >> putrest
+    > putrest
+    [ $LATM -eq 1 ] && PUTFOREIGN $( SUBS $ATMRESGEN _DDDD_ ${INIDATE}) $RESTART/atm $ATMRESARCH $ARCHIVE putrest
     if [ $LLSM == 1 ] ; then
-	if [ $LSFXPGD -eq 0 ] ; then
-	    echo "$RESTART/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE}) $SFXRESARCH/$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE})"   >> putrest
-	    echo "$RESTART/sfx/$( SUBS $SFXTRESGEN _DDDD_ ${INIDATE}) $SFXRESARCH/$( SUBS $SFXTRESGEN _DDDD_ ${INIDATE})"   >> putrest
+	if [ $LSFXPGD -eq 0 ] ; then 
+	    PUTFOREIGN $( SUBS $SFXFRESGEN _DDDD_ ${INIDATE}) $RESTART/sfx $SFXRESARCH $ARCHIVE putrest
+	    PUTFOREIGN $( SUBS $SFXTRESGEN _DDDD_ ${INIDATE}) $RESTART/sfx/ $SFXRESARCH $ARCHIVE putrest
 	else
-	    echo "$RESTART/sfx/$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE}) $SFXRESARCH/$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})"   >> putrest
-	    echo "$RESTART/sfx/$SFXPGDIN.gz $SFXRESARCH/$SFXPGDIN.gz"   >> putrest
+	    PUTFOREIGN $( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE}) $RESTART/sfx/ $SFXRESARCH $ARCHIVE putrest
+	    PUTFOREIGN $SFXPGDIN.gz $RESTART/sfx $SFXRESARCH $ARCHIVE putrest
 	fi
     fi
     if [ $LOCEREST -eq 1 ] ; then
 	manage_tar_restart $OCERESGEN $OCEREST $OCE_PROCN_REGEXP "$OCE_REBUILD_ON_INSTALL" $NPROC_OCE oce || err=1
-	ocerestart=$(SUBM $OCERESGEN _DDDD_ ${INIDATE} _NUMPROC '')
-	echo "$RESTART/oce/$ocerestart $OCERESARCH/$ocerestart"    >> putrest
+	ocerestart=$(SUBM $OCERESGEN _DDDD_ ${INIDATE} _NUMPROC '') 
+	PUTFOREIGN $ocerestart $RESTART/oce $OCERESARCH $ARCHIVE putrest
     fi
     if [ $LICEREST -eq 1 ] ; then
 	manage_tar_restart $ICERESGEN $ICEREST $ICE_PROCN_REGEXP "$ICE_REBUILD_ON_INSTALL" ${NPROC_ICE:-$NPROC_OCE} ice || err=1
-	icerestart=$(SUBM $ICERESGEN _DDDD_ ${INIDATE} _NUMPROC '')
-	echo "$RESTART/ice/$icerestart $ICERESARCH/$icerestart"    >> putrest
+	icerestart=$(SUBM $ICERESGEN _DDDD_ ${INIDATE} _NUMPROC '') 
+	PUTFOREIGN $icerestart $RESTART/ice $ICERESARCH $ARCHIVE putrest
     fi
-    [ $LRIV -eq 1 ]     && echo "$RESTART/riv/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE}) $RIVRESARCH/$( SUBS $RIVRESGEN _DDDD_ ${INIDATE})"    >> putrest
-    if [ $LNISREST -eq 1 ] ; then
+    [ $LRIV -eq 1 ]     && PUTFOREIGN $( SUBS $RIVRESGEN _DDDD_ ${INIDATE}) $RESTART/riv $RIVRESARCH $ARCHIVE putrest
+    if [ $LNISREST -eq 1 ] ; then 
 	[ $NISTAR -eq 1 ] && \
 	    manage_tar_restart $NISRESGEN $NISREST $NIS_PROCN_REGEXP "$NIS_REBUILD_ON_INSTALL" ${NPROC_NIS:-$NPROC_OCE} nis || err=1
-	nisrestart=$(SUBM $NISRESGEN _DDDD_ ${INIDATE} _NUMPROC '')
-	echo "$RESTART/nis/$nisrestart $NISRESARCH/$nisrestart"    >> putrest
+	nisrestart=$(SUBM $NISRESGEN _DDDD_ ${INIDATE} _NUMPROC '') 
+	PUTFOREIGN $nisrestart $RESTART/nis $NISRESARCH $ARCHIVE putrest
     fi
-    if [ $LCPL -eq 1 ] ; then
-	[ $LATM -eq 1 ] && echo "$RESTART/cpl/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" >> putrest
+    if [ $LCPL -eq 1 ] ; then 
+	[ $LATM -eq 1 ] && PUTFOREIGN $( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE}) $RESTART/cpl $CPLRESARCH $ARCHIVE putrest
 	[ $LLSM -eq 1 ] && [ $SFXEXE ] && [ "$CPLLSMRES" ] && \
-	    echo "$RESTART/cpl/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE})" >> putrest
-	[ $LOCE -eq 1 ] && echo "$RESTART/cpl/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" >> putrest
+	    PUTFOREIGN $( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE}) $RESTART/cpl $CPLRESARCH $ARCHIVE putrest
+	[ $LOCE -eq 1 ] && PUTFOREIGN $( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE}) $RESTART/cpl $CPLRESARCH $ARCHIVE putrest
 	[ $LICE -eq 1 ] && [ "$ICEEXE" ] && [ "$CPLICERES" ] && \
-	    echo "$RESTART/cpl/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE})" >> putrest
-	[ $LRIV -eq 1 ] && [ "$CPLRIVRES" ] && echo "$RESTART/cpl/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" >> putrest
+	    PUTFOREIGN $( SUBS $CPLICERESGEN _DDDD_ ${INIDATE}) $RESTART/cpl $CPLRESARCH $ARCHIVE putrest
+	[ $LRIV -eq 1 ] && [ "$CPLRIVRES" ] && PUTFOREIGN $( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE}) $RESTART/cpl $CPLRESARCH $ARCHIVE putrest
 	[ $LNIS -eq 1 ] && [ "$CPLNISRES" ] && \
-	    echo "$RESTART/cpl/$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE}) $CPLRESARCH/$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" >> putrest
+	    PUTFOREIGN $( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE}) $RESTART/cpl $CPLRESARCH $ARCHIVE putrest
     fi
-    if [ -s putrest ] ; then
-	$FTPUT_ON_LOGIN < putrest > $$.ftputout
-        # Displaying ftput results while discarding informationnal warnings
-	cat $$.ftputout
-	grep -q -E "(FT_ABORT|HPSS Error)" $$.ftputout && \
-	    echo "Issue when providing ftput with input below - please try that manually" && \
-	    cat putrest && err=1
-	rm -f $$.ftputout putrest
-    fi
+    err=$(EFPUT putrest no "" "$FTPUT_ON_LOGIN" "echo 1")
     # For restart directories having both a tar file and restart pieces files, delete former
     [ $LOCE -eq 1 ] &&  [ $LOCEREST -eq 1 ] && delete_redundant_tar oce $OCERESGEN
     [ $LICE -eq 1 ] &&  [ $LICEREST -eq 1 ] && delete_redundant_tar ice $ICERESGEN
@@ -1099,10 +1057,17 @@ if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-${GEOM:-none}} ] ; th
     #
     echo " ****** Checking local forcing files for $INIDATE (including size) "
     #
-    check_forcing_file BCOND $BCOND $YEAR_BCD $INIDATE ${GEOMH:-$GEOM} >> $$.diag ; err=$(( err + $? ))
+    > ftfor
+    RECUPFORCING "BCOND" "$BCOND" "${INIDATE:0:4}" "${INIDATE:4:2}" "$YEAR_BCD" "ftfor" "" "" "BCOND"
+    for FOR in BCA ORA SDA SSA SUL VOL GHG OZO ; do
+        eval file_pattern=\${FOR$FOR} scen=\${YEAR_$FOR}
+        RECUPFORCING "$FOR" "$file_pattern" "${INIDATE:0:4}" "${INIDATE:4:2}" "$scen" "ftfor"
+    done
+    err=$(EFGETNEW ftfor $MACH_FORCING "$*" $err "$FTGET_ON_LOGIN")
+    check_forcing_file BCOND $BCOND_LOC $YEAR_BCD $INIDATE ${GEOMH:-$GEOM} >> $$.diag ; err=$(( err + $? ))
     for FOR in BCA ORA SDA SSA SUL VOL GHG ; do  # OZO not checked : too many configs
-	eval file_pattern=\${FOR$FOR} scen=\${YEAR_$FOR}
-	if [ ! -z $file_pattern ] ; then
+	eval file_pattern=\${FOR$FOR}_LOC scen=\${YEAR_$FOR}
+	if [ ! -z $file_pattern ] ; then 
 	    check_forcing_file $FOR $file_pattern "$scen" $INIDATE ${GEOMH:-$GEOM} >> $$.diag
 	    err=$(( $err + $? ))
 	fi
@@ -1126,7 +1091,7 @@ if [ "$OTHER_FILES" ] ; then
     for f in $OTHER_FILES_BASENAMES ; do
 	eval g=$(echo $OTHER_FILES | awk "{print \$$i}")
 	cp -f $g $RELDIR/$f || err=1
-	echo "$RELDIR/$f $IOXARCH/$f" >> putnam
+	PUTFOREIGN $f $RELDIR $IOXARCH $ARCHIVE putnam
 	i=$((i + 1))
     done
 fi
@@ -1134,21 +1099,22 @@ fi
 echo " ****** Copying namelists and param_$EXPID on archive "
 # IF ATMARCH, etc are not defined, use ATMRESARCH instead
 #
-[ $LATM -eq 1 ] && echo "$RELDIR/$ATMNAM $ATMARCH/namelist.atm" >> putnam
-[ $LLSM -eq 1 ] && echo "$RELDIR/$SFXNAM $SFXARCH/namelist.sfx" >> putnam
-[ $LOCE -eq 1 ] && echo "$RELDIR/$OCENAM $OCEARCH/namelist.oce" >> putnam
-[ $LICE -eq 1 ] && echo "$RELDIR/$ICENAM $ICEARCH/namelist.ice" >> putnam
-[ $LCPL -eq 1 ] && echo "$RELDIR/$CPLNAM $CPLARCH/namelist.cpl" >> putnam
-[ $LRIV -eq 1 ] && echo "$RELDIR/$RIVNAM $RIVARCH/namelist.riv" >> putnam
-[ $LNIS -eq 1 ] && echo "$RELDIR/$NISNAM $NISARCH/namelist.nis" >> putnam
-[ $IOXNAMREF ]  && echo "$RELDIR/$IOXNAM $IOXARCH/namelist.iox" >> putnam
-[ $IOSNAMREF ]  && echo "$RELDIR/$IOSNAM $IOXARCH/namelist.ios" >> putnam
+[ $LATM -eq 1 ] && PUTFOREIGN $ATMNAM $RELDIR $ATMARCH $ARCHIVE putnam namelist.atm
+[ $LLSM -eq 1 ] && PUTFOREIGN $SFXNAM $RELDIR $SFXARCH $ARCHIVE putnam namelist.sfx
+[ $LOCE -eq 1 ] && PUTFOREIGN $OCENAM $RELDIR $OCEARCH $ARCHIVE putnam namelist.oce
+[ $LICE -eq 1 ] && PUTFOREIGN $ICENAM $RELDIR $ICEARCH $ARCHIVE putnam namelist.ice
+[ $LCPL -eq 1 ] && PUTFOREIGN $CPLNAM $RELDIR $CPLARCH $ARCHIVE putnam namelist.cpl
+[ $LRIV -eq 1 ] && PUTFOREIGN $RIVNAM $RELDIR $RIVARCH $ARCHIVE putnam namelist.riv
+[ $LNIS -eq 1 ] && PUTFOREIGN $NISNAM $RELDIR $NISARCH $ARCHIVE putnam namelist.nis
+[ $IOXNAMREF ]  && PUTFOREIGN $IOXNAM $RELDIR $IOXARCH $ARCHIVE putnam namelist.iox
+[ $IOSNAMREF ]  && PUTFOREIGN $IOSNAM $RELDIR $IOXARCH $ARCHIVE putnam namelist.ios
 #
-[ ! -z $param_file ] && echo "${param_file} $PARAMDIRARCH/param_$EXPID" >> putnam
+[ ! -z $param_file ] && PUTFOREIGN ${param_file} "" $PARAMDIRARCH $ARCHIVE putnam param_$EXPID
 #
-if [ ${do_install_restarts:-1} -eq 1 ] ; then $FTPUT_ON_LOGIN < putnam
+# TODO: Check if this is really the condition to be used...
+if [ ${do_install_restarts:-1} -eq 1 ] ; then err=$(EFPUT putnam no "" "$FTPUT_ON_LOGIN" "echo 1")
 else echo "WARNING : actually skipped" ; fi
-rm putnam
+rm -f putnam
 #
 echo " ****** Writing experiment configuration file ${EXPID}.conf "
 #
