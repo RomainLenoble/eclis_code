@@ -71,7 +71,7 @@
    file_archive_path=$3
    archive_server=$4
    file_get=$5
-   file_archive_basename=${6:-${file_local_basename}}}
+   file_archive_basename=${6:-${file_local_basename}}
 
    file_local=${file_local_path}/${file_local_basename}
    file_archive=${file_archive_path}/${file_archive_basename}
