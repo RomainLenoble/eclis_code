@@ -83,9 +83,9 @@ if [ -z "$FTDIR" ] ; then
 	    echo "Must set ECLIS_SCRATCH (or FTDIR)" ; exit 1
     else export FTDIR=$ECLIS_SCRATCH/ftdir ; mkdir -p $FTDIR ; fi
 fi
-STORE_LOC=${STORE_LOC:-${FTDIR?}/eclis/transfers}
-FTEXP=${STORE_LOC}/${EXPID}
-RUNDIR=${RUNDIR:-$FTDIR/eclis/rundirs}/$EXPID
+STORE_LOC=${STORE_LOC:-${FTDIR?}/eclis/${GROUP}/${EXPID}}
+FTEXP=${STORE_LOC}/transfert
+RUNDIR=${RUNDIR:-$STORE_LOC}/rundirs
 [[  "$*"  == *-ln* ]] && rm -f relance_${EXPID} && ln -sf $RELDIR relance_${EXPID}
 
 # Backward compatibility:
@@ -457,7 +457,7 @@ if [ $LIOXOUT -eq 1 ] ; then
     [ $OCEOUTARCH ] && [ $LOCEIOS -eq 1 ] && OCEOUTARCH=""
     [ $ICEOUTARCH ] && [ $LICEIOS -eq 1 ] && ICEOUTARCH=""
     if [ ${LIOXKEEP:=0} -eq 1 ] ; then
-	IOXKEEPDIR=${IOXKEEPDIR:-$WORKDIR/outputs/${GROUP%/}/$EXPID}
+	IOXKEEPDIR=${IOXKEEPDIR:-$WORKDIR/${GROUP%/}/$EXPID/outputs}
 	mkdir -p $IOXKEEPDIR
 	rm -fR ${IOXKEEPDIR?}/* $RELDIR/iox_keep
 	ln -sf $IOXKEEPDIR $RELDIR/iox_keep
