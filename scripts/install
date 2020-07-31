@@ -1109,7 +1109,7 @@ echo " ****** Copying namelists and param_$EXPID on archive "
 [ $IOXNAMREF ]  && PUTFOREIGN $IOXNAM $RELDIR $IOXARCH $ARCHIVE putnam namelist.iox
 [ $IOSNAMREF ]  && PUTFOREIGN $IOSNAM $RELDIR $IOXARCH $ARCHIVE putnam namelist.ios
 #
-[ ! -z $param_file ] && PUTFOREIGN "$(basename $param_file)" "$(dirname $pram_file)" $PARAMDIRARCH $ARCHIVE putnam param_$EXPID
+[ ! -z $param_file ] && PUTFOREIGN "$(basename $param_file)" "$(dirname $param_file)" $PARAMDIRARCH $ARCHIVE putnam param_$EXPID
 #
 # TODO: Check if this is really the condition to be used...
 if [ ${do_install_restarts:-1} -eq 1 ] ; then err=$(EFPUT putnam no "" "$FTPUT_ON_LOGIN" "echo 1")
