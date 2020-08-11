@@ -210,19 +210,19 @@ echo "Listings will be available in directory $RELDIR/listings"
 if [ $from_hendrix -eq 0 ] ; then
     # if data are still stored on /scratch, compute and set input dir name
     if [ $NCRCAT -eq 0 ] && [ "$user" = "$(whoami)" ]; then
-        IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$GROUP/${MIP}/${EXPID}/assembled}
+        IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/$GROUP/${MIP}/${EXPID}/outputs/assembled}
     else
-        IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/outputs/$GROUP/${MIP}/${EXPID}}
+        IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/$GROUP/${MIP}/${EXPID}/outputs}
     fi    # Set a working dir name if data dir belongs to another user
     if [ $user != $(whoami) ] ; then
 	# Cannot use default DATADIR, which we do not own
-	DATADIR=${DATADIR:-/scratch/work/$(whoami)/outputs/$GROUP/${MIP}/${EXPID}/assembled}
+	DATADIR=${DATADIR:-/scratch/work/$(whoami)/$GROUP/${MIP}/${EXPID}/outputs/assembled}
 	if [ $NCRCAT -eq 0 ] && [ ! -d $DATADIR ] ; then
 	    echo "When processing data on scratch owned by another user, must yet have NCRCAT=1 " && exit 1
 	fi
     fi
 else
-  DATADIR=${DATADIR:-/scratch/work/$(whoami)/outputs/$GROUP/${MIP}/${EXPID}/assembled}
+  DATADIR=${DATADIR:-/scratch/work/$(whoami)/$GROUP/${MIP}/${EXPID}/outputs/assembled}
 fi
 
 if [ $from_hendrix -ne 0 ] || [ $user != $(whoami) ] ; then
