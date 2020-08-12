@@ -180,7 +180,7 @@ function create_his_file () {
 	-e s%^DACT.*%DACT\ $((INIDATE-1))%g \
 	-e s%^DAFC.*%DAFC\ $((INIDATE-1))%g \
 	-e s%^DATF.*%DATF\ ${ENDDATE}% \
-	-e s%^VERS.*%VERS\ ${RELVERS:-$ECLIS/Ext_tools/relan_V20200227}%g \
+	-e s%^VERS.*%VERS\ ${RELVERS:-$ECLIS/Ext_tools/relan_V20200812}%g \
 	${TOOL}/PATRON_AAAAMMJJ_his >> $hisfile
 #
     add_param EEE_his NN "$NN" "For batch systems which request to set number of requested nodes"
@@ -754,6 +754,7 @@ instexp_epilog ()
 		ret=0
 	    fi
 	else
+	    export RELAN_CHECK_POSTPRO=0
 	    relan $EXPID | tee relan.out.$EXPID; ret=$? ;
 	    if [[ $ret -eq 0 && "$*" = *wait_completion* ]] ; then
 		wait_job_end relan.out.$EXPID
