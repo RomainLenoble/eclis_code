@@ -112,6 +112,9 @@ def check_none_or_other(value):
         return str(value).strip()
 
 
+current_server = os.uname()[1]
+
+
 parser = argparse.ArgumentParser()
 parser.add_argument("--must_ncrcat", default=False, type=check_bool,
                     help="Should we assemble data from subdirs before any other task?")
@@ -127,16 +130,24 @@ parser.add_argument("--OUTPUTLOG", default="assemble_and_QC.out",
                     help="Output log file")
 parser.add_argument("--ELAPSFRONT_AQC", default=os.environ.get("ELAPSFRONT_AQC", "08:00:00"), type=reformat_time_limit,
                     help="Transfer job time limit")
-parser.add_argument("--MEMFRONT_AQC", default=os.environ.get("MEMFRONT_AQC", "2Gb"),
-                    help="Transfer job memory limit")
 parser.add_argument("--ELAPS_AQC", default=os.environ.get("ELAPS_AQC", 1440), type=reformat_time_limit,
                     help="Compute job time limit")
-parser.add_argument("--MEM_AQC", default=os.environ.get("MEM_AQC", "240gb"),
-                    help="Compute job memory limit")
+if current_server.startswith("belenos") or current_server.startswith("taranis"):
+    parser.add_argument("--MEMFRONT_AQC", default=os.environ.get("MEMFRONT_AQC", "2Gb"),
+                        help="Transfer job memory limit")
+    parser.add_argument("--QUEUE_AQC", default=os.environ.get("QUEUE_AQC", "normal256"),
+                        help="Compute job queue")
+    parser.add_argument("--MEM_AQC", default=os.environ.get("MEM_AQC", "240gb"),
+                        help="Compute job memory limit")
+else:
+    parser.add_argument("--MEMFRONT_AQC", default=os.environ.get("MEMFRONT_AQC", "100Mb"),
+                        help="Transfer job memory limit")
+    parser.add_argument("--QUEUE_AQC", default=os.environ.get("QUEUE_AQC", "normal64"),
+                        help="Compute job queue")
+    parser.add_argument("--MEM_AQC", default=os.environ.get("MEM_AQC", "60gb"),
+                        help="Compute job memory limit")
 parser.add_argument("--QOS_AQC", default=os.environ.get("QOS_AQC", "normal"),
                     help="Compute job Quality Of Service")
-parser.add_argument("--QUEUE_AQC", default=os.environ.get("QUEUE_AQC", "normal256"),
-                    help="Compute job queue")
 parser.add_argument("--TASKSPN_AQC", default=os.environ.get("TASKSPN_AQC", 1), type=check_int, action=CheckIntAction,
                     help="Compute job tasks per node")
 parser.add_argument("--NNP_AQC", default=os.environ.get("NNP_AQC", 40), type=check_int, action=CheckIntAction,
@@ -146,7 +157,8 @@ parser.add_argument("--NPROC_AQC", default=os.environ.get("NPROC_AQC", 1), type=
 parser.add_argument("--NN_AQC", default=os.environ.get("NN_AQC", 1), type=check_int, action=CheckIntAction,
                     help="Compute job node number")
 parser.add_argument("--ACCOUNT", default=os.environ.get("ACCOUNT", ""), help="Other account to be used (e.g. mgie)")
-if os.uname()[1].startswith("beaufix") or os.uname()[1].startswith("prolix"):
+if current_server.startswith("beaufix") or current_server.startswith("prolix") or current_server.startswith("belenos") \
+        or current_server.startswith("taranis"):
     default_maxproc = 40
 else:
     default_maxproc = 1
