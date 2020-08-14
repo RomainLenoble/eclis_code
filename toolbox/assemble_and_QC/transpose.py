@@ -93,13 +93,17 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
     # Deal with fixed fields
     logger.info("%s: Deal with fixed fields" % prefix_log)
     if upostpro is not None and upostpro not in ["no", ]:
-        # Check this condition... Where the fixed fields should be put in the other cases?
-        for var in fix_files_dict:
-            for freq in fix_files_dict[var]:
-                for grid in fix_files_dict[var][freq]:
-                    for a_file in fix_files_dict[var][freq][grid]:
-                        logger.debug("%s: Copy %s to %s" % (prefix_log, a_file, os.path.sep.join([output_dir, a_file])))
-                        shutil.copy(a_file, os.path.sep.join([output_dir, a_file]))
+        fix_dir = output_dir
+    else:
+        fix_dir = os.path.sep.join([output_dir, "fixed_fields"])
+        os.makedirs(fix_dir)
+    # Check this condition... Where the fixed fields should be put in the other cases?
+    for var in fix_files_dict:
+        for freq in fix_files_dict[var]:
+            for grid in fix_files_dict[var][freq]:
+                for a_file in fix_files_dict[var][freq][grid]:
+                    logger.debug("%s: Copy %s to %s" % (prefix_log, a_file, os.path.sep.join([fix_dir, a_file])))
+                    shutil.copy(a_file, os.path.sep.join([fix_dir, a_file]))
 
     # Deal with other fields
     logger.info("%s: Deal with other fields" % prefix_log)
