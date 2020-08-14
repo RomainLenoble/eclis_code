@@ -6,9 +6,9 @@ here=${scripts_dir:-$(cd $(dirname $0) ; pwd)}
 
 module purge >/dev/null 2>&1
 if [[ $(uname -n) == beaufix* ]] || [[ $(uname -n) == prolix* ]]; then
-    module load intel netcdf/4.4.0 nco/4.5.5 >/dev/null 2>&1
+    module load intel netcdf/4.4.0 nco/4.5.5 python/3 >/dev/null 2>&1
 else # assume belenos and taranis
-    module load intel/2018.5.274 netcdf-c/4.7.1_V2 nco/4.6.2 >/dev/null  2>&1
+    module load intel/2018.5.274 netcdf-c/4.7.1_V2 nco/4.6.2 python/3 >/dev/null  2>&1
 fi
 
 echo "ldd ncrcat"
@@ -80,3 +80,6 @@ if [[ $FIX_TSLAND ]] ; then
     time cd $DATADIR ; echo $(ls tsland*nc 2>/dev/null)| \
         xargs -P$maxproc $here/fix_tsland.sh  > $LISTINGS/fix_co2s.out.$sji 2>&1
 fi
+
+echo -e "\nDeleting spaces in the values of some attributes"
+time $here/fix_spaces_in_attrs.py -d $DATADIR -p "*.nc" -m $maxproc > $LISTINGS/fix_spaces_in_attrs.out.$sji 2>&1
