@@ -1,0 +1,80 @@
+[ PLUGIN_PREINSTALL ]
+
+
+[ PLUGIN_INSTALL ]
+
+
+[ PLUGIN_POSTPRO_INIT ]
+
+from toolbox.assemble_and_QC.quality_control_checker import perform_nctime, perform_prepare, perform_PNQC
+
+
+QC_is_blocking = ${QC_is_blocking}  # Should the quality control check be blocking or not?
+logger.debug("QC_is_blocking: %s" % QC_is_blocking)
+NCTIME = ${NCTIME}  # NCTIME quality control script to be used
+logger.debug("NCTIME: %s" % NCTIME)
+nctime_excluded_files = ${nctime_excluded_files}  # Files that should be excluded from nctime launch
+logger.debug("nctime_excluded_files: %s" % nctime_excluded_files)
+nctime_max_proc = ${nctime_max_proc}  # Max proc number for NCTIME
+logger.debug("nctime_max_proc: %s" % nctime_max_proc)
+PrePARE = ${PrePARE}  # PrePARE script to be used
+logger.debug("PrePARE: %s" % PrePARE)
+prepare_excluded_files = ${prepare_excluded_files}  # Files that should be excluded from prepare launch
+logger.debug("prepare_excluded_files: %s" % prepare_excluded_files)
+lfix_stdnames = ${lfix_stdnames}  #
+logger.debug("lfix_stdnames: %s" % lfix_stdnames)
+PNQC = ${PNQC}  # PNQC script to be used
+logger.debug("PNQC: %s" % PNQC)
+
+
+[ PLUGIN_POSTPRO_GET ]
+
+
+[ PLUGIN_POSTPRO_PUT1 ]
+
+
+[ PLUGIN_POSTPRO_PRE_CONCATENATE ]
+
+
+[ PLUGIN_POSTPRO_CONCATENATE ]
+
+
+[ PLUGIN_POSTPRO_POST_CONCATENATE ]
+
+
+[ PLUGIN_POSTPRO_QC ]
+
+logger.info("Perform Quality Control check...")
+
+if NCTIME is not None:
+    logger.info("Perform NCTIME check...")
+    nctime_log = os.sep.join([listings, "nctime.out.{}".format(sji)])
+    logger.info("See dedicated log file for more information: %s" % nctime_log)
+    change_log_file(nctime_log)
+    perform_nctime(nctime=NCTIME, datadir=datadir, log=nctime_log, nctime_excluded_files=nctime_excluded_files,
+                   nctime_max_proc=nctime_max_proc, maxproc=maxproc, process_axis_ckeck=must_ncrcat,
+                   fatal=QC_is_blocking)
+    change_log_file(default=True)
+    add_to_transfer_file(current_file=nctime_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
+
+if PrePARE is not None:
+    logger.info("Perform PrePARE check...")
+    prepare_log = os.sep.join([listings, "prepare.out.{}".format(sji)])
+    logger.info("See dedicated log file for more information: %s" % prepare_log)
+    change_log_file(prepare_log)
+    perform_prepare(prepare=PrePARE, datadir=datadir, log=prepare_log, maxproc=maxproc,
+                    prepare_excluded_files=prepare_excluded_files, lfix_stdnames=lfix_stdnames, fatal=QC_is_blocking)
+    change_log_file(default=True)
+    add_to_transfer_file(current_file=prepare_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
+
+if PNQC is not None:
+    logger.info("Perform PNQC check...")
+    pnqc_log = os.sep.join([listings, "pnqc.out.{}".format(sji)])
+    logger.info("See dedicated log file for more information: %s" % pnqc_log)
+    change_log_file(pnqc_log)
+    perform_PNQC(PNQC=PNQC, datadir=datadir, log=pnqc_log, maxproc=10)
+    change_log_file(default=True)
+    add_to_transfer_file(current_file=pnqc_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
+
+
+[ PLUGIN_POSTPRO_PUT2 ]
