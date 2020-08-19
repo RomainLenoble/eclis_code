@@ -105,10 +105,17 @@
    path_local=$(echo ${path_local} | sed s/'^\~\/'/"\~${USER}\/"/g)
    path_ref_dir=$(echo ${path_ref_dir} | sed s/'^\~\/'/"\~${USER}\/"/g)
 
-   path_local_filenew=$(eval realpath -m ${path_local}/$filenew)
-   path_ref_dir_filenew=$(eval realpath -m ${path_ref_dir}/$filenew)
-   path_ref_dir_filearch=$(eval realpath -m ${path_ref_dir}/${file_archive})
-   path_archive_filearch=$(eval realpath -m ${path_archive}/${file_archive})
+   if [[ $(uname -n) == beaufix*  || $(uname -n) == prolix* ]] ; then
+     path_local_filenew=$(eval readlink -f ${path_local}/$filenew)
+     path_ref_dir_filenew=$(eval readlink -f ${path_ref_dir}/$filenew)
+     path_ref_dir_filearch=$(eval readlink -f ${path_ref_dir}/${file_archive})
+     path_archive_filearch=$(eval readlink -f ${path_archive}/${file_archive})
+   else
+     path_local_filenew=$(eval realpath -m ${path_local}/$filenew)
+     path_ref_dir_filenew=$(eval realpath -m ${path_ref_dir}/$filenew)
+     path_ref_dir_filearch=$(eval realpath -m ${path_ref_dir}/${file_archive})
+     path_archive_filearch=$(eval realpath -m ${path_archive}/${file_archive})
+   fi
 
    if [[ ! -s $path_local_filenew ]] ; then
      if [[ -s $path_ref_dir_filenew ]] ; then
