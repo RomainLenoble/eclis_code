@@ -980,5 +980,3 @@ big_brother_cmip6 () {
     )
     chmod -R 777 $c6/$machine/$EXPID 2>/dev/null
 }
-
-}

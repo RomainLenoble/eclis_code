@@ -39,7 +39,7 @@ EOF
 [ -z $FORSST ] && echo "dans plugin SST FORSST should be set"
 
 
-[ FETCH_LOOP]
+[ PLUGIN_FETCH_LOOP ]
 RECUPFORCING "SST" "$FORSST" "$PREVYEAR" "$PREVMONTH" "${YEAR_SST}" "ftfor"
 RECUPFORCING "SST" "$FORSST" "$YEARP1" "$MONTHP1" "${YEAR_SST}" "ftfor"
 RECUPFORCING "SST" "$FORSST" "$YEARP2" "$MONTHP2" "${YEAR_SST}" "ftfor"

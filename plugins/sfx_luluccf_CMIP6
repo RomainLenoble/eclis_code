@@ -41,7 +41,7 @@ FORLUC=$FORLUC
 EOF
 
 ###################################################
-[ FETCH_LOOP]
+[ PLUGIN_FETCH_LOOP ]
 if [ ${YEARSFXLUC} != "no" ]
 then
     RECUPFORCING "LUC" "$FORLUC" "$YEAR" "$MM" "${YEARSFXLUC}" "ftfor"

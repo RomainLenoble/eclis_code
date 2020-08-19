@@ -37,7 +37,7 @@ EOF
 
 
 #################################################################################
-[ FETCH_LOOP]
+[ PLUGIN_FETCH_LOOP ]
 RECUPFORCING "SIT" "$FORSIT" "$PREVYEAR" "$PREVMONTH" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
 RECUPFORCING "SIT" "$FORSIT" "$YEARP1" "$MONTHP1" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
 RECUPFORCING "SIT" "$FORSIT" "$YEARP2" "$MONTHP2" "${YEAR_SIT:-$YEAR_SST}" "ftfor"

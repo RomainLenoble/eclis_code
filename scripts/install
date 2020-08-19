@@ -1063,11 +1063,11 @@ if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-${GEOM:-none}} ] ; th
         eval file_pattern=\${FOR$FOR} scen=\${YEAR_$FOR}
         RECUPFORCING "$FOR" "$file_pattern" "${INIDATE:0:4}" "${INIDATE:4:2}" "$scen" "ftfor"
     done
-    err=$(EFGETNEW ftfor $MACH_FORCING "$*" $err "$FTGET_ON_LOGIN")
+    err=$(EFGETNEW ftfor "$MACH_FORCING" "$*" "$err" "$FTGET_ON_LOGIN")
     check_forcing_file BCOND $BCOND_LOC $YEAR_BCD $INIDATE ${GEOMH:-$GEOM} >> $$.diag ; err=$(( err + $? ))
     for FOR in BCA ORA SDA SSA SUL VOL GHG ; do  # OZO not checked : too many configs
-	eval file_pattern=\${FOR$FOR}_LOC scen=\${YEAR_$FOR}
-	if [ ! -z $file_pattern ] ; then 
+	eval file_pattern=\${FOR${FOR}_LOC} scen=\${YEAR_$FOR}
+	if [ ! -z "$file_pattern" ] ; then
 	    check_forcing_file $FOR $file_pattern "$scen" $INIDATE ${GEOMH:-$GEOM} >> $$.diag
 	    err=$(( $err + $? ))
 	fi

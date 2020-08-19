@@ -106,10 +106,10 @@
    path_ref_dir=$(echo ${path_ref_dir} | sed s/'^\~\/'/"\~${USER}\/"/g)
 
    if [[ $(uname -n) == beaufix*  || $(uname -n) == prolix* ]] ; then
-     path_local_filenew=$(eval readlink -f ${path_local}/$filenew)
-     path_ref_dir_filenew=$(eval readlink -f ${path_ref_dir}/$filenew)
-     path_ref_dir_filearch=$(eval readlink -f ${path_ref_dir}/${file_archive})
-     path_archive_filearch=$(eval readlink -f ${path_archive}/${file_archive})
+     path_local_filenew=$(eval readlink -m ${path_local}/$filenew)
+     path_ref_dir_filenew=$(eval readlink -m ${path_ref_dir}/$filenew)
+     path_ref_dir_filearch=$(eval readlink -m ${path_ref_dir}/${file_archive})
+     path_archive_filearch=$(eval readlink -m ${path_archive}/${file_archive})
    else
      path_local_filenew=$(eval realpath -m ${path_local}/$filenew)
      path_ref_dir_filenew=$(eval realpath -m ${path_ref_dir}/$filenew)
@@ -117,17 +117,17 @@
      path_archive_filearch=$(eval realpath -m ${path_archive}/${file_archive})
    fi
 
-   if [[ ! -s $path_local_filenew ]] ; then
-     if [[ -s $path_ref_dir_filenew ]] ; then
-       ${action} $path_ref_dir_filenew $path_local_filenew
+   if [[ ! -s "$path_local_filenew" ]] ; then
+     if [[ -s "$path_ref_dir_filenew" ]] ; then
+       ${action} "$path_ref_dir_filenew" "$path_local_filenew"
      else
-       if [[ -s $path_ref_dir_filearch ]] ; then
-         ${action} $path_ref_dir_filearch $path_local_filenew
+       if [[ -s "$path_ref_dir_filearch" ]] ; then
+         ${action} "$path_ref_dir_filearch" "$path_local_filenew"
        else
-         if [[ -s $path_archive_filearch ]] ; then
-           ${action} $path_archive_filearch $path_local_filenew
+         if [[ -s "$path_archive_filearch" ]] ; then
+           ${action} "$path_archive_filearch" "$path_local_filenew"
          else
-           GETFOREIGN "${path_archive}/${file_archive}" "$path_local_filenew" ${archive_server} ${file_get}
+           GETFOREIGN "${path_archive}/${file_archive}" "$path_local_filenew" "${archive_server}" "${file_get}"
          fi
        fi
      fi
@@ -146,9 +146,11 @@
    FORCING_REF_DIRNAME=${8:-"${FORCING_REF_DIR}/${FORCING_KIND}"}
    FORCING_TITLE=${9:-"FOR${FORCING_KIND}"}
    FORCING_FILENAME=$( FORCING "$FORCING_NAME" "$YEAR" "$MONTH" "$FORCING_YEAR" )
-   mkdir -p ${FORCING_DIRNAME}
-   RECUPALT "$(basename $FORCING_FILENAME)" "$(dirname $FORCING_FILENAME)" "${FORCING_REF_DIRNAME}" "${FORCING_DIRNAME}" "${file_get}" "${MACH_FORCING}"
-   eval "export ${FORCING_TITLE}_LOC=${FORCING_DIRNAME}/$( basename $FORCING_NAME )"
+   if [[ ! -z "$FORCING_NAME" ]] ; then
+       mkdir -p ${FORCING_DIRNAME}
+       RECUPALT "$(basename $FORCING_FILENAME)" "$(dirname $FORCING_FILENAME)" "${FORCING_REF_DIRNAME}" "${FORCING_DIRNAME}" "${file_get}" "${MACH_FORCING}"
+       eval "export ${FORCING_TITLE}_LOC=${FORCING_DIRNAME}/$( basename $FORCING_NAME )"
+   fi
    }
 # ===============================================================
   RECUPNAMELIST () {
