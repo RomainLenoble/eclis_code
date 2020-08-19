@@ -254,8 +254,8 @@ if not is_data_local:
     logger.info("See dedicated log file for more information: %s" % ftget_log)
     change_log_file(ftget_log)
     get_datafiles_from_archive(datadir=datadir, ioxoutarch=data_input_dir, archive_server=archive_server,
-                               archive_user=archive_user, log=ftget_log, patterns=patterns,
-                               raz_datadir=raz_datadir, verbose=verbose, max_trials=max_trials, max_procs=maxproc_ftput)
+                               ftuser=archive_user, patterns=patterns, raz_datadir=raz_datadir,
+                               verbose=verbose, max_trials=max_trials, max_procs=maxproc_ftput)
     change_log_file(default=True)
     add_to_transfer_file(current_file=ftget_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
 

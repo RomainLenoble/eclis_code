@@ -175,3 +175,66 @@ def glob_re_regexp(pattern, input_dir=None):
         obj_list = glob.glob(os.sep.join([input_dir, r"*"]))
     obj_list = [f for f in obj_list if compiled_pattern.match(os.path.basename(f)) is not None]
     return obj_list
+
+
+conf_value_regexp = r"\s*(?P<key>\w+)\s*=\s*(?P<value>)\s*"
+conf_add_regexp = r"^\s*#(\s*(?P<date>\d{8}-\d{2}:\d{2}:\d{2})\s+-\s+Define)?{}$".format(conf_value_regexp)
+conf_value_regexp = re.compile("^{}$".format(conf_value_regexp))
+conf_add_regexp = re.compile(conf_add_regexp)
+
+
+def read_conf_file(filename):
+    if not os.path.isfile(filename):
+        raise OSError("Could not find file %s" % filename)
+    rep = dict()
+    comment = list()
+    with open(filename, "r") as fic:
+        content = fic.read()
+    content = content.split("\n").strip()
+    for l in content:
+        match_add = conf_add_regexp.match(l)
+        match_value = conf_value_regexp.match(l)
+        if match_add is not None:
+            key = match_add.groupdict()["key"]
+            if key not in rep:
+                rep[key] = dict()
+                rep[key]["comment"] = list()
+            rep[key]["comment"].append(l)
+        elif l.startswith("#"):
+            comment.append(l)
+        elif match_value is not None:
+            key = match_value.groupdict()["key"]
+            value = match_value.groupdict()["value"]
+            value = interpret_conf_value(value)
+            if key not in rep:
+                rep[key] = dict()
+                rep[key]["comment"] = list()
+            rep[key]["value"] = value
+        else:
+            raise ValueError("Could not interpret line %s" % l)
+    return rep, comment
+
+
+def interpret_conf_value(value):
+    if value in ["False", "false"]:
+        value = False
+    elif value in ["True", "true"]:
+        value = True
+    elif value in ["None", "none", ""]:
+        value = None
+    elif re.match(r"\d+", value):
+        value = int(value)
+    elif value.startswith("[") and value.endswith("]"):
+        value = value.replace("[", "").replace("]", "").split(",")
+        value = [interpret_conf_value(c) for c in value]
+    return value
+
+
+def write_conf_file(conf_values, comment, filename):
+    with open(filename, "w") as fic:
+        fic.writelines(comment)
+        fic.write("\n\n")
+        for key in sorted(list(conf_values)):
+            if len(conf_values[key]["comment"]) > 0:
+                fic.writelines(conf_values[key]["comment"])
+            fic.write("\n{} = {}\n\n".format(key, conf_values[key]["value"]))

@@ -1127,6 +1127,7 @@ write_conf_file_common
 [ $LNIS -eq 1 ] && write_conf_file_nis
 [ $LCPL -eq 1 ] && write_conf_file_cpl
 [ $LIOS -eq 1 -o "$IOSNAMREF"  -o "$IOXNAMREF" ] && write_conf_file_ios
+write_postpro_conf_file
 #
 # echo " ****** Sourcing the plugins INSTALL commands "
 #

@@ -11,13 +11,15 @@ import glob
 import subprocess
 import re
 import time
+import getpass
 
 from .utilities import AssembleAndQCError
 from .multiprocessing_interface import launch_several_processes
 from .logger import get_logger, change_log_level
 
 
-def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, archive_user, log, patterns=[".*.nc", ],
+def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, ftuser=getpass.getuser(),
+                               archive_user=getpass.getuser(), patterns=[".*.nc", ],
                                raz_datadir=False, verbose=False, max_trials=5, max_procs=1):
     logger = get_logger()
     if verbose:
@@ -95,8 +97,9 @@ def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, archive_user
         trial += 1
         logger.debug("Trial's number %d" % trial)
         list_of_files_to_get = launch_several_processes(call_transfer, list_values=list_of_files_to_get,
-                                                        max_procs=max_procs, fixed_options=dict(ftuser=archive_user,
-                                                                                                ftarchive=archive_server))
+                                                        max_procs=max_procs,
+                                                        fixed_options=dict(ftuser=ftuser, ftarchive=archive_server,
+                                                                           archive_user=archive_user))
         list_of_files_to_get = [f for f in list_of_files_to_get if f is not None]
 
     logger.info("Running time (in seconds): %s" % (time.time() - time_init))
@@ -107,11 +110,12 @@ def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, archive_user
         os.remove(files_to_get)
 
 
-def call_transfer(files_transfert, ftuser=os.environ["USER"], ftarchive="hendrix.meteo.fr"):
+def call_transfer(files_transfert, ftuser=getpass.getuser(), archive_user=getpass.getuser(),
+                  ftarchive="hendrix.meteo.fr"):
     logger = get_logger()
     local_file, archive_file = files_transfert
     if archive_file.startswith("~/"):
-        archive_file = archive_file.replace("~/", "~{}/".format(ftuser), 1)
+        archive_file = archive_file.replace("~/", "~{}/".format(archive_user), 1)
     ftput_command = "ftget -u {} -h {} '{}' '{}'".format(ftuser, ftarchive, archive_file, local_file)
     logger.debug("FTPUT command launched %s" % ftput_command)
     try:

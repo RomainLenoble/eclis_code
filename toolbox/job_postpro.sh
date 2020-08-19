@@ -251,6 +251,12 @@ if [[ $ONLY_MAKE_TRANSFER -eq 1 ]] ; then
   PRE_UPOSTPRO=""
 fi
 [ "$setx" = "set -x" ] && verbose=1 || verbose=0
-export archive_user=$huser BEGIN_DATE=$BEGIN_DATE END_DATE=$END_DATE PREPARE_EXCLUDED_FILES=$EXCLUDED_FILES NCTIME_EXCLUDED_FILES=$EXCLUDED_FILES
-export EXPID RUNMAIL PATTERNS NCTIME PREPARE PNQC IOXOUTARCH RELDIR ALTOUTARCH DATADIR QC_is_blocking IOXKEEPDIR DontSaveList FTUSER SPLIT_FREQ PROJECT
-python $here/assemble_and_QC.py --must_ncrcat=$NCRCAT --DONT_SEND=$DONT_SEND --carry_on_ncrcat=$CARRY_ON --LSAVEORIGINALS=$LSAVEORIGINALS --verbose=$verbose >> $jobout 2>&1
+python $here/assemble_and_QC.py --must_ncrcat="$NCRCAT" --DONT_SEND="$DONT_SEND" --carry_on_ncrcat="$CARRY_ON" \
+                                --archive_user="$huser" --begin_date="$BEGIN_DATE" --end_date="$END_DATE" \
+                                -- EXPID="$EXPID" --RUNMAIL="$RUNMAIL" --patterns="$PATTERNS" --NCTIME="$NCTIME" \
+                                --PrePARE="$PREPARE" --PNQC="$PNQC" --IOXOUTARCH="$IOXOUTARCH" --RELDIR="$RELDIR" \
+                                --GROUP="$GROUP/$MIP" --ALTOUTARCH="$ALTOUTARCH" --DATADIR="$DATADIR" \
+                                --QC_is_blocking="$QC_is_blocking" --IOXKEEPDIR="$IOXKEEPDIR" \
+                                --DONT_SAVE_LIST="$DontSaveList" --ftserv_user="$FTUSER" --split_freq="$SPLIT_FREQ" \
+                                --PROJECT="$PROJECT" --OUTPUTLOG=$jobout \
+                                --LSAVEORIGINALS="$LSAVEORIGINALS" --verbose="$verbose" >> $jobout 2>&1

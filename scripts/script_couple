@@ -1676,10 +1676,10 @@ if [ $JENDDATEFF_RUN -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
                                                --archive_user=${FTPUTOPT} \
                                                --archive_server=${ARCHIVE_SERVER:-hendrix.meteo.fr} \
                                                --RUNMAIL=$RUNMAIL --IOXKEEPDIR=$IOXKEEPDIR \
-                                               --IOXOUTARCH=$IOXOUTARCH --RELDIR=$RELDIR --EXPID=$EXPID \
+                                               --IOXOUTARCH=$IOXOUTARCH --RELDIR=$RELDIR --EXPID=$EXPID --GROUP=$GROUP \
                                                --PrePARE=$PREPARE --PNQC=$PNQC \
                                                --upostpro=$UPOSTPRO --pre_upostpro=${PRE_UPOSTPRO} \
-                                               --split_freq=${ASSEMBLE_MAXSIZE} \
+                                               --split_freq=${ASSEMBLE_MAXSIZE} --conf_file=[DIRREL]/${EXPID}.postpro \
                                                >> [DIRREL]/listings/assemble_and_QC.out.%A 2>&1
          echo -e "\nFinal assembly and QC has been launched, you will get a mail." >> filemssg.txt
          echo -e "If you don't, see [DIRREL]/listings/assemble_and_QC.out and *.out\n" >> filemssg.txt

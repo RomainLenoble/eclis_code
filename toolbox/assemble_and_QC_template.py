@@ -76,10 +76,14 @@ logger.debug("log: %s" % log)
 
 user = ${user}  # User who does the post-processing
 logger.debug("user: %s" % user)
-archive_user = ${archive_user}  # User to be used on the archive user, if different from user
+archive_user = ${archive_user}  # User to be used on the archive server, if different from user
 if archive_user is None:
     archive_user = user
 logger.debug("archive_user: %s" % archive_user)
+ftserv_user = ${ftserv_user}  # User to be used on the archive server, if different from user
+if ftserv_user is None:
+    ftserv_user = user
+logger.debug("ftserv_user: %s" % ftserv_user)
 archive_server = ${archive_server}  # Archive server to be used
 logger.debug("archive_server: %s" % archive_server)
 init_mail = ${RUNMAIL}  # Mail to which info on the run of assemble and QC should be sent
@@ -233,8 +237,9 @@ if ioxkeepdir is None:
     logger.info("See dedicated log file for more information: %s" % ftget_log)
     change_log_file(ftget_log)
     get_datafiles_from_archive(datadir=datadir, ioxoutarch=ioxoutarch, archive_server=archive_server,
-                               archive_user=archive_user, log=ftget_log, patterns=patterns,
-                               raz_datadir=raz_datadir, verbose=verbose, max_trials=max_trials, max_procs=maxproc_ftput)
+                               ftuser=ftserv_user, patterns=patterns, raz_datadir=raz_datadir,
+                               verbose=verbose, max_trials=max_trials, max_procs=maxproc_ftput,
+                               archive_user=archive_user)
     change_log_file(default=True)
     add_to_transfer_file(current_file=ftget_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
 
@@ -286,9 +291,9 @@ if os.path.exists(files_to_save):
         content = [line for line in content if len(line.strip()) > 0]
     anything_to_transfer = len(content) > 0
     if anything_to_transfer:
-        do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=archive_user,
+        do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=ftserv_user,
                     ftarchive=archive_server, expid=expid, step="save originals", log=transfer_1_files_log,
-                    verbose=verbose, max_procs=maxproc_ftput,
+                    verbose=verbose, max_procs=maxproc_ftput, archive_user=archive_user,
                     remove_files=not(ioxkeepdir is not None and not must_ncrcat))
         add_to_transfer_file(current_file=transfer_1_files_log, archive_dir=listings_arch_dir,
                              transfert_file=listings_to_save)
@@ -302,9 +307,9 @@ if os.path.isfile(listings_to_save):
         content = [line for line in content if len(line.strip()) > 0]
     anything_to_transfer = len(content) > 0
     if anything_to_transfer:
-        do_transfer(files_list=listings_to_save, mail=mail, max_trials=max_trials, ftuser=archive_user,
+        do_transfer(files_list=listings_to_save, mail=mail, max_trials=max_trials, ftuser=ftserv_user,
                     ftarchive=archive_server, expid=expid, step="save originals", log=transfer_1_listings_log,
-                    remove_files=False, verbose=verbose, max_procs=maxproc_ftput)
+                    remove_files=False, verbose=verbose, archive_user=archive_user, max_procs=maxproc_ftput)
         add_to_transfer_file(current_file=transfer_1_listings_log, archive_dir=listings_arch_dir,
                              transfert_file=listings_to_save)
 change_log_file(default=True)
@@ -461,9 +466,9 @@ if os.path.isfile(files_to_save):
         content = [line for line in content if len(line.strip()) > 0]
         anything_to_transfer = len(content) > 0
     if anything_to_transfer:
-        do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=archive_user,
+        do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=ftserv_user,
                     ftarchive=archive_server, expid=expid, step="save post-processed", log=transfer_2_files_log,
-                    verbose=verbose, max_procs=maxproc_ftput, remove_files=can_erase_datadir)
+                    verbose=verbose, max_procs=maxproc_ftput, remove_files=can_erase_datadir, archive_user=archive_user)
         add_to_transfer_file(current_file=transfer_2_files_log, archive_dir=listings_arch_dir,
                              transfert_file=listings_to_save)
 change_log_file(default=True)
@@ -476,14 +481,14 @@ if os.path.isfile(listings_to_save):
         content = [line for line in content if len(line.strip()) > 0]
         anything_to_transfer = len(content) > 0
     if anything_to_transfer:
-        do_transfer(files_list=listings_to_save, mail=mail, max_trials=max_trials, ftuser=archive_user,
+        do_transfer(files_list=listings_to_save, mail=mail, max_trials=max_trials, ftuser=ftserv_user,
                     ftarchive=archive_server, expid=expid, step="save post-processed", log=transfer_2_listings_log,
-                    remove_files=False, verbose=verbose, max_procs=maxproc_ftput)
+                    remove_files=False, verbose=verbose, max_procs=maxproc_ftput, archive_user=archive_user)
         add_to_transfer_file(current_file=transfer_2_listings_log, archive_dir=listings_arch_dir,
                              transfert_file=listings_to_save)
-        do_transfer(files_list=listings_to_save, max_trials=max_trials, ftuser=archive_user, ftarchive=archive_server,
+        do_transfer(files_list=listings_to_save, max_trials=max_trials, ftuser=ftserv_user, ftarchive=archive_server,
                     expid=expid, step="save post-processed", remove_files=False, verbose=verbose,
-                    max_procs=maxproc_ftput)
+                    archive_user=archive_user, max_procs=maxproc_ftput)
 change_log_file(default=True)
 
 ########################################################################################

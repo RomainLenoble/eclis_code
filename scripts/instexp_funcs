@@ -371,7 +371,6 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	IOXSAVEPER=$IOXSAVEPER
 	LIOXKEEP=$LIOXKEEP
 	IOXKEEPDIR=${IOXKEEPDIR:-/tmp}
-	HDL=${HDL} # Eclis provide that var to script assemble_and_QC.sh. Used for uuid syntax in assembled files
 	#
 	LDR=$LDR
 	# At install, we had :
@@ -382,13 +381,6 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	DO_DR2XML=$DO_DR2XML
 	HDR=$HDR
 	PATH_EXTRA_TABLES=$PATH_EXTRA_TABLES
-	PREPARE=$PREPARE
-	NCTIME="$NCTIME"
-	PNQC=$PNQC
-	UPOSTPRO=$UPOSTPRO
-	FIX_OZONE=${FIX_OZONE:-1}
-	LSAVE_BEFORE_POSTPROS=${LSAVE_BEFORE_POSTPROS:-1}
-	ASSEMBLE_MAXSIZE=$ASSEMBLE_MAXSIZE # in Mbytes
 	EOF
 }
 
@@ -739,6 +731,75 @@ fi
 
 #################################################################################################
 
+
+write_postpro_conf_file () {
+cat <<-EOF >> ${RELDIR}/${EXPID}.postpro
+# Post-processing configuration file
+# It is created at install and updated each time a post-processing is launched
+# with different arguments
+plugins_dir=${plugins_dir}
+must_ncrcat=${must_ncrcat}
+DONT_SEND=${DONT_SEND}
+carry_on_ncrcat=${carry_on_ncrcat}
+LSAVEORIGINALS=${LSAVEORIGINALS:-${LSAVE_BEFORE_POSTPROS:-1}}
+max_trials=${max_trials}
+OUTPUTLOG=${OUTPUTLOG}
+ELAPSFRONT_AQC=${ELAPSFRONT_AQC}
+MEMFRONT_AQC=${MEMFRONT_AQC}
+ELAPS_AQC=${ELAPS_AQC}
+MEM_AQC=${MEM_AQC}
+QOS_AQC=${QOS_AQC}
+QUEUE_AQC=${QUEUE_AQC}
+TASKSPN_AQC=${TASKSPN_AQC}
+NNP_AQC=${NNP_AQC}
+NPROC_AQC=${NPROC_AQC}
+NN_AQC=${NN_AQC}
+ACCOUNT=${ACCOUNT}
+maxproc=${maxproc}
+maxproc_ftput=${maxproc_ftput}
+HDL=${HDL}
+PROJECT=${PROJECT}
+testing=${testing}
+verbose=${verbose}
+on_fly=${on_fly}
+user=${user}
+ftserv_user=${ftserv_user}
+archive_user=${archive_user}
+archive_server=${archive_server}
+RUNMAIL=${RUNMAIL}
+IOXKEEPDIR=${IOXKEEPDIR}
+IOXOUTARCH=${IOXOUTARCH}
+ALTOUTARCH=${ALTOUTARCH}
+DATADIR=${DATADIR}
+RELDIR=${RELDIR}
+WORKDIR=${WORKDIR}
+RAZ_DATADIR=${RAZ_DATADIR}
+CAN_ERASE_DATADIR=${CAN_ERASE_DATADIR}
+DONT_SAVE_LIST=${DONT_SAVE_LIST}
+DONT_SAVE_DIR=${DONT_SAVE_DIR}
+EXPID=${EXPID}
+GROUP=${GROUP}
+begin_date=${begin_date}
+end_date=${end_date}
+patterns=${patterns}
+split_freq=${ASSEMBLE_MAXSIZE}
+upostpro=${UPOSTPRO}
+pre_upostpro=${PRE_UPOSTPRO}
+QC_is_blocking=${QC_is_blocking}
+PrePARE=${PREPARE}
+prepare_excluded_files=${prepare_excluded_files}
+lfix_stdnames=${lfix_stdnames}
+NCTIME=${NCTIME}
+nctime_excluded_files=${nctime_excluded_files}
+nctime_max_proc=${nctime_max_proc}
+PNQC=${PNQC}
+FIX_OZONE=${FIX_OZONE:-1}
+EOF
+}
+
+
+#################################################################################################
+
 instexp_epilog ()
 {
 #
@@ -918,4 +979,6 @@ big_brother_cmip6 () {
 	ln -sf $RELDIR             relance
     )
     chmod -R 777 $c6/$machine/$EXPID 2>/dev/null
+}
+
 }

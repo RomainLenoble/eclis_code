@@ -12,7 +12,7 @@ import argparse
 import os
 import subprocess
 import smtplib
-import sys
+import getpass
 
 from .logger import get_logger, change_log_level
 from .multiprocessing_interface import launch_several_processes
@@ -33,11 +33,12 @@ def parse_args():
     return parser.parse_args()
 
 
-def call_transfer(files_transfert, ftuser=os.environ["USER"], ftarchive="hendrix.meteo.fr", remove_files=True):
+def call_transfer(files_transfert, ftuser=getpass.getuser(), archive_user=getpass.getuser(),
+                  ftarchive="hendrix.meteo.fr", remove_files=True):
     logger = get_logger()
     local_file, archive_file = files_transfert
     if archive_file.startswith("~/"):
-        archive_file = archive_file.replace("~/", "~{}/".format(ftuser), 1)
+        archive_file = archive_file.replace("~/", "~{}/".format(archive_user), 1)
     ftput_command = "ftput -o mkdir -u {} -h {} '{}' '{}'".format(ftuser, ftarchive, local_file, archive_file)
     logger.debug("FTPUT command launched %s" % ftput_command)
     try:
@@ -57,8 +58,9 @@ def call_transfer(files_transfert, ftuser=os.environ["USER"], ftarchive="hendrix
         return (local_file, archive_file)
 
 
-def do_transfer(files_list, mail=None, max_trials=5, ftuser=os.environ["USER"], ftarchive="hendrix.meteo.fr",
-                expid="unknown", step="unknown", log=None, remove_files=True, verbose=False, max_procs=1):
+def do_transfer(files_list, mail=None, max_trials=5, ftuser=getpass.getuser(), ftarchive="hendrix.meteo.fr",
+                expid="unknown", step="unknown", log=None, remove_files=True, verbose=False, max_procs=1,
+                archive_user=getpass.getuser()):
     logger = get_logger()
     if verbose:
         change_log_level("debug")
@@ -79,7 +81,8 @@ def do_transfer(files_list, mail=None, max_trials=5, ftuser=os.environ["USER"], 
         logger.debug("Trial's number %d" % trial)
         tmp_to_transfer = launch_several_processes(call_transfer, list_values=to_transfer, max_procs=max_procs,
                                                    fixed_options=dict(ftuser=ftuser, ftarchive=ftarchive,
-                                                                      remove_files=remove_files))
+                                                                      remove_files=remove_files,
+                                                                      archive_user=archive_user))
         to_transfer = [f for f in tmp_to_transfer if f is not None]
 
     if len(to_transfer) > 0:
