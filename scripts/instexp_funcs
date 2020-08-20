@@ -109,6 +109,10 @@ instexp_process_plugins () {
 
     for section in $sections ; do cat /dev/null > $plugins_dir/$section ; done
 
+    if [[ "${FORCE_CMIP6_postprocessing:-1}" == "1"  && ! "$PLUGINS" == *postprocessing* ]] ; then
+      PLUGINS_POSTPRO="$ECLIS/plugins/postprocessing/CMIP6_postprocessing $PLUGINS_POSTPRO"
+    fi
+
     for file in $PLUGINS ; do
     # Finding the plugins file, searching also in param_ file dir and $CM/plugins
 	eval file=$file
@@ -117,6 +121,9 @@ instexp_process_plugins () {
 	elif [ -f $file ] ; then commands=$file
 	else echo "Plugin file $file not found" && err=1 ; fi
 	if [ "$commands" ] ; then
+	  if [[ "$commands" == *postprocessing ]] ; then
+	    PLUGINS_POSTPRO="$PLUGINS_POSTPRO $commands"
+	  else
 	    PLUGINS_EXPANDED=$PLUGINS_EXPANDED" "$commands
             # Splitting the command file sections
 	    awk -v outdir=$plugins_dir -v sections="$sections" -v filen=$file -v prefix=$prefix '
@@ -129,6 +136,7 @@ instexp_process_plugins () {
                else inheader=0;
                if (section != "" && inheader==0)  print $0 >> outdir"/"section }
             ' $commands
+	fi
 	fi
     done
 
@@ -144,6 +152,7 @@ instexp_process_plugins () {
     echo "PLUGINS=\"$PLUGINS_EXPANDED\"" >> ${RELDIR}/${EXPID}.conf
     # Sourcing the plugins pre-installation commands
     [ -f $plugins_dir/PREINSTALL ] && . $plugins_dir/PREINSTALL
+    export PLUGINS_POSTPRO
 }
 
 #################################################################################################
@@ -733,11 +742,12 @@ fi
 
 
 write_postpro_conf_file () {
+rm -f ${RELDIR}/${EXPID}.postpro
 cat <<-EOF >> ${RELDIR}/${EXPID}.postpro
 # Post-processing configuration file
 # It is created at install and updated each time a post-processing is launched
 # with different arguments
-plugins_dir=${plugins_dir}
+PLUGINS_POSTPRO=${PLUGINS_POSTPRO}
 must_ncrcat=${must_ncrcat}
 DONT_SEND=${DONT_SEND}
 carry_on_ncrcat=${carry_on_ncrcat}
@@ -763,9 +773,9 @@ testing=${testing}
 verbose=${verbose}
 on_fly=${on_fly}
 user=${user}
-ftserv_user=${ftserv_user}
-archive_user=${archive_user}
-archive_server=${archive_server}
+ftserv_user=${FTSERV_USER:-$FTPUTOPT}
+archive_user=${ARCHIVE_USER:-$FTPUTOPT}
+archive_server=${ARCHIVE_SERVER:-"hendrix.meteo.fr"}
 RUNMAIL=${RUNMAIL}
 IOXKEEPDIR=${IOXKEEPDIR}
 IOXOUTARCH=${IOXOUTARCH}
@@ -785,15 +795,6 @@ patterns=${patterns}
 split_freq=${ASSEMBLE_MAXSIZE}
 upostpro=${UPOSTPRO}
 pre_upostpro=${PRE_UPOSTPRO}
-QC_is_blocking=${QC_is_blocking}
-PrePARE=${PREPARE}
-prepare_excluded_files=${prepare_excluded_files}
-lfix_stdnames=${lfix_stdnames}
-NCTIME=${NCTIME}
-nctime_excluded_files=${nctime_excluded_files}
-nctime_max_proc=${nctime_max_proc}
-PNQC=${PNQC}
-FIX_OZONE=${FIX_OZONE:-1}
 EOF
 }
 

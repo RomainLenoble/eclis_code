@@ -14,6 +14,10 @@ import glob
 import sys
 import inspect
 import re
+from datetime import datetime
+
+import six
+import collections
 
 from .logger import get_logger
 
@@ -177,10 +181,10 @@ def glob_re_regexp(pattern, input_dir=None):
     return obj_list
 
 
-conf_value_regexp = r"\s*(?P<key>\w+)\s*=\s*(?P<value>)\s*"
-conf_add_regexp = r"^\s*#(\s*(?P<date>\d{8}-\d{2}:\d{2}:\d{2})\s+-\s+Define)?{}$".format(conf_value_regexp)
+conf_value_regexp = r"\s*(?P<key>\w+)\s*=\s*(?P<value>.*)\s*"
+date_value_regexp = r"(?P<date>\d{8}-\d{2}:\d{2}:\d{2})"
+conf_add_regexp = re.compile(r"^\s*#(\s*{}\s+-\s+Define)?{}$".format(date_value_regexp, conf_value_regexp))
 conf_value_regexp = re.compile("^{}$".format(conf_value_regexp))
-conf_add_regexp = re.compile(conf_add_regexp)
 
 
 def read_conf_file(filename):
@@ -190,7 +194,8 @@ def read_conf_file(filename):
     comment = list()
     with open(filename, "r") as fic:
         content = fic.read()
-    content = content.split("\n").strip()
+    content = content.split("\n")
+    content = [c.strip() for c in content if len(c.strip()) > 0]
     for l in content:
         match_add = conf_add_regexp.match(l)
         match_value = conf_value_regexp.match(l)
@@ -222,19 +227,67 @@ def interpret_conf_value(value):
         value = True
     elif value in ["None", "none", ""]:
         value = None
-    elif re.match(r"\d+", value):
+    elif re.match(r"^\d+$", value):
         value = int(value)
     elif value.startswith("[") and value.endswith("]"):
-        value = value.replace("[", "").replace("]", "").split(",")
-        value = [interpret_conf_value(c) for c in value]
+        value = value.lstrip("[").rstrip("]").split(",")
+        value = [c.strip("'").strip('"') for c in value]
+        value = [interpret_conf_value(c) for c in value if len(c) > 0]
+    elif " " in value:
+        value = [v.strip() for v in value.split(" ")]
     return value
+
+
+def value2string(value):
+    if isinstance(value, str):
+        return value
+    else:
+        if isinstance(value, (list, tuple)):
+            new_value = [value2string(c) for c in value]
+            if isinstance(value, tuple):
+                new_value = tuple(new_value)
+        elif isinstance(value, (dict, collections.OrderedDict)):
+            new_value = collections.OrderedDict()
+            for (key, val) in value.items():
+                new_value[value2string(key)] = value2string(val)
+        else:
+            new_value = value
+        return str(new_value)
 
 
 def write_conf_file(conf_values, comment, filename):
     with open(filename, "w") as fic:
-        fic.writelines(comment)
+        fic.write("\n".join(comment))
         fic.write("\n\n")
         for key in sorted(list(conf_values)):
             if len(conf_values[key]["comment"]) > 0:
-                fic.writelines(conf_values[key]["comment"])
-            fic.write("\n{} = {}\n\n".format(key, conf_values[key]["value"]))
+                fic.write("\n".join(conf_values[key]["comment"]))
+            fic.write("\n{}={}\n\n".format(key, value2string(conf_values[key]["value"])))
+
+
+def exec_file(filename):
+    if sys.version.startswith("2."):
+        execfile(filename)
+    elif sys.version.startswith("3."):
+        with open(filename, "r") as fic:
+            content = fic.read()
+        exec(content)
+
+
+def get_default_value(args_values, conf_values):
+    for key in list(args_values):
+        args_value = args_values[key]
+        if key in conf_values:
+            conf_value = conf_values[key]["value"]
+            if len(conf_values[key]["comment"]) == 0:
+                conf_values[key]["comment"].append("# {}={}".format(value2string(key), value2string(conf_value)))
+            if args_value != conf_value:
+                conf_values[key]["value"] = args_value
+                conf_values[key]["comment"].append("# {} - Define {}={}".format(
+                    datetime.now().strftime("%Y%m%d-%H:%M:%S"), value2string(key), value2string(args_value))
+                )
+        else:
+            conf_values[key] = dict()
+            conf_values[key]["value"] = args_value
+            conf_values[key]["comment"] = ["# {}={}".format(value2string(key), value2string(args_value)), ]
+    return args_values, conf_values

@@ -76,7 +76,8 @@ def set_eclis_environment():
         # Avoid issue with beaufixtransfer
         cm_submit_method_host = " --host={host}".format(host=mtool_host)
         if "CM_SUBMIT_METHOD" in os.environ and os.environ["CM_SUBMIT_METHOD"] is not None:
-            os.environ["CM_SUBMIT_METHOD"] += cm_submit_method_host
+            if cm_submit_method_host not in os.environ["CM_SUBMIT_METHOD"]:
+                os.environ["CM_SUBMIT_METHOD"] += cm_submit_method_host
         else:
             os.environ["CM_SUBMIT_METHOD"] = cm_submit_method_host
         # Server used to archive model outputs
@@ -92,7 +93,7 @@ def set_eclis_environment():
     elif host_name.startswith("ada"):
         # The current machine has a full ECLIS package, with mtool sources
         # Version of Mtool adequate for CNRM-CM
-        mtool_root = glob.glob1(os.sep.join([eclis, "Ext_tools"], "mtool-*"))
+        mtool_root = glob.glob1(os.sep.join([eclis, "Ext_tools"]), "mtool-*")
         mtool_root = [d for d in mtool_root if os.path.isdir(d)]
         mtool_root = sorted(mtool_root)
         os.environ["MTOOL_ROOT"] = mtool_root[-1]

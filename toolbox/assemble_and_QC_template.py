@@ -39,7 +39,6 @@ sys.path.append(${ECLIS})
 
 from toolbox.assemble_and_QC.utilities import add_to_transfer_file, add_content_to_transfer_file
 from toolbox.assemble_and_QC.mail_sender import send_mail
-from toolbox.assemble_and_QC.quality_control_checker import perform_nctime, perform_prepare, perform_PNQC
 from toolbox.assemble_and_QC.post_processing import perform_post_processing
 from toolbox.assemble_and_QC.archive_get import get_datafiles_from_archive
 from toolbox.assemble_and_QC.transpose import do_transpose
@@ -48,15 +47,18 @@ from toolbox.assemble_and_QC.archive_put import do_transfer
 from toolbox.assemble_and_QC.logger import change_log_level, change_log_file
 
 
+#
 ########################################################################################
-# Initialize variables
+# Common step: Initialize variables
 ########################################################################################
+#
 logger = change_log_file(default=True)
 logger.info("Initialize useful variables that will be used...")
 verbose = ${verbose}  # Active verbose mode?
 if verbose:
     change_log_level("debug")
 logger.debug("verbose: %s" % verbose)
+
 maxproc = ${maxproc}  # Assemble and quality control max proc
 logger.debug("maxproc: %s" % maxproc)
 maxproc_ftput = ${maxproc_ftput}  # Assemble and quality control max proc for ftput
@@ -155,23 +157,6 @@ logger.debug("upostpro: %s" % upostpro)
 pre_upostpro = ${pre_upostpro}  # Script implementing datafiles post-processing before ncrcatting
 logger.debug("pre_upostpro: %s" % pre_upostpro)
 
-QC_is_blocking = ${QC_is_blocking}  # Should the quality control check be blocking or not?
-logger.debug("QC_is_blocking: %s" % QC_is_blocking)
-NCTIME = ${NCTIME}  # NCTIME quality control script to be used
-logger.debug("NCTIME: %s" % NCTIME)
-nctime_excluded_files = ${nctime_excluded_files}  # Files that should be excluded from nctime launch
-logger.debug("nctime_excluded_files: %s" % nctime_excluded_files)
-nctime_max_proc = ${nctime_max_proc}  # Max proc number for NCTIME
-logger.debug("nctime_max_proc: %s" % nctime_max_proc)
-PrePARE = ${PrePARE}  # PrePARE script to be used
-logger.debug("PrePARE: %s" % PrePARE)
-prepare_excluded_files = ${prepare_excluded_files}  # Files that should be excluded from prepare launch
-logger.debug("prepare_excluded_files: %s" % prepare_excluded_files)
-lfix_stdnames = ${lfix_stdnames}  #
-logger.debug("lfix_stdnames: %s" % lfix_stdnames)
-PNQC = ${PNQC}  # PNQC script to be used
-logger.debug("PNQC: %s" % PNQC)
-
 
 sji = "[this:count]"
 logger.debug("sji: %s" % sji)
@@ -214,7 +199,10 @@ vtdirs_file = os.sep.join([datadir, "vtdirs_list_{}".format(sji)])
 logger.debug("vtdirs_file: %s" % vtdirs_file)
 
 # Define the output file
-os.environ["MTOOL_STEP_LOGFILE"] = os.sep.join([listings, "assemble_and_QC.out"])
+os.environ["MTOOL_STEP_LOGFILE"] = os.sep.join([listings, ${OUTPUTLOG}])
+
+
+#MTOOL include files=POSTPRO_INIT
 
 
 #---------------------------------------------------------------------------------------
@@ -231,6 +219,7 @@ os.makedirs(tmp_originals_ftput_dir)
 ########################################################################################
 # Get data from the archive server
 ########################################################################################
+#MTOOL include files=POSTPRO_GET
 if ioxkeepdir is None:
     logger.info("Get data from the archive server...")
     ftget_log = os.sep.join([listings, "ftget.out.{}".format(sji)])
@@ -281,6 +270,7 @@ else:
 ########################################################################################
 # If there are files to be stored on the archive server, do it
 ########################################################################################
+#MTOOL include files=POSTPRO_PUT1
 logger.info("Transfer files to the archive server if needed...")
 transfer_1_files_log = os.sep.join([listings, "ftput_1_files.out.{}".format(sji)])
 logger.info("See dedicated log file for more information: %s" % transfer_1_files_log)
@@ -318,6 +308,8 @@ change_log_file(default=True)
 # From this part, the script is launched on a compute node
 #---------------------------------------------------------------------------------------
 #MTOOL step id=compute target=[this:cpunodes] proftag=cnrm-cm
+
+#MTOOL include files=POSTPRO_PRE_CONCATENATE
 
 if ioxkeepdir is not None and must_ncrcat:
     logger.info("Read the file containing the list of directories to be treated...")
@@ -371,6 +363,7 @@ if pre_upostpro is not None:
 ########################################################################################
 # Concatenate the post-processed files if needed
 ########################################################################################
+#MTOOL include files=POSTPRO_CONCATENATE
 if ioxkeepdir is not None and must_ncrcat:
     logger.info("Concatenate the files...")
     ncrcat_log = os.sep.join([listings, "ncrcat.out.{}".format(sji)])
@@ -384,6 +377,7 @@ if ioxkeepdir is not None and must_ncrcat:
 ########################################################################################
 # Perform post-processing (after ncrcat)
 ########################################################################################
+#MTOOL include files=POSTPRO_POST_CONCATENATE
 if upostpro is not None:
     logger.info("Perform post-processing...")
     upostpro_log = os.sep.join([listings, "postpro.out.{}".format(sji)])
@@ -397,37 +391,7 @@ if upostpro is not None:
 ########################################################################################
 # QC steps
 ########################################################################################
-logger.info("Perform Quality Control check...")
-
-if NCTIME is not None:
-    logger.info("Perform NCTIME check...")
-    nctime_log = os.sep.join([listings, "nctime.out.{}".format(sji)])
-    logger.info("See dedicated log file for more information: %s" % nctime_log)
-    change_log_file(nctime_log)
-    perform_nctime(nctime=NCTIME, datadir=datadir, log=nctime_log, nctime_excluded_files=nctime_excluded_files,
-                   nctime_max_proc=nctime_max_proc, maxproc=maxproc, process_axis_ckeck=must_ncrcat,
-                   fatal=QC_is_blocking)
-    change_log_file(default=True)
-    add_to_transfer_file(current_file=nctime_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
-
-if PrePARE is not None:
-    logger.info("Perform PrePARE check...")
-    prepare_log = os.sep.join([listings, "prepare.out.{}".format(sji)])
-    logger.info("See dedicated log file for more information: %s" % prepare_log)
-    change_log_file(prepare_log)
-    perform_prepare(prepare=PrePARE, datadir=datadir, log=prepare_log, maxproc=maxproc,
-                    prepare_excluded_files=prepare_excluded_files, lfix_stdnames=lfix_stdnames, fatal=QC_is_blocking)
-    change_log_file(default=True)
-    add_to_transfer_file(current_file=prepare_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
-
-if PNQC is not None:
-    logger.info("Perform PNQC check...")
-    pnqc_log = os.sep.join([listings, "pnqc.out.{}".format(sji)])
-    logger.info("See dedicated log file for more information: %s" % pnqc_log)
-    change_log_file(pnqc_log)
-    perform_PNQC(PNQC=PNQC, datadir=datadir, log=pnqc_log, maxproc=10)
-    change_log_file(default=True)
-    add_to_transfer_file(current_file=pnqc_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
+#MTOOL include files=POSTPRO_QC
 
 #---------------------------------------------------------------------------------------
 # From this part, the script is launched on a transfer node
@@ -456,6 +420,7 @@ if not dont_send:
 ########################################################################################
 # If there are files to be stored on the archive server, do it
 ########################################################################################
+#MTOOL include files=POSTPRO_PUT2
 logger.info("Transfer useful files...")
 transfer_2_files_log = os.sep.join([listings, "ftput_2_files.out.{}".format(sji)])
 logger.info("See dedicated log file for more information: %s" % transfer_2_files_log)

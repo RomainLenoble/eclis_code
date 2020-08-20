@@ -52,7 +52,7 @@
 
    case ${archive_server} in
        `uname -n`) echo "Could not find the file ${file_archive} on the current server" ; export err=1 ;;
-       $ARCHIVE|cougar|hendrix) echo "${file_archive} ${file local}" >> ${file_get} ;;
+       $ARCHIVE|cougar|hendrix) echo "${file_archive} ${file_local}" >> ${file_get} ;;
        login0|login|nemo1|nemo2) scp "${archive_server}:${file_archive}" ${file_local} ;;
        *) ${RCP:-rcp} "${archive_server}:${file_archive}" ${file_local} ;;
    esac

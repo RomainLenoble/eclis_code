@@ -9,6 +9,9 @@ from __future__ import unicode_literals, print_function, absolute_import, divisi
 
 import six
 import argparse
+import shutil
+import os
+import re
 
 
 class CustomedArgumentParser(argparse.ArgumentParser):
@@ -19,7 +22,7 @@ class CustomedArgumentParser(argparse.ArgumentParser):
 
     def add_argument(self, *args, **kwargs):
         dest = kwargs.get("dest")
-        if dest in self.conf_dict:
+        if dest in self.conf_dict and self.conf_dict[dest]["value"] is not None:
             kwargs["default"] = self.conf_dict[dest]["value"]
         super(CustomedArgumentParser, self).add_argument("--{}".format(dest), *args, **kwargs)
 
@@ -100,3 +103,41 @@ def format_string(a_dict):
     for (key, value) in a_dict.items():
         a_dict[key] = change_string(value)
     return a_dict
+
+
+def plugins_management(plugins_dir, prefix="PLUGIN_POSTPRO_", plugins_list=list()):
+    sections = ["PRE_INSTALL", "INSTALL", "POST_INSTALL", "INIT", "GET", "PUT1", "PRE_CONCATENATE", "CONCATENATE",
+                "POST_CONCATENATE", "QC", "PUT2"]
+    if not os.path.exists(plugins_dir):
+        os.makedirs(plugins_dir)
+    for section in sections:
+        open(os.sep.join([plugins_dir, "POSTPRO_" + section]), "w").close()
+    plugins_expanded_list = list()
+    for plugin in plugins_list:
+        if os.path.isfile(os.sep.join([os.getcwd(), plugin])):
+            plugin = os.sep.join([os.getcwd(), plugin])
+        elif os.path.isfile(os.sep.join([plugins_dir, plugin])):
+            plugin = os.sep.join([plugins_dir, plugin])
+        elif os.path.isfile(os.sep.join([os.path.dirname(__file__), "..", "..", "plugins", "postprocessing"])):
+            plugin = os.sep.join([os.path.dirname(__file__), "..", "..", "plugins", "postprocessing"])
+        if not os.path.isfile(plugin):
+            print("Skip plugin %s, does not exist" % plugin)
+        else:
+            plugins_expanded_list.append(plugin)
+            with open(plugin, "r") as fic:
+                content = fic.read()
+            iter_sections_title = list(re.finditer(r"\[\s*{}\w+\s*\]".format(prefix), content))
+            list_titles = list()
+            list_elts = list()
+            for elt in iter_sections_title:
+                elt = elt.group()
+                list_titles.append(elt)
+                content = content.split(elt)
+                if len(list_elts) > 0:
+                    list_elts.append(content[0])
+                content = content[1]
+            list_elts.append(content)
+            for (elt, elt_content) in zip(list_titles, list_elts):
+                with open(os.sep.join([plugins_dir, elt.replace("PLUGIN_", "")]), "w") as fic:
+                    fic.write(elt_content)
+    return plugins_expanded_list

@@ -15,7 +15,6 @@ import subprocess
 import sys
 from io import open
 import six
-from datetime import datetime
 import getpass
 
 
@@ -43,9 +42,9 @@ print("PATH=%s" % os.environ["PATH"])
 # Change the environment to use mtool
 # --------------------------------------------------------------------
 from cm_environment import set_eclis_environment
-from toolbox.assemble_and_QC.utilities import read_conf_file, write_conf_file
+from toolbox.assemble_and_QC.utilities import read_conf_file, write_conf_file, exec_file, get_default_value
 from toolbox.assemble_and_QC.parser_utilities import reformat_time_limit, check_bool, check_int, check_none_or_other, \
-    CheckIntAction, CustomedArgumentParser, format_string
+    CheckIntAction, CustomedArgumentParser, format_string, plugins_management
 
 
 set_eclis_environment()
@@ -70,6 +69,8 @@ init_parser.add_argument("--RELDIR", default=os.environ.get("RELDIR", None), typ
                          help="Relance directory")
 init_parser.add_argument("--WORKDIR", default=os.environ.get("WORKDIR", None), type=check_none_or_other,
                          help="Directory in which the treatment will be done")
+init_parser.add_argument("--PLUGINS_POSTPRO", action="append",
+                         help="Plugins associated with post-processing")
 init_args, remaining_args = init_parser.parse_known_args()
 
 if init_args.RELDIR is None:
@@ -79,14 +80,42 @@ if init_args.RELDIR is None:
         init_args.RELDIR = os.sep.join([init_args.WORKDIR, init_args.GROUP, init_args.EXPID, "postpros"])
         if not os.path.isdir(init_args.RELDIR):
             os.makedirs(init_args.RELDIR)
+
 if init_args.conf_file is None:
     init_args.conf_file = os.sep.join([init_args.RELDIR, init_args.EXPID + ".postpro"])
+
+
 if os.path.isfile(init_args.conf_file):
     conf_dict, comments = read_conf_file(init_args.conf_file)
 else:
     conf_dict = dict()
     comments = list()
 
+
+if init_args.PLUGINS_POSTPRO is None:
+    init_args.PLUGINS_POSTPRO = list()
+plugins_postpro = os.environ.get("PLUGINS_POSTPRO", None)
+if plugins_postpro is not None:
+    init_args.PLUGINS_POSTPRO.extend([c.strip() for c in plugins_postpro.split(" ")
+                                      if c is not None and len(c.strip()) > 0])
+if "PLUGINS_POSTPRO" in conf_dict:
+    plugins_postpro = conf_dict["PLUGINS_POSTPRO"]["value"]
+    if not isinstance(plugins_postpro, list):
+        plugins_postpro = [plugins_postpro, ]
+    for plugin in plugins_postpro:
+        if plugin is not None and plugin not in init_args.PLUGINS_POSTPRO:
+            init_args.PLUGINS_POSTPRO.append(plugin)
+
+plugins_dir = os.sep.join([init_args.RELDIR, "plugins"])
+init_args.PLUGINS_POSTPRO = plugins_management(plugins_dir=plugins_dir, plugins_list=init_args.PLUGINS_POSTPRO)
+
+PLUGIN_POSTPRO_PRE_INSTALL = os.sep.join([plugins_dir, "POSTPRO_PRE_INSTALL"])
+if os.path.isfile(PLUGIN_POSTPRO_PRE_INSTALL):
+    exec_file(PLUGIN_POSTPRO_PRE_INSTALL)
+
+
+random.seed(time.time())
+tmp_file_name = random.randint(0, 999999)
 
 # Parse all others arguments
 current_server = os.uname()[1]
@@ -101,7 +130,7 @@ parser.add_argument(dest="LSAVEORIGINALS", default=True, type=check_bool,
                     help="If working with data from local dir, default is to save a copy after assembling (if any) and before post-pro")
 parser.add_argument(dest="max_trials", default=5, type=check_int, action=CheckIntAction,
                     help="Max trials number for archive server transfer")
-parser.add_argument(dest="OUTPUTLOG", default="assemble_and_QC.out",
+parser.add_argument(dest="OUTPUTLOG",
                     help="Output log file")
 parser.add_argument(dest="ELAPSFRONT_AQC", default="08:00:00", type=reformat_time_limit,
                     help="Transfer job time limit")
@@ -158,6 +187,8 @@ parser.add_argument(dest="on_fly", default=False, type=check_bool,
                     help="Is post-processing done on the fly?")
 parser.add_argument(dest="archive_user", default=current_user, type=check_none_or_other,
                     help="User on the archive server")
+parser.add_argument(dest="ftserv_user", default=current_user, type=check_none_or_other,
+                    help="User for ftserv")
 parser.add_argument(dest="archive_server", default="hendrix.meteo.fr",
                     help="Name of the archive server")
 parser.add_argument(dest="RUNMAIL", type=check_none_or_other,
@@ -196,42 +227,36 @@ parser.add_argument(dest="upostpro", type=check_none_or_other,
                     help="Script implementing datafiles post-processing")
 parser.add_argument(dest="pre_upostpro", type=check_none_or_other,
                     help="Script implementing datafiles post-processing before ncrcatting")
-parser.add_argument(dest="QC_is_blocking", default=True, type=check_bool,
-                    help="Should the quality control check be blocking or not?"
-                         "Change to 0 under your own responsibility")
-parser.add_argument(dest="PrePARE", type=check_none_or_other,
-                    help="PrePARE script to be used")
-parser.add_argument(dest="prepare_excluded_files", type=check_none_or_other,
-                    help="Files that should be excluded from prepare launch")
-parser.add_argument(dest="lfix_stdnames", default=0, type=check_int,
-                    action=CheckIntAction, help="...")
-parser.add_argument(dest="NCTIME", type=check_none_or_other,
-                    help="NCTIME quality control script to be used")
-parser.add_argument(dest="nctime_excluded_files", type=check_none_or_other,
-                    help="Files that should be excluded from nctime launch")
-parser.add_argument(dest="nctime_max_proc", default=10, type=check_int,
-                    action=CheckIntAction, help="Max proc number for NCTIME")
-parser.add_argument(dest="PNQC", type=check_none_or_other,
-                    help="PNQC script to be used")
+
+PLUGIN_POSTPRO_INSTALL = os.sep.join([plugins_dir, "POSTPRO_INSTALL"])
+if os.path.isfile(PLUGIN_POSTPRO_INSTALL):
+    exec_file(PLUGIN_POSTPRO_INSTALL)
 args = parser.parse_args(remaining_args)
 
 
 # --------------------------------------------------------------------
 # Define additional variables and fix some values
 # --------------------------------------------------------------------
-if args.nctime_excluded_files is None:
-    args.nctime_excluded_files = args.prepare_excluded_files
-args.patterns = [elt for elt in args.patterns if elt is not None and len(elt) != 0]
+if args.patterns is None:
+    args.patterns = list()
+else:
+    args.patterns = [elt for elt in args.patterns if elt is not None and len(elt) != 0]
 if len(args.patterns) == 0:
     args.patterns.append(os.environ.get("PATTERNS", ".*.nc"))
 
 
+PLUGIN_POSTPRO_POST_INSTALL = os.sep.join([plugins_dir, "POSTPRO_POST_INSTALL"])
+if os.path.isfile(PLUGIN_POSTPRO_POST_INSTALL):
+    exec_file(PLUGIN_POSTPRO_POST_INSTALL)
+
+
 # Temporary job and output files
-random.seed(time.time())
-tmp_file_name = random.randint(0, 999999)
 job_template = os.sep.join([ECLIS, "toolbox", "assemble_and_QC_template.py"])
 job = os.path.abspath("assemble_and_QC.{tmp}.job".format(tmp=tmp_file_name))
-output = os.path.abspath("assemble_and_QC.{tmp}.out".format(tmp=tmp_file_name))
+if args.OUTPUTLOG is None:
+    args.OUTPUTLOG = os.sep.join([init_args.RELDIR, "listings", "assemble_and_QC.{tmp}.out".format(tmp=tmp_file_name)])
+    if not os.path.exists(os.path.dirname(args.OUTPUTLOG)):
+        os.makedirs(os.path.dirname(args.OUTPUTLOG))
 
 
 substitute_dict = dict()
@@ -248,39 +273,23 @@ for key in sorted(args.__dict__):
     else:
         substitute_dict[key] = value
 substitute_dict["ECLIS"] = ECLIS
-substitute_dict["LOG"] = output
-substitute_dict["MTOOL_PYTHON_INTERPRETER"] = os.environ.get("MTOOL_PYTHON_INTERPRETER", None)
-if substitute_dict["ACCOUNT"] is None:
-    substitute_dict["ACCOUNT"] = '""'
-    substitute_dict["USE_OTHER_ACCOUNT"] = '"no"'
-else:
-    substitute_dict["USE_OTHER_ACCOUNT"] = '"yes"'
-if substitute_dict["MTOOL_PYTHON_INTERPRETER"] is None:
-    raise ValueError("Could not found an interpreter")
-
-
-def get_default_value(args_values, conf_values):
-    for key in list(args_values):
-        args_value = args_values[key]
-        if key in conf_values:
-            conf_value = conf_values[key]["value"]
-            if len(conf_values[key]["comment"]) == 0:
-                conf_values[key]["comment"].append("# {} = {}".format(key, conf_value))
-            if args_value != conf_value:
-                conf_values[key]["value"] = args_value
-                conf_values[key]["comment"].append("# {} - Define {} = {}".format(datetime.now(), key, args_value))
-        else:
-            conf_values[key] = dict()
-            conf_values[key]["value"] = args_value
-            conf_values[key]["comment"] = ["# {} = {}".format(key, args_value), ]
-    return args_values, conf_values
-
+substitute_dict["LOG"] = args.OUTPUTLOG
 
 substitute_dict, conf_dict = get_default_value(substitute_dict, conf_dict)
 write_conf_file(conf_dict, comments, init_args.conf_file)
 
 
 substitute_dict = format_string(substitute_dict)
+
+if substitute_dict["ACCOUNT"] is None:
+    substitute_dict["ACCOUNT"] = ""
+    substitute_dict["USE_OTHER_ACCOUNT"] = "no"
+else:
+    substitute_dict["USE_OTHER_ACCOUNT"] = "yes"
+
+substitute_dict["MTOOL_PYTHON_INTERPRETER"] = os.environ.get("MTOOL_PYTHON_INTERPRETER", None)
+if substitute_dict["MTOOL_PYTHON_INTERPRETER"] is None:
+    raise ValueError("Could not found an interpreter")
 
 
 # --------------------------------------------------------------------
@@ -308,12 +317,12 @@ with open(job, "w") as job_fic:
 # --------------------------------------------------------------------
 # Launch the job with mtool
 # --------------------------------------------------------------------
+if "MTOOL_INCPATH" in os.environ:
+    os.environ["MTOOL_INCPATH"] = os.path.sep.join([os.environ["MTOOL_INCPATH"], plugins_dir])
 mtool_command = os.sep.join([os.environ["MTOOL_ROOT"], "bin", "mtool_filter.pl"])
 mtool_command = " ".join(["time", mtool_command])
 mtool_command = " ".join([mtool_command, job, os.environ["CM_SUBMIT_METHOD"],
-                          "--root={root}".format(root=os.environ["MTOOL_ROOT"]),
-                          "--logfile={log}".format(log=args.OUTPUTLOG)])
+                          "--root={root}".format(root=os.environ["MTOOL_ROOT"])])
 print(mtool_command)
-rep = subprocess.check_output(mtool_command, shell=True, stderr=subprocess.STDOUT)
-print(rep)
+subprocess.check_call(mtool_command, shell=True)
 os.remove(job)
