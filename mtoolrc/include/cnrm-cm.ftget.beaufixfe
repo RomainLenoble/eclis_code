@@ -5,7 +5,7 @@ ARCHIVE=hendrix # Used by run_funcions
 FTGET_ON_LOGIN="ftget2 $FTPUTOPT"
 ftget2 () {
 cwd=$(pwd)
-ssh belenostransfert0 "cd $cwd ; ftget $* | grep -v 'Debut de la demande' | grep -v 'Fin du transfert FT_OK' "
+ssh beaufixtransfert0 "cd $cwd ; ftget $* | grep -v 'Debut de la demande' | grep -v 'Fin du transfert FT_OK' "
 }
 FTPUT_ON_LOGIN="ftput2 $FTPUTOPT -o mkdir"
 ftput2 () {

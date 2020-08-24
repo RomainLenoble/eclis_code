@@ -94,6 +94,8 @@ else:
 
 if init_args.PLUGINS_POSTPRO is None:
     init_args.PLUGINS_POSTPRO = list()
+elif isinstance(init_args.PLUGINS_POSTPRO, six.string_types):
+    init_args.PLUGINS_POSTPRO = [elt for elt in init_args.PLUGINS_POSTPRO.split(" ") if len(elt) > 0]
 plugins_postpro = os.environ.get("PLUGINS_POSTPRO", None)
 if plugins_postpro is not None:
     init_args.PLUGINS_POSTPRO.extend([c.strip() for c in plugins_postpro.split(" ")

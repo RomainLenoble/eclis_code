@@ -110,8 +110,10 @@ def plugins_management(plugins_dir, prefix="PLUGIN_POSTPRO_", plugins_list=list(
                 "POST_CONCATENATE", "QC", "PUT2"]
     if not os.path.exists(plugins_dir):
         os.makedirs(plugins_dir)
+    mtool_default_plugins_dir = os.sep.join([os.path.dirname(__file__), "..", "..", "mtoolrc_python", "postprocessing"])
     for section in sections:
-        open(os.sep.join([plugins_dir, "POSTPRO_" + section]), "w").close()
+        shutil.copy2(os.sep.join([mtool_default_plugins_dir, "POSTPRO_" + section]),
+                     os.sep.join([plugins_dir, "POSTPRO_" + section]))
     plugins_expanded_list = list()
     for plugin in plugins_list:
         if os.path.isfile(os.sep.join([os.getcwd(), plugin])):
@@ -138,6 +140,6 @@ def plugins_management(plugins_dir, prefix="PLUGIN_POSTPRO_", plugins_list=list(
                 content = content[1]
             list_elts.append(content)
             for (elt, elt_content) in zip(list_titles, list_elts):
-                with open(os.sep.join([plugins_dir, elt.replace("PLUGIN_", "")]), "w") as fic:
+                with open(os.sep.join([plugins_dir, elt.replace("PLUGIN_", "")]), "a") as fic:
                     fic.write(elt_content)
     return plugins_expanded_list

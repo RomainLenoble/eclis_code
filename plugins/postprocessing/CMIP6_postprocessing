@@ -1,19 +1,23 @@
-[ PLUGIN_PRE_INSTALL ]
+[ PLUGIN_POSTPRO_PRE_INSTALL ]
 
 with open(init_args.conf_file, "a") as fic:
     fic.write("\n" + "\n".join(["QC_is_blocking={}".format(os.environ.get("QC_is_blocking", "")),
                                 "NCTIME={}".format(os.environ.get("NCTIME", "")),
-                                "nctime_excluded_files={}".format(os.environ.get("nctime_excluded_files", "")),
+                                "nctime_excluded_files={}".format(
+                                    os.environ.get("NCTIME_EXCLUDED_FILES",
+                                                   os.environ.get("nctime_excluded_files", ""))),
                                 "nctime_max_proc={}".format(os.environ.get("nctime_max_proc", "")),
                                 "PNQC={}".format(os.environ.get("PNQC", "")),
                                 "FIX_OZONE={}".format(os.environ.get("FIX_OZONE", "1")),
                                 "PrePARE={}".format(os.environ.get("PREPARE", "")),
-                                "prepare_excluded_files={}".format(os.environ.get("prepare_excluded_files", "")),
+                                "prepare_excluded_files={}".format(
+                                    os.environ.get("PREPARE_EXCLUDED_FILES",
+                                                   os.environ.get("prepare_excluded_files", ""))),
                                 "lfix_stdnames={}".format(os.environ.get("lfix_stdnames", "")),
                                 ]) + "\n")
 
 
-[ PLUGIN_INSTALL ]
+[ PLUGIN_POSTPRO_INSTALL ]
 
 parser.add_argument(dest="QC_is_blocking", default=True, type=check_bool,
                     help="Should the quality control check be blocking or not?"

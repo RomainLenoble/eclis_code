@@ -2,8 +2,11 @@ ARCHIVE=hendrix # Used by run_funcions
 
 #################################################################
 # Functions for emulating MF ftput and ftget on beaufix login nodes
-FTGET_ON_LOGIN="ssh prolixtransfert7 ftget $FTGETOPT | grep -v 'Fin du transfert FT_OK' "
-FTPUT_ON_LOGIN="ftput2 $FTPUTOPT -o mkdir" 
+FTGET_ON_LOGIN="ftget2 $FTPUTOPT"
+ftget2 () {
+cwd=$(pwd)
+ssh prolixtransfert0 "cd $cwd ; ftget $* | grep -v 'Debut de la demande' | grep -v 'Fin du transfert FT_OK' "
+}FTPUT_ON_LOGIN="ftput2 $FTPUTOPT -o mkdir"
 ftput2 () {
 cwd=$(pwd)
 ssh prolixtransfert7 "cd $cwd ; ftput $* | grep -v 'Debut de la demande' | grep -v 'Fin du transfert FT_OK' "

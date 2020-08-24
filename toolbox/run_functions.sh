@@ -37,7 +37,7 @@
    path_local=$(echo ${path_local} | sed s/'^\~\/'/"\~${USER}\/"/g)
 
    if [ ! -s ${path_local}/$filenew -a ! -s ${path_local}/${filenew/.gz/} ] ; then
-     mkdir -p dirname(${path_local}/$filenew)
+     mkdir -p $(dirname ${path_local}/$filenew)
      echo ${path_archive}/${file_archive} ${path_local}/$filenew >> ${file_get}
    fi ; 
 }
@@ -53,7 +53,7 @@
 
    case ${archive_server} in
        `uname -n`) echo "Could not find the file ${file_archive} on the current server" ; export err=1 ;;
-       $ARCHIVE|cougar|hendrix|hendrix.meteo.fr) echo "${file_archive} ${file_local}" >> "${file_get}" ;;
+       $ARCHIVE|cougar|hendrix|hendrix.meteo.fr) echo ${file_archive} ${file_local} >> ${file_get} ;;
        login0|login|nemo1|nemo2) scp "${archive_server}:${file_archive}" ${file_local} ;;
        *) ${RCP:-rcp} "${archive_server}:${file_archive}" ${file_local} ;;
    esac
@@ -139,14 +139,14 @@
 # ======
    FORCING_KIND=$1
    FORCING_NAME=$2
-   YEAR=$3
-   MONTH=$4
+   ACTUAL_YEAR=$3
+   ACTUAL_MONTH=$4
    FORCING_YEAR=$5
    file_get=$6
    FORCING_DIRNAME=${7:-"${FORCING_DIR}/${FORCING_KIND}"}
    FORCING_REF_DIRNAME=${8:-"${FORCING_REF_DIR}/${FORCING_KIND}"}
    FORCING_TITLE=${9:-"FOR${FORCING_KIND}"}
-   FORCING_FILENAME=$( FORCING "$FORCING_NAME" "$YEAR" "$MONTH" "$FORCING_YEAR" )
+   FORCING_FILENAME=$( FORCING "$FORCING_NAME" "${ACTUAL_YEAR}" "${ACTUAL_MONTH}" "$FORCING_YEAR" )
    if [[ ! -z "$FORCING_NAME" ]] ; then
        mkdir -p ${FORCING_DIRNAME}
        RECUPALT "$(basename $FORCING_FILENAME)" "$(dirname $FORCING_FILENAME)" "${FORCING_REF_DIRNAME}" "${FORCING_DIRNAME}" "${file_get}" "${MACH_FORCING}"
@@ -604,7 +604,7 @@ fi ; }
 	  [ ${TYPE_CHP1} = "SCED" ] && YYYY=$(((10#$YYYY+5)/10*10))
 	  ;;
       "SCEC")
-          if [ $YEAR -ge ${yydeb} -a $YEAR -le ${yyfin} ] ; then 
+          if [ $YEAR -ge ${yydeb} -a $YEAR -le ${yyfin} ] ; then
               YYYY=$YEAR
           else YYYY="CLIM" ; fi  ;;
       "SCYC")
@@ -614,9 +614,9 @@ fi ; }
 	  #     echo "YEAR_EFF with SCYC doesn't handle YEAR < INIDATE" >&2 && exit 1
 	  CYCLE=$(( 10#$yyfin - 10#$yydeb + 1 ))
 	  yyy3=$( echo $TYPE  | cut -b 16-19 )
-	  if [ -z "$yyy3" -o $YEAR -lt $yydeb ] ; then 
-	      YYYY=$(( 10#$yydeb + ( 10#$YEAR - 10#$INIYEAR ) % 10#$CYCLE )) 
-	  else YYYY=$YEAR ; fi 
+	  if [ -z "$yyy3" -o $YEAR -lt $yydeb ] ; then
+	      YYYY=$(( 10#$yydeb + ( 10#$YEAR - 10#$INIYEAR ) % 10#$CYCLE ))
+	  else YYYY=$YEAR ; fi
 	  ;;
   esac
   echo $YYYY ; }

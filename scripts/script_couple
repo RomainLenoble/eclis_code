@@ -253,10 +253,9 @@ mkdir -p ${FTEXP?} # Exits if FTEXP is not set
 cd $FTEXP
 
 #
-# Two loops on months for plugins and to get forcing files
+# Three loops on months for plugins and to get forcing files
 #
 #MTOOL include files=cnrm-cm.loop_begin
-
 if [ $LATM -eq 1 ] ; then
   RECUPFORCING "BCOND" "$BCOND" "$YEAR" "$MONTH" "${YEAR_BCD}" "ftfor" "" "" "BCOND"
   [ "$FORBCA" ] && RECUPFORCING "BCA" "$FORBCA" "$YEAR" "$MONTH" "${YEAR_BCA}" "ftfor"
@@ -267,6 +266,9 @@ if [ $LATM -eq 1 ] ; then
   [ "$FORVOL" ] && RECUPFORCING "VOL" "$FORVOL" "$YEAR" "$MONTH" "${YEAR_VOL}" "ftfor"
   [ "$FOROZO" ] && RECUPFORCING "OZO" "$FOROZO" "$YEAR" "$MONTH" "${YEAR_OZO}" "ftfor"
 fi
+#MTOOL include files=cnrm-cm.loop_end
+
+#MTOOL include files=cnrm-cm.loop_begin
 
 #MTOOL include files=FETCH_LOOP1,FETCH_LOOP
 

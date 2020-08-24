@@ -109,8 +109,8 @@ instexp_process_plugins () {
 
     for section in $sections ; do cat /dev/null > $plugins_dir/$section ; done
 
-    if [[ "${FORCE_CMIP6_postprocessing:-1}" == "1"  && ! "$PLUGINS" == *postprocessing* ]] ; then
-      PLUGINS_POSTPRO="$ECLIS/plugins/postprocessing/CMIP6_postprocessing $PLUGINS_POSTPRO"
+    if [[ "${FORCE_CMIP6_postprocessing:-1}" == "1"  && -z "${PLUGINS_POSTPRO}" ]] ; then
+      PLUGINS_POSTPRO="$ECLIS/plugins/postprocessing/CMIP6_postprocessing"
     fi
 
     for file in $PLUGINS ; do
@@ -390,6 +390,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	DO_DR2XML=$DO_DR2XML
 	HDR=$HDR
 	PATH_EXTRA_TABLES=$PATH_EXTRA_TABLES
+	NCTIME=$NCTIME
+	NCTIME_EXCLUDED_FILES=${NCTIME_EXCLUDED_FILES}
 	EOF
 }
 
