@@ -202,7 +202,7 @@ logger.debug("vtdirs_file: %s" % vtdirs_file)
 os.environ["MTOOL_STEP_LOGFILE"] = os.sep.join([listings, ${OUTPUTLOG}])
 
 
-#MTOOL include files=POSTPRO_INIT
+__PLUGIN_POSTPRO_INIT__
 
 
 #---------------------------------------------------------------------------------------

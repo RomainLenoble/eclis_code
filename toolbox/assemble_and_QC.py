@@ -25,6 +25,7 @@ import getpass
 here = os.path.dirname(__file__)
 # Directory in which ECliS scripts are placed
 ECLIS = os.sep.join([here, ".."])
+ECLIS = os.path.abspath(ECLIS)
 
 if not os.path.isdir(ECLIS):
     print("The version of ECLIS scripts used at experiment setup is no more available!")
@@ -44,7 +45,7 @@ print("PATH=%s" % os.environ["PATH"])
 from cm_environment import set_eclis_environment
 from toolbox.assemble_and_QC.utilities import read_conf_file, write_conf_file, exec_file, get_default_value
 from toolbox.assemble_and_QC.parser_utilities import reformat_time_limit, check_bool, check_int, check_none_or_other, \
-    CheckIntAction, CustomedArgumentParser, format_string, plugins_management
+    CheckIntAction, CustomedDictArgumentParser, format_string, plugins_management
 
 
 set_eclis_environment()
@@ -57,71 +58,71 @@ set_eclis_environment()
 # If the configuration file exists, default values will be taken from it
 current_user = getpass.getuser()
 
-init_parser = argparse.ArgumentParser()
-init_parser.add_argument("--conf_file", help="Configuration file")
-init_parser.add_argument("--EXPID", required=True,
-                         help="Id of the experiment")
-init_parser.add_argument("--GROUP", required=True,
-                         help="Group of the experiment")
-init_parser.add_argument("--user", default=os.environ.get("user", current_user),
-                         help="User who does the simulation")
-init_parser.add_argument("--RELDIR", default=os.environ.get("RELDIR", None), type=check_none_or_other,
-                         help="Relance directory")
-init_parser.add_argument("--WORKDIR", default=os.environ.get("WORKDIR", None), type=check_none_or_other,
-                         help="Directory in which the treatment will be done")
-init_parser.add_argument("--PLUGINS_POSTPRO", action="append",
-                         help="Plugins associated with post-processing")
-init_args, remaining_args = init_parser.parse_known_args()
+print_help = False
 
-if init_args.RELDIR is None:
-    if current_user == init_args.user:
-        init_args.RELDIR = os.sep.join([os.path.expanduser("~"), "relances", init_args.GROUP, init_args.EXPID])
+parser = CustomedDictArgumentParser(allow_print_help=False)
+parser.add_argument("--conf_file", help="Configuration file")
+parser.add_argument("--EXPID", required=True,
+                    help="Id of the experiment")
+parser.add_argument("--GROUP", required=True,
+                    help="Group of the experiment")
+parser.add_argument("--user", default=os.environ.get("user", current_user),
+                    help="User who does the simulation")
+parser.add_argument("--RELDIR", default=os.environ.get("RELDIR", None), type=check_none_or_other,
+                    help="Relance directory")
+parser.add_argument("--WORKDIR", default=os.environ.get("WORKDIR", None), type=check_none_or_other,
+                    help="Directory in which the treatment will be done")
+parser.add_argument("--PLUGINS_POSTPRO", action="append",
+                    help="Plugins associated with post-processing")
+init_args, remaining_args = parser.parse_known_args()
+
+if init_args:
+    if init_args.RELDIR is None:
+        if current_user == init_args.user:
+            init_args.RELDIR = os.sep.join([os.path.expanduser("~"), "relances", init_args.GROUP, init_args.EXPID])
+        else:
+            init_args.RELDIR = os.sep.join([init_args.WORKDIR, init_args.GROUP, init_args.EXPID, "postpros"])
+            if not os.path.isdir(init_args.RELDIR):
+                os.makedirs(init_args.RELDIR)
+
+    if init_args.conf_file is None:
+        init_args.conf_file = os.sep.join([init_args.RELDIR, init_args.EXPID + ".postpro"])
+
+    if os.path.isfile(init_args.conf_file):
+        conf_dict, comments = read_conf_file(init_args.conf_file)
     else:
-        init_args.RELDIR = os.sep.join([init_args.WORKDIR, init_args.GROUP, init_args.EXPID, "postpros"])
-        if not os.path.isdir(init_args.RELDIR):
-            os.makedirs(init_args.RELDIR)
+        conf_dict = dict()
+        comments = list()
 
-if init_args.conf_file is None:
-    init_args.conf_file = os.sep.join([init_args.RELDIR, init_args.EXPID + ".postpro"])
+    if init_args.PLUGINS_POSTPRO is None:
+        init_args.PLUGINS_POSTPRO = list()
+    elif isinstance(init_args.PLUGINS_POSTPRO, six.string_types):
+        init_args.PLUGINS_POSTPRO = [elt for elt in init_args.PLUGINS_POSTPRO.split(" ") if len(elt) > 0]
+    plugins_postpro = os.environ.get("PLUGINS_POSTPRO", None)
+    if plugins_postpro is not None:
+        init_args.PLUGINS_POSTPRO.extend([c.strip() for c in plugins_postpro.split(" ")
+                                          if c is not None and len(c.strip()) > 0])
+    if "PLUGINS_POSTPRO" in conf_dict:
+        plugins_postpro = conf_dict["PLUGINS_POSTPRO"]["value"]
+        if not isinstance(plugins_postpro, list):
+            plugins_postpro = [plugins_postpro, ]
+        for plugin in plugins_postpro:
+            if plugin is not None and plugin not in init_args.PLUGINS_POSTPRO:
+                init_args.PLUGINS_POSTPRO.append(plugin)
 
+    plugins_dir = os.sep.join([init_args.RELDIR, "plugins"])
+    init_args.PLUGINS_POSTPRO = plugins_management(plugins_dir=plugins_dir, plugins_list=init_args.PLUGINS_POSTPRO)
 
-if os.path.isfile(init_args.conf_file):
-    conf_dict, comments = read_conf_file(init_args.conf_file)
-else:
-    conf_dict = dict()
-    comments = list()
-
-
-if init_args.PLUGINS_POSTPRO is None:
-    init_args.PLUGINS_POSTPRO = list()
-elif isinstance(init_args.PLUGINS_POSTPRO, six.string_types):
-    init_args.PLUGINS_POSTPRO = [elt for elt in init_args.PLUGINS_POSTPRO.split(" ") if len(elt) > 0]
-plugins_postpro = os.environ.get("PLUGINS_POSTPRO", None)
-if plugins_postpro is not None:
-    init_args.PLUGINS_POSTPRO.extend([c.strip() for c in plugins_postpro.split(" ")
-                                      if c is not None and len(c.strip()) > 0])
-if "PLUGINS_POSTPRO" in conf_dict:
-    plugins_postpro = conf_dict["PLUGINS_POSTPRO"]["value"]
-    if not isinstance(plugins_postpro, list):
-        plugins_postpro = [plugins_postpro, ]
-    for plugin in plugins_postpro:
-        if plugin is not None and plugin not in init_args.PLUGINS_POSTPRO:
-            init_args.PLUGINS_POSTPRO.append(plugin)
-
-plugins_dir = os.sep.join([init_args.RELDIR, "plugins"])
-init_args.PLUGINS_POSTPRO = plugins_management(plugins_dir=plugins_dir, plugins_list=init_args.PLUGINS_POSTPRO)
-
-PLUGIN_POSTPRO_PRE_INSTALL = os.sep.join([plugins_dir, "POSTPRO_PRE_INSTALL"])
-if os.path.isfile(PLUGIN_POSTPRO_PRE_INSTALL):
-    exec_file(PLUGIN_POSTPRO_PRE_INSTALL)
-
-
-random.seed(time.time())
-tmp_file_name = random.randint(0, 999999)
+    PLUGIN_POSTPRO_PRE_INSTALL = os.sep.join([plugins_dir, "POSTPRO_PRE_INSTALL"])
+    if os.path.isfile(PLUGIN_POSTPRO_PRE_INSTALL):
+        exec_file(PLUGIN_POSTPRO_PRE_INSTALL, globals(), locals())
+    parser.conf_dict = conf_dict
 
 # Parse all others arguments
+random.seed(time.time())
+tmp_file_name = random.randint(0, 999999)
 current_server = os.uname()[1]
-parser = CustomedArgumentParser(conf_dict=conf_dict)
+parser.allow_print_help = True
 parser.add_argument(dest="must_ncrcat", default=False, type=check_bool,
                     help="Should we assemble data from subdirs before any other task?")
 parser.add_argument(dest="DONT_SEND", default=False, type=check_bool,
@@ -229,11 +230,18 @@ parser.add_argument(dest="upostpro", type=check_none_or_other,
                     help="Script implementing datafiles post-processing")
 parser.add_argument(dest="pre_upostpro", type=check_none_or_other,
                     help="Script implementing datafiles post-processing before ncrcatting")
+if init_args:
+    PLUGIN_POSTPRO_INSTALL = os.sep.join([plugins_dir, "POSTPRO_INSTALL"])
+    if os.path.isfile(PLUGIN_POSTPRO_INSTALL):
+        exec_file(PLUGIN_POSTPRO_INSTALL, globals(), locals())
+args = parser.parse_args()
 
-PLUGIN_POSTPRO_INSTALL = os.sep.join([plugins_dir, "POSTPRO_INSTALL"])
-if os.path.isfile(PLUGIN_POSTPRO_INSTALL):
-    exec_file(PLUGIN_POSTPRO_INSTALL)
-args = parser.parse_args(remaining_args)
+if init_args:
+    args.RELDIR = init_args.RELDIR
+    args.conf_file = init_args.conf_file
+    args.PLUGINS_POSTPRO = init_args.PLUGINS_POSTPRO
+else:
+    exit(1)
 
 
 # --------------------------------------------------------------------
@@ -245,29 +253,25 @@ else:
     args.patterns = [elt for elt in args.patterns if elt is not None and len(elt) != 0]
 if len(args.patterns) == 0:
     args.patterns.append(os.environ.get("PATTERNS", ".*.nc"))
+if not isinstance(args.split_freq, six.string_types):
+    args.split_freq = str(args.split_freq)
 
 
 PLUGIN_POSTPRO_POST_INSTALL = os.sep.join([plugins_dir, "POSTPRO_POST_INSTALL"])
 if os.path.isfile(PLUGIN_POSTPRO_POST_INSTALL):
-    exec_file(PLUGIN_POSTPRO_POST_INSTALL)
+    exec_file(PLUGIN_POSTPRO_POST_INSTALL, globals(), locals())
 
 
 # Temporary job and output files
 job_template = os.sep.join([ECLIS, "toolbox", "assemble_and_QC_template.py"])
 job = os.path.abspath("assemble_and_QC.{tmp}.job".format(tmp=tmp_file_name))
 if args.OUTPUTLOG is None:
-    args.OUTPUTLOG = os.sep.join([init_args.RELDIR, "listings", "assemble_and_QC.{tmp}.out".format(tmp=tmp_file_name)])
+    args.OUTPUTLOG = os.sep.join([args.RELDIR, "listings", "assemble_and_QC.{tmp}.out".format(tmp=tmp_file_name)])
     if not os.path.exists(os.path.dirname(args.OUTPUTLOG)):
         os.makedirs(os.path.dirname(args.OUTPUTLOG))
 
 
 substitute_dict = dict()
-for key in sorted(init_args.__dict__):
-    value = init_args.__dict__[key]
-    if isinstance(value, six.string_types) and len(value) == 0:
-        substitute_dict[key] = None
-    else:
-        substitute_dict[key] = value
 for key in sorted(args.__dict__):
     value = args.__dict__[key]
     if isinstance(value, six.string_types) and len(value) == 0:
@@ -278,7 +282,7 @@ substitute_dict["ECLIS"] = ECLIS
 substitute_dict["LOG"] = args.OUTPUTLOG
 
 substitute_dict, conf_dict = get_default_value(substitute_dict, conf_dict)
-write_conf_file(conf_dict, comments, init_args.conf_file)
+write_conf_file(conf_dict, comments, args.conf_file)
 
 
 substitute_dict = format_string(substitute_dict)
@@ -308,6 +312,15 @@ for (key, value) in substitute_dict.items():
 # --------------------------------------------------------------------
 with open(job_template, encoding="utf-8") as template_fic:
     content = template_fic.read()
+
+PLUGIN_POSTPRO_INIT = os.sep.join([plugins_dir, "POSTPRO_INIT"])
+if os.path.isfile(PLUGIN_POSTPRO_INIT):
+    with open(PLUGIN_POSTPRO_INIT, "r") as fic:
+        content_plugin = fic.read()
+else:
+    content_plugin = ""
+content = content.replace("__PLUGIN_POSTPRO_INIT__", content_plugin)
+
 content = string.Template(content)
 content = content.substitute(**substitute_dict)
 if os.path.exists(job):

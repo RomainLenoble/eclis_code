@@ -10,6 +10,7 @@ import os
 import glob
 import re
 import uuid
+import six
 
 from .utilities import concatenate_files, find_fixed_size, check_files_size, glob_re_regexp
 from .date_utilities import find_max_duration, is_interval_between_dates_ok, convert_date_to_string, date_formats, \
@@ -164,7 +165,7 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
     """
     # Find variable, grid and table to be processed
     var, table, grid = find_info_from_input_dir(input_dir=input_dir)
-    if os.path.isfile(max_size):
+    if isinstance(max_size, six.string_types) and os.path.isfile(max_size):
         subprocess_log = os.sep.join([output_dir, "log", os.path.basename(input_dir) + ".txt"])
     else:
         subprocess_log = os.sep.join([output_dir, "log", "_".join([var, grid, table]) + ".txt"])
@@ -205,7 +206,7 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
     # Call specific treatments
     if len(files) > 0:
         logger.debug("Is max size %s a file? %s" % (max_size, os.path.isfile(max_size)))
-        if os.path.isfile(max_size):
+        if isinstance(max_size, six.string_types) and os.path.isfile(max_size):
             logger.debug("Deal with split freqs file %s" % max_size)
             do_ncrcat_dir_by_time(output_dir=output_dir, max_size=max_size, testing=testing, hdl=hdl, verbose=verbose,
                                   var=var, log=subprocess_log, files=files, begins=begins, ends=ends, table=table,
@@ -314,7 +315,7 @@ def do_ncrcat_dir_by_size(output_dir, max_size, testing, hdl, verbose, var, log,
     """
     Perform ncrcating in case of max size
     :param six.string_types output_dir: directory in which outputs will be produced
-    :param six.string_types max_size: split frequencies file
+    :param six.string_types or int max_size: split frequencies file
     :param bool testing: is this launch a test?
     :param six.string_types hdl: hdl for the output files
     :param bool verbose: should the code be launched in verbose mode?

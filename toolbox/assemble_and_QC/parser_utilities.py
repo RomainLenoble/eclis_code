@@ -12,19 +12,44 @@ import argparse
 import shutil
 import os
 import re
+import sys
 
 
-class CustomedArgumentParser(argparse.ArgumentParser):
+class CustomedDictArgumentParser(argparse.ArgumentParser):
 
     def __init__(self, **kwargs):
-        self.conf_dict = kwargs.pop("conf_dict")
-        super(CustomedArgumentParser, self).__init__(**kwargs)
+        self.conf_dict = kwargs.pop("conf_dict", dict())
+        self.allow_print_help = kwargs.pop("allow_print_help", True)
+        super(CustomedDictArgumentParser, self).__init__(**kwargs)
 
     def add_argument(self, *args, **kwargs):
-        dest = kwargs.get("dest")
-        if dest in self.conf_dict and self.conf_dict[dest]["value"] is not None:
-            kwargs["default"] = self.conf_dict[dest]["value"]
-        super(CustomedArgumentParser, self).add_argument("--{}".format(dest), *args, **kwargs)
+        if "dest" in kwargs:
+            dest = kwargs.get("dest")
+            if dest in self.conf_dict and self.conf_dict[dest]["value"] is not None:
+                kwargs["default"] = self.conf_dict[dest]["value"]
+            super(CustomedDictArgumentParser, self).add_argument("--{}".format(dest), *args, **kwargs)
+        else:
+            super(CustomedDictArgumentParser, self).add_argument(*args, **kwargs)
+
+    def _print_message(self, message, file=None):
+        if self.allow_print_help:
+            super(CustomedDictArgumentParser, self)._print_message(message=message, file=file)
+
+    def parse_known_args(self, args=None, namespace=None):
+        if args is None:
+            # args default to the system args
+            args = sys.argv[1:]
+        else:
+            # make sure that args are mutable
+            args = list(args)
+        if self.allow_print_help:
+            return super(CustomedDictArgumentParser, self).parse_known_args(args=args, namespace=namespace)
+        else:
+            args = [elt for elt in args if elt not in ["--help", "-h"]]
+            try:
+                return super(CustomedDictArgumentParser, self).parse_known_args(args=args, namespace=namespace)
+            except:
+                return False, None
 
 
 def reformat_time_limit(time_limit):
@@ -128,14 +153,15 @@ def plugins_management(plugins_dir, prefix="PLUGIN_POSTPRO_", plugins_list=list(
             plugins_expanded_list.append(plugin)
             with open(plugin, "r") as fic:
                 content = fic.read()
-            iter_sections_title = list(re.finditer(r"\[\s*{}\w+\s*\]".format(prefix), content))
+            iter_sections_title = list(re.finditer(r"(?P<all>\[\s*(?P<title>{}\w+)\s*\])".format(prefix), content))
             list_titles = list()
             list_elts = list()
             for elt in iter_sections_title:
-                elt = elt.group()
-                list_titles.append(elt)
+                title = elt.groupdict()["title"]
+                elt = elt.groupdict()["all"]
+                list_titles.append(title)
                 content = content.split(elt)
-                if len(list_elts) > 0:
+                if len(list_titles) > 1:
                     list_elts.append(content[0])
                 content = content[1]
             list_elts.append(content)

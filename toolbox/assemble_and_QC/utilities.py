@@ -265,13 +265,13 @@ def write_conf_file(conf_values, comment, filename):
             fic.write("\n{}={}\n\n".format(key, value2string(conf_values[key]["value"])))
 
 
-def exec_file(filename):
+def exec_file(filename, global_vars=globals(), local_vars=locals()):
     if sys.version.startswith("2."):
-        execfile(filename)
+        execfile(filename, global_vars, local_vars)
     elif sys.version.startswith("3."):
         with open(filename, "r") as fic:
             content = fic.read()
-        exec(content)
+        exec(content, global_vars, local_vars)
 
 
 def get_default_value(args_values, conf_values):
