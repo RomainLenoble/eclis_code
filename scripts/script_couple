@@ -22,7 +22,7 @@ cat >$JOB <<EOJ1
 #MTOOL autoclean
 #MTOOL setconf files=targets.[this:host]
 #MTOOL set jobname=${JOBNAME:-[MNEMO]_[AN][MOIS]}
-#MTOOL set bangline=/bin/bash
+#MTOOL set bangline=/usr/bin/env_bash
 #MTOOL set jobtag=[this:jobname]
 #MTOOL set qos=${QOS:-normal}
 

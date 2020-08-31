@@ -6,16 +6,10 @@ here=${scripts_dir:-$(cd $(dirname $0) ; pwd)}
 
 module purge >/dev/null 2>&1
 if [[ $(uname -n) == beaufix* ]] || [[ $(uname -n) == prolix* ]]; then
-    module load intel netcdf/4.4.0 nco/4.5.5 python/3 >/dev/null 2>&1
+    module load intel netcdf/4.4.0 nco/4.5.5 python/3.5.1 >/dev/null 2>&1
 else # assume belenos and taranis
-    module load intel/2018.5.274 netcdf-c/4.7.1_V2 nco/4.6.2 python/3 >/dev/null  2>&1
+    module load intel/2018.5.274 netcdf-c/4.7.1_V2 nco/4.6.2 python/3.7.6 >/dev/null  2>&1
 fi
-
-echo "ldd ncrcat"
-ldd $(which ncrcat)
-
-echo "ldd ncap2"
-ldd $(which ncap2)
 
 # Remove a variable that is erroneously produced by CNRM-CM6
 rm -f $DATADIR/nep_*_CNRM-CM6-1_*.nc 2>/dev/null
@@ -82,4 +76,4 @@ if [[ $FIX_TSLAND ]] ; then
 fi
 
 echo -e "\nDeleting spaces in the values of some attributes"
-time $here/fix_spaces_in_attrs.py -d $DATADIR -p "*.nc" -m $maxproc > $LISTINGS/fix_spaces_in_attrs.out.$sji 2>&1
+time python $here/fix_spaces_in_attrs.py -d $DATADIR -p "*.nc" -m $maxproc > $LISTINGS/fix_spaces_in_attrs.out.$sji 2>&1
