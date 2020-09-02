@@ -64,6 +64,8 @@ logger.debug("maxproc: %s" % maxproc)
 maxproc_ftput = ${maxproc_ftput}  # Assemble and quality control max proc for ftput
 logger.debug("maxproc_ftput: %s" % maxproc_ftput)
 hdl = ${HDL}  #
+if not isinstance(hdl, six.string_types):
+    hdl = str(hdl)
 logger.debug("hdl: %s" % hdl)
 geom = ${GEOM} # The geometry of the files
 logger.debug("geom: %s" % geom)

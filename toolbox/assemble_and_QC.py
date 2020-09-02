@@ -6,7 +6,6 @@ Script to launch assemble and QC.
 
 from __future__ import unicode_literals, print_function, absolute_import, division
 
-import argparse
 import os
 import random
 import time
@@ -130,45 +129,47 @@ parser.add_argument(dest="DONT_SEND", default=False, type=check_bool,
 parser.add_argument(dest="carry_on_ncrcat", default=False, type=check_bool,
                     help="Should a begun ncr-catting be carried on?")
 parser.add_argument(dest="LSAVEORIGINALS", default=True, type=check_bool,
-                    help="If working with data from local dir, default is to save a copy after assembling (if any) and before post-pro")
+                    help="If working with data from local dir, default is to save a copy after assembling (if any) "
+                         "and before post-pro")
 parser.add_argument(dest="max_trials", default=5, type=check_int, action=CheckIntAction,
                     help="Max trials number for archive server transfer")
 parser.add_argument(dest="OUTPUTLOG",
                     help="Output log file")
+# Add parameters relative to the job's settings
 parser.add_argument(dest="ELAPSFRONT_AQC", default="08:00:00", type=reformat_time_limit,
-                    help="Transfer job time limit")
+                        help="Transfer job time limit")
 if current_server.startswith("belenos") or current_server.startswith("taranis"):
     default_memfront = "2Gb"
 else:
     default_memfront = "100Mb"
 parser.add_argument(dest="MEMFRONT_AQC", default=default_memfront,
-                    help="Transfer job memory limit")
+                        help="Transfer job memory limit")
 parser.add_argument(dest="ELAPS_AQC", default=1440, type=reformat_time_limit,
-                    help="Compute job time limit")
+                        help="Compute job time limit")
 if current_server.startswith("belenos") or current_server.startswith("taranis"):
     default_mem = "240Gb"
 else:
     default_mem = "60Gb"
 parser.add_argument(dest="MEM_AQC", default=default_mem,
-                    help="Compute job memory limit")
+                        help="Compute job memory limit")
 parser.add_argument(dest="QOS_AQC", default="normal",
-                    help="Compute job Quality Of Service")
+                        help="Compute job Quality Of Service")
 if current_server.startswith("belenos") or current_server.startswith("taranis"):
     default_queue = "normal256"
 else:
     default_queue = "normal64"
 parser.add_argument(dest="QUEUE_AQC", default=default_queue,
-                    help="Compute job queue")
+                        help="Compute job queue")
 parser.add_argument(dest="TASKSPN_AQC", default=1, type=check_int, action=CheckIntAction,
-                    help="Compute job tasks per node")
+                        help="Compute job tasks per node")
 parser.add_argument(dest="NNP_AQC", default=40, type=check_int, action=CheckIntAction,
-                    help="Compute job ...")
+                        help="Compute job ...")
 parser.add_argument(dest="NPROC_AQC", default=1, type=check_int, action=CheckIntAction,
-                    help="Compute job process number")
+                        help="Compute job process number")
 parser.add_argument(dest="NN_AQC", default=1, type=check_int, action=CheckIntAction,
-                    help="Compute job node number")
+                        help="Compute job node number")
 parser.add_argument(dest="ACCOUNT", default="",
-                    help="Other account to be used (e.g. mgie)")
+                        help="Other account to be used (e.g. mgie)")
 if current_server.startswith("beaufix") or current_server.startswith("prolix") or current_server.startswith("belenos") \
         or current_server.startswith("taranis"):
     default_maxproc = 40
@@ -178,11 +179,11 @@ parser.add_argument(dest="maxproc", default=default_maxproc, type=check_int,
                     action=CheckIntAction, help="Compute job max process")
 parser.add_argument(dest="maxproc_ftput", default=default_maxproc, type=check_int,
                     action=CheckIntAction, help="Ftput max simultaneous processes")
-parser.add_argument(dest="HDL", default="21.14100",
+parser.add_argument(dest="HDL", default="21.14100", type=check_none_or_other,
                     help="...")
-parser.add_argument(dest="GEOM", default=None,
+parser.add_argument(dest="GEOM", type=check_none_or_other,
                     help="Geometry of the files")
-parser.add_argument(dest="PROJECT", default="default",
+parser.add_argument(dest="PROJECT", default="default", type=check_none_or_other,
                     help="Project name")
 parser.add_argument(dest="testing", default=False, type=check_bool,
                     help="Use testing mode?")
