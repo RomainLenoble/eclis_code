@@ -20,6 +20,7 @@ class CustomedDictArgumentParser(argparse.ArgumentParser):
     def __init__(self, **kwargs):
         self.conf_dict = kwargs.pop("conf_dict", dict())
         self.allow_print_help = kwargs.pop("allow_print_help", True)
+        kwargs["formatter_class"] = argparse.ArgumentDefaultsHelpFormatter
         super(CustomedDictArgumentParser, self).__init__(**kwargs)
 
     def add_argument(self, *args, **kwargs):

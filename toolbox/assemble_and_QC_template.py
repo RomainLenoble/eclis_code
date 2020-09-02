@@ -32,8 +32,8 @@ Perform assemble and QC.
 
 import os
 import shutil
-import six
 import sys
+import glob
 
 sys.path.append(${ECLIS})
 
@@ -59,13 +59,19 @@ if verbose:
     change_log_level("debug")
 logger.debug("verbose: %s" % verbose)
 
+input_dir = ${input_dir} # Input dir for data
+logger.debug("input_dir: %s" % input_dir)
+
+from_archive = ${from_archive} # Should input data be taken from archive?
+if not os.path.isdir(input_dir):
+    from_archive = True
+logger.debug("from_archive: %s" % from_archive)
+
 maxproc = ${maxproc}  # Assemble and quality control max proc
 logger.debug("maxproc: %s" % maxproc)
 maxproc_ftput = ${maxproc_ftput}  # Assemble and quality control max proc for ftput
 logger.debug("maxproc_ftput: %s" % maxproc_ftput)
 hdl = ${HDL}  #
-if not isinstance(hdl, six.string_types):
-    hdl = str(hdl)
 logger.debug("hdl: %s" % hdl)
 geom = ${GEOM} # The geometry of the files
 logger.debug("geom: %s" % geom)
@@ -83,30 +89,19 @@ logger.debug("log: %s" % log)
 user = ${user}  # User who does the post-processing
 logger.debug("user: %s" % user)
 archive_user = ${archive_user}  # User to be used on the archive server, if different from user
-if archive_user is None:
-    archive_user = user
 logger.debug("archive_user: %s" % archive_user)
 ftserv_user = ${ftserv_user}  # User to be used on the archive server, if different from user
-if ftserv_user is None:
-    ftserv_user = user
 logger.debug("ftserv_user: %s" % ftserv_user)
 archive_server = ${archive_server}  # Archive server to be used
 logger.debug("archive_server: %s" % archive_server)
 init_mail = ${RUNMAIL}  # Mail to which info on the run of assemble and QC should be sent
-if len(init_mail) == 0:
-    init_mail = None
 logger.debug("init_mail: %s" % init_mail)
 
 expid = ${EXPID}  # Id of the experiment
 logger.debug("expid: %s" % expid)
 begin_date = ${begin_date}  # Begin date of the data to post-process
-end_date = ${end_date}  # End date of the data to post-process
-# Correct input dates if needed
-if isinstance(begin_date, six.string_types) and (len(begin_date) == 0 or begin_date == "None"):
-    begin_date = None
-if isinstance(end_date, six.string_types) and (len(end_date) == 0 or end_date == "None"):
-    end_date = None
 logger.debug("begin_date: %s" % begin_date)
+end_date = ${end_date}  # End date of the data to post-process
 logger.debug("end_date: %s" % end_date)
 patterns = ${patterns}  # Patterns to be treated
 logger.debug("patterns: %s" % patterns)
@@ -121,26 +116,10 @@ logger.debug("mail: %s" % mail)
 l_save_originals = ${LSAVEORIGINALS}  # If working with data from local dir, default is to save a copy after assembling (if any) and before post-pro
 logger.debug("l_save_originals: %s" % l_save_originals)
 dont_save_list = ${DONT_SAVE_LIST}  # File containing the list of files not to save
-if dont_save_list == "None":
-    dont_save_list = None
 logger.debug("dont_save_list: %s" % dont_save_list)
 dont_save_dir = ${DONT_SAVE_DIR}  # Directory in which files not to save will be moved
-if dont_save_dir == "None":
-    dont_save_dir = None
 logger.debug("dont_save_dir: %s" % dont_save_dir)
 
-ioxkeepdir = ${IOXKEEPDIR}  # Local dir containing simulation output (can be "" -> get data from IOXOUTARCH)
-if ioxkeepdir is not None and (not os.path.isdir(ioxkeepdir) or len(os.listdir(ioxkeepdir)) == 0):
-    ioxkeepdir = None
-logger.debug("ioxkeepdir: %s" % ioxkeepdir)
-ioxoutarch = ${IOXOUTARCH}  # Archive server input dir (if IOXKEEPDIR is empty) and default output dir
-altoutarch = ${ALTOUTARCH}  # Archive server output dir (optional, default is IOXOUTARCH)
-logger.debug("altoutarch: %s" % altoutarch)
-if altoutarch is None:
-    outarch = ioxoutarch
-else:
-    outarch = altoutarch
-logger.debug("outarch: %s" % outarch)
 workdir = ${WORKDIR}  # Directory in which the treatment will be done
 logger.debug("workdir: %s" % workdir)
 reldir = ${RELDIR}  # Relance directory
@@ -161,23 +140,23 @@ logger.debug("upostpro: %s" % upostpro)
 pre_upostpro = ${pre_upostpro}  # Script implementing datafiles post-processing before ncrcatting
 logger.debug("pre_upostpro: %s" % pre_upostpro)
 
+output_dir = ${output_dir} # Directory on archive where outputs will be put (if not None)
+logger.debug("output_dir: %s" % output_dir)
+
 
 sji = "[this:count]"
 logger.debug("sji: %s" % sji)
 
-if os.path.isdir(reldir):
-    listings = os.sep.join([reldir, "listings"])
-else:
-    listings = reldir
+listings = ${listings_dir}
 logger.debug("listings: %s" % listings)
 
 tmp_ftput_dir = os.sep.join([os.environ["FTDIR"], "{}_{}".format(expid, sji)])
 logger.debug("tmp_ftput_dir: %s" % tmp_ftput_dir)
-listings_arch_dir = os.sep.join([outarch, ".."])
+listings_arch_dir = ${listings_output_dir}
 logger.debug("listings_arch_dir: %s" % listings_arch_dir)
 tmp_originals_ftput_dir = os.sep.join([tmp_ftput_dir, "output_originals"])
 logger.debug("tmp_originals_ftput_dir: %s" % tmp_originals_ftput_dir)
-output_originals_archive_dir = os.sep.join([outarch, "..", "output_originals"])
+output_originals_archive_dir = ${originals_output_dir}
 logger.debug("output_originals_archive_dir: %s" % output_originals_archive_dir)
 
 
@@ -186,17 +165,7 @@ logger.debug("files_to_save: %s" % files_to_save)
 listings_to_save = os.sep.join([listings, "listings_to_save.{}".format(sji)])
 logger.debug("listings_to_save: %s" % listings_to_save)
 
-if ioxoutarch.startswith("~"):
-    ioxoutarch = ioxoutarch.replace("~", "/home/{}".format(archive_user), 1)
-logger.debug("ioxoutarch: %s" % ioxoutarch)
-
 datadir = ${DATADIR}  # Directory in which the data will be placed on the current server
-if ioxkeepdir is None and datadir is None:
-    datadir = os.sep.join([workdir, "postpro{}".format(ioxoutarch.replace(os.sep, "%"))])
-elif ioxkeepdir is not None and datadir is None and not must_ncrcat:
-    datadir = ioxkeepdir
-elif ioxkeepdir is not None and datadir is None and must_ncrcat:
-    datadir = os.sep.join([ioxkeepdir, "assembled"])
 logger.debug("datadir: %s" % datadir)
 
 vtdirs_file = os.sep.join([datadir, "vtdirs_list_{}".format(sji)])
@@ -224,12 +193,12 @@ os.makedirs(tmp_originals_ftput_dir)
 # Get data from the archive server
 ########################################################################################
 #MTOOL include files=POSTPRO_GET
-if ioxkeepdir is None:
+if from_archive:
     logger.info("Get data from the archive server...")
     ftget_log = os.sep.join([listings, "ftget.out.{}".format(sji)])
     logger.info("See dedicated log file for more information: %s" % ftget_log)
     change_log_file(ftget_log)
-    get_datafiles_from_archive(datadir=datadir, ioxoutarch=ioxoutarch, archive_server=archive_server,
+    get_datafiles_from_archive(datadir=datadir, ioxoutarch=input_dir, archive_server=archive_server,
                                ftuser=ftserv_user, patterns=patterns, raz_datadir=raz_datadir,
                                verbose=verbose, max_trials=max_trials, max_procs=maxproc_ftput,
                                archive_user=archive_user)
@@ -239,10 +208,16 @@ if ioxkeepdir is None:
 ########################################################################################
 # Data are already on the current server and no ncrcat is needed
 # Should be the case of purely incremental runs, or of a provided args.datadir holding already assembled files
+# If datadir != input_dir, copy the files from one to the other
 # If args.l_save_originals, save the originals file on the archive server
 ########################################################################################
 elif not must_ncrcat:
     logger.info("Data is already on the current server and don't need to be concatenate...")
+    if input_dir != datadir:
+        logger.info("Copy input files from %s to %s" % (input_dir, datadir))
+        list_files = glob.glob(os.sep.join([input_dir, "*"]))
+        for f in list_files:
+            shutil.copy2(f, datadir)
     if l_save_originals:
         add_content_to_transfer_file(directory=datadir, archive_dir=output_originals_archive_dir,
                                      transfert_file=files_to_save, patterns=patterns)
@@ -258,12 +233,12 @@ else:
     transpose_log = os.sep.join([listings, "transpose.out.{}".format(sji)])
     logger.info("See dedicated log file for more information: %s" % transpose_log)
     change_log_file(transpose_log)
-    vtdirs = do_transpose(input_dir=ioxkeepdir, output_dir=datadir, log=transpose_log, carry_on=carry_on_ncrcat,
+    vtdirs = do_transpose(input_dir=input_dir, output_dir=datadir, log=transpose_log, carry_on=carry_on_ncrcat,
                           raz=raz_datadir, on_fly=on_fly, sji=sji, patterns=patterns, begin_date=begin_date,
                           end_date=end_date, maxproc=maxproc, postpros=upostpro, project=project, verbose=verbose)
     change_log_file(default=True)
     add_to_transfer_file(current_file=transpose_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
-    add_content_to_transfer_file(directory=os.sep.join([datadir, "fixed_fields"]), archive_dir=outarch,
+    add_content_to_transfer_file(directory=os.sep.join([datadir, "fixed_fields"]), archive_dir=output_dir,
                                  transfert_file=files_to_save, patterns=patterns)
     if not carry_on_ncrcat and os.path.isfile(vtdirs_file):
         os.remove(vtdirs_file)
@@ -288,7 +263,7 @@ if os.path.exists(files_to_save):
         do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=ftserv_user,
                     ftarchive=archive_server, expid=expid, step="save originals", log=transfer_1_files_log,
                     verbose=verbose, max_procs=maxproc_ftput, archive_user=archive_user,
-                    remove_files=not(ioxkeepdir is not None and not must_ncrcat))
+                    remove_files=not(not from_archive and not must_ncrcat))
         add_to_transfer_file(current_file=transfer_1_files_log, archive_dir=listings_arch_dir,
                              transfert_file=listings_to_save)
 change_log_file(default=True)
@@ -315,7 +290,7 @@ change_log_file(default=True)
 
 #MTOOL include files=POSTPRO_PRE_CONCATENATE
 
-if ioxkeepdir is not None and must_ncrcat:
+if not from_archive and must_ncrcat:
     logger.info("Read the file containing the list of directories to be treated...")
     if os.path.isfile(vtdirs_file):
         with open(vtdirs_file, "r") as vtdirs_fic:
@@ -331,7 +306,7 @@ if ioxkeepdir is not None and must_ncrcat:
 # Concatenate the originals files if needed
 # The files are directly produced in tmp_ftput_dir
 ########################################################################################
-if ioxkeepdir is not None and must_ncrcat and pre_upostpro is not None and l_save_originals:
+if not from_archive and must_ncrcat and pre_upostpro is not None and l_save_originals:
     logger.info("Concatenate the original files...")
     originals_ncrcat_log = os.sep.join([listings, "ncrcat.out.{}".format(sji)])
     logger.info("See dedicated log file for more information: %s" % originals_ncrcat_log)
@@ -353,7 +328,7 @@ if pre_upostpro is not None:
     pre_upostpro_log = os.sep.join([listings, "pre_postpro.out.{}".format(sji)])
     logger.info("See dedicated log file for more information: %s" % pre_upostpro_log)
     change_log_file(pre_upostpro_log)
-    if ioxkeepdir is not None and must_ncrcat:
+    if not from_archive and must_ncrcat:
         for vtdir in vtdirs:
             perform_post_processing(upostpro=pre_upostpro, datadir=vtdir, expid=expid, listings=listings,
                                     maxproc=maxproc, sji=sji, log=pre_upostpro_log, geom=geom, hdl=hdl)
@@ -368,7 +343,7 @@ if pre_upostpro is not None:
 # Concatenate the post-processed files if needed
 ########################################################################################
 #MTOOL include files=POSTPRO_CONCATENATE
-if ioxkeepdir is not None and must_ncrcat:
+if not from_archive and must_ncrcat:
     logger.info("Concatenate the files...")
     ncrcat_log = os.sep.join([listings, "ncrcat.out.{}".format(sji)])
     logger.info("See dedicated log file for more information: %s" % ncrcat_log)
@@ -419,7 +394,8 @@ if dont_save_list is not None:
 ########################################################################################
 if not dont_send:
     logger.info("List files to be transfered...")
-    add_content_to_transfer_file(directory=datadir, archive_dir=outarch, transfert_file=files_to_save, patterns=patterns)
+    add_content_to_transfer_file(directory=datadir, archive_dir=output_dir, transfert_file=files_to_save,
+                                 patterns=patterns)
 
 ########################################################################################
 # If there are files to be stored on the archive server, do it
@@ -473,12 +449,12 @@ shutil.rmtree(tmp_ftput_dir)
 # Send the final mail
 ########################################################################################
 logger.info("Send the final mail...")
-if ioxkeepdir:
+if not from_archive:
     subject = "Experiment {} - final steps succeeded".format(expid)
     text = "See post_processing output in {}".format(log)
     text += "\nSee detailed listings in {}".format(listings)
 else:
-    subject = "Experiment {} - reprocessing succeeded for {} with patterns ".format(expid, ioxoutarch) + \
+    subject = "Experiment {} - reprocessing succeeded for {} with patterns ".format(expid, input_dir) + \
               " ".join(patterns)
     text = "See detailed listings in {}".format(listings)
 if not can_erase_datadir:

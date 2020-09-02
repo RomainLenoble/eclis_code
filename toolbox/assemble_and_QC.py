@@ -15,6 +15,7 @@ import sys
 from io import open
 import six
 import getpass
+import copy
 
 
 # --------------------------------------------------------------------
@@ -60,11 +61,11 @@ current_user = getpass.getuser()
 print_help = False
 
 parser = CustomedDictArgumentParser(allow_print_help=False)
-parser.add_argument("--conf_file", help="Configuration file")
 parser.add_argument("--EXPID", required=True,
                     help="Id of the experiment")
 parser.add_argument("--GROUP", required=True,
                     help="Group of the experiment")
+parser.add_argument("--conf_file", help="Configuration file")
 parser.add_argument("--user", default=os.environ.get("user", current_user),
                     help="User who does the simulation")
 parser.add_argument("--RELDIR", default=os.environ.get("RELDIR", None), type=check_none_or_other,
@@ -135,41 +136,41 @@ parser.add_argument(dest="max_trials", default=5, type=check_int, action=CheckIn
                     help="Max trials number for archive server transfer")
 parser.add_argument(dest="OUTPUTLOG",
                     help="Output log file")
+
 # Add parameters relative to the job's settings
-parser_job = parser.add_argument_group()
-parser_job.add_argument(dest="ELAPSFRONT_AQC", default="08:00:00", type=reformat_time_limit,
+parser.add_argument(dest="ELAPSFRONT_AQC", default="08:00:00", type=reformat_time_limit,
                         help="Transfer job time limit")
 if current_server.startswith("belenos") or current_server.startswith("taranis"):
     default_memfront = "2Gb"
 else:
     default_memfront = "100Mb"
-parser_job.add_argument(dest="MEMFRONT_AQC", default=default_memfront,
+parser.add_argument(dest="MEMFRONT_AQC", default=default_memfront,
                         help="Transfer job memory limit")
-parser_job.add_argument(dest="ELAPS_AQC", default=1440, type=reformat_time_limit,
+parser.add_argument(dest="ELAPS_AQC", default=1440, type=reformat_time_limit,
                         help="Compute job time limit")
 if current_server.startswith("belenos") or current_server.startswith("taranis"):
     default_mem = "240Gb"
 else:
     default_mem = "60Gb"
-parser_job.add_argument(dest="MEM_AQC", default=default_mem,
+parser.add_argument(dest="MEM_AQC", default=default_mem,
                         help="Compute job memory limit")
-parser_job.add_argument(dest="QOS_AQC", default="normal",
+parser.add_argument(dest="QOS_AQC", default="normal",
                         help="Compute job Quality Of Service")
 if current_server.startswith("belenos") or current_server.startswith("taranis"):
     default_queue = "normal256"
 else:
     default_queue = "normal64"
-parser_job.add_argument(dest="QUEUE_AQC", default=default_queue,
+parser.add_argument(dest="QUEUE_AQC", default=default_queue,
                         help="Compute job queue")
-parser_job.add_argument(dest="TASKSPN_AQC", default=1, type=check_int, action=CheckIntAction,
+parser.add_argument(dest="TASKSPN_AQC", default=1, type=check_int, action=CheckIntAction,
                         help="Compute job tasks per node")
-parser_job.add_argument(dest="NNP_AQC", default=40, type=check_int, action=CheckIntAction,
+parser.add_argument(dest="NNP_AQC", default=40, type=check_int, action=CheckIntAction,
                         help="Compute job ...")
-parser_job.add_argument(dest="NPROC_AQC", default=1, type=check_int, action=CheckIntAction,
+parser.add_argument(dest="NPROC_AQC", default=1, type=check_int, action=CheckIntAction,
                         help="Compute job process number")
-parser_job.add_argument(dest="NN_AQC", default=1, type=check_int, action=CheckIntAction,
+parser.add_argument(dest="NN_AQC", default=1, type=check_int, action=CheckIntAction,
                         help="Compute job node number")
-parser_job.add_argument(dest="ACCOUNT", default="",
+parser.add_argument(dest="ACCOUNT", default="",
                         help="Other account to be used (e.g. mgie)")
 if current_server.startswith("beaufix") or current_server.startswith("prolix") or current_server.startswith("belenos") \
         or current_server.startswith("taranis"):
@@ -200,12 +201,18 @@ parser.add_argument(dest="archive_server", default="hendrix.meteo.fr",
                     help="Name of the archive server")
 parser.add_argument(dest="RUNMAIL", type=check_none_or_other,
                     help="E-mail to which info on the run of Assemble and QC should be sent")
-parser.add_argument(dest="IOXKEEPDIR", type=check_none_or_other,
-                    help='Local dir containing simulation output (can be "" -> get data from IOXOUTARCH)')
-parser.add_argument(dest="IOXOUTARCH", type=check_none_or_other,
-                    help="Archive server input dir (if IOXKEEPDIR is empty) and default output dir")
-parser.add_argument(dest="ALTOUTARCH", type=check_none_or_other,
-                    help="Archive server output dir (optional, default is IOXOUTARCH)")
+parser.add_argument(dest="from_archive", type=check_bool, default=False,
+                    help="Should data be get from archive server")
+parser.add_argument(dest="input_dir", type=check_none_or_other,
+                    help="Directory where input data can be found")
+parser.add_argument(dest="output_dir", type=check_none_or_other,
+                    help="Directory where post-processed data will be put on archive server")
+parser.add_argument(dest="listings_output_dir", type=check_none_or_other,
+                    help="Directory where listings will be put on archive server")
+parser.add_argument(dest="listings_dir", type=check_none_or_other,
+                    help="Directory where listings will be put on server")
+parser.add_argument(dest="originals_output_dir", type=check_none_or_other,
+                    help="Directory where original data will be put on archive server")
 parser.add_argument(dest="DATADIR", type=check_none_or_other,
                     help="Directory in which the data will be placed on the current server")
 parser.add_argument(dest="RAZ_DATADIR", default=False, type=check_bool,
@@ -251,6 +258,11 @@ else:
 # --------------------------------------------------------------------
 # Define additional variables and fix some values
 # --------------------------------------------------------------------
+for key in sorted(args.__dict__):
+    value = args.__dict__[key]
+    if isinstance(value, six.string_types) and len(value) == 0:
+        args.__dict__[key] = None
+
 if args.patterns is None:
     args.patterns = list()
 else:
@@ -259,6 +271,37 @@ if len(args.patterns) == 0:
     args.patterns.append(os.environ.get("PATTERNS", ".*.nc"))
 if not isinstance(args.split_freq, six.string_types):
     args.split_freq = str(args.split_freq)
+if not isinstance(args.HDL, six.string_types):
+    args.HDL = str(args.HDL)
+if args.archive_user is None:
+    args.archive_user = args.user
+if args.ftserv_user is None:
+    args.ftserv_user = args.user
+if isinstance(args.RUNMAIL, six.string_types) and len(args.RUNMAIL) == 0:
+    args.RUNMAIL = None
+if isinstance(args.begin_date, six.string_types) and args.begin_date in ["", "None"]:
+    args.begin_date = None
+if isinstance(args.end_date, six.string_types) and args.end_date in ["", "None"]:
+    args.begin_date = None
+if args.dont_save_list == "None":
+    args.dont_save_list = None
+if args.dont_save_dir == "None":
+    args.dont_save_dir = None
+if args.output_dir.startswith("~"):
+    args.output_dir = args.output_dir.replace("~", "/home/{}".format(args.archive_user), 1)
+if args.listings_output_dir is None:
+    args.listings_output_dir = os.sep.join([args.output_dir, ".."])
+if args.listings_dir is None:
+    args.listings_dir = os.sep.join([args.RELDIR, "listings"])
+if args.originals_output_dir is None:
+    args.originals_output_dir = os.sep.join([args.output_dir, "..", "output_originals"])
+if args.datadir is None:
+    if args.from_archive:
+        args.datadir = os.sep.join([args.workdir, "postpro{}".format(args.output_dir.replace(os.sep, "%"))])
+    elif args.must_ncrcat:
+        args.datadir = os.sep.join([args.input_dir, "assembled"])
+    else:
+        args.datadir = args.input_dir
 
 
 PLUGIN_POSTPRO_POST_INSTALL = os.sep.join([plugins_dir, "POSTPRO_POST_INSTALL"])
@@ -275,13 +318,7 @@ if args.OUTPUTLOG is None:
         os.makedirs(os.path.dirname(args.OUTPUTLOG))
 
 
-substitute_dict = dict()
-for key in sorted(args.__dict__):
-    value = args.__dict__[key]
-    if isinstance(value, six.string_types) and len(value) == 0:
-        substitute_dict[key] = None
-    else:
-        substitute_dict[key] = value
+substitute_dict = copy.deppcopy(args.__dict__)
 substitute_dict["ECLIS"] = ECLIS
 substitute_dict["LOG"] = args.OUTPUTLOG
 

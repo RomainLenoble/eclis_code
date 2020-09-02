@@ -210,9 +210,9 @@ echo "Listings will be available in directory $RELDIR/listings"
 if [ $from_hendrix -eq 0 ] ; then
     # if data are still stored on /scratch, compute and set input dir name
     if [ $NCRCAT -eq 0 ] && [ "$user" = "$(whoami)" ]; then
-        IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/$GROUP/${MIP}/${EXPID}/outputs/assembled}
+        input_dir=${IOXKEEPDIR:-/scratch/work/${user}/$GROUP/${MIP}/${EXPID}/outputs/assembled}
     else
-        IOXKEEPDIR=${IOXKEEPDIR:-/scratch/work/${user}/$GROUP/${MIP}/${EXPID}/outputs}
+        input_dir=${IOXKEEPDIR:-/scratch/work/${user}/$GROUP/${MIP}/${EXPID}/outputs}
     fi    # Set a working dir name if data dir belongs to another user
     if [ $user != $(whoami) ] ; then
 	# Cannot use default DATADIR, which we do not own
@@ -223,6 +223,7 @@ if [ $from_hendrix -eq 0 ] ; then
     fi
 else
   DATADIR=${DATADIR:-/scratch/work/$(whoami)/$GROUP/${MIP}/${EXPID}/outputs/assembled}
+  input_dir=$IOXOUTARCH
 fi
 
 if [ $from_hendrix -ne 0 ] || [ $user != $(whoami) ] ; then
@@ -251,12 +252,19 @@ if [[ $ONLY_MAKE_TRANSFER -eq 1 ]] ; then
   PRE_UPOSTPRO=""
 fi
 [ "$setx" = "set -x" ] && verbose=1 || verbose=0
+
+if [ $from_hendrix -ne 0 ] || [ $user != $(whoami) ] ; then
+  output_dir=$ALTOUTARCH
+else
+  output_dir=$IOXOUTARCH
+fi
+
 python $here/assemble_and_QC.py --must_ncrcat="$NCRCAT" --DONT_SEND="$DONT_SEND" --carry_on_ncrcat="$CARRY_ON" \
                                 --archive_user="$huser" --begin_date="$BEGIN_DATE" --end_date="$END_DATE" \
                                 -- EXPID="$EXPID" --RUNMAIL="$RUNMAIL" --patterns="$PATTERNS" --NCTIME="$NCTIME" \
-                                --PrePARE="$PREPARE" --PNQC="$PNQC" --IOXOUTARCH="$IOXOUTARCH" --RELDIR="$RELDIR" \
-                                --GROUP="$GROUP/$MIP" --ALTOUTARCH="$ALTOUTARCH" --DATADIR="$DATADIR" \
-                                --QC_is_blocking="$QC_is_blocking" --IOXKEEPDIR="$IOXKEEPDIR" \
+                                --PrePARE="$PREPARE" --PNQC="$PNQC" --output_dir="$output_dir" --RELDIR="$RELDIR" \
+                                --GROUP="$GROUP/$MIP" --DATADIR="$DATADIR" \
+                                --QC_is_blocking="$QC_is_blocking" --input_dir="$input_dir" \
                                 --DONT_SAVE_LIST="$DontSaveList" --ftserv_user="$FTUSER" --split_freq="$SPLIT_FREQ" \
                                 --PROJECT="$PROJECT" --OUTPUTLOG=$jobout \
                                 --LSAVEORIGINALS="$LSAVEORIGINALS" --verbose="$verbose" >> $jobout 2>&1
