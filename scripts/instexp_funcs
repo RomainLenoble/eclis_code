@@ -771,6 +771,7 @@ maxproc=${maxproc}
 maxproc_ftput=${maxproc_ftput}
 HDL=${HDL}
 PROJECT=${PROJECT}
+GEOM=${GEOM}
 testing=${testing}
 verbose=${verbose}
 on_fly=${on_fly}

@@ -19,7 +19,7 @@ command=""
 for att in $atts ; do command+=" -a $att,global,c,c,\"no parent\" " ; done
 
 set +e
-echo $(ls *.nc) | xargs -n1 -P${maxproc:-40} bash -c " for f ; do ncatted -O -h $command -a tracking_id,global,m,c,\"hdl:21.14100/\$(uuidgen)\" \$f || echo issue with \$f; done ; " bash
+echo $(ls *.nc) | xargs -n1 -P${maxproc:-40} bash -c " for f ; do ncatted -O -h $command -a tracking_id,global,m,c,\"hdl:${HDL}/\$(uuidgen)\" \$f || echo issue with \$f; done ; " bash
 rep=$?
 echo "xargs returns $rep"
 

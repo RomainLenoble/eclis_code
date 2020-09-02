@@ -14,7 +14,7 @@ import copy
 from .logger import get_logger
 
 
-def perform_post_processing(upostpro, datadir, expid, listings, maxproc, sji, log):
+def perform_post_processing(upostpro, datadir, expid, listings, hdl, geom, maxproc, sji, log):
     logger = get_logger()
     logger.info("User defined post-processing (after ncrcat): %s" % upostpro)
     test_upostpro = upostpro.split(" ")[-1]
@@ -28,6 +28,8 @@ def perform_post_processing(upostpro, datadir, expid, listings, maxproc, sji, lo
         subprocess_env["LISTINGS"] = listings
         subprocess_env["maxproc"] = str(maxproc)
         subprocess_env["sji"] = sji
+        subprocess_env["GEOM"] = geom
+        subprocess_env["HDL"] = hdl
         command_line = " ".join([upostpro, datadir])
         time_init = time.time()
         with open(log, "a") as log_fic:

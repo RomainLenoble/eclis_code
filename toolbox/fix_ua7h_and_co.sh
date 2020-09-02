@@ -32,7 +32,7 @@ for i in $issues ; do
 	if [[ $varinfile == *$var* ]] ; then
 	    # NetCDF var has wrong name -> rename without suffix
 	    ncrename -Oh -v ${var},${varwos} $m
-	    ncatted -Oh -a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $m
+	    ncatted -Oh -a tracking_id,global,m,c,"hdl:${HDL}/$(uuidgen)" $m
 	fi
 	# Rename file
 	mv $m ${m/$var/$varwos}

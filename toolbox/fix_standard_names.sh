@@ -17,7 +17,7 @@ cat > $script <<-'EOF'
 	var=$(echo $file | cut -d "_" -f 1)
 	ncatted -Oh \
 		-a standard_name,$var,o,c,"$new_standard_name" \
-		-a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $file 
+		-a tracking_id,global,m,c,"hdl:${HDL}/$(uuidgen)" $file
 	EOF
 chmod +x $script
 #

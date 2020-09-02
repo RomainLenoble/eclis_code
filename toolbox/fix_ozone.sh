@@ -9,5 +9,5 @@ for ofile in $* ; do
     fi
     ncatted -O -h \
 	    -a fixed_for_unit,global,o,i,1 \
-	    -a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $ofile
+	    -a tracking_id,global,m,c,"hdl:${HDL}/$(uuidgen)" $ofile
 done

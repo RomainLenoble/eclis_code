@@ -180,6 +180,8 @@ parser.add_argument(dest="maxproc_ftput", default=default_maxproc, type=check_in
                     action=CheckIntAction, help="Ftput max simultaneous processes")
 parser.add_argument(dest="HDL", default="21.14100",
                     help="...")
+parser.add_argument(dest="GEOM", default=None,
+                    help="Geometry of the files")
 parser.add_argument(dest="PROJECT", default="default",
                     help="Project name")
 parser.add_argument(dest="testing", default=False, type=check_bool,

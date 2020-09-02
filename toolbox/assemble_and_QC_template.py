@@ -65,6 +65,8 @@ maxproc_ftput = ${maxproc_ftput}  # Assemble and quality control max proc for ft
 logger.debug("maxproc_ftput: %s" % maxproc_ftput)
 hdl = ${HDL}  #
 logger.debug("hdl: %s" % hdl)
+geom = ${GEOM} # The geometry of the files
+logger.debug("geom: %s" % geom)
 project = ${PROJECT}  # The project for which the data files are produced
 logger.debug("project: %s" % project)
 testing = ${testing}  # Do not do the job, just write what would have been done
@@ -352,10 +354,10 @@ if pre_upostpro is not None:
     if ioxkeepdir is not None and must_ncrcat:
         for vtdir in vtdirs:
             perform_post_processing(upostpro=pre_upostpro, datadir=vtdir, expid=expid, listings=listings,
-                                    maxproc=maxproc, sji=sji, log=pre_upostpro_log)
+                                    maxproc=maxproc, sji=sji, log=pre_upostpro_log, geom=geom, hdl=hdl)
     else:
         perform_post_processing(upostpro=pre_upostpro, datadir=datadir, expid=expid, listings=listings, maxproc=maxproc,
-                                    sji=sji, log=pre_upostpro_log)
+                                    sji=sji, log=pre_upostpro_log, geom=geom, hdl=hdl)
     change_log_file(default=True)
     add_to_transfer_file(current_file=pre_upostpro_log, archive_dir=listings_arch_dir,
                          transfert_file=listings_to_save)
@@ -384,7 +386,7 @@ if upostpro is not None:
     logger.info("See dedicated log file for more information: %s" % upostpro_log)
     change_log_file(upostpro_log)
     perform_post_processing(upostpro=upostpro, datadir=datadir, expid=expid, listings=listings, maxproc=maxproc,
-                            sji=sji, log=upostpro_log)
+                            sji=sji, log=upostpro_log, geom=geom, hdl=hdl)
     change_log_file(default=True)
     add_to_transfer_file(current_file=upostpro_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
 

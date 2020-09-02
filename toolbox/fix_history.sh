@@ -9,7 +9,7 @@ cat <<'EOF' > $script
 	      ncatted -Oh \
 		      -a history,global,o,c,"none" \
 		      -a name,global,d,c,  \
-		      -a tracking_id,global,m,c,"hdl:21.14100/$(uuidgen)" $file || \
+		      -a tracking_id,global,m,c,"hdl:${HDL}/$(uuidgen)" $file || \
                 echo "Issue with $file"
 	done
 EOF
