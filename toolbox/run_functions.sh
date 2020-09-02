@@ -100,6 +100,7 @@
    archive_server=$6
    filenew=${7:-${file_archive}}
    action=${8:-"ln -f"}
+   action_alt="cp -f"
 
    archive_user=${FTPUTOPT:-$USER}
    path_archive=$(echo ${path_archive} | sed s/'^\~\/'/"\~${archive_user}\/"/g)
@@ -120,13 +121,13 @@
 
    if [[ ! -s "$path_local_filenew" ]] ; then
      if [[ -s "$path_ref_dir_filenew" ]] ; then
-       ${action} "$path_ref_dir_filenew" "$path_local_filenew"
+       ${action} "$path_ref_dir_filenew" "$path_local_filenew" || ${action_alt} "$path_ref_dir_filenew" "$path_local_filenew"
      else
        if [[ -s "$path_ref_dir_filearch" ]] ; then
-         ${action} "$path_ref_dir_filearch" "$path_local_filenew"
+         ${action} "$path_ref_dir_filearch" "$path_local_filenew" || ${action_alt} "$path_ref_dir_filearch" "$path_local_filenew"
        else
          if [[ -s "$path_archive_filearch" ]] ; then
-           ${action} "$path_archive_filearch" "$path_local_filenew"
+           ${action} "$path_archive_filearch" "$path_local_filenew" || ${action_alt} "$path_archive_filearch" "$path_local_filenew"
          else
            GETFOREIGN "${path_archive}/${file_archive}" "$path_local_filenew" "${archive_server}" "${file_get}"
          fi
