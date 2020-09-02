@@ -22,6 +22,7 @@ sys.stderr = sys.stdout
 exec(open("/usr/share/Modules/init/python.py").read())
 
 module("purge")
+module("add", "python/2.7.17")
 module("add", "intel/2018.5.274")
 module("add", "intelmpi/2018.5.274")
 module("add", "netcdf_par/4.7.1_V2")

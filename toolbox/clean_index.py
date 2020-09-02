@@ -28,10 +28,12 @@ alias = dict()
 mtime = os.path.getmtime(IOXINX)
 with open(IOXINX, 'r') as inx:
     for l in inx.readlines():
-        ln = l.split(' ')
-        if len(ln) == 1:
-            print("issue:", l)
-        alias[ln[0]] = ln[1].replace('\n', '')
+        if len(l) > 0:
+            ln = l.split(' ')
+            if len(ln) == 1:
+                print("issue:", l)
+            else:
+                alias[ln[0]] = ln[1].replace('\n', '')
 
 # For extracting filename segments
 regexp0 = r"(.*_)([0-9]{4,14})-([0-9]{4,14})(\.nc)"
