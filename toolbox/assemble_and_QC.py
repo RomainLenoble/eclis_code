@@ -136,39 +136,40 @@ parser.add_argument(dest="max_trials", default=5, type=check_int, action=CheckIn
 parser.add_argument(dest="OUTPUTLOG",
                     help="Output log file")
 # Add parameters relative to the job's settings
-parser.add_argument(dest="ELAPSFRONT_AQC", default="08:00:00", type=reformat_time_limit,
+parser_job = parser.add_argument_group()
+parser_job.add_argument(dest="ELAPSFRONT_AQC", default="08:00:00", type=reformat_time_limit,
                         help="Transfer job time limit")
 if current_server.startswith("belenos") or current_server.startswith("taranis"):
     default_memfront = "2Gb"
 else:
     default_memfront = "100Mb"
-parser.add_argument(dest="MEMFRONT_AQC", default=default_memfront,
+parser_job.add_argument(dest="MEMFRONT_AQC", default=default_memfront,
                         help="Transfer job memory limit")
-parser.add_argument(dest="ELAPS_AQC", default=1440, type=reformat_time_limit,
+parser_job.add_argument(dest="ELAPS_AQC", default=1440, type=reformat_time_limit,
                         help="Compute job time limit")
 if current_server.startswith("belenos") or current_server.startswith("taranis"):
     default_mem = "240Gb"
 else:
     default_mem = "60Gb"
-parser.add_argument(dest="MEM_AQC", default=default_mem,
+parser_job.add_argument(dest="MEM_AQC", default=default_mem,
                         help="Compute job memory limit")
-parser.add_argument(dest="QOS_AQC", default="normal",
+parser_job.add_argument(dest="QOS_AQC", default="normal",
                         help="Compute job Quality Of Service")
 if current_server.startswith("belenos") or current_server.startswith("taranis"):
     default_queue = "normal256"
 else:
     default_queue = "normal64"
-parser.add_argument(dest="QUEUE_AQC", default=default_queue,
+parser_job.add_argument(dest="QUEUE_AQC", default=default_queue,
                         help="Compute job queue")
-parser.add_argument(dest="TASKSPN_AQC", default=1, type=check_int, action=CheckIntAction,
+parser_job.add_argument(dest="TASKSPN_AQC", default=1, type=check_int, action=CheckIntAction,
                         help="Compute job tasks per node")
-parser.add_argument(dest="NNP_AQC", default=40, type=check_int, action=CheckIntAction,
+parser_job.add_argument(dest="NNP_AQC", default=40, type=check_int, action=CheckIntAction,
                         help="Compute job ...")
-parser.add_argument(dest="NPROC_AQC", default=1, type=check_int, action=CheckIntAction,
+parser_job.add_argument(dest="NPROC_AQC", default=1, type=check_int, action=CheckIntAction,
                         help="Compute job process number")
-parser.add_argument(dest="NN_AQC", default=1, type=check_int, action=CheckIntAction,
+parser_job.add_argument(dest="NN_AQC", default=1, type=check_int, action=CheckIntAction,
                         help="Compute job node number")
-parser.add_argument(dest="ACCOUNT", default="",
+parser_job.add_argument(dest="ACCOUNT", default="",
                         help="Other account to be used (e.g. mgie)")
 if current_server.startswith("beaufix") or current_server.startswith("prolix") or current_server.startswith("belenos") \
         or current_server.startswith("taranis"):
