@@ -15,6 +15,22 @@ import re
 import sys
 
 
+class CustomedArgumentGroup(argparse._ArgumentGroup):
+
+    def __init__(self, container, title=None, description=None, **kwargs):
+        self.conf_dict = container.conf_dict.copy()
+        super(CustomedArgumentGroup, self).__init__(container, title=title, description=description, **kwargs)
+
+    def add_argument(self, *args, **kwargs):
+        if "dest" in kwargs:
+            dest = kwargs.get("dest")
+            if dest in self.conf_dict and self.conf_dict[dest]["value"] is not None:
+                kwargs["default"] = self.conf_dict[dest]["value"]
+            super(CustomedArgumentGroup, self).add_argument("--{}".format(dest), *args, **kwargs)
+        else:
+            super(CustomedArgumentGroup, self).add_argument(*args, **kwargs)
+
+
 class CustomedDictArgumentParser(argparse.ArgumentParser):
 
     def __init__(self, **kwargs):
@@ -31,6 +47,11 @@ class CustomedDictArgumentParser(argparse.ArgumentParser):
             super(CustomedDictArgumentParser, self).add_argument("--{}".format(dest), *args, **kwargs)
         else:
             super(CustomedDictArgumentParser, self).add_argument(*args, **kwargs)
+
+    def add_argument_group(self, *args, **kwargs):
+        group = CustomedArgumentGroup(self, *args, **kwargs)
+        self._action_groups.append(group)
+        return group
 
     def _print_message(self, message, file=None):
         if self.allow_print_help:

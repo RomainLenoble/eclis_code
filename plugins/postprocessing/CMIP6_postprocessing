@@ -19,23 +19,24 @@ with open(init_args.conf_file, "a") as fic:
 
 [ PLUGIN_POSTPRO_INSTALL ]
 
-parser.add_argument(dest="QC_is_blocking", default=True, type=check_bool,
-                    help="Should the quality control check be blocking or not?"
-                         "Change to 0 under your own responsibility")
-parser.add_argument(dest="PrePARE", type=check_none_or_other,
-                    help="PrePARE script to be used")
-parser.add_argument(dest="prepare_excluded_files", type=check_none_or_other,
-                    help="Files that should be excluded from prepare launch")
-parser.add_argument(dest="lfix_stdnames", default=0, type=check_int,
-                    action=CheckIntAction, help="...")
-parser.add_argument(dest="NCTIME", type=check_none_or_other,
-                    help="NCTIME quality control script to be used")
-parser.add_argument(dest="nctime_excluded_files", type=check_none_or_other,
-                    help="Files that should be excluded from nctime launch")
-parser.add_argument(dest="nctime_max_proc", default=10, type=check_int,
-                    action=CheckIntAction, help="Max proc number for NCTIME")
-parser.add_argument(dest="PNQC", type=check_none_or_other,
-                    help="PNQC script to be used")
+QC_parser = parser.add_argument_group(title="Quality control settings")
+QC_parser.add_argument(dest="QC_is_blocking", default=True, type=check_bool,
+                       help="Should the quality control check be blocking or not?"
+                            "Change to 0 under your own responsibility")
+QC_parser.add_argument(dest="PrePARE", type=check_none_or_other,
+                       help="PrePARE script to be used")
+QC_parser.add_argument(dest="prepare_excluded_files", type=check_none_or_other,
+                       help="Files that should be excluded from prepare launch")
+QC_parser.add_argument(dest="lfix_stdnames", default=0, type=check_int,
+                       action=CheckIntAction, help="...")
+QC_parser.add_argument(dest="NCTIME", type=check_none_or_other,
+                       help="NCTIME quality control script to be used")
+QC_parser.add_argument(dest="nctime_excluded_files", type=check_none_or_other,
+                       help="Files that should be excluded from nctime launch")
+QC_parser.add_argument(dest="nctime_max_proc", default=10, type=check_int,
+                       action=CheckIntAction, help="Max proc number for NCTIME")
+QC_parser.add_argument(dest="PNQC", type=check_none_or_other,
+                       help="PNQC script to be used")
 
 [ PLUGIN_POSTPRO_POST_INSTALL ]
 
