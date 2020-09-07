@@ -63,30 +63,29 @@ current_user = getpass.getuser()
 print_help = False
 
 parser = CustomedDictArgumentParser(allow_print_help=False)
-init_parser = parser.add_argument_group(title="Main settings")
-init_parser.add_argument("--EXPID", required=True,
-                         help="Id of the experiment")
-init_parser.add_argument("--GROUP", required=True,
-                         help="Group of the experiment")
-init_parser.add_argument("--conf_file",
-                         help="Configuration file")
-init_parser.add_argument("--user", default=os.environ.get("user", current_user),
-                         help="User who does the simulation")
-init_parser.add_argument("--RELDIR", default=os.environ.get("RELDIR", None), type=check_none_or_other,
-                         help="Relance directory")
-init_parser.add_argument("--WORKDIR", default=os.environ.get("WORKDIR", None), type=check_none_or_other,
-                         help="Directory in which the treatment will be done")
-init_parser.add_argument("--PLUGINS_POSTPRO", action="append",
-                         help="Plugins associated with post-processing")
-init_parser.add_argument("-x", dest="verbose", default=False, type=check_bool,
-                         help="Use verbose mode?")
-init_parser.add_argument("--source_conf_file",
-                         help="Configuration file from source experiment")
-init_parser.add_argument("--SOURCE_RELDIR", default=os.environ.get("SOURCE_RELDIR", None), type=check_none_or_other,
-                         help="Source relance directory")
-init_parser.add_argument("--keys_from_source_conf_file", action="append",
-                         default=os.environ.get("keys_from_source_conf_file", list()),
-                         help="Keys that should be taken from source conf file")
+parser.add_argument("--EXPID", required=True,
+                    help="Id of the experiment")
+parser.add_argument("--GROUP", required=True,
+                    help="Group of the experiment")
+parser.add_argument("--conf_file",
+                    help="Configuration file")
+parser.add_argument("--user", default=os.environ.get("user", current_user),
+                    help="User who does the simulation")
+parser.add_argument("--RELDIR", default=os.environ.get("RELDIR", None), type=check_none_or_other,
+                    help="Relance directory")
+parser.add_argument("--WORKDIR", default=os.environ.get("WORKDIR", None), type=check_none_or_other,
+                    help="Directory in which the treatment will be done")
+parser.add_argument("--PLUGINS_POSTPRO", action="append",
+                    help="Plugins associated with post-processing")
+parser.add_argument("-x", dest="verbose", default=False, action="store_true",
+                    help="Use verbose mode?")
+parser.add_argument("--source_conf_file",
+                    help="Configuration file from source experiment")
+parser.add_argument("--SOURCE_RELDIR", default=os.environ.get("SOURCE_RELDIR", None), type=check_none_or_other,
+                    help="Source relance directory")
+parser.add_argument("--keys_from_source_conf_file", action="append",
+                    default=os.environ.get("keys_from_source_conf_file", list()),
+                    help="Keys that should be taken from source conf file")
 init_args, remaining_args = parser.parse_known_args()
 
 if init_args:
@@ -170,7 +169,7 @@ experiment_parser.add_argument(dest="PROJECT", default="default", type=check_non
                                help="Project name")
 experiment_parser.add_argument(dest="GEOM", type=check_none_or_other,
                                help="Geometry of the files")
-experiment_parser.add_argument(dest="HDL", default="21.14100", type=check_none_or_other,
+experiment_parser.add_argument(dest="HDL", default="21.14100", type=check_none_or_other, hide=True,
                                help="HDL value associated with the project")
 experiment_parser.add_argument(dest="RUNMAIL", type=check_none_or_other,
                                help="E-mail to which info on the run of Assemble and QC should be sent")
@@ -202,7 +201,7 @@ postpro_parser.add_argument(dest="pre_upostpro", type=check_none_or_other,
 archive_parser = parser.add_argument_group(title="Archive settings")
 archive_parser.add_argument(dest="output_dir", type=check_none_or_other,
                             help="Directory where post-processed data will be put on archive server")
-archive_parser.add_argument(dest="listings_output_dir", type=check_none_or_other,
+archive_parser.add_argument(dest="listings_output_dir", type=check_none_or_other, hide=True,
                             help="Directory where listings will be put on archive server")
 archive_parser.add_argument(dest="archive_user", default=current_user, type=check_none_or_other,
                             help="User on the archive server")
@@ -210,18 +209,18 @@ archive_parser.add_argument(dest="ftserv_user", default=current_user, type=check
                             help="User for ftserv")
 archive_parser.add_argument(dest="archive_server", default="hendrix.meteo.fr",
                             help="Name of the archive server")
-archive_parser.add_argument(dest="DONT_SEND", default=False, type=check_bool,
+archive_parser.add_argument(dest="DONT_SEND", default=False, type=check_bool, hide=True,
                             help="For the rare case one doesn't want to archive post-processed files")
-archive_parser.add_argument(dest="LSAVEORIGINALS", default=True, type=check_bool,
+archive_parser.add_argument(dest="LSAVEORIGINALS", default=True, type=check_bool, hide=True,
                             help="If working with data from local dir, default is to save a copy after assembling "
                                  "(if any) and before post-pro")
-archive_parser.add_argument(dest="originals_output_dir", type=check_none_or_other,
+archive_parser.add_argument(dest="originals_output_dir", type=check_none_or_other, hide=True,
                             help="Directory where original data will be put on archive server")
-archive_parser.add_argument(dest="max_trials", default=5, type=check_int, action=CheckIntAction,
+archive_parser.add_argument(dest="max_trials", default=5, type=check_int, action=CheckIntAction, hide=True,
                             help="Max trials number for archive server transfer")
-archive_parser.add_argument(dest="DONT_SAVE_LIST", type=check_none_or_other,
+archive_parser.add_argument(dest="DONT_SAVE_LIST", type=check_none_or_other, hide=True,
                             help="File containing the list of files not to save")
-archive_parser.add_argument(dest="DONT_SAVE_DIR", type=check_none_or_other,
+archive_parser.add_argument(dest="DONT_SAVE_DIR", type=check_none_or_other, hide=True,
                             help="Directory in which files not to save will be moved")
 
 # Add parameters for job settings
@@ -242,39 +241,39 @@ else:
     default_mem = "60Gb"
 job_parser.add_argument(dest="MEM_AQC", default=default_mem,
                         help="Compute job memory limit")
-job_parser.add_argument(dest="QOS_AQC", default="normal",
+job_parser.add_argument(dest="QOS_AQC", default="normal", hide=True,
                         help="Compute job Quality Of Service")
 if current_server.startswith("belenos") or current_server.startswith("taranis"):
     default_queue = "normal256"
 else:
     default_queue = "normal64"
-job_parser.add_argument(dest="QUEUE_AQC", default=default_queue,
+job_parser.add_argument(dest="QUEUE_AQC", default=default_queue, hide=True,
                         help="Compute job queue")
-job_parser.add_argument(dest="TASKSPN_AQC", default=1, type=check_int, action=CheckIntAction,
+job_parser.add_argument(dest="TASKSPN_AQC", default=1, type=check_int, action=CheckIntAction, hide=True,
                         help="Compute job tasks per node")
-job_parser.add_argument(dest="NNP_AQC", default=40, type=check_int, action=CheckIntAction,
+job_parser.add_argument(dest="NNP_AQC", default=40, type=check_int, action=CheckIntAction, hide=True,
                         help="Compute job ...")
-job_parser.add_argument(dest="NPROC_AQC", default=1, type=check_int, action=CheckIntAction,
+job_parser.add_argument(dest="NPROC_AQC", default=1, type=check_int, action=CheckIntAction, hide=True,
                         help="Compute job process number")
-job_parser.add_argument(dest="NN_AQC", default=1, type=check_int, action=CheckIntAction,
+job_parser.add_argument(dest="NN_AQC", default=1, type=check_int, action=CheckIntAction, hide=True,
                         help="Compute job node number")
-job_parser.add_argument(dest="ACCOUNT", default="",
+job_parser.add_argument(dest="ACCOUNT", default="", hide=True,
                         help="Other account to be used (e.g. mgie)")
 if current_server.startswith("beaufix") or current_server.startswith("prolix") or current_server.startswith("belenos") \
         or current_server.startswith("taranis"):
     default_maxproc = 40
 else:
     default_maxproc = 1
-job_parser.add_argument(dest="maxproc", default=default_maxproc, type=check_int,
+job_parser.add_argument(dest="maxproc", default=default_maxproc, type=check_int, hide=True,
                         action=CheckIntAction, help="Compute job max process")
-job_parser.add_argument(dest="maxproc_ftput", default=default_maxproc, type=check_int,
+job_parser.add_argument(dest="maxproc_ftput", default=default_maxproc, type=check_int, hide=True,
                         action=CheckIntAction, help="Ftput max simultaneous processes")
 
 # Add parameters for run settings
 run_parser = parser.add_argument_group("Run settings")
-run_parser.add_argument(dest="on_fly", default=False, type=check_bool,
+run_parser.add_argument(dest="on_fly", default=False, type=check_bool, hide=True,
                         help="Is post-processing done on the fly?")
-run_parser.add_argument(dest="listings_dir", type=check_none_or_other,
+run_parser.add_argument(dest="listings_dir", type=check_none_or_other, hide=True,
                         help="Directory where listings will be put on server")
 run_parser.add_argument(dest="DATADIR", type=check_none_or_other,
                         help="Directory in which the data will be placed on the current server")
@@ -282,9 +281,9 @@ run_parser.add_argument(dest="RAZ_DATADIR", default=False, type=check_bool,
                         help="When getting files from hendrix, default is to re-use already dowloaded data")
 run_parser.add_argument(dest="CAN_ERASE_DATADIR", default=False, type=check_bool,
                         help="Can the data directory be deleted once assemble and QC is finished?")
-run_parser.add_argument(dest="testing", default=False, type=check_bool,
+run_parser.add_argument(dest="testing", default=False, type=check_bool, hide=True,
                         help="Use testing mode?")
-run_parser.add_argument(dest="OUTPUTLOG",
+run_parser.add_argument(dest="OUTPUTLOG", hide=True,
                         help="Output log file")
 
 

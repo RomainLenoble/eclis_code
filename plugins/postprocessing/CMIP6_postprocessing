@@ -32,15 +32,15 @@ QC_parser.add_argument(dest="QC_is_blocking", default=True, type=check_bool,
                             "Change to 0 under your own responsibility")
 QC_parser.add_argument(dest="PrePARE", type=check_none_or_other,
                        help="PrePARE script to be used")
-QC_parser.add_argument(dest="prepare_excluded_files", type=check_none_or_other,
+QC_parser.add_argument(dest="prepare_excluded_files", type=check_none_or_other, hide=True,
                        help="Files that should be excluded from prepare launch")
-QC_parser.add_argument(dest="lfix_stdnames", default=0, type=check_int,
+QC_parser.add_argument(dest="lfix_stdnames", default=0, type=check_int, hide=True,
                        action=CheckIntAction, help="...")
 QC_parser.add_argument(dest="NCTIME", type=check_none_or_other,
                        help="NCTIME quality control script to be used")
-QC_parser.add_argument(dest="nctime_excluded_files", type=check_none_or_other,
+QC_parser.add_argument(dest="nctime_excluded_files", type=check_none_or_other, hide=True,
                        help="Files that should be excluded from nctime launch")
-QC_parser.add_argument(dest="nctime_max_proc", default=10, type=check_int,
+QC_parser.add_argument(dest="nctime_max_proc", default=10, type=check_int, hide=True,
                        action=CheckIntAction, help="Max proc number for NCTIME")
 QC_parser.add_argument(dest="PNQC", type=check_none_or_other,
                        help="PNQC script to be used")

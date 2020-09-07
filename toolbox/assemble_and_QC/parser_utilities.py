@@ -19,9 +19,13 @@ class CustomedArgumentGroup(argparse._ArgumentGroup):
 
     def __init__(self, container, title=None, description=None, **kwargs):
         self.conf_dict = container.conf_dict.copy()
+        self.container = container
         super(CustomedArgumentGroup, self).__init__(container, title=title, description=description, **kwargs)
 
     def add_argument(self, *args, **kwargs):
+        hide = kwargs.pop("hide", False)
+        if hide and not self.container.add_verbose:
+            kwargs["help"] = argparse.SUPPRESS
         if "dest" in kwargs:
             dest = kwargs.get("dest")
             if dest in self.conf_dict and self.conf_dict[dest]["value"] is not None:
@@ -36,10 +40,14 @@ class CustomedDictArgumentParser(argparse.ArgumentParser):
     def __init__(self, **kwargs):
         self.conf_dict = kwargs.pop("conf_dict", dict())
         self.allow_print_help = kwargs.pop("allow_print_help", True)
+        self.add_verbose = True
         kwargs["formatter_class"] = argparse.ArgumentDefaultsHelpFormatter
         super(CustomedDictArgumentParser, self).__init__(**kwargs)
 
     def add_argument(self, *args, **kwargs):
+        hide = kwargs.pop("hide", False)
+        if hide and not self.add_verbose:
+            kwargs["help"] = argparse.SUPPRESS
         if "dest" in kwargs:
             dest = kwargs.get("dest")
             if dest in self.conf_dict and self.conf_dict[dest]["value"] is not None:
@@ -68,6 +76,8 @@ class CustomedDictArgumentParser(argparse.ArgumentParser):
             return super(CustomedDictArgumentParser, self).parse_known_args(args=args, namespace=namespace)
         else:
             args = [elt for elt in args if elt not in ["--help", "-h"]]
+            if "-x" not in args and "-v" not in args and "--verbose" not in args:
+                self.add_verbose = False
             try:
                 return super(CustomedDictArgumentParser, self).parse_known_args(args=args, namespace=namespace)
             except:
