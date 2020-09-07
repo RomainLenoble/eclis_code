@@ -15,6 +15,8 @@ import sys
 import inspect
 import re
 from datetime import datetime
+import copy
+import glob
 
 import six
 import collections
@@ -263,6 +265,43 @@ def write_conf_file(conf_values, comment, filename):
             if len(conf_values[key]["comment"]) > 0:
                 fic.write("\n".join(conf_values[key]["comment"]))
             fic.write("\n{}={}\n\n".format(key, value2string(conf_values[key]["value"])))
+
+
+def find_conf_file(filename):
+    files_found = glob.glob(filename + ".*")
+    if len(files_found) == 0:
+        files_found = None
+    elif len(files_found) == 1:
+        files_found = files_found[0]
+    else:
+        list_numbers = list()
+        match_regexp = re.compile("^(.*).postpro.(?P<nb>\d+)$")
+        for elt in files_found:
+            match_elt = match_regexp.match(elt)
+            if match_elt:
+                list_numbers.append(int(match_elt.groupdict()["nb"]))
+        files_found = filename + ".%s" % (sorted(list_numbers[-1]))
+    return files_found
+
+
+def find_default_conf_values(conf_file, source_conf_file, keys_from_source_conf_file):
+    if conf_file is not None and os.path.isfile(conf_file):
+        conf_dict, comments = read_conf_file(conf_file)
+    else:
+        conf_dict = dict()
+        comments = list()
+    if source_conf_file is not None and source_conf_file != conf_file and os.path.isfile(source_conf_file):
+        source_conf_dict, source_comments = read_conf_file(source_conf_file)
+    else:
+        source_conf_dict = dict()
+        source_comments = list()
+    rep_dict = dict()
+    for key in set(list(conf_dict) + list(source_conf_dict)):
+        if key in keys_from_source_conf_file and key in source_conf_dict:
+            rep_dict[key] = copy.deepcopy(source_conf_dict[key])
+        elif key in conf_dict:
+            rep_dict[key] = copy.deepcopy(conf_dict[key])
+    return rep_dict, comments
 
 
 def exec_file(filename, global_vars=globals(), local_vars=locals()):

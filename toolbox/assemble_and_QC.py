@@ -16,6 +16,7 @@ from io import open
 import six
 import getpass
 import copy
+import glob
 
 
 # --------------------------------------------------------------------
@@ -43,7 +44,8 @@ print("PATH=%s" % os.environ["PATH"])
 # Change the environment to use mtool
 # --------------------------------------------------------------------
 from cm_environment import set_eclis_environment
-from toolbox.assemble_and_QC.utilities import read_conf_file, write_conf_file, exec_file, get_default_value
+from toolbox.assemble_and_QC.utilities import find_default_conf_values, write_conf_file, exec_file, get_default_value, \
+    find_conf_file
 from toolbox.assemble_and_QC.parser_utilities import reformat_time_limit, check_bool, check_int, check_none_or_other, \
     CheckIntAction, CustomedDictArgumentParser, format_string, plugins_management
 
@@ -76,25 +78,48 @@ init_parser.add_argument("--WORKDIR", default=os.environ.get("WORKDIR", None), t
                          help="Directory in which the treatment will be done")
 init_parser.add_argument("--PLUGINS_POSTPRO", action="append",
                          help="Plugins associated with post-processing")
+init_parser.add_argument("-x", dest="verbose", default=False, type=check_bool,
+                         help="Use verbose mode?")
+init_parser.add_argument("--source_conf_file",
+                         help="Configuration file from source experiment")
+init_parser.add_argument("--SOURCE_RELDIR", default=os.environ.get("SOURCE_RELDIR", None), type=check_none_or_other,
+                         help="Source relance directory")
+init_parser.add_argument("--keys_from_source_conf_file", action="append",
+                         default=os.environ.get("keys_from_source_conf_file", list()),
+                         help="Keys that should be taken from source conf file")
 init_args, remaining_args = parser.parse_known_args()
 
 if init_args:
+    if init_args.SOURCE_RELDIR is None:
+        init_args.SOURCE_RELDIR = os.sep.join([os.path.expanduser("~{}".format(init_args.user)), "relances",
+                                               init_args.GROUP, init_args.EXPID])
     if init_args.RELDIR is None:
         if current_user == init_args.user:
-            init_args.RELDIR = os.sep.join([os.path.expanduser("~"), "relances", init_args.GROUP, init_args.EXPID])
+            init_args.RELDIR = init_args.SOURCE_RELDIR
         else:
             init_args.RELDIR = os.sep.join([init_args.WORKDIR, init_args.GROUP, init_args.EXPID, "postpros"])
-            if not os.path.isdir(init_args.RELDIR):
-                os.makedirs(init_args.RELDIR)
+    if not os.path.isdir(init_args.RELDIR):
+        os.makedirs(init_args.RELDIR)
 
     if init_args.conf_file is None:
-        init_args.conf_file = os.sep.join([init_args.RELDIR, init_args.EXPID + ".postpro"])
+        init_args.conf_file = find_conf_file(os.sep.join([init_args.RELDIR, init_args.EXPID + ".postpro"]))
+    if init_args.source_conf_file is None:
+        init_args.conf_file = find_conf_file(os.sep.join([init_args.SOURCE_RELDIR, init_args.EXPID + ".postpro"]))
 
-    if os.path.isfile(init_args.conf_file):
-        conf_dict, comments = read_conf_file(init_args.conf_file)
-    else:
-        conf_dict = dict()
-        comments = list()
+    if init_args.keys_from_source_conf_file is None:
+        init_args.keys_from_source_conf_file = list()
+    for elt in init_args.keys_from_source_conf_file:
+        tmp_elt = [c for c in elt.split(" ") if len(c) > 0]
+        if len(tmp_elt) == 0:
+            init_args.keys_from_source_conf_file.pop(elt)
+        elif len(tmp_elt) > 1:
+            init_args.keys_from_source_conf_file.pop(elt)
+            init_args.keys_from_source_conf_file.extend(tmp_elt)
+    init_args.keys_from_source_conf_file.extend(["PLUGINS_POSTPRO", "patterns", "begin_date", "end_date", "PROJECT",
+                                                 "GEOM", "HDL", "split_freq", "upostpro", "pre_upostpro"])
+
+    conf_dict, comments = find_default_conf_values(init_args.conf_file, init_args.source_conf_file,
+                                                   init_args.keys_from_source_conf_file)
 
     if init_args.PLUGINS_POSTPRO is None:
         init_args.PLUGINS_POSTPRO = list()
@@ -259,8 +284,6 @@ run_parser.add_argument(dest="CAN_ERASE_DATADIR", default=False, type=check_bool
                         help="Can the data directory be deleted once assemble and QC is finished?")
 run_parser.add_argument(dest="testing", default=False, type=check_bool,
                         help="Use testing mode?")
-run_parser.add_argument("-x", dest="verbose", default=False, type=check_bool,
-                        help="Use verbose mode?")
 run_parser.add_argument(dest="OUTPUTLOG",
                         help="Output log file")
 

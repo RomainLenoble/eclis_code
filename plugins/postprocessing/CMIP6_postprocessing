@@ -16,6 +16,13 @@ with open(init_args.conf_file, "a") as fic:
                                 "lfix_stdnames={}".format(os.environ.get("lfix_stdnames", "")),
                                 ]) + "\n")
 
+keys_from_source_conf_file = " NCTIME, nctime_excluded_files nctime_max_proc PNQC, FIX_OZONE PrePARE " \
+                             "prepare_excluded_files lfix_stdnames"
+if "keys_from_source_conf_file" in os.environ:
+    os.environ["keys_from_source_conf_file"] +=  keys_from_source_conf_file
+else:
+    os.environ["keys_from_source_conf_file"] = keys_from_source_conf_file
+
 
 [ PLUGIN_POSTPRO_INSTALL ]
 

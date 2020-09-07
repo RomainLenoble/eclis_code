@@ -744,8 +744,8 @@ fi
 
 
 write_postpro_conf_file () {
-rm -f ${RELDIR}/${EXPID}.postpro
-cat <<-EOF >> ${RELDIR}/${EXPID}.postpro
+rm -f ${RELDIR}/${EXPID}.postpro.*
+cat <<-EOF >> ${RELDIR}/${EXPID}.postpro.0
 # Post-processing configuration file
 # It is created at install and updated each time a post-processing is launched
 # with different arguments
@@ -787,6 +787,7 @@ listings_output_dir=${DIR_LISTING}
 originals_output_dir=${originals_output_dir}
 DATADIR=${DATADIR}
 RELDIR=${RELDIR}
+SOURCE_RELDIR=${SOURCE_RELDIR}
 WORKDIR=${WORKDIR}
 RAZ_DATADIR=${RAZ_DATADIR}
 CAN_ERASE_DATADIR=${CAN_ERASE_DATADIR}
