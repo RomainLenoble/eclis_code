@@ -45,7 +45,7 @@ print("PATH=%s" % os.environ["PATH"])
 # --------------------------------------------------------------------
 from cm_environment import set_eclis_environment
 from toolbox.assemble_and_QC.utilities import find_default_conf_values, write_conf_file, exec_file, get_default_value, \
-    find_conf_file
+    find_conf_file, read_expid_conf_file
 from toolbox.assemble_and_QC.parser_utilities import reformat_time_limit, check_bool, check_int, check_none_or_other, \
     CheckIntAction, CustomedDictArgumentParser, format_string, plugins_management
 
@@ -101,9 +101,11 @@ if init_args:
         os.makedirs(init_args.RELDIR)
 
     if init_args.conf_file is None:
-        init_args.conf_file = find_conf_file(os.sep.join([init_args.RELDIR, init_args.EXPID + ".postpro"]))
+        init_args.conf_file, next_conf_file = find_conf_file(os.sep.join([init_args.RELDIR,
+                                                                          init_args.EXPID + ".postpro"]))
     if init_args.source_conf_file is None:
-        init_args.conf_file = find_conf_file(os.sep.join([init_args.SOURCE_RELDIR, init_args.EXPID + ".postpro"]))
+        init_args.source_conf_file, tmp = find_conf_file(os.sep.join([init_args.SOURCE_RELDIR,
+                                                                      init_args.EXPID + ".postpro"]))
 
     if init_args.keys_from_source_conf_file is None:
         init_args.keys_from_source_conf_file = list()
@@ -152,16 +154,16 @@ parser.allow_print_help = True
 
 # Add parameters for input data settings
 data_parser = parser.add_argument_group(title="Input data settings")
-data_parser.add_argument(dest="from_archive", type=check_bool, default=False,
+data_parser.add_argument(dest="from_archive", action="store_true", default=False,
                          help="Should data be get from archive server")
 data_parser.add_argument(dest="input_dir", type=check_none_or_other,
                          help="Directory where input data can be found")
 data_parser.add_argument(dest="patterns", action="append", default=list(),
-                         help="Patterns of the files to be post-processed")
+                         help="Patterns of the files to be post-processed (python-like regexp)")
 data_parser.add_argument(dest="begin_date", type=check_none_or_other,
-                         help="Begin date of the data to post-process")
+                         help="Begin date of the data to post-process (format YYYY[MM[DD[HH[MM[SS]]]]])")
 data_parser.add_argument(dest="end_date", type=check_none_or_other,
-                         help="End date of the data to post-process")
+                         help="End date of the data to post-process (format YYYY[MM[DD[HH[MM[SS]]]]])")
 
 # Add parameters for experiment settings
 experiment_parser = parser.add_argument_group(title="Experiment settings")
@@ -176,7 +178,7 @@ experiment_parser.add_argument(dest="RUNMAIL", type=check_none_or_other,
 
 # Add parameters for ncrcatting settings
 ncrcatting_parser = parser.add_argument_group(title="Ncrcatting settings")
-ncrcatting_parser.add_argument(dest="must_ncrcat", default=False, type=check_bool,
+ncrcatting_parser.add_argument(dest="must_ncrcat", default=True, type=check_bool,
                                help="Should we assemble data from subdirs before any other task?")
 ncrcatting_parser.add_argument(dest="carry_on_ncrcat", default=False, type=check_bool,
                                help="Should a begun ncr-catting be carried on?")
@@ -295,7 +297,9 @@ args = parser.parse_args()
 
 if init_args:
     args.RELDIR = init_args.RELDIR
+    args.SOURCE_RELDIR = init_args.SOURCE_RELDIR
     args.conf_file = init_args.conf_file
+    args.source_conf_file = init_args.source_conf_file
     args.PLUGINS_POSTPRO = init_args.PLUGINS_POSTPRO
 else:
     exit(1)
@@ -329,10 +333,16 @@ if isinstance(args.begin_date, six.string_types) and args.begin_date in ["", "No
     args.begin_date = None
 if isinstance(args.end_date, six.string_types) and args.end_date in ["", "None"]:
     args.begin_date = None
-if args.dont_save_list == "None":
-    args.dont_save_list = None
-if args.dont_save_dir == "None":
-    args.dont_save_dir = None
+if args.DONT_SAVE_LIST == "None":
+    args.DONT_SAVE_LIST = None
+if args.DONT_SAVE_DIR == "None":
+    args.DONT_SAVE_DIR = None
+if args.output_dir is None:
+    if args.from_archive:
+        args.output_dir = os.sep.join(["", "home", args.archive_user, args.GROUP, args.EXPID, "iox",
+                                       "output_postprocessed"])
+    else:
+        args.output_dir = os.sep.join(["", "home", args.archive_user, args.GROUP, args.EXPID, "iox", "output"])
 if args.output_dir.startswith("~"):
     args.output_dir = args.output_dir.replace("~", "/home/{}".format(args.archive_user), 1)
 if args.listings_output_dir is None:
@@ -341,13 +351,20 @@ if args.listings_dir is None:
     args.listings_dir = os.sep.join([args.RELDIR, "listings"])
 if args.originals_output_dir is None:
     args.originals_output_dir = os.sep.join([args.output_dir, "..", "output_originals"])
-if args.datadir is None:
+if args.input_dir is None:
     if args.from_archive:
-        args.datadir = os.sep.join([args.workdir, "postpro{}".format(args.output_dir.replace(os.sep, "%"))])
-    elif args.must_ncrcat:
-        args.datadir = os.sep.join([args.input_dir, "assembled"])
+        args.input_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOXOUTARCH")
     else:
-        args.datadir = args.input_dir
+        args.input_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOXKEEPDIR")
+if args.DATADIR is None:
+    if args.from_archive:
+        args.DATADIR = os.sep.join([args.RELDIR, "postpro{}".format(args.output_dir.replace(os.sep, "%"))])
+    elif args.user != current_user:
+        args.DATADIR = os.sep.join([args.RELDIR, "assembled"])
+    elif args.must_ncrcat:
+        args.DATADIR = os.sep.join([args.input_dir, "assembled"])
+    else:
+        args.DATADIR = args.input_dir
 
 
 PLUGIN_POSTPRO_POST_INSTALL = os.sep.join([plugins_dir, "POSTPRO_POST_INSTALL"])
@@ -364,12 +381,12 @@ if args.OUTPUTLOG is None:
         os.makedirs(os.path.dirname(args.OUTPUTLOG))
 
 
-substitute_dict = copy.deppcopy(args.__dict__)
+substitute_dict = copy.deepcopy(args.__dict__)
 substitute_dict["ECLIS"] = ECLIS
 substitute_dict["LOG"] = args.OUTPUTLOG
 
 substitute_dict, conf_dict = get_default_value(substitute_dict, conf_dict)
-write_conf_file(conf_dict, comments, args.conf_file)
+write_conf_file(conf_dict, comments, next_conf_file)
 
 
 substitute_dict = format_string(substitute_dict)

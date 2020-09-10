@@ -90,20 +90,13 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
 
     del files_list
 
-    # Deal with fixed fields
-    logger.info("%s: Deal with fixed fields" % prefix_log)
-    if upostpro is not None and upostpro not in ["no", ]:
-        fix_dir = output_dir
-    else:
-        fix_dir = os.path.sep.join([output_dir, "fixed_fields"])
-        os.makedirs(fix_dir)
     # Check this condition... Where the fixed fields should be put in the other cases?
     for var in fix_files_dict:
         for freq in fix_files_dict[var]:
             for grid in fix_files_dict[var][freq]:
                 for a_file in fix_files_dict[var][freq][grid]:
-                    logger.debug("%s: Copy %s to %s" % (prefix_log, a_file, os.path.sep.join([fix_dir, a_file])))
-                    shutil.copy(a_file, os.path.sep.join([fix_dir, a_file]))
+                    logger.debug("%s: Copy %s to %s" % (prefix_log, a_file, os.path.sep.join([output_dir, a_file])))
+                    shutil.copy(a_file, os.path.sep.join([output_dir, a_file]))
 
     # Deal with other fields
     logger.info("%s: Deal with other fields" % prefix_log)
@@ -260,13 +253,6 @@ def do_transpose(input_dir, output_dir, log, carry_on=False, raz=True, on_fly=Fa
             os.remove(transpose_last_date_file)
         with open(transpose_last_date_file, "w") as transpose_last_date_fic:
             transpose_last_date_fic.write(last)
-
-        # Handle fixed fields
-        logger.debug("Handle fixed fields")
-        for dfx in glob.glob("{}*[fx|fix]_g".format(prefix)):
-            for fx in glob.glob(os.path.sep.join([dfx, "*"])):
-                shutil.copy(fx, output_dir)
-            shutil.rmtree(dfx)
 
     else:
         os.chdir(output_dir)

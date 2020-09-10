@@ -267,12 +267,33 @@ def write_conf_file(conf_values, comment, filename):
             fic.write("\n{}={}\n\n".format(key, value2string(conf_values[key]["value"])))
 
 
+conf_file_regexp = r"^\s*(?P<key>{})\s*=\s*(?P<value>[^#]+)\s*.*$"
+
+
+def read_expid_conf_file(filename, key):
+    with open(filename, "r") as fic:
+        content = fic.read()
+        content = content.split("\n")
+    regexp = re.compile(conf_file_regexp.format(key))
+    content = [c for c in content if regexp.match(c)]
+    value = regexp.match(content[-1]).groupdict()["value"]
+    value = value.strip(" ")
+    if value.startswith('"') and value.endswith('"'):
+        value = value.strip('"')
+    if value.startswith("'") and value.endswith("'"):
+        value = value.strip("'")
+    return value
+
+
 def find_conf_file(filename):
     files_found = glob.glob(filename + ".*")
     if len(files_found) == 0:
-        files_found = None
+        files_found = filename + ".0"
+        next_file = filename + ".0"
     elif len(files_found) == 1:
         files_found = files_found[0]
+        next_nb = int(files_found.split(".")[-1])
+        next_file = filename + ".%s" % (next_nb + 1)
     else:
         list_numbers = list()
         match_regexp = re.compile("^(.*).postpro.(?P<nb>\d+)$")
@@ -280,8 +301,10 @@ def find_conf_file(filename):
             match_elt = match_regexp.match(elt)
             if match_elt:
                 list_numbers.append(int(match_elt.groupdict()["nb"]))
-        files_found = filename + ".%s" % (sorted(list_numbers[-1]))
-    return files_found
+        list_numbers = sorted(list_numbers)
+        files_found = filename + ".%s" % (list_numbers[-1])
+        next_file = filename + ".%s" % (list_numbers[-1] + 1)
+    return files_found, next_file
 
 
 def find_default_conf_values(conf_file, source_conf_file, keys_from_source_conf_file):
