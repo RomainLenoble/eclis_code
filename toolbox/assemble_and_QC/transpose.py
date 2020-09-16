@@ -258,7 +258,7 @@ def do_transpose(input_dir, output_dir, log, carry_on=False, raz=True, on_fly=Fa
         os.chdir(output_dir)
         logger.debug("Move to directory: %s" % output_dir)
 
-    # Deal with fixed fields
+    # Deal with non fixed fields
     vtdirs = list()
     for d in glob.glob(os.sep.join([output_dir, "_".join([prefix, "*", "*", "*"])])):
         if os.path.isdir(d) and not d.endswith("fx") and not d.endswith("fix"):
@@ -269,9 +269,9 @@ def do_transpose(input_dir, output_dir, log, carry_on=False, raz=True, on_fly=Fa
                 # Move all links to the main directory
                 vtdirs.append(d)
                 for subd in list_dirs:
-                    for f in glob.glob(os.path.sep.join([d, subd, "*"])):
+                    for f in glob.glob(os.path.sep.join([subd, "*"])):
                         shutil.move(f, d)
-                    os.remove(subd)
+                    shutil.rmtree(subd)
             elif len(list_dirs) > 0:
                 vtdirs.extend(list_dirs)
             elif len(list_files) > 0:
