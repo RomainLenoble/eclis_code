@@ -182,6 +182,12 @@ __PLUGIN_POSTPRO_INIT__
 # From this part, the script is launched on a transfer node
 #---------------------------------------------------------------------------------------
 #MTOOL step id=ftget target=[this:frontend] proftag=cnrm-cm
+
+# Link the depot in the reldir
+if os.path.exists(os.sep.join([reldir, "steps_postpro"])):
+    os.remove(os.sep.join([reldir, "steps_postpro"]))
+os.symlink("[this:depot]", os.sep.join([reldir, "steps_postpro"]))
+
 ########################################################################################
 # Create the different directories
 ########################################################################################
