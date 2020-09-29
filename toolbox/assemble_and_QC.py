@@ -74,7 +74,7 @@ parser.add_argument("--user", default=os.environ.get("user", current_user),
 parser.add_argument("--RELDIR", default=os.environ.get("RELDIR", None), type=check_none_or_other,
                     help="Relance directory")
 parser.add_argument("--WORKDIR", default=os.environ.get("WORKDIR", None), type=check_none_or_other,
-                    help="Directory in which the treatment will be done")
+                    help="Working directory to build useful directories")
 parser.add_argument("--PLUGINS_POSTPRO", action="append",
                     help="Plugins associated with post-processing")
 parser.add_argument("-x", dest="verbose", default=False, action="store_true",
@@ -179,7 +179,7 @@ experiment_parser.add_argument(dest="RUNMAIL", type=check_none_or_other,
 # Add parameters for ncrcatting settings
 ncrcatting_parser = parser.add_argument_group(title="Ncrcatting settings")
 ncrcatting_parser.add_argument(dest="must_ncrcat", default=True, type=check_bool,
-                               help="Should we assemble data from subdirs before any other task?")
+                               help="Should data be assembled from subdirs before any other task?")
 ncrcatting_parser.add_argument(dest="carry_on_ncrcat", default=False, type=check_bool,
                                help="Should a begun ncr-catting be carried on?")
 if current_server.startswith("beaufix") or current_server.startswith("prolix"):
@@ -280,7 +280,7 @@ run_parser.add_argument(dest="listings_dir", type=check_none_or_other, hide=True
 run_parser.add_argument(dest="DATADIR", type=check_none_or_other,
                         help="Directory in which the data will be placed on the current server")
 run_parser.add_argument(dest="RAZ_DATADIR", default=False, type=check_bool,
-                        help="When getting files from hendrix, default is to re-use already dowloaded data")
+                        help="When getting files from archive, default is to re-use already dowloaded data")
 run_parser.add_argument(dest="CAN_ERASE_DATADIR", default=False, type=check_bool,
                         help="Can the data directory be deleted once assemble and QC is finished?")
 run_parser.add_argument(dest="testing", default=False, type=check_bool, hide=True,

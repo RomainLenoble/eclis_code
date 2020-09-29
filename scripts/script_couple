@@ -161,7 +161,7 @@ if [ [this:skipstep1] -eq 0 ] ; then
 #
 # rm -rf !(restart)  # Nuisible pour le cas des plugins
 
-rm -f ftres ${FTEXP}/ftputice.${RESDATE} ${FTEXP}/ftputriv.${RESDATE} ${FTEXP}/ftputres.${RESDATE} ${FTEXP}/ftputnis.${RESDATE}
+rm -f ftres ftfor ${FTEXP}/ftputice.${RESDATE} ${FTEXP}/ftputriv.${RESDATE} ${FTEXP}/ftputres.${RESDATE} ${FTEXP}/ftputnis.${RESDATE}
 [ $LATM -eq 1 ] && RECUP $( SUBS ${ATMRESGEN} _DDDD_ ${RESDATE})    $RESTART/atm ${ATMRESARCH} ftres
 if [ $LLSM -eq 1 ] ; then
   if [ $LSFXPGD -eq 0 ] ; then
