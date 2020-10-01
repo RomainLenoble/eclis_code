@@ -203,20 +203,13 @@ def read_conf_file(filename):
         match_value = conf_value_regexp.match(l)
         if match_add is not None:
             key = match_add.groupdict()["key"]
-            if key not in rep:
-                rep[key] = dict()
-                rep[key]["comment"] = list()
-            rep[key]["comment"].append(l)
         elif l.startswith("#"):
             comment.append(l)
         elif match_value is not None:
             key = match_value.groupdict()["key"]
             value = match_value.groupdict()["value"]
             value = interpret_conf_value(value)
-            if key not in rep:
-                rep[key] = dict()
-                rep[key]["comment"] = list()
-            rep[key]["value"] = value
+            rep[key] = value
         else:
             raise ValueError("Could not interpret line %s" % l)
     return rep, comment
@@ -262,9 +255,7 @@ def write_conf_file(conf_values, comment, filename):
         fic.write("\n".join(comment))
         fic.write("\n\n")
         for key in sorted(list(conf_values)):
-            if len(conf_values[key]["comment"]) > 0:
-                fic.write("\n".join(conf_values[key]["comment"]))
-            fic.write("\n{}={}\n\n".format(key, value2string(conf_values[key]["value"])))
+            fic.write("\n{}={}\n\n".format(key, value2string(conf_values[key])))
 
 
 conf_file_regexp = r"^\s*(?P<key>{})\s*=\s*(?P<value>[^#]+)\s*.*$"
@@ -340,16 +331,9 @@ def get_default_value(args_values, conf_values):
     for key in list(args_values):
         args_value = args_values[key]
         if key in conf_values:
-            conf_value = conf_values[key]["value"]
-            if len(conf_values[key]["comment"]) == 0:
-                conf_values[key]["comment"].append("# {}={}".format(value2string(key), value2string(conf_value)))
+            conf_value = conf_values[key]
             if args_value != conf_value:
-                conf_values[key]["value"] = args_value
-                conf_values[key]["comment"].append("# {} - Define {}={}".format(
-                    datetime.now().strftime("%Y%m%d-%H:%M:%S"), value2string(key), value2string(args_value))
-                )
+                conf_values[key] = args_value
         else:
-            conf_values[key] = dict()
-            conf_values[key]["value"] = args_value
-            conf_values[key]["comment"] = ["# {}={}".format(value2string(key), value2string(args_value)), ]
+            conf_values[key] = args_value
     return args_values, conf_values

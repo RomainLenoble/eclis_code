@@ -344,8 +344,8 @@ def do_ncrcat_dir_by_size(output_dir, max_size, testing, hdl, verbose, var, log,
     # Find the correct list of files to concatenate
     i_begin = 0
     i_end = len(files)
-    while (i_begin <= i_end) and (i_begin < len(files)):
-        logger.debug("Indexes between %d and %d are treated" % (i_begin, i_end))
+    while (i_begin <= i_end - 1) and (i_begin < len(files)):
+        logger.debug("Indexes between %d and %d are treated" % (i_begin, i_end - 1))
         # ----------------------------------
         # Case of complete sequence to check
         # ----------------------------------
@@ -376,6 +376,10 @@ def do_ncrcat_dir_by_size(output_dir, max_size, testing, hdl, verbose, var, log,
                     if test_format in ends:
                         format_found = ends.index(test_format) + 1
                         logger.debug("Yes at pos %s" % format_found)
+                        if format_found == i_begin:
+                            format_found = None
+                            i_format += 1
+                            logger.debug("Index found is begin file index, discard.")
                     else:
                         i_format += 1
                         logger.debug("No")

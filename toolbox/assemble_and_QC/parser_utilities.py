@@ -28,8 +28,8 @@ class CustomedArgumentGroup(argparse._ArgumentGroup):
             kwargs["help"] = argparse.SUPPRESS
         if "dest" in kwargs:
             dest = kwargs.get("dest")
-            if dest in self.conf_dict and self.conf_dict[dest]["value"] is not None:
-                kwargs["default"] = self.conf_dict[dest]["value"]
+            if dest in self.conf_dict and self.conf_dict[dest] is not None:
+                kwargs["default"] = self.conf_dict[dest]
             super(CustomedArgumentGroup, self).add_argument("--{}".format(dest), *args, **kwargs)
         else:
             super(CustomedArgumentGroup, self).add_argument(*args, **kwargs)
@@ -50,8 +50,8 @@ class CustomedDictArgumentParser(argparse.ArgumentParser):
             kwargs["help"] = argparse.SUPPRESS
         if "dest" in kwargs:
             dest = kwargs.get("dest")
-            if dest in self.conf_dict and self.conf_dict[dest]["value"] is not None:
-                kwargs["default"] = self.conf_dict[dest]["value"]
+            if dest in self.conf_dict and self.conf_dict[dest] is not None:
+                kwargs["default"] = self.conf_dict[dest]
             super(CustomedDictArgumentParser, self).add_argument("--{}".format(dest), *args, **kwargs)
         else:
             super(CustomedDictArgumentParser, self).add_argument(*args, **kwargs)
@@ -201,3 +201,14 @@ def plugins_management(plugins_dir, prefix="PLUGIN_POSTPRO_", plugins_list=list(
                 with open(os.sep.join([plugins_dir, elt.replace("PLUGIN_", "")]), "a") as fic:
                     fic.write(elt_content)
     return plugins_expanded_list
+
+
+def format_list(input_elt):
+    if isinstance(input_elt, six.string_types):
+        return [input_elt, ]
+    else:
+        # Should be a list
+        rep = list()
+        for elt in input_elt:
+            rep.extend(format_list(elt))
+        return rep

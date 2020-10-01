@@ -26,6 +26,8 @@ Perform assemble and QC.
 
 #MTOOL configure submitcmd=sbatch
 
+#MTOOL include files=prolog.step
+
 
 #MTOOL common
 

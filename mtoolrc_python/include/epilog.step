@@ -1,5 +1,7 @@
 open('[this:depot]/step.[this:number].done', "a").close()
 
+#MTOOL tab set=rewind
+
 except:
     #MTOOL submit step=[last:number] out=[this:depot]/step.[last:number].out
     raise

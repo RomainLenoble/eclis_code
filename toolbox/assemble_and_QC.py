@@ -47,8 +47,7 @@ from cm_environment import set_eclis_environment
 from toolbox.assemble_and_QC.utilities import find_default_conf_values, write_conf_file, exec_file, get_default_value, \
     find_conf_file, read_expid_conf_file
 from toolbox.assemble_and_QC.parser_utilities import reformat_time_limit, check_bool, check_int, check_none_or_other, \
-    CheckIntAction, CustomedDictArgumentParser, format_string, plugins_management
-
+    CheckIntAction, CustomedDictArgumentParser, format_string, plugins_management, format_list
 
 set_eclis_environment()
 
@@ -131,7 +130,7 @@ if init_args:
         init_args.PLUGINS_POSTPRO.extend([c.strip() for c in plugins_postpro.split(" ")
                                           if c is not None and len(c.strip()) > 0])
     if "PLUGINS_POSTPRO" in conf_dict:
-        plugins_postpro = conf_dict["PLUGINS_POSTPRO"]["value"]
+        plugins_postpro = conf_dict["PLUGINS_POSTPRO"]
         if not isinstance(plugins_postpro, list):
             plugins_postpro = [plugins_postpro, ]
         for plugin in plugins_postpro:
@@ -313,12 +312,15 @@ for key in sorted(args.__dict__):
     if isinstance(value, six.string_types) and len(value) == 0:
         args.__dict__[key] = None
 
+patterns = list()
 if args.patterns is None:
     args.patterns = list()
 else:
     args.patterns = [elt for elt in args.patterns if elt is not None and len(elt) != 0]
 if len(args.patterns) == 0:
     args.patterns.append(os.environ.get("PATTERNS", ".*.nc"))
+args.patterns = format_list(args.patterns)
+args.patterns = list(set(args.patterns))
 if not isinstance(args.split_freq, six.string_types):
     args.split_freq = str(args.split_freq)
 if not isinstance(args.HDL, six.string_types):
@@ -349,6 +351,8 @@ if args.listings_output_dir is None:
     args.listings_output_dir = os.sep.join([args.output_dir, ".."])
 if args.listings_dir is None:
     args.listings_dir = os.sep.join([args.RELDIR, "listings"])
+if not os.path.exists(args.listings_dir):
+    os.makedirs(args.listings_dir)
 if args.originals_output_dir is None:
     args.originals_output_dir = os.sep.join([args.output_dir, "..", "output_originals"])
 if args.input_dir is None:
@@ -377,8 +381,8 @@ job_template = os.sep.join([ECLIS, "toolbox", "assemble_and_QC_template.py"])
 job = os.path.abspath("assemble_and_QC.{tmp}.job".format(tmp=tmp_file_name))
 if args.OUTPUTLOG is None:
     args.OUTPUTLOG = os.sep.join([args.listings_dir, "assemble_and_QC.{tmp}.out".format(tmp=tmp_file_name)])
-    if not os.path.exists(os.path.dirname(args.OUTPUTLOG)):
-        os.makedirs(os.path.dirname(args.OUTPUTLOG))
+if not os.path.exists(os.path.dirname(args.OUTPUTLOG)):
+    os.makedirs(os.path.dirname(args.OUTPUTLOG))
 
 
 substitute_dict = copy.deepcopy(args.__dict__)
