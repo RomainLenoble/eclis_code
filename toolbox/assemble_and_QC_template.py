@@ -48,6 +48,7 @@ from toolbox.assemble_and_QC.ncrcat import ncrcat
 from toolbox.assemble_and_QC.archive_put import do_transfer
 from toolbox.assemble_and_QC.logger import change_log_level, change_log_file
 
+#MTOOL include files=mail_env.[this:host]
 
 #
 ########################################################################################
