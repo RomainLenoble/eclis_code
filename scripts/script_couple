@@ -507,7 +507,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
        ( cd $RESTART/sfx
        SFXINIRES=$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${RESDATE})
        [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES
-       [ ! -f  ${SFXPGDIN}     ] && gunzip ${SFXPGDIN}.gz
+       [ ! -f  ${SFXPGDIN} ] && gunzip ${SFXPGDIN}.gz
        cd $FTEXP )
      fi
      Restart=${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE})
@@ -547,7 +547,7 @@ if [ $LLSM -eq 1 ] ; then
     # may have occurred in between if ARCHVING=DURING
     cd $RESTART/sfx ;
       [ ! -f $SFXINIRES ] && gunzip $SFXINIRES.gz
-      [ ! -f $SFXPGDIN  ] && gunzip ${SFXPGDIN}.gz
+      [ ! -f $SFXPGDIN ] && gunzip ${SFXPGDIN}.gz
     cd $WDIR
     $CPRST $RESTART/sfx/$SFXINIRES ${SFXFRESIN}
      [ ! -f  ${SFXPGDIN} ] && $CPRST $RESTART/sfx/${SFXPGDIN} .
@@ -1389,10 +1389,14 @@ fi     # case [ $ARCHIVING = DURING ]
 #
 
 # Save output dir for River
-[ $LRIV -eq 1 ] && [ $LRIVOUT -eq 1 ] && [ -f ${FTEXP}/ftputriv.${RESDATE} ] && EFPUT ftputriv.${RESDATE}
+if [ $LRIV -eq 1 ] && [ $LRIVOUT -eq 1 ] && [ -f ${FTEXP}/ftputriv.${RESDATE} ] ; then
+  EFPUT ftputriv.${RESDATE} "" "" FTPUT
+fi
 
 # Save monthly output dir for Northern Ice Sheet
-[ $LNIS -eq 1 ] && [ $LNISOUT -eq 1 ] && EFPUT ftputnis.${RESDATE}
+if [ $LNIS -eq 1 ] && [ $LNISOUT -eq 1 ] ; then
+  EFPUT ftputnis.${RESDATE} "" "" FTPUT
+fi
 
 #
 # Save restart files : need some re-work on ftput directives and related files (tar, zip...)
@@ -1595,9 +1599,11 @@ fi
 
 
 cd $FTEXP
-EFPUT ftputres.${RESDATE}
-EFPUT ftputout.${RESDATE}
-[ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] &&   EFPUT ftputice.${RESDATE}
+EFPUT ftputres.${RESDATE} no "" FTPUT
+EFPUT ftputout.${RESDATE} no "" FTPUT
+if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then
+  EFPUT ftputice.${RESDATE} no "" FTPUT
+fi
 
 # We may allow to keep outputs beyond first run by commenting out next line
 [ $KEEPFT -eq 1 ] && [ $RESDATE -gt $INIDATE ] && KEEPFT=0

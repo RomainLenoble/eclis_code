@@ -353,7 +353,7 @@
 # =====
    if [ -s $1 ] ; then
      typeset filelist=$1
-     typeset erase=$2
+     typeset erase=${2:-no}
      typeset trials=${3:-0}
      typeset ftput_func=${4:-"FTPUT"}
      typeset err_func=${5:-"ERROR"}
@@ -376,7 +376,7 @@
 	 fi
        set -e
      fi
-     if [ ${erase:-no} = erase ] ; then
+     if [ ${erase} = erase ] ; then
 	 sort $filelist | join -v 1 - $errs | xargs rm 2>/dev/null
      fi
      rm -f $log $rest $errs
