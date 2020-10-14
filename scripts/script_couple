@@ -1390,12 +1390,12 @@ fi     # case [ $ARCHIVING = DURING ]
 
 # Save output dir for River
 if [ $LRIV -eq 1 ] && [ $LRIVOUT -eq 1 ] && [ -f ${FTEXP}/ftputriv.${RESDATE} ] ; then
-  EFPUT ftputriv.${RESDATE} "" "" FTPUT
+  EFPUT ftputriv.${RESDATE} "" "" "$FTPUT"
 fi
 
 # Save monthly output dir for Northern Ice Sheet
 if [ $LNIS -eq 1 ] && [ $LNISOUT -eq 1 ] ; then
-  EFPUT ftputnis.${RESDATE} "" "" FTPUT
+  EFPUT ftputnis.${RESDATE} "" "" "$FTPUT"
 fi
 
 #
@@ -1599,10 +1599,10 @@ fi
 
 
 cd $FTEXP
-EFPUT ftputres.${RESDATE} no "" FTPUT
-EFPUT ftputout.${RESDATE} no "" FTPUT
+EFPUT ftputres.${RESDATE} no "" "$FTPUT"
+EFPUT ftputout.${RESDATE} no "" "$FTPUT"
 if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then
-  EFPUT ftputice.${RESDATE} no "" FTPUT
+  EFPUT ftputice.${RESDATE} no "" "$FTPUT"
 fi
 
 # We may allow to keep outputs beyond first run by commenting out next line
