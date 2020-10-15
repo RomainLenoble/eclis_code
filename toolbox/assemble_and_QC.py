@@ -102,6 +102,8 @@ if init_args:
     if init_args.conf_file is None:
         init_args.conf_file, next_conf_file = find_conf_file(os.sep.join([init_args.RELDIR,
                                                                           init_args.EXPID + ".postpro"]))
+    else:
+        init_args.conf_file, next_conf_file = find_conf_file(init_args.conf_file)
     if init_args.source_conf_file is None:
         init_args.source_conf_file, tmp = find_conf_file(os.sep.join([init_args.SOURCE_RELDIR,
                                                                       init_args.EXPID + ".postpro"]))

@@ -26,8 +26,6 @@ Perform assemble and QC.
 
 #MTOOL configure submitcmd=sbatch
 
-#MTOOL include files=prolog.step
-
 
 #MTOOL common
 
@@ -36,6 +34,8 @@ import os
 import shutil
 import sys
 import glob
+
+#MTOOL include files=mail_env.[this:host]
 
 sys.path.append(${ECLIS})
 
@@ -48,7 +48,7 @@ from toolbox.assemble_and_QC.ncrcat import ncrcat
 from toolbox.assemble_and_QC.archive_put import do_transfer
 from toolbox.assemble_and_QC.logger import change_log_level, change_log_file
 
-#MTOOL include files=mail_env.[this:host]
+#MTOOL include files=prolog.step
 
 #
 ########################################################################################
@@ -469,3 +469,6 @@ else:
 if not can_erase_datadir:
     text += "\nYou have to perform house_keeping in {}".format(datadir)
 send_mail(dest=init_mail, subject=subject, text=text)
+
+#MTOOL common
+#MTOOL include files=epilog_start.step
