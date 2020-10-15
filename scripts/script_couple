@@ -1669,10 +1669,11 @@ if [ $JENDDATEFF_RUN -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
      if [ "$NCTIME$PREPARE$PNQC$UPOSTPRO" ] || [ ${LIOXSAFE:-0} -eq 1 ]  ; then
          DONT_SEND=0 ; [ ${LIOXPUT:-1} -eq 1 ] && [ $LIOXSAFE -eq 0 ] && DONT_SEND=1
          export NCTIME=$NCTIME
+         [ ${setx:-0} -eq 1 ] && verbose="--verbose" || verbose=""
          python ${HOM_TOOL}/assemble_and_QC.py --must_ncrcat="${LIOXSAFE:-0}" --DONT_SEND="${DONT_SEND}" \
                                                --carry_on_ncrcat="0" --EXPID="$EXPID" --GROUP="$GROUP" \
                                                --OUTPUTLOG="[DIRREL]/listings/assemble_and_QC.out.%A" \
-                                               --verbose="${setx:-0}" --RELDIR="[DIRREL]" \
+                                               ${verbose} --RELDIR="[DIRREL]" \
                                                --conf_file="[DIRREL]/${EXPID}.postpro" \
                                                > [DIRREL]/listings/assemble_and_QC.out.%A 2>&1
          echo -e "\nFinal assembly and QC has been launched, you will get a mail." >> filemssg.txt
