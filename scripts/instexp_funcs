@@ -109,8 +109,20 @@ instexp_process_plugins () {
 
     for section in $sections ; do cat /dev/null > $plugins_dir/$section ; done
 
-    if [[ "${FORCE_CMIP6_postprocessing:-1}" == "1"  && -z "${PLUGINS_POSTPRO}" ]] ; then
-      PLUGINS_POSTPRO="$ECLIS/plugins/postprocessing/CMIP6_postprocessing"
+    if [[ "${FORCE_CMIP6_postprocessing:-1}" == "1" ]] ; then
+      if [[ ! -z ${NCTIME} || ! -z ${nctime_excluded_files} || ! -z ${nctime_max_proc} ]] ; then
+        if [[ ! "$PLUGINS_POSTPRO" == *CMIP6_NCTIME* ]] ; then
+          PLUGINS_POSTPRO="${PLUGINS_POSTPRO} $ECLIS/plugins/postprocessing/CMIP6_NCTIME"
+        fi
+      fi
+      if [[ ! -z ${PrePARE} || ! -z ${prepare_excluded_files} || ! -z ${lfix_stdnames} ]] ; then
+        if [[ ! "$PLUGINS_POSTPRO" == *CMIP6_PREPARE* ]] ; then
+          PLUGINS_POSTPRO="${PLUGINS_POSTPRO} $ECLIS/plugins/postprocessing/CMIP6_PREPARE"
+        fi
+      fi
+      if [[ ! -z ${PNQC}  && ! "$PLUGINS_POSTPRO" == *CMIP6_PNQC* ]] ; then
+        PLUGINS_POSTPRO="${PLUGINS_POSTPRO} $ECLIS/plugins/postprocessing/CMIP6_PNQC"
+      fi
     fi
 
     for file in $PLUGINS ; do
@@ -801,6 +813,7 @@ patterns=${patterns}
 split_freq=${ASSEMBLE_MAXSIZE}
 upostpro=${UPOSTPRO}
 pre_upostpro=${PRE_UPOSTPRO}
+QC_is_blocking=${QC_is_blocking}
 EOF
 }
 

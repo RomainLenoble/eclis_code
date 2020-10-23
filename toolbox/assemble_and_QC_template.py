@@ -177,6 +177,10 @@ logger.debug("vtdirs_file: %s" % vtdirs_file)
 # Define the output file
 os.environ["MTOOL_STEP_LOGFILE"] = os.sep.join([listings, ${OUTPUTLOG}])
 
+# Define if the quality check is blocking
+QC_is_blocking = ${QC_is_blocking}  # Should the quality control check be blocking or not?
+logger.debug("QC_is_blocking: %s" % QC_is_blocking)
+
 
 __PLUGIN_POSTPRO_INIT__
 
@@ -379,6 +383,8 @@ if upostpro is not None:
 ########################################################################################
 # QC steps
 ########################################################################################
+logger.info("Perform Quality Control check...")
+
 #MTOOL include files=POSTPRO_QC
 
 #---------------------------------------------------------------------------------------
