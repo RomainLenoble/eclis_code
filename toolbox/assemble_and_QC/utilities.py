@@ -72,10 +72,10 @@ def add_content_to_transfer_file(directory, archive_dir, transfert_file, pattern
 
 def move_file_and_add_to_transfer_file(current_file, archive_dir, tmp_dir, transfert_file, copy_method="move"):
     file_basename = os.path.basename(current_file)
-    if copy_method == "move":
+    if copy_method in ["move", ]:
         shutil.move(current_file, tmp_dir)
         local_filename = os.sep.join([tmp_dir, file_basename])
-    elif copy_method == "copy":
+    elif copy_method in ["copy", ]:
         shutil.copy2(current_file, tmp_dir)
         local_filename = os.sep.join([tmp_dir, file_basename])
     else:
@@ -255,7 +255,7 @@ def write_conf_file(conf_values, comment, filename):
         fic.write("\n".join(comment))
         fic.write("\n\n")
         for key in sorted(list(conf_values)):
-            fic.write("\n{}={}\n\n".format(key, value2string(conf_values[key])))
+            fic.write("\n{}={}\n\n".format(value2string(key), value2string(conf_values[key])))
 
 
 conf_file_regexp = r"^\s*(?P<key>{})\s*=\s*(?P<value>[^#]+)\s*.*$"

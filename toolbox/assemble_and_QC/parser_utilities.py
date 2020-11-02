@@ -14,6 +14,8 @@ import os
 import re
 import sys
 
+from .utilities import value2string
+
 
 class CustomedArgumentGroup(argparse._ArgumentGroup):
 
@@ -72,6 +74,7 @@ class CustomedDictArgumentParser(argparse.ArgumentParser):
         else:
             # make sure that args are mutable
             args = list(args)
+        args = [value2string(a) for a in args]
         if self.allow_print_help:
             return super(CustomedDictArgumentParser, self).parse_known_args(args=args, namespace=namespace)
         else:
