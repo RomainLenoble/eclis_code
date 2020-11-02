@@ -226,6 +226,7 @@ def interpret_conf_value(value):
         value = int(value)
     elif value.startswith("[") and value.endswith("]"):
         value = value.lstrip("[").rstrip("]").split(",")
+        value = [c.strip() for c in value]
         value = [c.strip("'").strip('"') for c in value]
         value = [interpret_conf_value(c) for c in value if len(c) > 0]
     elif " " in value:

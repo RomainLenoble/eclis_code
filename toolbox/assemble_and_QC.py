@@ -203,7 +203,7 @@ postpro_parser.add_argument(dest="pre_upostpro", type=check_none_or_other,
 # Add parameters for quality check
 QC_parser = parser.add_argument_group(title="Quality control settings")
 QC_parser.add_argument(dest="QC_is_blocking", default=True, type=check_bool,
-                       help="Should the quality control check be blocking or not?"
+                       help="Should the quality control check be blocking or not? "
                             "Change to 0 under your own responsibility")
 
 # Add parameters for archive settings
