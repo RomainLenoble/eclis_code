@@ -385,6 +385,55 @@
    }
 #
 # ===============================================================
+# EFPUT_async with a check of FTPUT output for aborted transfers, and a loop of trials
+#
+  EFPUT_async () {
+# =====
+   if [ -s $1 ] ; then
+     typeset filelist=$1
+     typeset erase=${2:-no}
+     typeset trials=${3:-0}
+     typeset ftput_func=${4:-"FTPUT"}
+     typeset err_func=${5:-"ERROR"}
+     typeset maxtrials=3
+     typeset log=ftputout.$trials.$$
+     typeset rest=ftputin.$trials.$$
+     typeset errs=ftputerrs.$trials.$$
+     typeset job=ftput_install_restart.$$.sh
+     cat >>$job <<'EOJ_ftput_restart'
+     #SBATCH --job-name=transfert_restart_install
+     #SBATCH --output=$log
+     #SBATCH --error=$errs
+     #SBATCH --time=08:00:00
+     #SBATCH --partition=transfert
+
+     set +e
+     # echo "Trying to transfer:" && cat $filelist
+     listfile=$filelist
+
+     ${ftput_func}<$listfile | tee $log 2>&1
+     cat $log | grep $FTABORT | grep -v "vide" | awk "{print \$$FTFIELDNUMBER}" | sort > $errs
+     if [ -s $errs ] ; then
+	 # cat $log
+	 trials=$(( 10#$trials + 1 ))
+	 if [ $trials == $maxtrials ] ; then ${err_func}
+	 else
+	     echo "Trying again for these files (trial #$trials) :" && cat $errs
+	     sort $listfile | join - $errs > $rest ; ${ftput_func} $rest "$erase" $trials ;
+	 fi
+       set -e
+     fi
+     if [ ${erase} = erase ] ; then
+	 sort $listfile | join -v 1 - $errs | xargs rm 2>/dev/null
+     fi
+
+EOJ_ftput_restart
+
+      sbatch $job
+   fi
+   }
+#
+# ===============================================================
 # -- RENUMBER : To rename output arpege files 
 #
   RENUMBER () {
