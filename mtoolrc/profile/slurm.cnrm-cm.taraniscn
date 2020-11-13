@@ -16,4 +16,4 @@ module purge
 module load gcc/9.2.0
 module load intel/2018.5.274
 module load intelmpi/2018.5.274
-module load netcdf_par/4.7.1 phdf5/1.10.5 szip/2.1.1  zlib/1.2.11
+module load netcdf_par/4.7.1_V2 phdf5/1.8.18 szip/2.1.1  zlib/1.2.11

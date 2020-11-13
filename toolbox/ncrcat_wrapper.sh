@@ -68,7 +68,7 @@ sort -u $patterns > ${patterns}.sorted
 cat  ${patterns}.sorted
 sort -u $fixed > ${fixed}.sorted
 cat ${fixed}.sorted 
-module load nco
+module load intel nco
 cd $dir
 cat ${patterns}.sorted | head -n 10000 | xargs -P$maxproc -n1 $here/ncrcat_internal.sh $out $regexp
 cd $dir

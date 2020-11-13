@@ -141,7 +141,11 @@ vtdirs="" ; for d in $vtdirs1 ; do [ -d $d ] && [[ ! $d == *fx ]]  && [[ ! $d ==
 echo "ncrcat-ing these dirs : $vtdirs"
 if [ "$vtdirs" ] ; then
     module purge >/dev/null 2>&1
-    module load intel netcdf-c nco >/dev/null  2>&1
+    if [[ $(uname -n) == belenos* || $(uname -n) == taranis* ]] ; then
+      module load intel/2018.5.274 netcdf-c/4.7.1_V2 nco/4.6.2
+    else
+      module load intel netcdf-c nco >/dev/null  2>&1
+    fi
     #   echo $vtdirs | cut -d " " -f 1-1  | \
     set +e
     # Choose a script depending on split_freqs being a file (or a max size)

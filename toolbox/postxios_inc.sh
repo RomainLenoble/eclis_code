@@ -106,7 +106,7 @@ init_file_OK () {
         fi
     else
         if [[ $(uname -n) == *belenos* || $(uname -n) == *taranis* ]] ; then
-            module load intel/2018.5.274 intelmpi/2018.5.274 python/3.7.6 netcdf-c/4.7.1 phdf5/1.10.5 szip/2.1.1  zlib/1.2.11
+            module load intel/2018.5.274 intelmpi/2018.5.274 python/2.7.17 netcdf-c/4.7.1_V2 phdf5/1.8.18 szip/2.1.1  zlib/1.2.11
         fi
     fi
     tmp=$(basename $0).tmp.file_OK

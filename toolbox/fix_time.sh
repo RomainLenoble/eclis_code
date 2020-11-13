@@ -5,7 +5,11 @@ time_counter value is so large that it is probably a missing value,
 and if this the case, suppress last records (using nces)
 """
 pattern=${1:-"*.nc"} back=${2:-2}
-module load python nco >/dev/null 2>&1
+if [[ $(uname -n) == belenos* || $(uname -n) == taranis* ]] ; then
+  module load python/2 nco/4.6.2
+else
+  module load python nco >/dev/null 2>&1
+fi
 
 cat > test.py <<-EOF
 	import sys

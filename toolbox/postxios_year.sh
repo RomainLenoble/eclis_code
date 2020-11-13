@@ -55,7 +55,11 @@ shift ; target_dir=$8
 
 > $postsave
 if [ $month -eq 12 -o $at_end -eq 1 ]; then
+  if [[ $(uname -n) == belenos* || $(uname -n) == taranis* ]] ; then
     module load intel/2018.5.274 nco/4.6.2
+  else
+    module load nco
+  fi
     #cd $ftexp/$iosdir.$year$month
     cd $ftios
     for patt in $(ls $patterns); do

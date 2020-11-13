@@ -8,7 +8,7 @@ module purge >/dev/null 2>&1
 if [[ $(uname -n) == beaufix* ]] || [[ $(uname -n) == prolix* ]]; then
     module load intel netcdf/4.4.0 nco/4.5.5 >/dev/null 2>&1
 else # assume belenos and taranis
-    module load intel/2018.5.274 netcdf-c/4.7.1 nco/4.6.2 >/dev/null  2>&1
+    module load intel/2018.5.274 netcdf-c/4.7.1_V2 nco/4.6.2 >/dev/null  2>&1
 fi
 
 echo "ldd ncrcat"

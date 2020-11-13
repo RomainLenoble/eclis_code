@@ -16,8 +16,13 @@ tmp=$TMPDIR/diffoce.$$ ; mkdir -p $tmp ;
 	tar -xf ${exp}.tar 
     done
 
+    if [[ $(uname -n) == belenos* || $(uname -n) == taranis* ]] ; then
+    module load intel/2018.5.274
+    module load cdo/1.9.8
+    else
     module load intel
     module load cdo
+    fi
     for f in $(ls ${exp1}*.nc | grep _1m_) ; do
 	echo -n "$f :" ; cdo diffn $f ${f/$exp1/$exp2} 2>/dev/null
     done

@@ -33,7 +33,7 @@ init_file_OK () {
 	    module load netcdf-c/4.4.0_transf hdf5/1.8.16_transf szip/2.1_transf  zlib/1.2.8_transf
         fi
     else
-        module load intel/2018.5.274 intelmpi/2018.5.274 netcdf-c/4.7.1 hdf5/1.10.5 szip/2.1.1 zlib/1.2.11
+        module load intel/2018.5.274 intelmpi/2018.5.274 python/2.7.17 netcdf-c/4.7.1_V2 phdf5/1.8.18 szip/2.1.1 zlib/1.2.11
     fi
 }
 

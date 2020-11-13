@@ -54,6 +54,6 @@ def mytrace(frame, event, arg):
 module("purge")
 module("add", "intel/2018.5.274")
 module("add", "intelmpi/2018.5.274")
-module("add", "netcdf-c/4.7.1")
+module("add", "netcdf-c/4.7.1_V2")
 module("add", "nco/4.6.2")
 module("add", "python/2.7.17")

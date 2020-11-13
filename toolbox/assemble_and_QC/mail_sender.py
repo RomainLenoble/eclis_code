@@ -25,7 +25,7 @@ def change_node(function):
 
     def changed_function(sender=os.environ["USER"], dest=None, subject=None, text=None):
         ssh_tunnel = subprocess.Popen("ssh {}".format(target), stdin=subprocess.PIPE, shell=True)
-        command = 'module load python ; {} --sender="{}" --dest="{}" --subject="{}" --text="{}"'.format(
+        command = 'module load python/2 ; {} --sender="{}" --dest="{}" --subject="{}" --text="{}"'.format(
             os.path.abspath(__file__), sender, dest, subject, text)
         subprocess.check_call(command, stdin=ssh_tunnel, shell=True)
 

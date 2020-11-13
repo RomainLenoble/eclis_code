@@ -14,4 +14,4 @@ set -x
 uname -n
 module() { eval `/usr/bin/modulecmd bash $*`; }
 module purge
-module add intel/2018.5.274 intelmpi/2018.5.274 netcdf-c/4.7.1 nco/4.6.2 python/2.7.17
+module add intel/2018.5.274 intelmpi/2018.5.274 netcdf-c/4.7.1_V2 nco/4.6.2 python/2.7.17
