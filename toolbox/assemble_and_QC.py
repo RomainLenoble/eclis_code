@@ -403,6 +403,8 @@ write_conf_file(conf_dict, comments, next_conf_file)
 
 substitute_dict = format_string(substitute_dict)
 
+substitute_dict["CONF"] = next_conf_file
+
 if substitute_dict["ACCOUNT"] is None:
     substitute_dict["ACCOUNT"] = ""
     substitute_dict["USE_OTHER_ACCOUNT"] = "no"

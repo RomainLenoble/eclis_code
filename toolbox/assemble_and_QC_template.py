@@ -184,6 +184,10 @@ logger.debug("QC_is_blocking: %s" % QC_is_blocking)
 
 __PLUGIN_POSTPRO_INIT__
 
+# Get the conf file and add it to tar of files to save
+conf_file = ${CONF}
+add_to_transfer_file(current_file=conf_file, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
+
 
 #---------------------------------------------------------------------------------------
 # From this part, the script is launched on a transfer node
@@ -280,21 +284,6 @@ if os.path.exists(files_to_save):
                     verbose=verbose, max_procs=maxproc_ftput, archive_user=archive_user,
                     remove_files=not(not from_archive and not must_ncrcat))
         add_to_transfer_file(current_file=transfer_1_files_log, archive_dir=listings_arch_dir,
-                             transfert_file=listings_to_save)
-change_log_file(default=True)
-transfer_1_listings_log = os.sep.join([listings, "ftput_1_listings.out.{}".format(sji)])
-logger.info("See dedicated log file for more information: %s" % transfer_1_listings_log)
-change_log_file(transfer_1_listings_log)
-if os.path.isfile(listings_to_save):
-    with open(listings_to_save, "r") as listings_to_save_fic:
-        content = listings_to_save_fic.readlines()
-        content = [line for line in content if len(line.strip()) > 0]
-    anything_to_transfer = len(content) > 0
-    if anything_to_transfer:
-        do_transfer(files_list=listings_to_save, mail=mail, max_trials=max_trials, ftuser=ftserv_user,
-                    ftarchive=archive_server, expid=expid, step="save originals", log=transfer_1_listings_log,
-                    remove_files=False, verbose=verbose, archive_user=archive_user, max_procs=maxproc_ftput)
-        add_to_transfer_file(current_file=transfer_1_listings_log, archive_dir=listings_arch_dir,
                              transfert_file=listings_to_save)
 change_log_file(default=True)
 
@@ -433,24 +422,6 @@ if os.path.isfile(files_to_save):
                     verbose=verbose, max_procs=maxproc_ftput, remove_files=can_erase_datadir, archive_user=archive_user)
         add_to_transfer_file(current_file=transfer_2_files_log, archive_dir=listings_arch_dir,
                              transfert_file=listings_to_save)
-change_log_file(default=True)
-transfer_2_listings_log = os.sep.join([listings, "ftput_2_listings.out.{}".format(sji)])
-logger.info("See dedicated log file for more information: %s" % transfer_2_listings_log)
-change_log_file(transfer_2_listings_log)
-if os.path.isfile(listings_to_save):
-    with open(listings_to_save, "r") as listings_to_save_fic:
-        content = listings_to_save_fic.readlines()
-        content = [line for line in content if len(line.strip()) > 0]
-        anything_to_transfer = len(content) > 0
-    if anything_to_transfer:
-        do_transfer(files_list=listings_to_save, mail=mail, max_trials=max_trials, ftuser=ftserv_user,
-                    ftarchive=archive_server, expid=expid, step="save post-processed", log=transfer_2_listings_log,
-                    remove_files=False, verbose=verbose, max_procs=maxproc_ftput, archive_user=archive_user)
-        add_to_transfer_file(current_file=transfer_2_listings_log, archive_dir=listings_arch_dir,
-                             transfert_file=listings_to_save)
-        do_transfer(files_list=listings_to_save, max_trials=max_trials, ftuser=ftserv_user, ftarchive=archive_server,
-                    expid=expid, step="save post-processed", remove_files=False, verbose=verbose,
-                    archive_user=archive_user, max_procs=maxproc_ftput)
 change_log_file(default=True)
 
 ########################################################################################

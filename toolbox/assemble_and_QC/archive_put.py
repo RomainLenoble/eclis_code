@@ -60,21 +60,28 @@ def call_transfer(files_transfert, ftuser=getpass.getuser(), archive_user=getpas
 
 def do_transfer(files_list, mail=None, max_trials=5, ftuser=getpass.getuser(), ftarchive="hendrix.meteo.fr",
                 expid="unknown", step="unknown", log=None, remove_files=True, verbose=False, max_procs=1,
-                archive_user=getpass.getuser()):
+                archive_user=getpass.getuser(), compressed=False):
     logger = get_logger()
     if verbose:
         change_log_level("debug")
     if mail is not None and len(mail) == 0:
         mail = None
     # Read the files to be transfered
-    to_transfer = list()
-    with open(files_list) as fic:
-        to_transfer = [line.rstrip("\n").split(" ") for line in fic.readlines()]
+    if os.path.isfile(files_list):
+        with open(files_list) as fic:
+            to_transfer = [line.rstrip("\n").split(" ") for line in fic.readlines()]
+    else:
+        to_transfer = list()
     nb_files = len(to_transfer)
     os.remove(files_list)
     logger.debug("Files to transfer: %s" % to_transfer)
 
     trial = 0
+
+    if compressed is not False:
+        command_line_tar = " ".join(["tar -cvf", compressed] + to_transfer)
+        subprocess.check_call(command_line_tar, shell=True)
+        to_transfer = [compressed, ]
 
     while len(to_transfer) > 0 and trial < max_trials:
         trial += 1
