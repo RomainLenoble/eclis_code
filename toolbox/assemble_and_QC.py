@@ -159,6 +159,8 @@ data_parser.add_argument(dest="from_archive", action="store_true", default=False
                          help="Should data be get from archive server")
 data_parser.add_argument(dest="input_dir", type=check_none_or_other,
                          help="Directory where input data can be found")
+data_parser.add_argument(dest="backup_input_dir", type=check_none_or_other,
+                         help="Directory where input data can be found on archive if they are not on the run server")
 data_parser.add_argument(dest="patterns", action="append", default=list(),
                          help="Patterns of the files to be post-processed (python-like regexp)")
 data_parser.add_argument(dest="begin_date", type=check_none_or_other,
@@ -368,6 +370,9 @@ if args.input_dir is None:
         args.input_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOXOUTARCH")
     else:
         args.input_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOXKEEPDIR")
+if args.backup_input_dir is None:
+    args.backup_input_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]),
+                                                 "IOXTMPOUTARCH")
 if args.DATADIR is None:
     if args.from_archive:
         args.DATADIR = os.sep.join([args.RELDIR, "postpro{}".format(args.output_dir.replace(os.sep, "%"))])

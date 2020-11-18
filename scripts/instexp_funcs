@@ -385,6 +385,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	LIOXSAFE=${LIOXSAFE:-0} # Ask dr2xml that diag files do finish at each run end
 	IOXOUTPATT="$IOXOUTPATT"
 	IOXOUTARCH="$IOXOUTARCH"
+	IOXTMPOUTARCH="$IOXTMPOUTARCH"
 	IOXRESARCH="${IOXRESARCH}"
 	IOXRESGEN=$IOXRESGEN
 	IOXRESIO=$IOXRESIO
@@ -794,6 +795,7 @@ archive_server=${ARCHIVE_SERVER:-"hendrix.meteo.fr"}
 RUNMAIL=${RUNMAIL}
 from_archive=${from_archive}
 input_dir=${IOXKEEPDIR}
+backup_input_dir=${IOXTMPOUTARCH}
 output_dir=${ALTOUTARCH:-$IOXOUTARCH}
 listings_output_dir=${DIR_LISTING}
 originals_output_dir=${originals_output_dir}

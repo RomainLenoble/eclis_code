@@ -16,6 +16,7 @@ import getpass
 
 from .logger import get_logger, change_log_level
 from .multiprocessing_interface import launch_several_processes
+from .mail_sender import send_mail
 
 
 def parse_args():
@@ -95,13 +96,9 @@ def do_transfer(files_list, mail=None, max_trials=5, ftuser=getpass.getuser(), f
     if len(to_transfer) > 0:
         msg_content = "After {} transfer trials, transfer failure for the following files\n".format(trial) + \
                       "\n".join([" ".join(files_name) for files_name in to_transfer])
-        if mail is not None:
-            smtp = smtplib.SMTP("localhost")
-            who_send = os.environ["USER"]
-            subject = "Experiment {} - ftput fail - step {}".format(expid, step)
-            msg = "From: {}\nSubject: {}\n\n{}".format(who_send, subject, msg_content)
-            smtp.sendmail(who_send, mail, msg)
-            smtp.close()
+        subject = "Experiment {} - ftput fail - step {}".format(expid, step)
+        send_mail(dest=mail, subject=subject, text=msg_content)
+
     else:
         msg_content = "Transfer successful for {} files [ after {} trial(s) ]".format(nb_files, trial)
     logger.info(msg_content)

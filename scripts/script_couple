@@ -1568,32 +1568,41 @@ cd $FTEXP
 #MTOOL include files=PUT
 
 # Backup Xios incremental outputs (with a check by PrePARE if applicable)
-if [ $LIOXOUT -eq 1 -a ${LIOXSAFE:-0} -ne 1 ] ; then
-  if [ $JENDDATEFF_RUN ] ; then
-    if [ $exec_error -eq 0 ] ; then
-      if [ -d ${IOXDIR}.$RUNDATE ] ; then
-        #
-        if [ ${LIOXPUT:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then
-          time python $HOM_TOOL/pcif.py ${IOXDIR}.$RUNDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 $RERUN || ERROR
-          python $HOM_TOOL/clean_index.py [DIRREL]/iox_index
-          LBACKUP_TS=$(LIOXSAVE $INIDATE $RUNDATE $NMONTH $IOXSAVEPER)
-          [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $JENDDATEFF_RUN >> [DIRREL]/iox_backups
-        fi
-        if [ $LIOXKEEP -eq 1 ] ; then
-           cfiles=${IOXDIR}.$RUNDATE/complete_files
-           if [ -s $cfiles ] ; then
-             while read file ; do mv ${IOXDIR}.$RUNDATE/$file $IOXKEEPDIR ; done < $cfiles
+if [ $LIOXOUT -eq 1 ] ; then
+  if [ ${LIOXSAFE:-0} -ne 1 ] ; then
+    if [ $JENDDATEFF_RUN ] ; then
+      if [ $exec_error -eq 0 ] ; then
+        if [ -d ${IOXDIR}.$RUNDATE ] ; then
+          #
+          if [ ${LIOXPUT:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then
+            time python $HOM_TOOL/pcif.py ${IOXDIR}.$RUNDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 $RERUN || ERROR
+            python $HOM_TOOL/clean_index.py [DIRREL]/iox_index
+            LBACKUP_TS=$(LIOXSAVE $INIDATE $RUNDATE $NMONTH $IOXSAVEPER)
+            [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $JENDDATEFF_RUN >> [DIRREL]/iox_backups
           fi
+          if [ $LIOXKEEP -eq 1 ] ; then
+             cfiles=${IOXDIR}.$RUNDATE/complete_files
+             if [ -s $cfiles ] ; then
+               while read file ; do mv ${IOXDIR}.$RUNDATE/$file $IOXKEEPDIR ; done < $cfiles
+            fi
+          fi
+          rm -fR ${IOXDIR?}.$RUNDATE
         fi
-        rm -fR ${IOXDIR?}.$RUNDATE
+      else
+        # When using incremental XIos outputs, cannot tell from outputs that a crashed run is OK for outputs
+        OUT_PBS=" Crashed run with incremental Xios outputs"
       fi
     else
-      # When using incremental XIos outputs, cannot tell from outputs that a crashed run is OK for outputs
-      OUT_PBS=" Crashed run with incremental Xios outputs"
+      echo "Cannot save Xios incremental outputs if JENDDATEFF_RUN is not known (usually : in a step 3 relaunch)"
+      echo "But this will be done in a later run (or by manual launch of a dedicated script)"
     fi
   else
-    echo "Cannot save Xios incremental outputs if JENDDATEFF_RUN is not known (usually : in a step 3 relaunch)"
-    echo "But this will be done in a later run (or by manual launch of a dedicated script)"
+    # Backup non incremental files to archive in order to avoid issues during post-processing
+    cd $IOXKEEPDIR
+    $IOXOUTDIR.tar $IOXOUTARCH/../tmp_output/RUNDATE.tar > ftputioxout.${RUNDATE}
+    tar -cvf $RUNDATE.tar $RUNDATE
+    EFPUT $RUNDATE.tar yes "" "$FTPUT"
+    cd $FTEXP
   fi
 fi
 

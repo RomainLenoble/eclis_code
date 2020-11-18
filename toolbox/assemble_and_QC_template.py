@@ -42,7 +42,7 @@ sys.path.append(${ECLIS})
 from toolbox.assemble_and_QC.utilities import add_to_transfer_file, add_content_to_transfer_file
 from toolbox.assemble_and_QC.mail_sender import send_mail
 from toolbox.assemble_and_QC.post_processing import perform_post_processing
-from toolbox.assemble_and_QC.archive_get import get_datafiles_from_archive
+from toolbox.assemble_and_QC.archive_get import get_datafiles_from_archive, check_data_on_run_server_and_archive
 from toolbox.assemble_and_QC.transpose import do_transpose
 from toolbox.assemble_and_QC.ncrcat import ncrcat
 from toolbox.assemble_and_QC.archive_put import do_transfer
@@ -64,6 +64,8 @@ logger.debug("verbose: %s" % verbose)
 
 input_dir = ${input_dir} # Input dir for data
 logger.debug("input_dir: %s" % input_dir)
+backup_input_dir = ${backup_input_dir} # Input dir for data on archive if not on input_dir
+logger.debug("backup_input_dir: %s" % backup_input_dir)
 
 from_archive = ${from_archive} # Should input data be taken from archive?
 if not os.path.isdir(input_dir):
@@ -241,9 +243,14 @@ elif not must_ncrcat:
 
 ########################################################################################
 # Data are already on the current server and ncrcat must be done
+# Check that all elements are present, get them from archive if not
 # On transfer node, only assembling and fix fields treatment will be done
 ########################################################################################
 else:
+    logger.info("Check that all data are on the current server, else get them from archive if they exist")
+    check_data_on_run_server_and_archive(input_dir=input_dir, backup_input_dir=backup_input_dir,
+                                         archive_server=archive_server, ftuser=ftserv_user, archive_user=archive_user,
+                                         max_trials=max_trials, max_procs=maxproc_ftput)
     logger.info("Data is already on the current server and concatenation is needed...")
     if not os.path.isdir(datadir):
         os.makedirs(datadir)

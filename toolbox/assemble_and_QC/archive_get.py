@@ -117,7 +117,7 @@ def call_transfer(files_transfert, ftuser=getpass.getuser(), archive_user=getpas
     if archive_file.startswith("~/"):
         archive_file = archive_file.replace("~/", "~{}/".format(archive_user), 1)
     ftput_command = "ftget -u {} -h {} '{}' '{}'".format(ftuser, ftarchive, archive_file, local_file)
-    logger.debug("FTPUT command launched %s" % ftput_command)
+    logger.debug("FTGET command launched %s" % ftput_command)
     try:
         out = subprocess.check_output(ftput_command, shell=True)
         logger.debug(out)
@@ -130,3 +130,45 @@ def call_transfer(files_transfert, ftuser=getpass.getuser(), archive_user=getpas
     except subprocess.CalledProcessError:
         logger.warning("File transfer nOK for %s" % local_file)
         return (local_file, archive_file)
+
+
+def check_data_on_run_server_and_archive(input_dir, backup_input_dir, archive_server, ftuser=getpass.getuser(),
+                                         archive_user=getpass.getuser(), max_trials=5, max_procs=1):
+    logger = get_logger()
+    # Check files on current server
+    os.chdir(input_dir)
+    list_input_dirs = glob.glob("*")
+    list_input_dirs_ok = list()
+    for d in list_input_dirs:
+        if len(glob.glob(os.sep.join([d, "*"]))) > 0:
+            list_input_dirs_ok.append(d)
+    # Check archive files on archive
+    file_cmd = "tmp.cmd"
+    file_result = "tmp.result"
+    with open(file_cmd, "w") as fic_cmd:
+        fic_cmd.write("ls %s\n" % backup_input_dir)
+    out = subprocess.check_output("ftp %s < %s | grep -E -v -e 'Interactive'" % (archive_server, file_cmd))
+    out = str(out)
+    out = [l for l in out.split("\n") if len(l) > 0]
+    # Check that no input directory is empty
+    list_dirs_to_get = list()
+    for d in out:
+        if not any([d2 in d for d2 in list_input_dirs_ok]):
+            list_dirs_to_get.append((d, os.sep.join([input_dir, os.path.basename(d)])))
+    # Get files from archive
+    trial = 0
+    while len(list_dirs_to_get) > 0 and trial < max_trials:
+        trial += 1
+        logger.debug("Trial's number %d" % trial)
+        list_dirs_not_get = launch_several_processes(call_transfer, list_values=list_dirs_to_get, max_procs=max_procs,
+                                                     fixed_options=dict(ftuser=ftuser, ftarchive=archive_server,
+                                                                        archive_user=archive_user))
+        list_dirs_not_get = [f for f in list_dirs_not_get if f is not None]
+        list_dirs_get = [f[1] for f in list_dirs_to_get if f not in list_dirs_not_get]
+        for f in list_dirs_get:
+            os.rmdir(f.replace(".tar", ""))
+            subprocess.check_call("tar -xvf %s" % f, shell=True)
+        list_dirs_to_get = list_dirs_not_get
+    if len(list_dirs_to_get) > 0:
+        logger.error("Issue getting datafiles")
+        raise AssembleAndQCError("Issue getting datafiles")

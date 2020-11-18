@@ -442,6 +442,7 @@ if [ $LIOXOUT -eq 1 ] ; then
     IOXOUTPATT=${IOXOUTPATT:-".*_([0-9]{4,12})-([0-9]{4,12}).*"}
     #
     if [ ${LIOXSAFE:=0} -eq 1 ] ; then
+        IOXTMPOUTARCH="${IOXTMPOUTARCH:-$EXPARCHDIR/iox/tmp_output}"
 	    [ ${LIOXKEEP:-0} -ne 1 ] && echo "Setting LIOXKEEP=1 because LIOXSAFE=1" && LIOXKEEP=1
 	    [ ${LIOXPUT:-1} -ne 0 ]  && echo "Setting LIOXPUT=0  because LIOXSAFE=1" &&  LIOXPUT=0
 	    # Use a post-processing which moves all files except empty one
