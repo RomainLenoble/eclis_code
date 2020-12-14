@@ -52,7 +52,7 @@ def change_node(function):
 
 @change_node
 def send_mail(sender=os.environ["ECLIS_DEFAULT_SENDER"], dest=None, subject=None, text=None):
-    if dest is not None and not os.uname()[1].startswith("belenos"):
+    if dest is not None and bool(os.environ.get("ECLIS_SEND_MAIL", True)):
         msg = "From: {}\nSubject: {}\n\n{}".format(sender, subject, text)
         smtp = smtplib.SMTP(os.environ["ECLIS_SMTP"])
         smtp.sendmail(sender, dest, msg)

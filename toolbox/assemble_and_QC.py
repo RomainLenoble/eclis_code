@@ -394,6 +394,8 @@ job_template = os.sep.join([ECLIS, "toolbox", "assemble_and_QC_template.py"])
 job = os.path.abspath("assemble_and_QC.{tmp}.job".format(tmp=tmp_file_name))
 if args.OUTPUTLOG is None:
     args.OUTPUTLOG = os.sep.join([args.listings_dir, "assemble_and_QC.{tmp}.out".format(tmp=tmp_file_name)])
+elif not args.OUTPUTLOG.startswith(os.sep):
+    args.OUTPUTLOG = os.sep.join([args.listings_dir, args.OUTPUTLOG])
 if not os.path.exists(os.path.dirname(args.OUTPUTLOG)):
     os.makedirs(os.path.dirname(args.OUTPUTLOG))
 

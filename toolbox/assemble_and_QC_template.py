@@ -5,6 +5,7 @@ Perform assemble and QC.
 #MTOOL set pycoding=utf-8
 #MTOOL set eclis=${ECLIS}
 
+#MTOOL set logfile=${OUTPUTLOG}
 #MTOOL autolog
 #MTOOL autoclean
 #MTOOL setconf files=targets.[this:host]
@@ -175,9 +176,6 @@ logger.debug("datadir: %s" % datadir)
 
 vtdirs_file = os.sep.join([datadir, "vtdirs_list_{}".format(sji)])
 logger.debug("vtdirs_file: %s" % vtdirs_file)
-
-# Define the output file
-os.environ["MTOOL_STEP_LOGFILE"] = os.sep.join([listings, ${OUTPUTLOG}])
 
 # Define if the quality check is blocking
 QC_is_blocking = ${QC_is_blocking}  # Should the quality control check be blocking or not?

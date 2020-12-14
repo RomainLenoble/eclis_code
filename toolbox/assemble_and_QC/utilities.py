@@ -7,21 +7,16 @@ Tools used in assembling and quality control check
 from __future__ import unicode_literals, print_function, absolute_import, division
 
 import os
-import smtplib
 import shutil
 import subprocess
-import glob
 import sys
-import inspect
 import re
-from datetime import datetime
 import copy
 import glob
-
-import six
 import collections
 
 from .logger import get_logger
+from .mail_sender import send_mail
 
 
 class AssembleAndQCError(Exception):
@@ -37,18 +32,10 @@ class AssembleAndQCError(Exception):
                     "Investigate the issue by looking at the two last listings in directory {}.".format(listings)
         if len(args) > 0:
             self.text = "\n".join([self.text, self.value])
-        send_mail(send=send, dest=dest, subject=subject, text=self.text)
+        send_mail(sender=send, dest=dest, subject=subject, text=self.text)
 
     def __str__(self):
         return repr(self.value)
-
-
-def send_mail(send=os.environ["USER"], dest=None, subject=None, text=None):
-    if dest is not None:
-        msg = "From: {}\nSubject: {}\n\n{}".format(send, subject, text)
-        smtp = smtplib.SMTP("localhost")
-        smtp.sendmail(send, dest, msg)
-        smtp.close()
 
 
 def add_to_transfer_file(current_file, archive_dir, transfert_file):
