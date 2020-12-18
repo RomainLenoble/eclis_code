@@ -134,8 +134,10 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 	ATM_NUDLBC_SIZE=$ATM_NUDLBC_SIZE
 	ATM_NUDLBC_MASK=${ATM_NUDLBC_MASK:-no}
 	ATM_NUDLBC_SKIP_RECUP=${ATM_NUDLBC_SKIP_RECUP:-0}
-        ATM_NUDLBC_PER=${ATM_NUDLBC_PER:-6} # periode des fichiers de nudging en heures, defaut 6h
-        ATM_NUDLBC_NDIGIT=${ATM_NUDLBC_NDIGIT:-${ATM_NUDLBC_NDIGIT_DEF}} # number of digits over which lbcfiles name are expected
+    ATM_NUDLBC_PER=${ATM_NUDLBC_PER:-6} # periode des fichiers de nudging en heures, defaut 6h
+    ATM_NUDLBC_NDIGIT=${ATM_NUDLBC_NDIGIT:-${ATM_NUDLBC_NDIGIT_DEF}} # number of digits over which lbcfiles name are expected
+	ATM_NUDLBC_REF_DIR=${ATM_NUDLBC_REF_DIR}
+	ATM_NUDLBC_MACH=${ATM_NUDLBC_MACH:-"hendrix"}
 	EOF
 
 ###################################################
@@ -148,7 +150,9 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
     else
 	GRE=$( $ATM_NUDLBC_INDEX $YEAR $MONTH $ATM_NUDLBC_GRE )
     fi
-    [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] && RECUP $GRE $FTEXP/atm_nudlbc${YEAR}${MONTH} "${ATM_NUDLBC_DATA_DIR}" ftres GRE
+    if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then
+    RECUPALT "${GRE}" "${ATM_NUDLBC_DATA_DIR}" "${ATM_NUDLBC_REF_DIR}" "$FTEXP/atm_nudlbc${YEAR}${MONTH}" "ftres" "GRE" "cp"
+    fi
     if [ ! -z "$ATM_NUDLBC_GRED" ] ; then 
        if [ -z $ATM_NUDLBC_INDEX ] ; then 
 	   GRED=${ATM_NUDLBC_GRED/_DDDN_/${YEAR}${MONTH}}
@@ -156,7 +160,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
        else
 	   GRED=$( $ATM_NUDLBC_INDEX $YEAR $MONTH $ATM_NUDLBC_GRED )
        fi
-       [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] && RECUP $GRED $FTEXP/atm_nudlbc${YEAR}${MONTH} "${ATM_NUDLBC_DATA_DIR}" ftres GRED
+       RECUPALT "${GRED}" "${ATM_NUDLBC_DATA_DIR}" "${ATM_NUDLBC_REF_DIR}" "$FTEXP/atm_nudlbc${YEAR}${MONTH}" "ftres" "GRED" "cp"
     fi
 
 )
@@ -180,17 +184,17 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 #  nbre d'elements de la boucle== nbre de pas de temps de nudging du mois.
 # il n'est pas prevu que des simulations nudgees demarrent un autre jour que le 1er du mois?
                 NDAYTOT=$( NBDAY_MONTH $YEAR $MONTH 01 )
-                nb_files=$(( 24 / $ATM_NUDLBC_PER * NDAYTOT )) 
+                nb_files=$(( 24 / $ATM_NUDLBC_PER * NDAYTOT ))
                 [ $INTERNAL_LOOP -eq 0 -a ${NEXTRUNDATE} -ge ${JENDDATE} ] && nb_files=$(( nb_files + 2 ))
                 [ $INTERNAL_LOOP -eq 1 ] &&  nb_files=$(( nb_files + 2 ))
                 i=1
-		for file in $(ls $ATM_NUDLBC_LS); do 
+		for file in $(ls $ATM_NUDLBC_LS); do
                   if [ $i -le ${nb_files} ] ; then # stop because tarfile contain more than one month
-     	             if [[  $ATM_NUDLBC_GEN == *YYYYMMDDHH* ]] ; then 
+     	             if [[  $ATM_NUDLBC_GEN == *YYYYMMDDHH* ]] ; then
 			mv $file ${ATM_NUDLBC_GEN/YYYYMMDDHH/$(date -d "$lbcdate" '+%Y%m%d%H' )}
 			lbcdate=$( date -d "$lbcdate + ${ATM_NUDLBC_PER}hours " )
                      else
-  		       mv $file $ATM_NUDLBC_GEN$(printf "%0${ATM_NUDLBC_NDIGIT}d" $stamp) 
+  		       mv $file $ATM_NUDLBC_GEN$(printf "%0${ATM_NUDLBC_NDIGIT}d" $stamp)
 		       stamp=$((stamp+1))
                      fi
                      i=$(( i + 1 ))
@@ -231,7 +235,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 [ PLUGIN_PUT_LOOP ]
 # rundir ftexp cleaning
 
-  if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then 
+  if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then
     if [ $INTERNAL_LOOP -eq 1 ] ; then
       rm -fR ${FTEXP}/atm_nudlbc${YEAR}${MONTH}
     else
