@@ -910,6 +910,7 @@ if [ $LATM -eq 1 ] ; then
 fi
 #
 FORCING_DIR=$FTEXP/forcing
+rm -rf ${FORCING_DIR}
 mkdir -p ${FORCING_DIR}
 RESTART=$FTEXP/restart
 mkdir -p $RESTART
@@ -919,13 +920,16 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     echo -e " ****** Creating restart directories needed on "
     echo -e " ****** \t$RESTART"
 #
+    rm -rf ${RESTART}
+    mkdir -p ${RESTART}
+#
     [ $LCPL == 1 ]    && mkdir -p $RESTART/cpl && rm -f $RESTART/cpl/*
-    [ $LATM == 1 ]    && mkdir -p $RESTART/atm && rm -f $RESTART/atm/*
-    [ $LLSM == 1 ]    && mkdir -p $RESTART/sfx && rm -f $RESTART/sfx/*
-    [ $LOCE == 1 ]    && mkdir -p $RESTART/oce && rm -f $RESTART/oce/*
-    [ $LICE == 1 ]    && mkdir -p $RESTART/ice && rm -f $RESTART/ice/*
-    [ $LRIV == 1 ]    && mkdir -p $RESTART/riv && rm -f $RESTART/riv/*
-    [ $LNIS == 1 ]    && mkdir -p $RESTART/nis && rm -f $RESTART/nis/*
+    [ $LATM == 1 ]    && mkdir -p $RESTART/atm && rm -f $RESTART/atm/* 
+    [ $LLSM == 1 ]    && mkdir -p $RESTART/sfx && rm -f $RESTART/sfx/* 
+    [ $LOCE == 1 ]    && mkdir -p $RESTART/oce && rm -f $RESTART/oce/* 
+    [ $LICE == 1 ]    && mkdir -p $RESTART/ice && rm -f $RESTART/ice/* 
+    [ $LRIV == 1 ]    && mkdir -p $RESTART/riv && rm -f $RESTART/riv/* 
+    [ $LNIS == 1 ]    && mkdir -p $RESTART/nis && rm -f $RESTART/nis/* 
 #
 #
 
