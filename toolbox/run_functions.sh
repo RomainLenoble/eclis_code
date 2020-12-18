@@ -176,8 +176,15 @@
    RESTART_DIRNAME=$4
    RESTART_REF_DIRNAME=$5
    file_get=$6
+   substring=${7:-"_NUMPROC"}
+   nmax=${8:-"_1"}
+   ndigit=${9:-4}
    mkdir -p $RESTART_DIRNAME/$RESTART_TYPE
-   RECUPALT "$(basename $RESTART_FILENAME)" "$(dirname $RESTART_FILENAME)" "$RESTART_REF_DIRNAME/${RESTART_TYPE}" "$RESTART_DIRNAME/${RESTART_TYPE}" "${file_get}" "${MACH_RESTART}" "$RESTART_MODEL_NAME" "cp"
+   if [[ $1 != *.tar ]] ; then
+      RECUPALT "$(basename $RESTART_FILENAME)" "$(dirname $RESTART_FILENAME)" "$RESTART_REF_DIRNAME/${RESTART_TYPE}" "$RESTART_DIRNAME/${RESTART_TYPE}" "${file_get}" "${MACH_RESTART}" "$RESTART_MODEL_NAME" "cp"
+   else
+      RECUPALT "$(basename $RESTART_FILENAME)" "$(dirname $RESTART_FILENAME)" "$RESTART_REF_DIRNAME/${RESTART_TYPE}" "$RESTART_DIRNAME/${RESTART_TYPE}" "${file_get}" "${MACH_RESTART}" "$RESTART_MODEL_NAME" "cp" "${substring}" "${nmax}" "${ndigit}"
+   fi
    }
 # ===============================================================
 # --  As TOPUT but indicate directly the complete path of the archive file
@@ -189,6 +196,54 @@
    filenamearch=$( basename $filearch )
    RECUP $filenamearch $2 "$dirarch" $3 $4
    }
+#
+# ===============================================================
+# -- To retrieve tar files from $ARCHIVE, that could already exist locally
+# as un-tared or tar. Assume that component file names include a substring (arg#5)
+# which stands for a number varying from 1 to arg#6, and that the tar file has
+# the same name with that string replaced by the empty string, plus a .tar suffix
+# e.g :   "toto.nc.tar" has component files  "toto_NUMPROC.nc"  with arg5="NUMPROC"
+#
+# - Also handle the case of non-tar file (when arg1 does not end with ".tar")
+# - Also handle the case of tar file with a single sub-file (which does not show arg5 string )
+# - Does not un-tar by itself (see RECUPTAR_END)
+#
+  RECUPALTTAR () {
+# ===== RECUPTAR basename target_dir source_dir command_file pattern nmax [ ndigits ]
+   file_archive=$1
+   path_archive=$2
+   path_ref_dir=$3
+   path_local=$4
+   file_get=$5
+   archive_server=$6
+   filenew=${7:-${file_archive}}
+   action=${8:-"ln -f"}
+   substring=${9}
+   nmax=${10/_/}
+   ndigit=${11:-4}
+   if [[ $1 != *.tar ]] ; then # Non-tar file, standard case
+       RECUPALT ${file_archive} ${path_archive} ${path_ref_dir} ${path_local} ${file_get} ${archive_server} ${file_new} ${action}
+   else
+       tar_file_archive=$(SUBS ${file_archive} ${substring} "")
+       typeset i=0
+       typeset missing=0
+       typeset missing_unique=1
+       typeset tarfile=$(SUBS $pattern $substring "")
+       if [ ! -s $targetdir/$tarfile ] ; then
+	   set +x
+	   # check if all component files do exist
+	   while [ $i -lt $nmax -a $missing -eq 0 ] ; do
+	       [ ! -s ${path_local}/$(SUBM $(basename ${file_archive}) $substring "_"$(printf "%0${ndigit}d" $((10#$i))) "\.tar\$" "" ) ] && \
+		   missing=1
+	       i=$(( 10#$i + 1 ))
+	   done
+	   # Check also for the case of a single file in the tar file
+	   [ -s ${path_local}/$(SUBM $(basename ${file_archive}) $substring "" "\.tar\$" "" ) ] && missing_unique=0
+	   set -x
+	   [ $missing -eq 1 ] && [ $missing_unique -eq 1 ] && RECUPALT ${tar_file} ${path_archive} ${path_ref_dir} ${path_local} ${file_get} ${archive_server} ${file_new} ${action}
+       fi
+   fi
+  }
 #
 # ===============================================================
 # -- To retrieve tar files from $ARCHIVE, that could already exist locally 
