@@ -25,27 +25,3 @@ RESHOUR=$(printf %02d ${INITIME})
 #RUNENDMIN=$( date -d "$JENDDATE" "+%M" )
 #JENDHOUR=$RESHOUR
 #RUNENDMIN=$MIN
-
-
-# a priori pas utile dans le cas standard
-if [ $INTERNAL_LOOP -eq 0 ] ; then
-  RUNDATE=$RESDATE
-  YEAR=$RESYEAR
-  MONTH=$RESMONTH
-  DAY=$RESDAY
-  HOUR=$RESHOUR
-  YYMMDATE=$( date -d "$RESDATE" "+%Y%m" )
-  #
-  NEXTRUNDATE=$JENDDATE
-  NEXTYEAR=$(  date -d "$NEXTRUNDATE" '+%Y' )
-  NEXTMONTH=$( date -d "$NEXTRUNDATE" '+%m' )
-  NEXTDAY=$(   date -d "$NEXTRUNDATE" '+%d' )
-  #
-  NDAY=$(( ($(date -d "$JENDDATE" +%s) - $(date -d "$RESDATE" +%s)) / 86400 )) 
-  if [ $LEAP -eq 0 ] ; then
-    NLEAP=$(nb_leap $RESDATE $JENDDATE )
-    NDAY=$(( NDAY - NLEAP ))
-  fi
-  AT_END=0
-  [ JENDDATE -eq ${ENDDATE_1} ] && AT_END=1
-fi
