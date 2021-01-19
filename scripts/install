@@ -853,9 +853,13 @@ mv EEE_his ${RELDIR}/${EXPID}_his
 
 #
 SAVE_LISTING=${SAVE_LISTING:-no}
-# A listing directory is unconditionnally created
-DIR_LISTING=${DIR_LISTING:-${RELDIR}/listings}
+# A listing directory is unconditionally created
+DIR_LISTING=${DIR_LISTING:-"${WORKDIR}/$GROUP/$EXPID/listings"}
+DIR_LISTINGS_RELDIR=${RELDIR}/listings
 mkdir -p $DIR_LISTING
+if [[ "$DIR_LISTING" != "${DIR_LISTINGS_RELDIR}" && ! -e "${DIR_LISTINGS_RELDIR}" ]] ; then
+    ln -s -f $DIR_LISTING ${DIR_LISTINGS_RELDIR}
+fi
 
 # Update reference namelists
 if [ $LOCE -eq 1 ] ; then
