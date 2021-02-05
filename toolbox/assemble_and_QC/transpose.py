@@ -266,9 +266,11 @@ def do_transpose(input_dir, output_dir, log, carry_on=False, raz=True, on_fly=Fa
         logger.debug("Move to directory: %s" % output_dir)
 
     # Deal with non fixed fields
+    logger.debug("Check dirs for non fixed fields")
     vtdirs = list()
     for d in glob.glob(os.sep.join([output_dir, "_".join([prefix, "*", "*", "*"])])):
         if os.path.isdir(d) and not d.endswith("fx") and not d.endswith("fix"):
+            logger.debug("Check dir %s" % d)
             list_content = glob.glob(os.path.sep.join([d, "*"]))
             list_dirs = sorted([subd for subd in list_content if os.path.isdir(subd)])
             list_files = sorted(list(set(list_content) - set(list_dirs)))

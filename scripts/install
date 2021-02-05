@@ -1013,7 +1013,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 #
     > putrest
     [ $LATM -eq 1 ] && PUTFOREIGN $( SUBS $ATMRESGEN _DDDD_ ${INIDATE}) $RESTART/atm $ATMRESARCH $ARCHIVE putrest
-    if [ $LLSM == 1 ] ; then
+    if [ $LLSM -eq 1 ] ; then
 	if [ $LSFXPGD -eq 0 ] ; then 
 	    PUTFOREIGN $( SUBS $SFXFRESGEN _DDDD_ ${INIDATE}) $RESTART/sfx $SFXRESARCH $ARCHIVE putrest
 	    PUTFOREIGN $( SUBS $SFXTRESGEN _DDDD_ ${INIDATE}) $RESTART/sfx/ $SFXRESARCH $ARCHIVE putrest
