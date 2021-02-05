@@ -26,11 +26,13 @@ class CustomedArgumentGroup(argparse._ArgumentGroup):
 
     def add_argument(self, *args, **kwargs):
         hide = kwargs.pop("hide", False)
+        skip_conf_value = kwargs.pop("skip_conf_value", False)
         if hide and not self.container.add_verbose:
             kwargs["help"] = argparse.SUPPRESS
         if "dest" in kwargs:
             dest = kwargs.get("dest")
-            if dest in self.conf_dict and self.conf_dict[dest] is not None:
+            if dest in self.conf_dict and self.conf_dict[dest] is not None and not \
+                    ("default" in kwargs and skip_conf_value):
                 kwargs["default"] = self.conf_dict[dest]
             super(CustomedArgumentGroup, self).add_argument("--{}".format(dest), *args, **kwargs)
         else:
@@ -48,11 +50,13 @@ class CustomedDictArgumentParser(argparse.ArgumentParser):
 
     def add_argument(self, *args, **kwargs):
         hide = kwargs.pop("hide", False)
+        skip_conf_value = kwargs.pop("skip_conf_value", False)
         if hide and not self.add_verbose:
             kwargs["help"] = argparse.SUPPRESS
         if "dest" in kwargs:
             dest = kwargs.get("dest")
-            if dest in self.conf_dict and self.conf_dict[dest] is not None:
+            if dest in self.conf_dict and self.conf_dict[dest] is not None and not \
+                    ("default" in kwargs and skip_conf_value):
                 kwargs["default"] = self.conf_dict[dest]
             super(CustomedDictArgumentParser, self).add_argument("--{}".format(dest), *args, **kwargs)
         else:

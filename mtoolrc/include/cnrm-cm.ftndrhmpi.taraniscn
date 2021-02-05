@@ -19,8 +19,8 @@ export DR_HOOK_SILENT=1
 export DR_HOOK_NOT_MPI=1
 
 # TODO
-export GRIB_SAMPLES_PATH=/home/gmap/mrpm/khatib/opt/i-13.1.4.183/grib_api/share/grib_api/ifs_samples/grib1
-export GRIB_DEFINITION_PATH=/home/gmap/mrpm/khatib/opt/i-13.1.4.183/grib_api/share/grib_api/definitions 
+export GRIB_SAMPLES_PATH=/opt/softs/libraries/ICC_2018.5.274/grib_api-1.26/share/grib_api/ifs_samples/grib1
+export GRIB_DEFINITION_PATH=/opt/softs/libraries/ICC_2018.5.274/grib_api-1.26/share/grib_api/definitions
 
 # OpenMP
 # TODO
@@ -112,9 +112,6 @@ mpi_launch () {
     #
     module unload intelmpi intel grib_api
     module load intel/2018.5.274 intelmpi/2018.5.274 python/3.7.6
-    # TODO
-    export GRIB_SAMPLES_PATH=~alias/public/GNU/grib_api/ifs_samples/grib1
-    export GRIB_DEFINITION_PATH=~alias/public/GNU/grib_api/share/definitions
     if [[ ! -z "${MASK_PARAMETER}" ]] ; then
        MASK=$(/opt/softs/bull/utils/build_mask_EPYC_7742.sh ${MASK_PARAMETER})
     fi

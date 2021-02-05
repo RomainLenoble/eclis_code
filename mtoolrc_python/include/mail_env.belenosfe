@@ -1,0 +1,2 @@
+os.environ["ECLIS_SMTP"] = "smtp.meteo.fr"
+os.environ["ECLIS_DEFAULT_SENDER"] = os.environ["USER"] + "@meteo.fr"

@@ -117,8 +117,8 @@ if init_args:
         elif len(tmp_elt) > 1:
             init_args.keys_from_source_conf_file.pop(elt)
             init_args.keys_from_source_conf_file.extend(tmp_elt)
-    init_args.keys_from_source_conf_file.extend(["PLUGINS_POSTPRO", "patterns", "begin_date", "end_date", "PROJECT",
-                                                 "GEOM", "HDL", "split_freq", "upostpro", "pre_upostpro"])
+    init_args.keys_from_source_conf_file.extend(["PLUGINS_POSTPRO", "begin_date", "end_date", "PROJECT", "GEOM", "HDL",
+                                                 "split_freq", "upostpro", "pre_upostpro"])
 
     conf_dict, comments = find_default_conf_values(init_args.conf_file, init_args.source_conf_file,
                                                    init_args.keys_from_source_conf_file)
@@ -161,7 +161,7 @@ data_parser.add_argument(dest="input_dir", type=check_none_or_other,
                          help="Directory where input data can be found")
 data_parser.add_argument(dest="backup_input_dir", type=check_none_or_other,
                          help="Directory where input data can be found on archive if they are not on the run server")
-data_parser.add_argument(dest="patterns", action="append", default=list(),
+data_parser.add_argument(dest="patterns", action="append", default=list(), skip_conf_value=True,
                          help="Patterns of the files to be post-processed (python-like regexp)")
 data_parser.add_argument(dest="begin_date", type=check_none_or_other,
                          help="Begin date of the data to post-process (format YYYY[MM[DD[HH[MM[SS]]]]])")
@@ -328,7 +328,12 @@ if args.patterns is None:
 else:
     args.patterns = [elt for elt in args.patterns if elt is not None and len(elt) != 0]
 if len(args.patterns) == 0:
-    args.patterns.append(os.environ.get("PATTERNS", ".*.nc"))
+    if "PATTERNS" in os.environ:
+        args.patterns.append(os.environ["PATTERNS"])
+    elif "patterns" in conf_dict:
+        args.patterns.extend(conf_dict["patterns"])
+    else:
+        args.patterns.append(".*.nc")
 args.patterns = format_list(args.patterns)
 args.patterns = list(set(args.patterns))
 if not isinstance(args.split_freq, six.string_types):

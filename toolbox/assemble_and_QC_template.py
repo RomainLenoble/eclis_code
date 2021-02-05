@@ -232,7 +232,9 @@ elif not must_ncrcat:
     logger.info("Data is already on the current server and don't need to be concatenate...")
     if input_dir != datadir:
         logger.info("Copy input files from %s to %s" % (input_dir, datadir))
-        list_files = glob.glob(os.sep.join([input_dir, "*"]))
+        list_files = list()
+        for p in patterns:
+            list_files.extend(glob.glob(os.sep.join([input_dir, p])))
         for f in list_files:
             shutil.copy2(f, datadir)
     if l_save_originals:
@@ -260,8 +262,6 @@ else:
                           end_date=end_date, maxproc=maxproc, postpros=upostpro, project=project, verbose=verbose)
     change_log_file(default=True)
     add_to_transfer_file(current_file=transpose_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
-    add_content_to_transfer_file(directory=os.sep.join([datadir, "fixed_fields"]), archive_dir=output_dir,
-                                 transfert_file=files_to_save, patterns=patterns)
     add_content_to_transfer_file(directory=os.sep.join([datadir, "fixed_fields"]), archive_dir=output_dir,
                                  transfert_file=files_to_save, patterns=patterns)
     if not carry_on_ncrcat and os.path.isfile(vtdirs_file):

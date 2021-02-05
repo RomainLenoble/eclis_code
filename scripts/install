@@ -1118,6 +1118,11 @@ echo " ****** Copying namelists and param_$EXPID on archive "
 [ $IOXNAMREF ]  && PUTFOREIGN $IOXNAM $RELDIR $IOXARCH $ARCHIVE putnam namelist.iox
 [ $IOSNAMREF ]  && PUTFOREIGN $IOSNAM $RELDIR $IOXARCH $ARCHIVE putnam namelist.ios
 #
+if [ ${LDR:=0} -ne 0 ]; then
+    PUTFOREIGN dr_experiment_settings.py $RELDIR $EXPARCHDIR $ARCHIVE putnam dr_experiment_settings.py
+    PUTFOREIGN dr_laboratory_settings.py $RELDIR $EXPARCHDIR $ARCHIVE putnam dr_laboratory_settings.py
+fi
+#
 [ ! -z $param_file ] && PUTFOREIGN "$(basename $param_file)" "$(dirname $param_file)" $PARAMDIRARCH $ARCHIVE putnam param_${EXPID}
 #
 # TODO: Check if this is really the condition to be used...

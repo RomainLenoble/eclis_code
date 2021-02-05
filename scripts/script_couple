@@ -1079,12 +1079,7 @@ fi
   # Must include also the intput restart (-> arg13 to REDATE set to -1)
   if [ $LATM -eq 1 -a $WRITE_RESTART -eq 1 -a ${LTHROW_RESTARTS:-0} -eq 0 ] ; then
     mkdir -p $FTRES
-    if [ $LLSM -eq 0 -o "$ASCEXE" = no ] ; then
-        REDATE ICMSH0123+IECH $FTRES/$ATMRESGEN $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT -1
-    else
-        COMBINE $ASCEXE ICMSH0123+IECH $FTRES/$ATMRESGEN SFX+IECH.fa \
-                $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 $IECH_FORMAT
-    fi
+    REDATE ICMSH0123+IECH $FTRES/$ATMRESGEN $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT -1
   fi
 
   #

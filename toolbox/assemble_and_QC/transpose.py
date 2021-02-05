@@ -189,6 +189,7 @@ def do_transpose(input_dir, output_dir, log, carry_on=False, raz=True, on_fly=Fa
             logger.info("Read transpose last date file")
             with open(transpose_last_date_file) as transpose_last_date_fic:
                 transpose_last_date = transpose_last_date_fic.read()
+            transpose_last_date = transpose_last_date.strip("\n").strip("\t").strip(" ")
             transpose_last_date = convert_string_to_date(transpose_last_date)
         else:
             logger.debug("If len(dirs) > 0 (%s), use the first element, else None" % len(dirs))
@@ -223,7 +224,7 @@ def do_transpose(input_dir, output_dir, log, carry_on=False, raz=True, on_fly=Fa
         logger.debug("%s" % dirs)
 
         # Discard last dir if applicable
-        if on_fly:
+        if on_fly and end_date is None:
             last = dirs.pop()
         else:
             last = dirs[-1]
