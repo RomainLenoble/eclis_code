@@ -73,16 +73,27 @@
    archive_server=$4
    file_get=$5
    file_archive_basename=${6:-${file_local_basename}}
+   tmp_dir=${7:-no}
 
    file_local=${file_local_path}/${file_local_basename}
    file_archive=${file_archive_path}/${file_archive_basename}
-
-   case ${archive_server} in
-       `uname -n`) cp ${file_local} ${file_archive} ;;
-       $ARCHIVE|cougar|hendrix) echo "${file_local} ${file_archive}" >> ${file_get} ;;
-       login0|login|nemo1|nemo2) scp ${file_local} "${archive_server}:${file_archive}" ;;
-       *) ${RCP:-rcp} ${file_local} "${archive_server}:${file_archive}" ;;
-   esac
+   if [[ "${tmp_dir}" != "no" ]]; then
+      [ ! -d ${tmp_dir} ] && mkdir -p ${tmp_dir}
+      tmp_file_local=${tmp_dir}/${file_local_basename}
+      case ${archive_server} in
+         `uname -n`) cp ${tmp_file_local} ${file_archive} ;;
+         $ARCHIVE|cougar|hendrix) cp ${file_local} ${tmp_file_local} ; echo "${tmp_file_local} ${file_archive}" >> ${file_get} ;;
+         login0|login|nemo1|nemo2) scp ${tmp_file_local} "${archive_server}:${file_archive}" ;;
+         *) ${RCP:-rcp} ${file_local} "${archive_server}:${file_archive}" ;;
+      esac
+   else
+      case ${archive_server} in
+         `uname -n`) cp ${file_local} ${file_archive} ;;
+         $ARCHIVE|cougar|hendrix) echo "${file_local} ${file_archive}" >> ${file_get} ;;
+         login0|login|nemo1|nemo2) scp ${file_local} "${archive_server}:${file_archive}" ;;
+         *) ${RCP:-rcp} ${file_local} "${archive_server}:${file_archive}" ;;
+      esac
+   fi
 }
 #
 # ===============================================================
@@ -455,10 +466,13 @@
      typeset rest=ftputin.$trials.$$
      typeset errs=ftputerrs.$trials.$$
      typeset job=ftput_install_restart.$$.sh
-     cat >>$job <<'EOJ_ftput_restart'
-     #SBATCH --job-name=transfert_restart_install
-     #SBATCH --output=$log
-     #SBATCH --error=$errs
+     typeset job_out=ftput_install_restart.$$.out
+     typeset job_err=ftput_install_restart.$$.err
+
+     cat >>$job <<'EOJ_ftput_install'
+     #SBATCH --job-name=transfert_install
+     #SBATCH --output=${job_out}
+     #SBATCH --error=${job_err}
      #SBATCH --time=08:00:00
      #SBATCH --partition=transfert
 
@@ -481,10 +495,12 @@
      if [ ${erase} = erase ] ; then
 	 sort $listfile | join -v 1 - $errs | xargs rm 2>/dev/null
      fi
+     rm -f $log $rest $errs
 
-EOJ_ftput_restart
+EOJ_ftput_install
 
       sbatch $job
+      rm -f ${job} ${job_out} ${job_err}
    fi
    }
 #

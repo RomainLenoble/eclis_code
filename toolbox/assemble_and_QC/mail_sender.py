@@ -38,10 +38,10 @@ def change_node(function):
         target = "prolixtransfert7"
     if sys_name.startswith("belenos") and not(sys_name.startswith("belenostransfert")
                                               or sys_name.startswith("belenoslogin")):
-        target = "belenostransfert7"
+        target = "belenostransfert2"
     elif sys_name.startswith("taranis") and not(sys_name.startswith("taranistransfert")
                                                or sys_name.startswith("taranislogin")):
-        target = "taranistransfert7"
+        target = "taranistransfert2"
     else:
         target = None
     if target is None:

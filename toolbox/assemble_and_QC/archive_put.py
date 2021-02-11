@@ -11,7 +11,6 @@ from __future__ import unicode_literals, print_function, absolute_import, divisi
 import argparse
 import os
 import subprocess
-import smtplib
 import getpass
 
 from .logger import get_logger, change_log_level
