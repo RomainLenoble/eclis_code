@@ -168,7 +168,7 @@ if [ $LLSM -eq 1 ] ; then
    RECUPRESTART "${SFXRESARCH}/$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE} )" "sfx" "$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE})" "$RESTART" "${RESTART_REF_DIR}" "ftres"
    RECUPRESTART "${SFXRESARCH}/$( SUBS ${SFXTRESGEN} _DDDD_ ${RESDATE} )" "sfx" "$( SUBS ${SFXTRESGEN} _DDDD_ ${RESDATE})" "$RESTART" "${RESTART_REF_DIR}" "ftres"
   else
-   RECUPRESTART "${SFXRESARCH}/$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE} )" "sfx" "$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE})" "$RESTART" "${RESTART_REF_DIR}" "ftres"
+   RECUPRESTART "${SFXRESARCH}/$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE} ).gz" "sfx" "$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE}).gz" "$RESTART" "${RESTART_REF_DIR}" "ftres"
    RECUPRESTART "${SFXRESARCH}/${SFXPGDIN}.gz" "sfx" "${SFXPGDIN}.gz" "$RESTART" "${RESTART_REF_DIR}" "ftres"
  fi
 fi
@@ -280,6 +280,7 @@ EFGET ftres
 EFGET ftfor
 if [ "$LLSM" -eq 1 ] && [ "$LSFXPGD" -eq 1 ] ; then
   cd $RESTART/sfx
+  SFXINIRES=$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${RESDATE})
   [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES
   [ ! -f  ${SFXPGDIN}     ] && gunzip ${SFXPGDIN}.gz
   cd $FTEXP

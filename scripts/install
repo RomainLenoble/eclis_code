@@ -917,6 +917,10 @@ mkdir -p ${FORCING_DIR}
 RESTART=$FTEXP/restart
 mkdir -p $RESTART
 (cd $RELDIR ; rm -f ftexp ; ln -sf ${FTEXP} ftexp )
+# Create file for transfers to archive
+putfiles=${FTEXP}/putfiles
+> ${putfiles}
+
 #
 if [ ${do_install_restarts:-1} -eq 1 ] ; then
     echo -e " ****** Creating restart directories needed on "
@@ -1013,46 +1017,44 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 #
     echo " ****** Copying restarts to $ARCHIVE (with option '$FTPUTOPT',and renamed with $EXPID and $INIDATE) "
 #
-    > putrest
-    [ $LATM -eq 1 ] && PUTFOREIGN "$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})" "$RESTART/atm" "$ATMRESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
+    [ $LATM -eq 1 ] && PUTFOREIGN "$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})" "$RESTART/atm" "$ATMRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
     if [ $LLSM -eq 1 ] ; then
 	if [ $LSFXPGD -eq 0 ] ; then 
-	    PUTFOREIGN "$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE})" "$RESTART/sfx" "$SFXRESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
-	    PUTFOREIGN "$( SUBS $SFXTRESGEN _DDDD_ ${INIDATE})" "$RESTART/sfx/" "$SFXRESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
+	    PUTFOREIGN "$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE})" "$RESTART/sfx" "$SFXRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
+	    PUTFOREIGN "$( SUBS $SFXTRESGEN _DDDD_ ${INIDATE})" "$RESTART/sfx/" "$SFXRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
 	else
-	    PUTFOREIGN "$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})" "$RESTART/sfx/" "$SFXRESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
-	    PUTFOREIGN "$SFXPGDIN.gz" "$RESTART/sfx" "$SFXRESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
+	    PUTFOREIGN "$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})" "$RESTART/sfx/" "$SFXRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
+	    PUTFOREIGN "$SFXPGDIN.gz" "$RESTART/sfx" "$SFXRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
 	fi
     fi
     if [ $LOCEREST -eq 1 ] ; then
 	manage_tar_restart "$OCERESGEN" "$OCEREST" "$OCE_PROCN_REGEXP" "$OCE_REBUILD_ON_INSTALL" "$NPROC_OCE" "oce" || err=1
 	ocerestart=$(SUBM $OCERESGEN _DDDD_ ${INIDATE} _NUMPROC '') 
-	PUTFOREIGN "$ocerestart" "$RESTART/oce" "$OCERESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
+	PUTFOREIGN "$ocerestart" "$RESTART/oce" "$OCERESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
     fi
     if [ $LICEREST -eq 1 ] ; then
 	manage_tar_restart "$ICERESGEN" "$ICEREST" "$ICE_PROCN_REGEXP" "$ICE_REBUILD_ON_INSTALL" "${NPROC_ICE:-$NPROC_OCE}" "ice" || err=1
 	icerestart=$(SUBM $ICERESGEN _DDDD_ ${INIDATE} _NUMPROC '') 
-	PUTFOREIGN "$icerestart" "$RESTART/ice" "$ICERESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
+	PUTFOREIGN "$icerestart" "$RESTART/ice" "$ICERESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
     fi
-    [ $LRIV -eq 1 ]     && PUTFOREIGN "$( SUBS $RIVRESGEN _DDDD_ ${INIDATE})" "$RESTART/riv" "$RIVRESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
+    [ $LRIV -eq 1 ]     && PUTFOREIGN "$( SUBS $RIVRESGEN _DDDD_ ${INIDATE})" "$RESTART/riv" "$RIVRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
     if [ $LNISREST -eq 1 ] ; then 
 	[ $NISTAR -eq 1 ] && \
 	    manage_tar_restart "$NISRESGEN" "$NISREST" "$NIS_PROCN_REGEXP" "$NIS_REBUILD_ON_INSTALL" "${NPROC_NIS:-$NPROC_OCE}" "nis" || err=1
 	nisrestart=$(SUBM $NISRESGEN _DDDD_ ${INIDATE} _NUMPROC '') 
-	PUTFOREIGN "$nisrestart" "$RESTART/nis" "$NISRESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
+	PUTFOREIGN "$nisrestart" "$RESTART/nis" "$NISRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
     fi
     if [ $LCPL -eq 1 ] ; then 
-	[ $LATM -eq 1 ] && PUTFOREIGN "$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" "$RESTART/cpl" "$CPLRESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
+	[ $LATM -eq 1 ] && PUTFOREIGN "$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" "$RESTART/cpl" "$CPLRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
 	[ $LLSM -eq 1 ] && [ $SFXEXE ] && [ "$CPLLSMRES" ] && \
-	    PUTFOREIGN "$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE})" "$RESTART/cpl" "$CPLRESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
-	[ $LOCE -eq 1 ] && PUTFOREIGN "$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" "$RESTART/cpl" "$CPLRESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
+	    PUTFOREIGN "$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE})" "$RESTART/cpl" "$CPLRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
+	[ $LOCE -eq 1 ] && PUTFOREIGN "$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" "$RESTART/cpl" "$CPLRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
 	[ $LICE -eq 1 ] && [ "$ICEEXE" ] && [ "$CPLICERES" ] && \
-	    PUTFOREIGN "$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE})" "$RESTART/cpl" "$CPLRESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
-	[ $LRIV -eq 1 ] && [ "$CPLRIVRES" ] && PUTFOREIGN "$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" "$RESTART/cpl" "$CPLRESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
+	    PUTFOREIGN "$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE})" "$RESTART/cpl" "$CPLRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
+	[ $LRIV -eq 1 ] && [ "$CPLRIVRES" ] && PUTFOREIGN "$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" "$RESTART/cpl" "$CPLRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
 	[ $LNIS -eq 1 ] && [ "$CPLNISRES" ] && \
-	    PUTFOREIGN "$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" "$RESTART/cpl" "$CPLRESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
+	    PUTFOREIGN "$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" "$RESTART/cpl" "$CPLRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
     fi
-    err=$(EFPUT_async putrest True "" "$FTPUT" "echo 1")
 
     # For restart directories having both a tar file and restart pieces files, delete former
     [ $LOCE -eq 1 ] &&  [ $LOCEREST -eq 1 ] && delete_redundant_tar oce $OCERESGEN
@@ -1085,7 +1087,6 @@ fi
 
 #set -x
 #
-> putnam
 if [ "$OTHER_FILES" ] ; then
     if [ -z $OTHER_FILES_BASENAMES ] ; then
 	OTHER_FILES_BASENAMES=""
@@ -1099,7 +1100,7 @@ if [ "$OTHER_FILES" ] ; then
     for f in $OTHER_FILES_BASENAMES ; do
 	eval g=$(echo $OTHER_FILES | awk "{print \$$i}")
 	cp -f $g $RELDIR/$f || err=1
-	PUTFOREIGN "$f" "$RELDIR" "$IOXARCH" "$ARCHIVE" "putnam" "" "${asyncput_install_dir}"
+	PUTFOREIGN "$f" "$RELDIR" "$IOXARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
 	i=$((i + 1))
     done
 fi
@@ -1107,28 +1108,27 @@ fi
 echo " ****** Copying namelists and param_$EXPID on archive "
 # IF ATMARCH, etc are not defined, use ATMRESARCH instead
 #
-[ $LATM -eq 1 ] && PUTFOREIGN "$ATMNAM" "$RELDIR" "$ATMARCH" "$ARCHIVE" "putnam" "namelist.atm" "" "${asyncput_install_dir}"
-[ $LLSM -eq 1 ] && PUTFOREIGN "$SFXNAM" "$RELDIR" "$SFXARCH" "$ARCHIVE" "putnam" "namelist.sfx" "" "${asyncput_install_dir}"
-[ $LOCE -eq 1 ] && PUTFOREIGN "$OCENAM" "$RELDIR" "$OCEARCH" "$ARCHIVE" "putnam" "namelist.oce" "" "${asyncput_install_dir}"
-[ $LICE -eq 1 ] && PUTFOREIGN "$ICENAM" "$RELDIR" "$ICEARCH" "$ARCHIVE" "putnam" "namelist.ice" "" "${asyncput_install_dir}"
-[ $LCPL -eq 1 ] && PUTFOREIGN "$CPLNAM" "$RELDIR" "$CPLARCH" "$ARCHIVE" "putnam" "namelist.cpl" "" "${asyncput_install_dir}"
-[ $LRIV -eq 1 ] && PUTFOREIGN "$RIVNAM" "$RELDIR" "$RIVARCH" "$ARCHIVE" "putnam" "namelist.riv" "" "${asyncput_install_dir}"
-[ $LNIS -eq 1 ] && PUTFOREIGN "$NISNAM" "$RELDIR" "$NISARCH" "$ARCHIVE" "putnam" "namelist.nis" "" "${asyncput_install_dir}"
-[ $IOXNAMREF ]  && PUTFOREIGN "$IOXNAM" "$RELDIR" "$IOXARCH" "$ARCHIVE" "putnam" "namelist.iox" "" "${asyncput_install_dir}"
-[ $IOSNAMREF ]  && PUTFOREIGN "$IOSNAM" "$RELDIR" "$IOXARCH" "$ARCHIVE" "putnam" "namelist.ios" "" "${asyncput_install_dir}"
+[ $LATM -eq 1 ] && PUTFOREIGN "$ATMNAM" "$RELDIR" "$ATMARCH" "$ARCHIVE" "${putfiles}" "namelist.atm" "${asyncput_install_dir}"
+[ $LLSM -eq 1 ] && PUTFOREIGN "$SFXNAM" "$RELDIR" "$SFXARCH" "$ARCHIVE" "${putfiles}" "namelist.sfx" "${asyncput_install_dir}"
+[ $LOCE -eq 1 ] && PUTFOREIGN "$OCENAM" "$RELDIR" "$OCEARCH" "$ARCHIVE" "${putfiles}" "namelist.oce" "${asyncput_install_dir}"
+[ $LICE -eq 1 ] && PUTFOREIGN "$ICENAM" "$RELDIR" "$ICEARCH" "$ARCHIVE" "${putfiles}" "namelist.ice" "${asyncput_install_dir}"
+[ $LCPL -eq 1 ] && PUTFOREIGN "$CPLNAM" "$RELDIR" "$CPLARCH" "$ARCHIVE" "${putfiles}" "namelist.cpl" "${asyncput_install_dir}"
+[ $LRIV -eq 1 ] && PUTFOREIGN "$RIVNAM" "$RELDIR" "$RIVARCH" "$ARCHIVE" "${putfiles}" "namelist.riv" "${asyncput_install_dir}"
+[ $LNIS -eq 1 ] && PUTFOREIGN "$NISNAM" "$RELDIR" "$NISARCH" "$ARCHIVE" "${putfiles}" "namelist.nis" "${asyncput_install_dir}"
+[ $IOXNAMREF ]  && PUTFOREIGN "$IOXNAM" "$RELDIR" "$IOXARCH" "$ARCHIVE" "${putfiles}" "namelist.iox" "${asyncput_install_dir}"
+[ $IOSNAMREF ]  && PUTFOREIGN "$IOSNAM" "$RELDIR" "$IOXARCH" "$ARCHIVE" "${putfiles}" "namelist.ios" "${asyncput_install_dir}"
 #
 if [ ${LDR:=0} -ne 0 ]; then
-    PUTFOREIGN "dr_experiment_settings.py" "$RELDIR" "$EXPARCHDIR" "$ARCHIVE" "putnam" "dr_experiment_settings.py" "" "${asyncput_install_dir}"
-    PUTFOREIGN "dr_laboratory_settings.py" "$RELDIR" "$EXPARCHDIR" "$ARCHIVE" "putnam" "dr_laboratory_settings.py" "" "${asyncput_install_dir}"
+    PUTFOREIGN "dr_experiment_settings.py" "$RELDIR" "$EXPARCHDIR" "$ARCHIVE" "${putfiles}" "dr_experiment_settings.py" "${asyncput_install_dir}"
+    PUTFOREIGN "dr_laboratory_settings.py" "$RELDIR" "$EXPARCHDIR" "$ARCHIVE" "${putfiles}" "dr_laboratory_settings.py" "${asyncput_install_dir}"
 fi
 #
-[ ! -z $param_file ] && PUTFOREIGN "$(basename $param_file)" "$(dirname $param_file)" "$PARAMDIRARCH" "$ARCHIVE" "putnam" "param_${EXPID}" "" "${asyncput_install_dir}"
+[ ! -z $param_file ] && PUTFOREIGN "$(basename $param_file)" "$(dirname $param_file)" "$PARAMDIRARCH" "$ARCHIVE" "${putfiles}" "param_${EXPID}" "${asyncput_install_dir}"
 #
 # TODO: Check if this is really the condition to be used...
 if [ ${do_install_restarts:-1} -eq 1 ] ; then
-    err=$(EFPUT_async putnam True "" "$FTPUT" "echo 1")
+    err=$(EFPUT_async ${putfiles} True "")
 else echo "WARNING : actually skipped" ; fi
-rm -f putnam
 #
 echo " ****** Writing experiment configuration file ${EXPID}.conf "
 #

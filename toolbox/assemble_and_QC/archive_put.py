@@ -32,7 +32,7 @@ def parse_args():
     parser.add_argument("--step", default="unknown", help="Step of the files to be sent")
     parser.add_argument("-t", "--testing", action="store_true", help="Testing mode")
     parser.add_argument("-v", "--verbose", action="store_true", help="Verbose mode")
-    parser.add_argument("--remove_file", type=check_bool, help="Remove files once transfered")
+    parser.add_argument("--remove_files", type=check_bool, default=False, help="Remove files once transfered?")
     return parser.parse_args()
 
 

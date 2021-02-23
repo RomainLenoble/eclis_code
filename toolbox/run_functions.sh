@@ -456,23 +456,24 @@
   EFPUT_async () {
 # =====
    if [ -s $1 ] ; then
-     typeset filelist=$1
-     typeset erase=${2:-False}
-     typeset trials=${3:-0}
-     typeset ftput_func=${4:-"FTPUT"}
-     typeset err_func=${5:-"ERROR"}
-     typeset maxtrials=3
-     typeset job=${DIR_LISTING}/ftput_install.$$.sh
-     typeset job_out=${DIR_LISTING}/ftput_install.$$.out
-     typeset job_err=${DIR_LISTING}/ftput_install.$$.err
+     filelist=$1
+     erase=${2:-False}
+     trials=${3:-0}
+     step=${4:-install}
+     maxtrials=5
+     job=${DIR_LISTING}/ftput_${step}.$$.sh
+     job_out=${DIR_LISTING}/ftput_${step}.$$.out
+     job_err=${DIR_LISTING}/ftput_${step}.$$.err
 
      rm -f ${job} ${job_out} ${job_err}
 
-     cat >>$job <<'EOJ_ftput_install'
+     cat >$job <<'EOJ_ftput_async'
 #!/usr/bin/env bash
 #SBATCH --job-name=transfert_install
 #SBATCH --time=08:00:00
 #SBATCH --partition=transfert
+
+set +e
 
 listfiles=${1}
 remove=${2}
@@ -482,17 +483,17 @@ step=${5}
 
 module load python
 
-PYTHONPATH=$PYTHONPATH:$ECLIS
+PYTHONPATH=${PYTHONPATH}:$ECLIS
 
-export ECLIS_DEFAULT_SENDER="$USER@meteo.fr"
+export ECLIS_DEFAULT_SENDER="${USER}@meteo.fr"
 export ECLIS_SMTP="smtp.meteo.fr"
 export ECLIS_SEND_MAIL="False"
 
 python $ECLIS/toolbox/assemble_and_QC/archive_put.py ${listfiles} --remove_files=${remove} --max_trials=${max_trials} --expid=${expid} --step=${step} -v
 
-EOJ_ftput_install
+EOJ_ftput_async
 
-      sbatch --output=${job_out} --error=${job_err} $job ${filelist} ${erase} ${maxtrials} ${EXPID:-unknown} ${step:-install}
+      rep=$(sbatch --output=${job_out} --error=${job_err} $job ${filelist} ${erase} ${maxtrials} ${EXPID:-unknown} ${step})
    fi
    }
 #
