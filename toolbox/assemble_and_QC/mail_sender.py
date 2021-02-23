@@ -11,21 +11,25 @@ import smtplib
 import os
 import subprocess
 
+from toolbox.assemble_and_QC.parser_utilities import check_none_or_other
+
 
 def parse_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--sender", default=os.environ["USER"], help="Person who sends the email")
-    parser.add_argument("--dest", help="Person who receives the email")
-    parser.add_argument("--subject", help="Subject of the email")
-    parser.add_argument("--text", help="Text of the email")
+    parser.add_argument("--sender", type=check_none_or_other, help="Person who sends the email")
+    parser.add_argument("--dest", type=check_none_or_other, help="Person who receives the email")
+    parser.add_argument("--subject", type=check_none_or_other, help="Subject of the email")
+    parser.add_argument("--text", type=check_none_or_other, help="Text of the email")
     return parser.parse_args()
 
 
 def change_node(function):
 
-    def changed_function(sender=os.environ["USER"], dest=None, subject=None, text=None):
+    def changed_function(sender=None, dest=None, subject=None, text=None):
+        if sender is None:
+            sender = os.environ["ECLIS_DEFAULT_SENDER"]
         ssh_tunnel = subprocess.Popen("ssh {}".format(target), stdin=subprocess.PIPE, shell=True)
-        command = 'module load python/2 ; {} --sender="{}" --dest="{}" --subject="{}" --text="{}"'.format(
+        command = 'module load python ; {} --sender="{}" --dest="{}" --subject="{}" --text="{}"'.format(
             os.path.abspath(__file__), sender, dest, subject, text)
         subprocess.check_call(command, stdin=ssh_tunnel, shell=True)
 
@@ -51,10 +55,13 @@ def change_node(function):
 
 
 @change_node
-def send_mail(sender=os.environ["ECLIS_DEFAULT_SENDER"], dest=None, subject=None, text=None):
+def send_mail(sender=None, dest=None, subject=None, text=None):
+    if sender is None:
+        sender = os.environ["ECLIS_DEFAULT_SENDER"]
     if dest is not None and bool(os.environ.get("ECLIS_SEND_MAIL", True)):
         msg = "From: {}\nSubject: {}\n\n{}".format(sender, subject, text)
         smtp = smtplib.SMTP(os.environ["ECLIS_SMTP"])
+        smtp.connect()
         smtp.sendmail(sender, dest, msg)
         smtp.close()
 

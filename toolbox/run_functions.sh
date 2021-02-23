@@ -457,50 +457,42 @@
 # =====
    if [ -s $1 ] ; then
      typeset filelist=$1
-     typeset erase=${2:-no}
+     typeset erase=${2:-False}
      typeset trials=${3:-0}
      typeset ftput_func=${4:-"FTPUT"}
      typeset err_func=${5:-"ERROR"}
      typeset maxtrials=3
-     typeset log=ftputout.$trials.$$
-     typeset rest=ftputin.$trials.$$
-     typeset errs=ftputerrs.$trials.$$
-     typeset job=ftput_install_restart.$$.sh
-     typeset job_out=ftput_install_restart.$$.out
-     typeset job_err=ftput_install_restart.$$.err
+     typeset job=${DIR_LISTING}/ftput_install.$$.sh
+     typeset job_out=${DIR_LISTING}/ftput_install.$$.out
+     typeset job_err=${DIR_LISTING}/ftput_install.$$.err
+
+     rm -f ${job} ${job_out} ${job_err}
 
      cat >>$job <<'EOJ_ftput_install'
-     #SBATCH --job-name=transfert_install
-     #SBATCH --output=${job_out}
-     #SBATCH --error=${job_err}
-     #SBATCH --time=08:00:00
-     #SBATCH --partition=transfert
+#!/usr/bin/env bash
+#SBATCH --job-name=transfert_install
+#SBATCH --time=08:00:00
+#SBATCH --partition=transfert
 
-     set +e
-     # echo "Trying to transfer:" && cat $filelist
-     listfile=$filelist
+listfiles=${1}
+remove=${2}
+max_trials=${3}
+expid=${4}
+step=${5}
 
-     ${ftput_func}<$listfile | tee $log 2>&1
-     cat $log | grep $FTABORT | grep -v "vide" | awk "{print \$$FTFIELDNUMBER}" | sort > $errs
-     if [ -s $errs ] ; then
-	 # cat $log
-	 trials=$(( 10#$trials + 1 ))
-	 if [ $trials == $maxtrials ] ; then ${err_func}
-	 else
-	     echo "Trying again for these files (trial #$trials) :" && cat $errs
-	     sort $listfile | join - $errs > $rest ; ${ftput_func} $rest "$erase" $trials ;
-	 fi
-       set -e
-     fi
-     if [ ${erase} = erase ] ; then
-	 sort $listfile | join -v 1 - $errs | xargs rm 2>/dev/null
-     fi
-     rm -f $log $rest $errs
+module load python
+
+PYTHONPATH=$PYTHONPATH:$ECLIS
+
+export ECLIS_DEFAULT_SENDER="$USER@meteo.fr"
+export ECLIS_SMTP="smtp.meteo.fr"
+export ECLIS_SEND_MAIL="False"
+
+python $ECLIS/toolbox/assemble_and_QC/archive_put.py ${listfiles} --remove_files=${remove} --max_trials=${max_trials} --expid=${expid} --step=${step} -v
 
 EOJ_ftput_install
 
-      sbatch $job
-      rm -f ${job} ${job_out} ${job_err}
+      sbatch --output=${job_out} --error=${job_err} $job ${filelist} ${erase} ${maxtrials} ${EXPID:-unknown} ${step:-install}
    fi
    }
 #

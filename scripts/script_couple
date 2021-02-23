@@ -1594,9 +1594,11 @@ if [ $LIOXOUT -eq 1 ] ; then
   else
     # Backup non incremental files to archive in order to avoid issues during post-processing
     cd $IOXKEEPDIR
-    $IOXOUTDIR.tar $IOXOUTARCH/../tmp_output/RUNDATE.tar > ftputioxout.${RUNDATE}
+    rm -f ftputioxout.${RUNDATE}
+    echo "$IOXKEEPDIR/$RUNDATE.tar $IOXOUTARCH/../tmp_output/$RUNDATE.tar" > ftputioxout.${RUNDATE}
     tar -cvf $RUNDATE.tar $RUNDATE
-    EFPUT $RUNDATE.tar yes "" "$FTPUT"
+    EFPUT ftputioxout.${RUNDATE} yes "" "$FTPUT"
+    rm -f ftputioxout.${RUNDATE}
     cd $FTEXP
   fi
 fi

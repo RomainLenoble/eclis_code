@@ -14,11 +14,10 @@ from functools import partial
 import shutil
 import re
 
-from .date_utilities import convert_string_to_date
-from .multiprocessing_interface import launch_several_processes
-from .logger import change_log_level, get_logger
-from .utilities import glob_re_regexp
-
+from toolbox.assemble_and_QC.date_utilities import convert_string_to_date
+from toolbox.assemble_and_QC.multiprocessing_interface import launch_several_processes
+from toolbox.assemble_and_QC.logger import change_log_level, get_logger
+from toolbox.assemble_and_QC.utilities import glob_re_regexp
 
 dirs_regexp = re.compile(r"\d{8}")
 

@@ -40,7 +40,7 @@ import glob
 
 sys.path.append(${ECLIS})
 
-from toolbox.assemble_and_QC.utilities import add_to_transfer_file, add_content_to_transfer_file
+from toolbox.assemble_and_QC.tools import add_to_transfer_file, add_content_to_transfer_file
 from toolbox.assemble_and_QC.mail_sender import send_mail
 from toolbox.assemble_and_QC.post_processing import perform_post_processing
 from toolbox.assemble_and_QC.archive_get import get_datafiles_from_archive, check_data_on_run_server_and_archive

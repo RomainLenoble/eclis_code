@@ -10,7 +10,7 @@ import multiprocessing
 from functools import partial
 from contextlib import contextmanager
 
-from .logger import get_logger
+from toolbox.assemble_and_QC.logger import get_logger
 
 
 @contextmanager

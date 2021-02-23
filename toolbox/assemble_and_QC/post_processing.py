@@ -11,7 +11,7 @@ import subprocess
 import os
 import copy
 
-from .logger import get_logger
+from toolbox.assemble_and_QC.logger import get_logger
 
 
 def perform_post_processing(upostpro, datadir, expid, listings, hdl, geom, maxproc, sji, log):

@@ -1014,7 +1014,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     echo " ****** Copying restarts to $ARCHIVE (with option '$FTPUTOPT',and renamed with $EXPID and $INIDATE) "
 #
     > putrest
-    [ $LATM -eq 1 ] && PUTFOREIGN "$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})" "$RESTART/atm $ATMRESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
+    [ $LATM -eq 1 ] && PUTFOREIGN "$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})" "$RESTART/atm" "$ATMRESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
     if [ $LLSM -eq 1 ] ; then
 	if [ $LSFXPGD -eq 0 ] ; then 
 	    PUTFOREIGN "$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE})" "$RESTART/sfx" "$SFXRESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
@@ -1052,7 +1052,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	[ $LNIS -eq 1 ] && [ "$CPLNISRES" ] && \
 	    PUTFOREIGN "$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" "$RESTART/cpl" "$CPLRESARCH" "$ARCHIVE" "putrest" "" "${asyncput_install_dir}"
     fi
-    err=$(EFPUT_async putrest yes "" "$FTPUT_ON_LOGIN" "echo 1")
+    err=$(EFPUT_async putrest True "" "$FTPUT" "echo 1")
 
     # For restart directories having both a tar file and restart pieces files, delete former
     [ $LOCE -eq 1 ] &&  [ $LOCEREST -eq 1 ] && delete_redundant_tar oce $OCERESGEN
@@ -1126,7 +1126,7 @@ fi
 #
 # TODO: Check if this is really the condition to be used...
 if [ ${do_install_restarts:-1} -eq 1 ] ; then
-    err=$(EFPUT_async putnam yes "" "$FTPUT_ON_LOGIN" "echo 1")
+    err=$(EFPUT_async putnam True "" "$FTPUT" "echo 1")
 else echo "WARNING : actually skipped" ; fi
 rm -f putnam
 #

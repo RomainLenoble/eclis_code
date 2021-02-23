@@ -12,8 +12,8 @@ import time
 import copy
 import os
 
-from .utilities import AssembleAndQCError
-from .logger import get_logger
+from toolbox.assemble_and_QC.tools import AssembleAndQCError
+from toolbox.assemble_and_QC.logger import get_logger
 
 
 def perform_nctime(nctime, datadir, log, nctime_excluded_files=None, nctime_max_proc=None, maxproc=10,

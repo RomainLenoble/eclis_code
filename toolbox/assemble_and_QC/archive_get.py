@@ -13,9 +13,9 @@ import re
 import time
 import getpass
 
-from .utilities import AssembleAndQCError
-from .multiprocessing_interface import launch_several_processes
-from .logger import get_logger, change_log_level
+from toolbox.assemble_and_QC.tools import AssembleAndQCError
+from toolbox.assemble_and_QC.multiprocessing_interface import launch_several_processes
+from toolbox.assemble_and_QC.logger import get_logger, change_log_level
 
 
 def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, ftuser=getpass.getuser(),

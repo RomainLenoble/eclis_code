@@ -9,7 +9,7 @@ from __future__ import unicode_literals, print_function, absolute_import, divisi
 import datetime
 import re
 
-from .logger import get_logger
+from toolbox.assemble_and_QC.logger import get_logger
 
 
 # Dates format tools

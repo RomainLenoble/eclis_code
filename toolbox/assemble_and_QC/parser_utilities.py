@@ -14,7 +14,7 @@ import os
 import re
 import sys
 
-from .utilities import value2string
+from toolbox.assemble_and_QC.utilities import value2string
 
 
 class CustomedArgumentGroup(argparse._ArgumentGroup):
@@ -159,7 +159,7 @@ def format_string(a_dict):
     def change_string(a_value):
         if isinstance(a_value, six.string_types):
             return "'%s'" % a_value
-        if isinstance(a_value, (str, tuple, set, dict, int)):
+        elif isinstance(a_value, (list, tuple, set, dict)):
             return str(a_value)
         else:
             return a_value

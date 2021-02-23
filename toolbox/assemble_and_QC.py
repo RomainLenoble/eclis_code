@@ -16,7 +16,6 @@ from io import open
 import six
 import getpass
 import copy
-import glob
 
 
 # --------------------------------------------------------------------
@@ -44,7 +43,7 @@ print("PATH=%s" % os.environ["PATH"])
 # Change the environment to use mtool
 # --------------------------------------------------------------------
 from cm_environment import set_eclis_environment
-from toolbox.assemble_and_QC.utilities import find_default_conf_values, write_conf_file, exec_file, get_default_value, \
+from toolbox.assemble_and_QC.tools import find_default_conf_values, write_conf_file, exec_file, get_default_value, \
     find_conf_file, read_expid_conf_file
 from toolbox.assemble_and_QC.parser_utilities import reformat_time_limit, check_bool, check_int, check_none_or_other, \
     CheckIntAction, CustomedDictArgumentParser, format_string, plugins_management, format_list
@@ -330,7 +329,7 @@ else:
 if len(args.patterns) == 0:
     if "PATTERNS" in os.environ:
         args.patterns.append(os.environ["PATTERNS"])
-    elif "patterns" in conf_dict:
+    elif "patterns" in conf_dict and conf_dict["patterns"] is not None:
         args.patterns.extend(conf_dict["patterns"])
     else:
         args.patterns.append(".*.nc")

@@ -9,15 +9,17 @@ from __future__ import unicode_literals, print_function, absolute_import, divisi
 import os
 import glob
 import re
+import shutil
+import subprocess
 import uuid
 import six
 
-from .utilities import concatenate_files, find_fixed_size, check_files_size, glob_re_regexp
-from .date_utilities import find_max_duration, is_interval_between_dates_ok, convert_date_to_string, date_formats, \
-    find_next_date, check_time_continuity, convert_string_to_date
-from .mail_sender import send_mail
-from .multiprocessing_interface import launch_several_processes
-from .logger import get_logger, change_log_level, change_log_file
+from toolbox.assemble_and_QC.utilities import glob_re_regexp
+from toolbox.assemble_and_QC.date_utilities import find_max_duration, is_interval_between_dates_ok, \
+    convert_date_to_string, date_formats, find_next_date, check_time_continuity, convert_string_to_date
+from toolbox.assemble_and_QC.mail_sender import send_mail
+from toolbox.assemble_and_QC.multiprocessing_interface import launch_several_processes
+from toolbox.assemble_and_QC.logger import get_logger, change_log_level, change_log_file
 
 
 # Regexp used to find files
@@ -411,3 +413,93 @@ def do_ncrcat_dir_by_size(output_dir, max_size, testing, hdl, verbose, var, log,
         else:
             logger.error("Unable to cut the files into coherent periods...")
             raise Exception("Unable to cut the files into coherent periods...")
+
+
+def concatenate_files(list_files, list_begins, output_dir, hdl, uuidgen, log, total_size=0, testing=False,
+                      verbose=False, no_delete=False):
+    """
+    Concatenate input files and setting meta-data
+    :param list of six.string_types list_files: List of the files to be concatenate
+    :param list of six.string_types list_begins: List of the begin date of the files
+    :param six.string_types output_dir: Directory in which the output should be placed
+    :param six.string_types hdl: HDL of the output file
+    :param six.string_types uuidgen: uuid of the output file
+    :param six.string_types log: log filename
+    :param int total_size: expected total size of the output file
+    :param bool testing: is this launch only a test?
+    :param bool verbose: should the code be launched in verbose mode?
+    :param bool no_delete: should the files be deleted once catting is done?
+    """
+    logger = get_logger()
+    if testing:
+        logger.debug("Cat-ing theses files %s" % list_files)
+    if len(list_files) <= 0:
+        logger.error("Void list of files")
+        raise ValueError("Void list of files")
+    elif len(list_files) == 1:
+        logger.debug("Deal with the concatenation of a single file %s" % list_files[0])
+        if testing:
+            name = os.path.basename(list_files[0])
+            name.replace(".nc", "_{}.nc".format(str(total_size)))
+            open(os.path.sep.join([output_dir, name]), "a").close()
+            logger.debug("Create %s" % name)
+        else:
+            shutil.copy(list_files[0], output_dir)
+            logger.debug("Copy the file to %s" % output_dir)
+    else:
+        actual_begin = list_begins[0]
+        old_begin = list_begins[-1]
+        name = list_files[-1].replace(old_begin, actual_begin, 1)
+        name = os.sep.join([output_dir, os.path.basename(name)])
+        logger.debug("The name of the newly concatenate file will be %s" % name)
+        if testing:
+            name = name.replace(".nc", "_{}.nc".format(str(total_size)))
+            open(name, "a").close()
+            logger.debug("Create %s" % name)
+        else:
+            logger.debug("Launch ncrcat...")
+            logger.debug(subprocess.check_output("ncrcat --version", shell=True))
+            command_line = 'ncrcat -h -H -O {} {}'.format(" ".join(list_files), name)
+            logger.debug(command_line)
+            logger.debug(subprocess.check_output(command_line, shell=True))
+            logger.debug("Launch ncatted...")
+            logger.debug(subprocess.check_output("ncatted --version", shell=True))
+            command_line = 'ncatted -h -O -a tracking_id,global,m,c,"hdl:{}/{}" {}'.format(hdl, uuidgen, name)
+            logger.debug(command_line)
+            logger.debug(subprocess.check_output(command_line, shell=True))
+    if not testing and not no_delete:
+        logger.debug("Make house keeping")
+        for a_file in list_files:
+            logger.debug("Remove %s" % a_file)
+            os.remove(a_file)
+
+
+def find_fixed_size(a_file, var):
+    """
+    Find the fixed size of a NetCDF file (coordinates, dim... but not value of the main field)
+    :param six.string_types a_file: file from which the fixed size will be computed
+    :param six.string_types var: variable contained by the file
+    :return int: the fixed size of the file
+    """
+    fixed_fic = "fixfield.nc"
+    subprocess.check_call("ncks -O -x -v {} {} {}".format(var, a_file, fixed_fic), shell=True)
+    fixedsize = os.path.getsize(fixed_fic)
+    os.remove(fixed_fic)
+    return fixedsize
+
+
+def check_files_size(sizes, fixedsize, max_size):
+    """
+    Check that the size of the concatenate one would not be greater than max_size.
+    :param list of int sizes: list of the size of the files to concatenate
+    :param int fixedsize: fixed size of the files
+    :param int max_size: maximum allowe size
+    :return bool: boolean indicating whether the size of the concatenate file would not be greater than max_size
+    """
+    total_size = 0
+    for size in sizes:
+        total_size += size - fixedsize
+    if total_size <= max_size:
+        return True, total_size
+    else:
+        return False, None
