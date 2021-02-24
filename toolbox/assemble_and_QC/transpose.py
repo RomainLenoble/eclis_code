@@ -22,7 +22,8 @@ from toolbox.assemble_and_QC.utilities import glob_re_regexp
 dirs_regexp = re.compile(r"\d{8}")
 
 
-def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_files_per_dir, upostpro, project):
+def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_files_per_dir, upostpro, project,
+                       fix_dir):
     logger = get_logger()
     prefix_log = os.path.basename(input_dir)
     # Check that the input directory exists
@@ -91,11 +92,6 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
 
     # Deal with fixed fields
     logger.info("%s: Deal with fixed fields" % prefix_log)
-    if upostpro is not None and upostpro not in ["no", ]:
-        fix_dir = output_dir
-    else:
-        fix_dir = os.path.sep.join([output_dir, "fixed_fields"])
-        os.makedirs(fix_dir)
     # Check this condition... Where the fixed fields should be put in the other cases?
     for var in fix_files_dict:
         for freq in fix_files_dict[var]:
@@ -171,6 +167,14 @@ def do_transpose(input_dir, output_dir, log, carry_on=False, raz=True, on_fly=Fa
     # Change the current directory
     os.chdir(input_dir)
     logger.debug("Move to directory: %s" % input_dir)
+
+    # Create the directory for fixed files
+    if postpros is not None and postpros not in ["no", ]:
+        fix_dir = output_dir
+    else:
+        fix_dir = os.path.sep.join([output_dir, "fixed_fields"])
+        if not os.path.exists(fix_dir):
+            os.makedirs(fix_dir)
 
     # Find out the directories to be treated
     if not carry_on:
@@ -250,7 +254,7 @@ def do_transpose(input_dir, output_dir, log, carry_on=False, raz=True, on_fly=Fa
             launch_several_processes(func=do_transpose_a_dir, list_values=dirs, max_procs=maxproc,
                                      fixed_options=dict(prefix=prefix, output_dir=output_dir, outliers=outliers,
                                                         pattern=pattern, max_nb_files_per_dir=max_files_per_dir,
-                                                        upostpro=postpros, project=project)
+                                                        upostpro=postpros, project=project, fix_dir=fix_dir)
                                      )
         os.chdir(output_dir)
 

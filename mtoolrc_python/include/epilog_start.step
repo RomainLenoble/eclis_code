@@ -1,6 +1,7 @@
 #MTOOL tab set=rewind
 
 except:
+    print("Unexpected error")
     #MTOOL submit step=[last:number] out=[this:depot]/step.[last:number].out
     send_mail(dest=init_mail,
               subject="Error during step [this:number] while post-proccessing experiment %s" % expid,

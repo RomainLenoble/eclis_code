@@ -347,8 +347,12 @@ if isinstance(args.RUNMAIL, six.string_types) and len(args.RUNMAIL) == 0:
     args.RUNMAIL = None
 if isinstance(args.begin_date, six.string_types) and args.begin_date in ["", "None"]:
     args.begin_date = None
+elif not isinstance(args.begin_date, six.string_types):
+    args.begin_date = str(args.begin_date)
 if isinstance(args.end_date, six.string_types) and args.end_date in ["", "None"]:
-    args.begin_date = None
+    args.end_date = None
+elif not isinstance(args.end_date, six.string_types):
+    args.end_date = str(args.end_date)
 if args.DONT_SAVE_LIST == "None":
     args.DONT_SAVE_LIST = None
 if args.DONT_SAVE_DIR == "None":
@@ -406,15 +410,16 @@ if not os.path.exists(os.path.dirname(args.OUTPUTLOG)):
 
 substitute_dict = copy.deepcopy(args.__dict__)
 substitute_dict["ECLIS"] = ECLIS
-substitute_dict["LOG"] = args.OUTPUTLOG
 
 substitute_dict, conf_dict = get_default_value(substitute_dict, conf_dict)
 write_conf_file(conf_dict, comments, next_conf_file)
 
+substitute_dict["CONF"] = next_conf_file
 
 substitute_dict = format_string(substitute_dict)
 
-substitute_dict["CONF"] = next_conf_file
+substitute_dict["LOG"] = args.OUTPUTLOG
+substitute_dict["ECLIS"] = ECLIS
 
 if substitute_dict["ACCOUNT"] is None:
     substitute_dict["ACCOUNT"] = ""

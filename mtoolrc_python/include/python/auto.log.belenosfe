@@ -1,6 +1,10 @@
 import os
 import subprocess
+import sys
 
+sys.path.append("[this:eclis]")
+from toolbox.assemble_and_QC.tools import add_to_transfer_file
+from toolbox.assemble_and_QC.archive_put import do_transfer
 
 os.chdir("[this:depot]")
 mtool_step_logfile = os.environ["MTOOL_STEP_LOGFILE"]
@@ -19,8 +23,3 @@ with open(mtool_step_logfile, "w") as log_fic:
 
 if os.path.isfile(listing_launch):
     os.remove(listing_launch)
-
-add_to_transfer_file(current_file=mtool_step_logfile, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
-do_transfer(files_list=listings_to_save, max_trials=max_trials, ftuser=ftserv_user, ftarchive=archive_server,
-            expid=expid, step="save post-processed", remove_files=False, verbose=verbose, archive_user=archive_user,
-            max_procs=maxproc_ftput, compressed="listings_postprocessing_%s.tar" % sji)

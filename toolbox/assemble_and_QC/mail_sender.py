@@ -11,7 +11,8 @@ import smtplib
 import os
 import subprocess
 
-from toolbox.assemble_and_QC.parser_utilities import check_none_or_other
+from toolbox.assemble_and_QC.parser_utilities import check_none_or_other, check_bool
+from toolbox.assemble_and_QC.logger import get_logger
 
 
 def parse_args():
@@ -20,19 +21,29 @@ def parse_args():
     parser.add_argument("--dest", type=check_none_or_other, help="Person who receives the email")
     parser.add_argument("--subject", type=check_none_or_other, help="Subject of the email")
     parser.add_argument("--text", type=check_none_or_other, help="Text of the email")
+    parser.add_argument("--eclis_smtp", type=check_none_or_other, help="Which smtp server should be used")
+    parser.add_argument("--perform", type=check_bool, help="Should mail be sent?")
     return parser.parse_args()
 
 
 def change_node(function):
 
-    def changed_function(sender=None, dest=None, subject=None, text=None):
+    def changed_function(sender=None, dest=None, subject=None, text=None, eclis_smtp=None, perform=None):
         if sender is None:
             sender = os.environ["ECLIS_DEFAULT_SENDER"]
-        ssh_tunnel = subprocess.Popen("ssh {}".format(target), stdin=subprocess.PIPE, shell=True)
-        command = 'module load python ; {} --sender="{}" --dest="{}" --subject="{}" --text="{}"'.format(
-            os.path.abspath(__file__), sender, dest, subject, text)
-        subprocess.check_call(command, stdin=ssh_tunnel, shell=True)
+        if eclis_smtp is None:
+            eclis_smtp = os.environ["ECLIS_SMTP"]
+        if perform is None:
+            perform = bool(os.environ.get("ECLIS_SEND_MAIL", True))
+        current_script = os.path.abspath(__file__)
+        eclis_path = os.path.dirname(os.path.dirname(os.path.dirname(current_script)))
+        command = 'ssh {} \'module load python ; export PYTHONPATH=$PYTHONPATH:{} ; ' \
+                  'python {} --sender="{}" --dest="{}" --subject="{}" --text="{}" ' \
+                  '--perform="{}" --eclis_smtp="{}"\''.format(target, eclis_path, current_script, sender, dest, subject,
+                                                              text, perform, eclis_smtp)
+        subprocess.check_call(command, shell=True)
 
+    logger = get_logger()
     sys_name = os.uname()[1]
     if sys_name.startswith("beaufix") and not(sys_name.startswith("beaufixtransfert")
                                               or sys_name.startswith("beaufixlogin")):
@@ -49,20 +60,34 @@ def change_node(function):
     else:
         target = None
     if target is None:
+        logger.debug("Send mail on current node %s" % sys_name)
         return function
     else:
+        logger.debug("Send mail on target node %s" % target)
         return changed_function
 
 
 @change_node
-def send_mail(sender=None, dest=None, subject=None, text=None):
+def send_mail(sender=None, dest=None, subject=None, text=None, eclis_smtp=None, perform=None):
+    logger = get_logger()
     if sender is None:
         sender = os.environ["ECLIS_DEFAULT_SENDER"]
-    if dest is not None and bool(os.environ.get("ECLIS_SEND_MAIL", True)):
+    logger.debug("eclis sender: %s" % sender)
+    if eclis_smtp is None:
+        eclis_smtp = os.environ["ECLIS_SMTP"]
+    logger.debug("eclis smtp: %s" % eclis_smtp)
+    if perform is None:
+        perform = bool(os.environ.get("ECLIS_SEND_MAIL", True))
+    logger.debug("eclis send mail: %s" % perform)
+    if dest is not None and perform:
         msg = "From: {}\nSubject: {}\n\n{}".format(sender, subject, text)
-        smtp = smtplib.SMTP(os.environ["ECLIS_SMTP"])
-        smtp.connect()
+        logger.debug("Initialize smtp")
+        smtp = smtplib.SMTP(eclis_smtp)
+        logger.debug("Connect to smtp server")
+        smtp.connect(host=eclis_smtp)
+        logger.debug("Send mail")
         smtp.sendmail(sender, dest, msg)
+        logger.debug("Close smtp connection")
         smtp.close()
 
 

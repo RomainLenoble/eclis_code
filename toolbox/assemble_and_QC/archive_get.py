@@ -147,7 +147,7 @@ def check_data_on_run_server_and_archive(input_dir, backup_input_dir, archive_se
     file_result = "tmp.result"
     with open(file_cmd, "w") as fic_cmd:
         fic_cmd.write("ls %s\n" % backup_input_dir)
-    out = subprocess.check_output("ftp %s < %s | grep -E -v -e 'Interactive'" % (archive_server, file_cmd))
+    out = subprocess.check_output("ftp %s < %s | grep -E -v -e 'Interactive'" % (archive_server, file_cmd), shell=True)
     out = str(out)
     out = [l for l in out.split("\n") if len(l) > 0]
     # Check that no input directory is empty

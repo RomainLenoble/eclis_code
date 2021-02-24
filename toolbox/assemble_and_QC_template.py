@@ -5,7 +5,7 @@ Perform assemble and QC.
 #MTOOL set pycoding=utf-8
 #MTOOL set eclis=${ECLIS}
 
-#MTOOL set logfile=${OUTPUTLOG}
+#MTOOL set logfile=${LOG}
 #MTOOL autolog
 #MTOOL autoclean
 #MTOOL setconf files=targets.[this:host]
@@ -38,7 +38,7 @@ import glob
 
 #MTOOL include files=mail_env.[this:host]
 
-sys.path.append(${ECLIS})
+sys.path.append("[this:eclis]")
 
 from toolbox.assemble_and_QC.tools import add_to_transfer_file, add_content_to_transfer_file
 from toolbox.assemble_and_QC.mail_sender import send_mail
@@ -89,7 +89,7 @@ on_fly = ${on_fly}  # Is post-processing launched on the fly?
 logger.debug("on_fly: %s" % on_fly)
 max_trials = ${max_trials}  # Max trials for ftput
 logger.debug("max_trials: %s" % max_trials)
-log = ${LOG}  # Output file
+log = ${OUTPUTLOG}  # Output file
 logger.debug("log: %s" % log)
 
 user = ${user}  # User who does the post-processing
@@ -247,10 +247,10 @@ elif not must_ncrcat:
 # On transfer node, only assembling and fix fields treatment will be done
 ########################################################################################
 else:
-    logger.info("Check that all data are on the current server, else get them from archive if they exist")
-    check_data_on_run_server_and_archive(input_dir=input_dir, backup_input_dir=backup_input_dir,
-                                         archive_server=archive_server, ftuser=ftserv_user, archive_user=archive_user,
-                                         max_trials=max_trials, max_procs=maxproc_ftput)
+    # logger.info("Check that all data are on the current server, else get them from archive if they exist")
+    # check_data_on_run_server_and_archive(input_dir=input_dir, backup_input_dir=backup_input_dir,
+    #                                      archive_server=archive_server, ftuser=ftserv_user, archive_user=archive_user,
+    #                                      max_trials=max_trials, max_procs=maxproc_ftput)
     logger.info("Data is already on the current server and concatenation is needed...")
     if not os.path.isdir(datadir):
         os.makedirs(datadir)

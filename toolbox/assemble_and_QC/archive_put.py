@@ -40,25 +40,29 @@ def call_transfer(files_transfert, ftuser=getpass.getuser(), archive_user=getpas
                   ftarchive="hendrix.meteo.fr", remove_files=True):
     logger = get_logger()
     local_file, archive_file = files_transfert
-    if archive_file.startswith("~/"):
-        archive_file = archive_file.replace("~/", "~{}/".format(archive_user), 1)
-    ftput_command = "ftput -o mkdir -u {} -h {} '{}' '{}'".format(ftuser, ftarchive, local_file, archive_file)
-    logger.debug("FTPUT command launched %s" % ftput_command)
-    try:
-        out = subprocess.check_output(ftput_command, shell=True)
-        logger.debug(out)
-        # This test should be useless (an error is raised in case of not existing file)
-        if "FT_OK" in str(out):
-            logger.debug("File transfer OK for %s" % local_file)
-            if remove_files:
-                os.remove(local_file)
-                return None
-        else:
+    if os.path.getsize(local_file) != 0:
+        if archive_file.startswith("~/"):
+            archive_file = archive_file.replace("~/", "~{}/".format(archive_user), 1)
+        ftput_command = "ftput -o mkdir -u {} -h {} '{}' '{}'".format(ftuser, ftarchive, local_file, archive_file)
+        logger.debug("FTPUT command launched %s" % ftput_command)
+        try:
+            out = subprocess.check_output(ftput_command, shell=True)
+            logger.debug(out)
+            # This test should be useless (an error is raised in case of not existing file)
+            if "FT_OK" in str(out):
+                logger.debug("File transfer OK for %s" % local_file)
+                if remove_files:
+                    os.remove(local_file)
+                    return None
+            else:
+                logger.warning("File transfer nOK for %s" % local_file)
+                return (local_file, archive_file)
+        except subprocess.CalledProcessError:
             logger.warning("File transfer nOK for %s" % local_file)
             return (local_file, archive_file)
-    except subprocess.CalledProcessError:
-        logger.warning("File transfer nOK for %s" % local_file)
-        return (local_file, archive_file)
+    else:
+        logger.warning("File %s is empty, transfer skipped" % local_file)
+        return None
 
 
 def do_transfer(files_list, mail=None, max_trials=5, ftuser=getpass.getuser(), ftarchive="hendrix.meteo.fr",

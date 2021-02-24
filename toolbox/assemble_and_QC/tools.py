@@ -82,7 +82,7 @@ def read_conf_file(filename):
     comment = list()
     with open(filename, "r") as fic:
         content = fic.read()
-    content = content.split("\n")
+    content = content.split(os.linesep)
     content = [c.strip() for c in content if len(c.strip()) > 0]
     for l in content:
         match_add = conf_add_regexp.match(l)
@@ -101,6 +101,11 @@ def read_conf_file(filename):
     return rep, comment
 
 
+int_match = re.compile(r"^\s*(?P<val>\d+)\s*$")
+string_match_1 = re.compile(r"^\s*u?'(?P<val>.*)'\s*$")
+string_match_2 = re.compile(r'^\s*^u?"(?P<val>.*)"\s*$')
+
+
 def interpret_conf_value(value):
     if value in ["False", "false"]:
         value = False
@@ -108,12 +113,15 @@ def interpret_conf_value(value):
         value = True
     elif value in ["None", "none", ""]:
         value = None
-    elif re.match(r"^\d+$", value):
-        value = int(value)
+    elif int_match.match(value) is not None:
+        value = int(int_match.match(value).groupdict()["val"])
+    elif string_match_1.match(value) is not None:
+        value = string_match_1.match(value).groupdict()["val"]
+    elif string_match_2.match(value) is not None:
+        value = string_match_2.match(value).groupdict()["val"]
     elif value.startswith("[") and value.endswith("]"):
         value = value.lstrip("[").rstrip("]").split(",")
         value = [c.strip() for c in value]
-        value = [c.strip("'").strip('"') for c in value]
         value = [interpret_conf_value(c) for c in value if len(c) > 0]
     elif " " in value:
         value = [v.strip() for v in value.split(" ")]
