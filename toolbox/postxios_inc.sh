@@ -96,7 +96,9 @@ file_OK () {
 init_file_OK () {
     #
     # ncdump needs machine-dependant libraries
+    set +e
     module purge
+    set -e
     if [[ $(uname -n) == *beaufix* || $(uname -n) == *prolix* ]] ; then
         module load intel/16.1.150 intelmpi/5.1.2.150
         if [[ $(uname -n) == *login* ]]; then  

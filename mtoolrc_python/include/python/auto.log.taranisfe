@@ -7,7 +7,7 @@ mtool_step_logfile = os.environ["MTOOL_STEP_LOGFILE"]
 rep = subprocess.check_output("[this:root]/bin/mtool_grip.pl *.done *.out", shell=True).strip().strip("\n").split(" ")
 rep = [f for f in rep if len(f) > 0]
 
-listing_launch = os.sep.join([os.path.dirname(mtool_step_logfile), "assemble_and_QC_postpro.out.%A"])
+listing_launch = os.sep.join([os.path.dirname(mtool_step_logfile), "assemble_and_QC.out.%A"])
 if os.path.isfile(listing_launch):
     rep.insert(0, listing_launch)
 

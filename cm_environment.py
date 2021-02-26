@@ -57,7 +57,7 @@ def set_eclis_environment():
             mtool_host = "belenos"
             # Python interpreter
             # The suffix _-u is used to pass the -u option to the interpreter, no other way to do so...
-            os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/anaconda3/envs/Python27/bin/python_-u"
+            os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/anaconda3/envs/Py37nomkl/bin/python_-u"
             # Efficient 'ls' on Lustre file system
             os.environ["LS"] = "ls"
         elif host_name.startswith("taranis"):
@@ -65,7 +65,7 @@ def set_eclis_environment():
             mtool_host = "taranis"
             # Python interpreter
             # The suffix _-u is used to pass the -u option to the interpreter, no other way to do so...
-            os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/anaconda3/envs/Python27/bin/python_-u"
+            os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/anaconda3/envs/Py37nomkl/bin/python_-u"
             # Efficient 'ls' on Lustre file system
             os.environ["LS"] = "ls"
         else:

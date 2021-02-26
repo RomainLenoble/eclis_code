@@ -130,17 +130,29 @@
      path_archive_filearch=$(eval realpath -m ${path_archive}/${file_archive})
    fi
 
-   if [[ ! -s "$path_local_filenew" ]] ; then
-     if [[ -s "$path_ref_dir_filenew" ]] ; then
-       ${action} "$path_ref_dir_filenew" "$path_local_filenew" || ${action_alt} "$path_ref_dir_filenew" "$path_local_filenew"
+   if [[ ! -s "${path_local_filenew}" && ! -s "${path_local_filenew/.gz/}" ]] ; then
+     if [[ -s "${path_ref_dir_filenew}" ]] ; then
+       ${action} "${path_ref_dir_filenew}" "${path_local_filenew}" || ${action_alt} "${path_ref_dir_filenew}" "${path_local_filenew}"
      else
-       if [[ -s "$path_ref_dir_filearch" ]] ; then
-         ${action} "$path_ref_dir_filearch" "$path_local_filenew" || ${action_alt} "$path_ref_dir_filearch" "$path_local_filenew"
+       if [[ -s "${path_ref_dir_filenew/.gz/}" ]] ; then
+         ${action} "${path_ref_dir_filenew/.gz/}" "${path_local_filenew/.gz/}" || ${action_alt} "${path_ref_dir_filenew/.gz/}" "${path_local_filenew/.gz/}"
        else
-         if [[ -s "$path_archive_filearch" ]] ; then
-           ${action} "$path_archive_filearch" "$path_local_filenew" || ${action_alt} "$path_archive_filearch" "$path_local_filenew"
+         if [[ -s "${path_ref_dir_filearch}" ]] ; then
+           ${action} "${path_ref_dir_filearch}" "${path_local_filenew}" || ${action_alt} "${path_ref_dir_filearch}" "${path_local_filenew}"
          else
-           GETFOREIGN "${path_archive}/${file_archive}" "$path_local_filenew" "${archive_server}" "${file_get}"
+           if [[ -s "${path_ref_dir_filearch/.gz/}" ]] ; then
+             ${action} "${path_ref_dir_filearch/.gz/}" "${path_local_filenew/.gz/}" || ${action_alt} "${path_ref_dir_filearch/.gz/}" "${path_local_filenew/.gz/}"
+           else
+             if [[ -s "${path_archive_filearch}" ]] ; then
+               ${action} "${path_archive_filearch}" "${path_local_filenew}" || ${action_alt} "${path_archive_filearch}" "${path_local_filenew}"
+             else
+               if [[ -s "${path_archive_filearch/.gz/}" ]] ; then
+                 ${action} "${path_archive_filearch/.gz/}" "${path_local_filenew/.gz/}" || ${action_alt} "${path_archive_filearch/.gz/}" "${path_local_filenew/.gz/}"
+               else
+                 GETFOREIGN "${path_archive}/${file_archive}" "${path_local_filenew}" "${archive_server}" "${file_get}"
+               fi
+             fi
+           fi
          fi
        fi
      fi

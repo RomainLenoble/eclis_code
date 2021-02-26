@@ -37,10 +37,10 @@ def change_node(function):
             perform = bool(os.environ.get("ECLIS_SEND_MAIL", True))
         current_script = os.path.abspath(__file__)
         eclis_path = os.path.dirname(os.path.dirname(os.path.dirname(current_script)))
-        command = 'ssh {} \'module load python ; export PYTHONPATH=$PYTHONPATH:{} ; ' \
+        command = 'ssh {} \'module load {} ; export PYTHONPATH=$PYTHONPATH:{} ; ' \
                   'python {} --sender="{}" --dest="{}" --subject="{}" --text="{}" ' \
-                  '--perform="{}" --eclis_smtp="{}"\''.format(target, eclis_path, current_script, sender, dest, subject,
-                                                              text, perform, eclis_smtp)
+                  '--perform="{}" --eclis_smtp="{}"\''.format(target, python_version, eclis_path, current_script,
+                                                              sender, dest, subject, text, perform, eclis_smtp)
         subprocess.check_call(command, shell=True)
 
     logger = get_logger()
@@ -48,17 +48,22 @@ def change_node(function):
     if sys_name.startswith("beaufix") and not(sys_name.startswith("beaufixtransfert")
                                               or sys_name.startswith("beaufixlogin")):
         target = "beaufixtransfert7"
+        python_version = "python/2.7.17"
     elif sys_name.startswith("prolix") and not(sys_name.startswith("prolixtransfert")
                                                or sys_name.startswith("prolixlogin")):
         target = "prolixtransfert7"
+        python_version = "python/2.7.17"
     if sys_name.startswith("belenos") and not(sys_name.startswith("belenostransfert")
                                               or sys_name.startswith("belenoslogin")):
         target = "belenostransfert2"
+        python_version = "python/3.7.6nomkl"
     elif sys_name.startswith("taranis") and not(sys_name.startswith("taranistransfert")
                                                or sys_name.startswith("taranislogin")):
         target = "taranistransfert2"
+        python_version = "python/3.7.6nomkl"
     else:
         target = None
+        python_version = "python"
     if target is None:
         logger.debug("Send mail on current node %s" % sys_name)
         return function

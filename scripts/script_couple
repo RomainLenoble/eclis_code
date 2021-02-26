@@ -1679,12 +1679,12 @@ if [ $JENDDATEFF_RUN -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
          [ ${setx:-0} -eq 1 ] && verbose="--verbose" || verbose=""
          python ${HOM_TOOL}/assemble_and_QC.py --must_ncrcat="${LIOXSAFE:-0}" --DONT_SEND="${DONT_SEND}" \
                                                --carry_on_ncrcat="0" --EXPID="$EXPID" --GROUP="$GROUP" \
-                                               --OUTPUTLOG="[DIRREL]/listings/assemble_and_QC.out.%A" \
+                                               --OUTPUTLOG="[DIRREL]/listings/assemble_and_QC.out.$$" \
                                                ${verbose} --RELDIR="[DIRREL]" \
                                                --conf_file="[DIRREL]/${EXPID}.postpro" \
                                                > [DIRREL]/listings/assemble_and_QC.out.%A 2>&1
          echo -e "\nFinal assembly and QC has been launched, you will get a mail." >> filemssg.txt
-         echo -e "If you don't, see [DIRREL]/listings/assemble_and_QC.out and *.out\n" >> filemssg.txt
+         echo -e "If you don't, see [DIRREL]/listings/assemble_and_QC.out.$$ and *.out\n" >> filemssg.txt
          #echo -e "\nAlso, intermediate results can be seen in $(pwd)/pnqcout*.txt" >> filemssg.txt
      fi
   fi

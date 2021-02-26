@@ -345,17 +345,17 @@ if args.ftserv_user is None:
     args.ftserv_user = args.user
 if isinstance(args.RUNMAIL, six.string_types) and len(args.RUNMAIL) == 0:
     args.RUNMAIL = None
-if isinstance(args.begin_date, six.string_types) and args.begin_date in ["", "None"]:
+if isinstance(args.begin_date, six.string_types) and args.begin_date.strip() in ["", "None"]:
     args.begin_date = None
-elif not isinstance(args.begin_date, six.string_types):
+elif args.begin_date is not None and not isinstance(args.begin_date, six.string_types):
     args.begin_date = str(args.begin_date)
-if isinstance(args.end_date, six.string_types) and args.end_date in ["", "None"]:
+if isinstance(args.end_date, six.string_types) and args.end_date.strip() in ["", "None"]:
     args.end_date = None
-elif not isinstance(args.end_date, six.string_types):
+elif args.end_date is not None and not isinstance(args.end_date, six.string_types):
     args.end_date = str(args.end_date)
-if args.DONT_SAVE_LIST == "None":
+if args.DONT_SAVE_LIST in ["None", ""]:
     args.DONT_SAVE_LIST = None
-if args.DONT_SAVE_DIR == "None":
+if args.DONT_SAVE_DIR in ["None", ""]:
     args.DONT_SAVE_DIR = None
 if args.output_dir is None:
     if args.from_archive:
@@ -429,7 +429,7 @@ else:
 
 substitute_dict["MTOOL_PYTHON_INTERPRETER"] = os.environ.get("MTOOL_PYTHON_INTERPRETER", None)
 if substitute_dict["MTOOL_PYTHON_INTERPRETER"] is None:
-    raise ValueError("Could not found an interpreter")
+    raise ValueError("Could not find an interpreter")
 
 
 # --------------------------------------------------------------------
