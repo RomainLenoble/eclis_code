@@ -81,7 +81,7 @@ def set_eclis_environment():
         else:
             os.environ["CM_SUBMIT_METHOD"] = cm_submit_method_host
         # Server used to archive model outputs
-        os.environ["CM_ARCHIVE"] = "hendrix"
+        os.environ["CM_ARCHIVE"] = "hendrix.meteo.fr"
         # Use of system-cleaned FTDIR and RUNDIR
         os.environ["CM_KEEPTMP"] = "1"
         # Everybody can tune the accounting command. But end it with '-j'

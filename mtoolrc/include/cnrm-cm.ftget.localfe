@@ -1,4 +1,4 @@
-ARCHIVE=hendrix # Used by run_funcions
+ARCHIVE=hendrix.meteo.fr # Used by run_functions
 
 #MTOOL include files=cnrm-cm.ftget.local.[this:archive_method]
 

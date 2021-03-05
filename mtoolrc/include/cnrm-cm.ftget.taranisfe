@@ -1,4 +1,4 @@
-ARCHIVE=hendrix # Used by run_functions
+ARCHIVE=hendrix.meteo.fr # Used by run_functions
 
 #################################################################
 # Functions for emulating MF ftput and ftget on taranis login nodes

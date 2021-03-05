@@ -82,14 +82,14 @@
       tmp_file_local=${tmp_dir}/${file_local_basename}
       case ${archive_server} in
          `uname -n`) cp ${tmp_file_local} ${file_archive} ;;
-         $ARCHIVE|cougar|hendrix) cp ${file_local} ${tmp_file_local} ; echo "${tmp_file_local} ${file_archive}" >> ${file_get} ;;
+         $ARCHIVE|cougar|hendrix|hendrix.meteo.fr) cp ${file_local} ${tmp_file_local} ; echo "${tmp_file_local} ${file_archive}" >> ${file_get} ;;
          login0|login|nemo1|nemo2) scp ${tmp_file_local} "${archive_server}:${file_archive}" ;;
          *) ${RCP:-rcp} ${file_local} "${archive_server}:${file_archive}" ;;
       esac
    else
       case ${archive_server} in
          `uname -n`) cp ${file_local} ${file_archive} ;;
-         $ARCHIVE|cougar|hendrix) echo "${file_local} ${file_archive}" >> ${file_get} ;;
+         $ARCHIVE|cougar|hendrix|hendrix.meteo.fr) echo "${file_local} ${file_archive}" >> ${file_get} ;;
          login0|login|nemo1|nemo2) scp ${file_local} "${archive_server}:${file_archive}" ;;
          *) ${RCP:-rcp} ${file_local} "${archive_server}:${file_archive}" ;;
       esac

@@ -137,7 +137,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
     ATM_NUDLBC_PER=${ATM_NUDLBC_PER:-6} # periode des fichiers de nudging en heures, defaut 6h
     ATM_NUDLBC_NDIGIT=${ATM_NUDLBC_NDIGIT:-${ATM_NUDLBC_NDIGIT_DEF}} # number of digits over which lbcfiles name are expected
 	ATM_NUDLBC_REF_DIR=${ATM_NUDLBC_REF_DIR}
-	ATM_NUDLBC_MACH=${ATM_NUDLBC_MACH:-"hendrix"}
+	ATM_NUDLBC_MACH=${ATM_NUDLBC_MACH:-"hendrix.meteo.fr"}
 	EOF
 
 ###################################################
@@ -152,7 +152,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 	GRE=$( $ATM_NUDLBC_INDEX $YEAR $MONTH $ATM_NUDLBC_GRE )
     fi
     if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then
-    RECUPALT "${GRE}" "${ATM_NUDLBC_DATA_DIR}" "${ATM_NUDLBC_REF_DIR}" "$FTEXP/atm_nudlbc${YEAR}${MONTH}" "ftres" "${ATM_NUDLBC_MACH}" "GRE" "cp"
+    RECUPALT "${GRE}" "${ATM_NUDLBC_DATA_DIR}" "${ATM_NUDLBC_REF_DIR}" "$FTEXP/atm_nudlbc${YEAR}${MONTH}" "ftres" "${ATM_NUDLBC_MACH}" "GRE" "cp -f"
     fi
     if [ ! -z "$ATM_NUDLBC_GRED" ] ; then 
        if [ -z $ATM_NUDLBC_INDEX ] ; then 
@@ -161,7 +161,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
        else
 	   GRED=$( $ATM_NUDLBC_INDEX $YEAR $MONTH $ATM_NUDLBC_GRED )
        fi
-       RECUPALT "${GRED}" "${ATM_NUDLBC_DATA_DIR}" "${ATM_NUDLBC_REF_DIR}" "$FTEXP/atm_nudlbc${YEAR}${MONTH}" "ftres" "${ATM_NUDLBC_MACH}" "GRED" "cp"
+       RECUPALT "${GRED}" "${ATM_NUDLBC_DATA_DIR}" "${ATM_NUDLBC_REF_DIR}" "$FTEXP/atm_nudlbc${YEAR}${MONTH}" "ftres" "${ATM_NUDLBC_MACH}" "GRED" "cp -f"
     fi
 
 )

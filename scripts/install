@@ -214,8 +214,8 @@ instexp_process_plugins
 SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
 ARCHIVING=${ARCHIVING:-BEFORE}
 RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12}
-MACH_NAMELIST=${MACH_NAMELIST:-$(uname -n)}
-MACH_RESTART=${MACH_RESTART:-$(uname -n)}
+MACH_NAMELIST=${MACH_NAMELIST:-${ARCHIVE}}
+MACH_RESTART=${MACH_RESTART:-${ARCHIVE}}
 MACH_FORCING=${MACH_FORCING:-${ARCHIVE}}
 
 WRK=$TMPDIR/eclis.$$ ; mkdir -p $WRK
@@ -431,10 +431,10 @@ if [ $LIOXOUT -eq 1 ] ; then
     LIOXPUT=${LIOXPUT:-1}
     if [ ${LIOXPUT} -eq 1 ] ; then 
 	    echo " ****** Cleaning incremental files on ARCHIVE"
-	    python $TOOL/ftp_mkdir.py ${ARCHIVE:-hendrix} $IOXOUTARCH || exit 1
+	    python $TOOL/ftp_mkdir.py ${ARCHIVE:-hendrix.meteo.fr} $IOXOUTARCH || exit 1
 	    #echo "**mkdir done - cleaning ..."
 	    echo -e "prompt\ncd ${IOXOUTARCH}\nmdel *\ncd ..\nrmdir $IOXOUTARCH" | \
-	        ftp ${ARCHIVE:-hendrix} |\
+	        ftp ${ARCHIVE:-hendrix.meteo.fr} |\
 	        grep -E -v -i "(trying|Interactive|No such file)"
     fi
     #  use a single output dir among runs for incremental Xios outputs

@@ -31,7 +31,7 @@ from ftplib import FTP as ftp
 import netrc
 
 
-def getIncrementalFilesToComplement(RESDATE, NMONTH, IOXDIR, ARCHDIR, IOXINX, ARCHIVE='hendrix', forced_retrieve=False,
+def getIncrementalFilesToComplement(RESDATE, NMONTH, IOXDIR, ARCHDIR, IOXINX, ARCHIVE='hendrix.meteo.fr', forced_retrieve=False,
                                     debug=False):
     #
     # Read alias table

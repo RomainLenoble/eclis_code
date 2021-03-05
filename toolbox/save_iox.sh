@@ -27,6 +27,6 @@ IOXOUTARCH=$(grep ^IOXOUTARCH= $RELDIR/$EXPID.conf | awk ' BEGIN {FS="="} {print
 
 # Let the standard script rename and move files
 $script $EXPID $((DAFC + 1)) "" $IOXDIR $DAFC $IOXDIR/save.$DATEF 0
-python $pcif $IOXDIR/save.$DATEF ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1
+python $pcif $IOXDIR/save.$DATEF ${IOXOUTARCH} ${ARCHIVE:-hendrix.meteo.fr} 1
 rm $IOXDIR/save.$DATEF
 

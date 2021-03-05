@@ -221,7 +221,7 @@ if [ $LIOXOUT -eq 1 ] ; then
        last_backup_nexdate=$(tail -n 1 [DIRREL]/iox_backups)
        last_backup_nexdate=${last_backup_nexdate:-"???"}
        if [ $last_backup_nexdate -ge $RESDATE -o $RERUN -eq 1 ] ; then
-         python $HOM_TOOL/giftc.py $RESDATE $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix} 1 [DIRREL]/iox_index 1 $NMONTH
+         python $HOM_TOOL/giftc.py $RESDATE $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix.meteo.fr} 1 [DIRREL]/iox_index 1 $NMONTH
          if [ $? -ne 0 ] ; then
              ERROR_SUBJECT=" $EXPID : Getting incremental files to complete crash or to rerun"
              ERROR_TEXT=" Experiment $EXPID has invoked giftc.py for $RESDATE. It crashed. See job output "
@@ -1571,7 +1571,7 @@ if [ $LIOXOUT -eq 1 ] ; then
         if [ -d ${IOXDIR}.$RUNDATE ] ; then
           #
           if [ ${LIOXPUT:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then
-            time python $HOM_TOOL/pcif.py ${IOXDIR}.$RUNDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix} 1 $RERUN || ERROR
+            time python $HOM_TOOL/pcif.py ${IOXDIR}.$RUNDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix.meteo.fr} 1 $RERUN || ERROR
             python $HOM_TOOL/clean_index.py [DIRREL]/iox_index
             LBACKUP_TS=$(LIOXSAVE $INIDATE $RUNDATE $NMONTH $IOXSAVEPER)
             [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $JENDDATEFF_RUN >> [DIRREL]/iox_backups
@@ -1592,15 +1592,15 @@ if [ $LIOXOUT -eq 1 ] ; then
       echo "Cannot save Xios incremental outputs if JENDDATEFF_RUN is not known (usually : in a step 3 relaunch)"
       echo "But this will be done in a later run (or by manual launch of a dedicated script)"
     fi
-  else
-    # Backup non incremental files to archive in order to avoid issues during post-processing
-    cd $IOXKEEPDIR
-    rm -f ftputioxout.${RUNDATE}
-    echo "$IOXKEEPDIR/$RUNDATE.tar $IOXOUTARCH/../tmp_output/$RUNDATE.tar" > ftputioxout.${RUNDATE}
-    tar -cvf $RUNDATE.tar $RUNDATE
-    EFPUT ftputioxout.${RUNDATE} yes "" "$FTPUT"
-    rm -f ftputioxout.${RUNDATE}
-    cd $FTEXP
+  #else
+  #  # Backup non incremental files to archive in order to avoid issues during post-processing
+  #  cd $IOXKEEPDIR
+  #  rm -f ftputioxout.${RUNDATE}
+  #  echo "$IOXKEEPDIR/$RUNDATE.tar $IOXOUTARCH/../tmp_output/$RUNDATE.tar" > ftputioxout.${RUNDATE}
+  #  tar -cvf $RUNDATE.tar $RUNDATE
+  #  EFPUT ftputioxout.${RUNDATE} yes "" "$FTPUT"
+  #  rm -f ftputioxout.${RUNDATE}
+  #  cd $FTEXP
   fi
 fi
 
