@@ -18,6 +18,7 @@ from toolbox.assemble_and_QC.date_utilities import convert_string_to_date
 from toolbox.assemble_and_QC.multiprocessing_interface import launch_several_processes
 from toolbox.assemble_and_QC.logger import change_log_level, get_logger
 from toolbox.assemble_and_QC.utilities import glob_re_regexp
+from toolbox.assemble_and_QC.tools import AssembleAndQCError
 
 dirs_regexp = re.compile(r"\d{8}")
 
@@ -33,7 +34,7 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
         raise ValueError("%s: Directory %s does not exist." % (prefix_log, input_dir))
     # Determine which part of the file corresponds to the different variables that are interested
     if upostpro is None or "cordex" not in upostpro:
-        if project == "ALADIN":
+        if project in ["ALADIN", ]:
             index_var = 0
             index_freq = -2
             index_grid = 1
@@ -45,7 +46,7 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
         index_var = 7
         index_freq = 6
         index_grid = None
-    logger.debug("%s: Indexes found for var, freq and grid: %d %d %d" %(prefix_log, index_var, index_freq, index_grid))
+    logger.debug("%s: Indexes found for var, freq and grid: %d %d %d" % (prefix_log, index_var, index_freq, index_grid))
 
     # Move to the input directory
     os.chdir(input_dir)
@@ -56,6 +57,21 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
 
     # Discard dummy files
     files_list = [f for f in files_list if "dummy" not in f]
+
+    # Check that there is the same number of "_" in the files name
+    files_nb_underscores = [f.count("_") for f in files_list if "fx" in f or "fix" in f]
+    if len(files_nb_underscores) > 0:
+        nb_ref = files_nb_underscores.pop()
+        if not(all([nb == nb_ref for nb in files_nb_underscores])):
+            logger.warning("Different number of '_' in fix fields filenames in %s." % input_dir)
+        del nb_ref
+    files_nb_underscores = [f.count("_") for f in files_list if "fx" not in f and "fix" not in f]
+    if len(files_nb_underscores) > 0:
+        nb_ref = files_nb_underscores.pop()
+        if not(all([nb == nb_ref for nb in files_nb_underscores])):
+            logger.warning("Different number of '_' in filenames in %s." % input_dir)
+        del nb_ref
+    del files_nb_underscores
 
     # Initialize dictionaries
     files_dict = defaultdict(partial(defaultdict, partial(defaultdict, list)))
