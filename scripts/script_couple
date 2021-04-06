@@ -178,14 +178,14 @@ fi
 if [ $LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
   RECUPRESTART "${ICERESARCH}/$( SUBS ${ICERESGEN} _DDDD_ ${RESDATE} )" "ice" "$( SUBS ${ICERESGEN} _DDDD_ ${RESDATE})" "$RESTART" "${RESTART_REF_DIR}" "ftres" "_NUMPROC" "_$NPROC_OCE"
 fi
-[ $LRIV -eq 1 ] && RECUP $( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE}) $RESTART/riv ${RIVRESARCH} ftres
+[ $LRIV -eq 1 ] && RECUPRESTART "${RIVRESARCH}/$( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE})" "riv" "$( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE})" "$RESTART" "${RESTART_REF_DIR}" "ftres"
 if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RESDATE -gt $INIDATE ] && [ $NISRESIN ]; then
   if [ $NISTAR -eq 1  ] ; then
     # A dirty trick for coping with AGRIF being NIS
     nproc=$NPROC_NIS ; [ $nproc -eq 0 ] && nproc=$NPROC_OCE
     RECUPRESTART "${NISRESARCH}/$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )" "nis" "$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE})" "$RESTART" "${RESTART_REF_DIR}" "ftres" "_NUMPROC" "_${nproc}"
   else
-    RECUPRESTART "${CPLRESARCH}/$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )" "nis" "$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )" "$RESTART" "${RESTART_REF_DIR}" "ftres"
+    RECUPRESTART "${NISRESARCH}/$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )" "nis" "$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )" "$RESTART" "${RESTART_REF_DIR}" "ftres"
   fi
 fi
 if [ $LCPL -eq 1 ] ; then

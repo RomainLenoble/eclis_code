@@ -214,9 +214,9 @@ instexp_process_plugins
 SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
 ARCHIVING=${ARCHIVING:-BEFORE}
 RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12}
-MACH_NAMELIST=${MACH_NAMELIST:-${ARCHIVE}}
+MACH_NAMELIST=${MACH_NAMELIST:-"local"}
 MACH_RESTART=${MACH_RESTART:-${ARCHIVE}}
-MACH_FORCING=${MACH_FORCING:-${ARCHIVE}}
+MACH_FORCING=${MACH_FORCING:-"local"}
 
 WRK=$TMPDIR/eclis.$$ ; mkdir -p $WRK
 ( cd $WRK
@@ -250,7 +250,8 @@ CPLNAM=${CPLNAM:-namcouple}
 [ $LCPL -eq 1 ] && rm -f $RELDIR/$CPLNAM &&  RECUPNAMELIST $CPLNAMREF $CPLNAM $RELDIR "$NAMELIST_REF_DIR" getnam
 [ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  RECUPNAMELIST $RIVNAMREF $RIVNAM $RELDIR "$NAMELIST_REF_DIR" getnam
 
-err=$(EFGETNEW getnam $MACH_NAMELIST "$*" $err "$FTGET_ON_LOGIN")
+EFGETNEW $PWD/getnam $MACH_NAMELIST $err
+err=$?
 #
 
 if [ $LLSM -eq 1 ] ; then
@@ -547,7 +548,7 @@ if [ $LOCE -eq 1 ] ; then
         # Diagnose special cases without MPI
         NO_MPI=1
         ( $NM $OCEEXE | grep -q MPI_Send ) && NO_MPI=0
-        # Set dfeault set of forcings if not yet set
+        # Set default set of forcings if not yet set
     fi
 else
     LOCEREST=0
@@ -961,7 +962,8 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
         [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && RECUPRESTART "$CPLNISRES" "cpl" "$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" "$RESTART" "${RESTART_REF_DIR}" "getrest"
     fi
 
-    err=$(EFGETNEW getrest $MACH_RESTART "$*" $err "$FTGET_ON_LOGIN")
+    EFGETNEW $PWD/getrest $MACH_RESTART $err
+    err=$?
 
     [ $LATM -eq 1 ]     && [ ! -f  $RESTART/atm/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE}) ] && \
 	err=1 && echo "    atmospheric restart $machr$ATMREST" >> $$.diag
@@ -1073,7 +1075,8 @@ if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-${GEOM:-none}} ] ; th
         eval file_pattern=\${FOR$FOR} scen=\${YEAR_$FOR}
         RECUPFORCING "$FOR" "$file_pattern" "${INIDATE:0:4}" "${INIDATE:4:2}" "$scen" "ftfor"
     done
-    err=$(EFGETNEW ftfor "$MACH_FORCING" "$*" "$err" "$FTGET_ON_LOGIN")
+    EFGETNEW $PWD/ftfor "$MACH_FORCING" "$err"
+    err=$?
     check_forcing_file BCOND $BCOND_LOC $YEAR_BCD $INIDATE ${GEOMH:-$GEOM} >> $$.diag ; err=$(( err + $? ))
     for FOR in BCA ORA SDA SSA SUL VOL GHG ; do  # OZO not checked : too many configs
 	eval file_pattern=\${FOR${FOR}_LOC} scen=\${YEAR_$FOR}
@@ -1148,7 +1151,7 @@ write_postpro_conf_file
 [ -f $plugins_dir/INSTALL ] && . $plugins_dir/INSTALL
 if [ $LDR -eq 1 ] ; then
     R=$(grep "realization_index" $DR_EXP_SET | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
-    big_brother_cmip6 "$eif" $R
+    #big_brother_cmip6 "$eif" $R
 fi
 instexp_epilog $*
 return $ret

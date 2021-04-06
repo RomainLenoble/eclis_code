@@ -145,12 +145,15 @@ def read_expid_conf_file(filename, key):
         content = content.split("\n")
     regexp = re.compile(conf_file_regexp.format(key))
     content = [c for c in content if regexp.match(c)]
-    value = regexp.match(content[-1]).groupdict()["value"]
-    value = value.strip(" ")
-    if value.startswith('"') and value.endswith('"'):
-        value = value.strip('"')
-    if value.startswith("'") and value.endswith("'"):
-        value = value.strip("'")
+    if len(content) > 0:
+        value = regexp.match(content[-1]).groupdict()["value"]
+        value = value.strip(" ")
+        if value.startswith('"') and value.endswith('"'):
+            value = value.strip('"')
+        if value.startswith("'") and value.endswith("'"):
+            value = value.strip("'")
+    else:
+        value = None
     return value
 
 

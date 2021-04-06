@@ -195,9 +195,10 @@ add_to_transfer_file(current_file=conf_file, archive_dir=listings_arch_dir, tran
 #MTOOL step id=ftget target=[this:frontend] proftag=cnrm-cm
 
 # Link the depot in the reldir
-if os.path.exists(os.sep.join([reldir, "steps_postpro"])):
-    os.remove(os.sep.join([reldir, "steps_postpro"]))
-os.symlink("[this:depot]", os.sep.join([reldir, "steps_postpro"]))
+steps_link = os.sep.join([reldir, "steps_postpro"])
+if os.path.exists(steps_link) or os.path.islink(steps_link):
+    os.remove(steps_link)
+os.symlink("[this:depot]", steps_link)
 
 ########################################################################################
 # Create the different directories

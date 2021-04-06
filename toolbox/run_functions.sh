@@ -52,7 +52,7 @@
    file_get=$4
 
    case ${archive_server} in
-       `uname -n`) echo "Could not find the file ${file_archive} on the current server" ; export err=1 ;;
+       local|`uname -n`) echo "Could not find the file ${file_archive} on the current server" ; export err=1 ;;
        $ARCHIVE|cougar|hendrix|hendrix.meteo.fr) echo ${file_archive} ${file_local} >> ${file_get} ;;
        login0|login|nemo1|nemo2) scp "${archive_server}:${file_archive}" ${file_local} ;;
        *) ${RCP:-rcp} "${archive_server}:${file_archive}" ${file_local} ;;
@@ -81,14 +81,14 @@
       [ ! -d ${tmp_dir} ] && mkdir -p ${tmp_dir}
       tmp_file_local=${tmp_dir}/${file_local_basename}
       case ${archive_server} in
-         `uname -n`) cp ${tmp_file_local} ${file_archive} ;;
+         local|`uname -n`) cp ${tmp_file_local} ${file_archive} ;;
          $ARCHIVE|cougar|hendrix|hendrix.meteo.fr) cp ${file_local} ${tmp_file_local} ; echo "${tmp_file_local} ${file_archive}" >> ${file_get} ;;
          login0|login|nemo1|nemo2) scp ${tmp_file_local} "${archive_server}:${file_archive}" ;;
          *) ${RCP:-rcp} ${file_local} "${archive_server}:${file_archive}" ;;
       esac
    else
       case ${archive_server} in
-         `uname -n`) cp ${file_local} ${file_archive} ;;
+         local|`uname -n`) cp ${file_local} ${file_archive} ;;
          $ARCHIVE|cougar|hendrix|hendrix.meteo.fr) echo "${file_local} ${file_archive}" >> ${file_get} ;;
          login0|login|nemo1|nemo2) scp ${file_local} "${archive_server}:${file_archive}" ;;
          *) ${RCP:-rcp} ${file_local} "${archive_server}:${file_archive}" ;;
@@ -105,7 +105,7 @@
 # ===== RECUPALT basename source_dir altsource_dir target_dir command_file archive_server [new_basename]
    file_archive=$1
    path_archive=$2
-   path_ref_dir=$3
+   path_ref_dir=${3:-"/foo"}
    path_local=$4
    file_get=$5
    archive_server=$6
@@ -206,7 +206,7 @@
    if [[ $1 != *.tar ]] ; then
       RECUPALT "$(basename $RESTART_FILENAME)" "$(dirname $RESTART_FILENAME)" "$RESTART_REF_DIRNAME/${RESTART_TYPE}" "$RESTART_DIRNAME/${RESTART_TYPE}" "${file_get}" "${MACH_RESTART}" "$RESTART_MODEL_NAME" "cp"
    else
-      RECUPALT "$(basename $RESTART_FILENAME)" "$(dirname $RESTART_FILENAME)" "$RESTART_REF_DIRNAME/${RESTART_TYPE}" "$RESTART_DIRNAME/${RESTART_TYPE}" "${file_get}" "${MACH_RESTART}" "$RESTART_MODEL_NAME" "cp" "${substring}" "${nmax}" "${ndigit}"
+      RECUPALTTAR "$(basename $RESTART_FILENAME)" "$(dirname $RESTART_FILENAME)" "$RESTART_REF_DIRNAME/${RESTART_TYPE}" "$RESTART_DIRNAME/${RESTART_TYPE}" "${file_get}" "${MACH_RESTART}" "$RESTART_MODEL_NAME" "cp" "${substring}" "${nmax}" "${ndigit}"
    fi
    }
 # ===============================================================
@@ -217,7 +217,7 @@
    filearch=$1
    dirarch=$( dirname $filearch )
    filenamearch=$( basename $filearch )
-   RECUP $filenamearch $2 "$dirarch" $3 $4
+   RECUPALT "$filenamearch" "$dirarch" "" "$2" "$3" "$ARCHIVE" "$4" "cp -f"
    }
 #
 # ===============================================================
@@ -251,9 +251,8 @@
        typeset i=0
        typeset missing=0
        typeset missing_unique=1
-       typeset tarfile=$(SUBS $pattern $substring "")
+       typeset tarfile=$(SUBS ${filenew} ${substring} "")
        if [ ! -s $targetdir/$tarfile ] ; then
-	   set +x
 	   # check if all component files do exist
 	   while [ $i -lt $nmax -a $missing -eq 0 ] ; do
 	       [ ! -s ${path_local}/$(SUBM $(basename ${file_archive}) $substring "_"$(printf "%0${ndigit}d" $((10#$i))) "\.tar\$" "" ) ] && \
@@ -262,8 +261,7 @@
 	   done
 	   # Check also for the case of a single file in the tar file
 	   [ -s ${path_local}/$(SUBM $(basename ${file_archive}) $substring "" "\.tar\$" "" ) ] && missing_unique=0
-	   set -x
-	   [ $missing -eq 1 ] && [ $missing_unique -eq 1 ] && RECUPALT ${tar_file} ${path_archive} ${path_ref_dir} ${path_local} ${file_get} ${archive_server} ${file_new} ${action}
+	   [ $missing -eq 1 ] && [ $missing_unique -eq 1 ] && RECUPALT "${tar_file_archive}" "${path_archive}" "${path_ref_dir}" "${path_local}" "${file_get}" "${archive_server}" "${tarfile}" "${action}"
        fi
    fi
   }
@@ -281,38 +279,8 @@
 #
   RECUPTAR () {
 # ===== RECUPTAR basename target_dir source_dir command_file pattern nmax [ ndigits ]
-   if [[ $1 != *.tar ]] ; then # Non-tar file, standard case
-       RECUP $1 $2 $3 $4
-   else
-       typeset pattern=$1
-       typeset targetdir=$2
-       typeset sourcedir=$3
-       typeset commandfile=$4
-       typeset substring=$5
-       typeset nmax=${6/_/}
-       typeset ndigit=${7:-4}
-       typeset i=0
-       typeset missing=0
-       typeset missing_unique=1
-       typeset tarfile=$(SUBS $pattern $substring "")
-       if [ ! -s $targetdir/$tarfile ] ; then 
-	   set +x
-	   # check if all component files do exist
-	   while [ $i -lt $nmax -a $missing -eq 0 ] ; do 
-	       #target=${pattern/$substring/"_"$(printf "%0${ndigit}d" $((10#$i)))}
-	       #target=${target/"\.tar\$"/}
-	       #[ ! -s $targetdir/$target ] && missing=1
-	       [ ! -s $targetdir/$(SUBM $pattern $substring "_"$(printf "%0${ndigit}d" $((10#$i))) "\.tar\$" "" ) ] && \
-		   missing=1
-	       i=$(( 10#$i + 1 ))
-	   done
-	   # Check also for the case of a single file in the tar file
-	   [ -s $targetdir/$(SUBM $pattern $substring "" "\.tar\$" "" ) ] && missing_unique=0
-	   set -x
-	   [ $missing -eq 1 ] && [ $missing_unique -eq 1 ] && RECUP $tarfile $targetdir $sourcedir $commandfile
-       fi
-   fi
-   return 0
+   RECUPALTTAR "$1" "$3" "" "$2" "$4" "$ARCHIVE" "" "cp -f" "$5" "$6" "$7"
+   return $?
   }
 # ===============================================================
 #  After using RECUPTAR, untar the tar file designated by PATTERN 
@@ -370,18 +338,16 @@
 # =====
    ftget_files=$1
    archive_server=$2
-   cat_ftget_files=$3
-   err=$4
-   ftget_func=${5:-FTGET}
-   if [ -s $ftget_files ] ; then
-     set +e
-     [[ "${cat_ftget_files}" == *showftget* ]] && cat ${ftget_files}
-     sort -u $ftget_files | ${ftget_func} > $$.ftgetout || errftget=1
-     grep -v "Debut de la demande" $$.ftgetout | grep -v "File send OK." | grep -v "transfer Ok" | grep -v "MB/s"
-     [ ${errftget:-0} -ne 0 ] && cat ${ftget_files} $$.ftgetout && rm -f ${ftget_files} $$.ftgetout && err=1
-   fi ;
-   rm -f ${ftget_files}
-   echo $err
+   err=$3
+
+   module load python > /dev/null 2>&1
+   export PYTHONPATH=${PYTHONPATH}:${ECLIS}
+   export ECLIS_DEFAULT_SENDER="${USER}@meteo.fr"
+   export ECLIS_SMTP="smtp.meteo.fr"
+   export ECLIS_SEND_MAIL="False"
+   python $ECLIS/toolbox/assemble_and_QC/archive_get.py --files_list=${ftget_files} --expid=$EXPID --archive_user=${ARCHIVE_USER:-FTPUTOPT}
+   err=$?
+   return $err
 }
 #
 # ===============================================================
@@ -495,7 +461,7 @@ step=${5}
 
 module load python
 
-PYTHONPATH=${PYTHONPATH}:$ECLIS
+export PYTHONPATH=${PYTHONPATH}:$ECLIS
 
 export ECLIS_DEFAULT_SENDER="${USER}@meteo.fr"
 export ECLIS_SMTP="smtp.meteo.fr"

@@ -1,2 +1,6 @@
-#!/bin/ksh
+#!/usr/bin/env bash
+
+module purge
+module load python
+
 $(dirname $0)/cm_files --action=delete --dirs=ATMOUTARCH --dirs=SFXOUTARCH $*

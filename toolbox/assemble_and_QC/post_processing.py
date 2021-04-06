@@ -28,7 +28,10 @@ def perform_post_processing(upostpro, datadir, expid, listings, hdl, geom, maxpr
         subprocess_env["LISTINGS"] = listings
         subprocess_env["maxproc"] = str(maxproc)
         subprocess_env["sji"] = sji
-        subprocess_env["GEOM"] = geom
+        if geom is not None:
+            subprocess_env["GEOM"] = geom
+        else:
+            subprocess_env["GEOM"] = ""
         subprocess_env["HDL"] = hdl
         command_line = " ".join([upostpro, datadir])
         time_init = time.time()

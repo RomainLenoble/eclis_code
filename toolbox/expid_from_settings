@@ -44,6 +44,6 @@ sub=s.get("sub_experiment_id","none")
 if sub=="none" :  sub=""
 else:  sub=sub+"-"
 #
-print source+"_"+experiment+"_"+sub+"r%d"%realization+ "i%d"%initialization+ "p%d"%physics+ "f%d"%forcing
+print(source+"_"+experiment+"_"+sub+"r%d"%realization+ "i%d"%initialization+ "p%d"%physics+ "f%d"%forcing)
 EOF
 rm settings_tmp.py* lab_settings_tmp.py*

@@ -160,7 +160,8 @@ RECUPNAMELIST $TOPNAMREF $TOPNAM $RELDIR "$NAMELIST_REF_DIR" getnam
 [ $LCFC -eq 1 ] && RECUPNAMELIST $CFCNAMREF $CFCNAM $RELDIR "$NAMELIST_REF_DIR" getnam
 RECUPNAMELIST $IOXNAMREF $IOXNAM $RELDIR "$NAMELIST_REF_DIR" getnam
 
-err=$(EFGETNEW getnam $MACH_NAMELIST "$*" $err "EFGET_ON_LOGIN")
+EFGETNEW $PWD/getnam $MACH_NAMELIST $err
+err=$?
 
 echo " ****** Creating directories needed on FTDIR for Marine Biogeochemistry component ****** "
 mkdir -p $RESTART/mbg && rm -f $RESTART/mbg/*
@@ -171,7 +172,8 @@ if [ $LMBGREST -eq 1 ] ; then
 #
   echo " ****** Retrieving restarts for Marine Biogeochemistry component******"
   RECUPRESTART $MBGREST mbg $(SUBM $MBGRESGEN _DDDD_ ${INIDATE} _NUMPROC '') $RESTART ${RESTART_REF_DIR} getrest
-  err=$(EFGETNEW getrest $MACH_RESTART "$*" $err "EFGET_ON_LOGIN")
+  EFGETNEW $PWD/getrest $MACH_RESTART $err
+  err=$?
 
   echo " ****** Copying Marine Biogeochemistry restart files on archive machine ******"
   manage_tar_restart $MBGRESGEN $OCEREST $OCE_PROCN_REGEXP "$OCE_REBUILD_ON_INSTALL" $NPROC_OCE mbg
