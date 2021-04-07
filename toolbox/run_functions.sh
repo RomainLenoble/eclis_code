@@ -264,6 +264,7 @@
 	   [ $missing -eq 1 ] && [ $missing_unique -eq 1 ] && RECUPALT "${tar_file_archive}" "${path_archive}" "${path_ref_dir}" "${path_local}" "${file_get}" "${archive_server}" "${tarfile}" "${action}"
        fi
    fi
+   return 0
   }
 #
 # ===============================================================
@@ -345,7 +346,7 @@
    export ECLIS_DEFAULT_SENDER="${USER}@meteo.fr"
    export ECLIS_SMTP="smtp.meteo.fr"
    export ECLIS_SEND_MAIL="False"
-   python $ECLIS/toolbox/assemble_and_QC/archive_get.py --files_list=${ftget_files} --expid=$EXPID --archive_user=${ARCHIVE_USER:-FTPUTOPT}
+   python $ECLIS/toolbox/assemble_and_QC/archive_get.py --files_list=${ftget_files} --expid=$EXPID --ftarchive=${archive_server} --archive_user=${ARCHIVE_USER:-FTPUTOPT}
    err=$?
    return $err
 }
@@ -435,9 +436,12 @@
 # =====
    if [ -s $1 ] ; then
      filelist=$1
-     erase=${2:-False}
-     trials=${3:-0}
-     step=${4:-install}
+     archive_server=$2
+     ftserv_user=$3
+     archive_user=$4
+     erase=${5:-False}
+     trials=${6:-0}
+     step=${7:-install}
      maxtrials=5
      job=${DIR_LISTING}/ftput_${step}.$$.sh
      job_out=${DIR_LISTING}/ftput_${step}.$$.out
@@ -451,13 +455,16 @@
 #SBATCH --time=08:00:00
 #SBATCH --partition=transfert
 
-set +e
+set -e
 
 listfiles=${1}
 remove=${2}
 max_trials=${3}
 expid=${4}
 step=${5}
+archive=${6}
+ftserv_user=${7}
+archive_user=${8}
 
 module load python
 
@@ -467,11 +474,12 @@ export ECLIS_DEFAULT_SENDER="${USER}@meteo.fr"
 export ECLIS_SMTP="smtp.meteo.fr"
 export ECLIS_SEND_MAIL="False"
 
-python $ECLIS/toolbox/assemble_and_QC/archive_put.py ${listfiles} --remove_files=${remove} --max_trials=${max_trials} --expid=${expid} --step=${step} -v
+python $ECLIS/toolbox/assemble_and_QC/archive_put.py ${listfiles} --remove_files=${remove} --max_trials=${max_trials} --expid=${expid} --step=${step} --ftarchive=${archive} --ftuser=${ftserv_user} --archive_user=${archive_user} -v
 
 EOJ_ftput_async
 
-      rep=$(sbatch --output=${job_out} --error=${job_err} $job ${filelist} ${erase} ${maxtrials} ${EXPID:-unknown} ${step})
+      echo "Asynchroneous put on ${archive_server}: output available in ${job_out} and error in ${job_err}"
+      sbatch --output=${job_out} --error=${job_err} $job ${filelist} ${erase} ${maxtrials} ${EXPID:-unknown} ${step} ${archive_server} ${ftserv_user} ${archive_user}
    fi
    }
 #

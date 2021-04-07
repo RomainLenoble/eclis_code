@@ -73,43 +73,46 @@ def do_transfer(files_list, mail=None, max_trials=5, ftuser=getpass.getuser(), f
         change_log_level("debug")
     if mail is not None and len(mail) == 0:
         mail = None
-    # Read the files to be transfered
+    # Read the files to be transferred
     if os.path.isfile(files_list):
         with open(files_list) as fic:
-            to_transfer = [line.rstrip("\n").split(" ") for line in fic.readlines()]
+            to_transfer = [line.rstrip("\n").split(" ") for line in fic.readlines()
+                           if len(line.rstrip("\n").strip()) > 0]
+        os.remove(files_list)
     else:
         to_transfer = list()
     nb_files = len(to_transfer)
-    os.remove(files_list)
-    logger.debug("Files to transfer: %s" % to_transfer)
 
-    trial = 0
+    if nb_files > 0:
+        logger.debug("Files to transfer: %s" % to_transfer)
 
-    if compressed is not False:
-        command_line_tar = " ".join(["tar -cvf", compressed] + to_transfer)
-        subprocess.check_call(command_line_tar, shell=True)
-        to_transfer = [compressed, ]
+        trial = 0
 
-    while len(to_transfer) > 0 and trial < max_trials:
-        trial += 1
-        logger.debug("Trial's number %d" % trial)
-        tmp_to_transfer = launch_several_processes(call_transfer, list_values=to_transfer, max_procs=max_procs,
-                                                   fixed_options=dict(ftuser=ftuser, ftarchive=ftarchive,
-                                                                      remove_files=remove_files,
-                                                                      archive_user=archive_user))
-        to_transfer = [f for f in tmp_to_transfer if f is not None]
+        if compressed is not False:
+            command_line_tar = " ".join(["tar -cvf", compressed] + to_transfer)
+            subprocess.check_call(command_line_tar, shell=True)
+            to_transfer = [compressed, ]
 
-    if len(to_transfer) > 0:
-        msg_content = "After {} transfer trials, transfer failure for the following files\n".format(trial) + \
-                      "\n".join([" ".join(files_name) for files_name in to_transfer])
-        subject = "Experiment {} - ftput fail - step {}".format(expid, step)
-        send_mail(dest=mail, subject=subject, text=msg_content)
-    else:
-        msg_content = "Transfer successful for {} files [ after {} trial(s) ]".format(nb_files, trial)
-    logger.info(msg_content)
+        while len(to_transfer) > 0 and trial < max_trials:
+            trial += 1
+            logger.debug("Trial's number %d" % trial)
+            tmp_to_transfer = launch_several_processes(call_transfer, list_values=to_transfer, max_procs=max_procs,
+                                                       fixed_options=dict(ftuser=ftuser, ftarchive=ftarchive,
+                                                                          remove_files=remove_files,
+                                                                          archive_user=archive_user))
+            to_transfer = [f for f in tmp_to_transfer if f is not None]
 
-    if len(to_transfer) > 0:
-        raise Exception("Could not put all files...")
+        if len(to_transfer) > 0:
+            msg_content = "After {} transfer trials, transfer failure for the following files\n".format(trial) + \
+                          "\n".join([" ".join(files_name) for files_name in to_transfer])
+            subject = "Experiment {} - ftput fail - step {}".format(expid, step)
+            send_mail(dest=mail, subject=subject, text=msg_content)
+        else:
+            msg_content = "Transfer successful for {} files [ after {} trial(s) ]".format(nb_files, trial)
+        logger.info(msg_content)
+
+        if len(to_transfer) > 0:
+            raise Exception("Could not put all files...")
 
 
 if __name__ == "__main__":
