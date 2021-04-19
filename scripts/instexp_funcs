@@ -115,7 +115,7 @@ instexp_process_plugins () {
           PLUGINS_POSTPRO="${PLUGINS_POSTPRO} $ECLIS/plugins/postprocessing/CMIP6_NCTIME"
         fi
       fi
-      if [[ ! -z ${PrePARE} || ! -z ${prepare_excluded_files} || ! -z ${lfix_stdnames} ]] ; then
+      if [[ ! -z ${PREPARE} || ! -z ${PrePARE} || ! -z ${prepare_excluded_files} || ! -z ${lfix_stdnames} ]] ; then
         if [[ ! "$PLUGINS_POSTPRO" == *CMIP6_PREPARE* ]] ; then
           PLUGINS_POSTPRO="${PLUGINS_POSTPRO} $ECLIS/plugins/postprocessing/CMIP6_PREPARE"
         fi
@@ -133,7 +133,7 @@ instexp_process_plugins () {
 	elif [ -f $file ] ; then commands=$file
 	else echo "Plugin file $file not found" && err=1 ; fi
 	if [ "$commands" ] ; then
-	  if [[ "$commands" == *postprocessing ]] ; then
+	  if [[ "$commands" == *postprocessing* ]] ; then
 	    PLUGINS_POSTPRO="$PLUGINS_POSTPRO $commands"
 	  else
 	    PLUGINS_EXPANDED=$PLUGINS_EXPANDED" "$commands
@@ -151,6 +151,28 @@ instexp_process_plugins () {
 	fi
 	fi
     done
+    for file in ${PLUGINS_POSTPRO} ; do
+    # Finding the plugins file, searching also in param_ file dir and $CM/plugins
+	eval file=$file
+	if [ -f $loc/$file ] ; then commands=$loc/$file ;
+	elif [ -f $ECLIS/plugins/$file ] ; then commands=$ECLIS/plugins/$file ;
+	elif [ -f $file ] ; then commands=$file
+	else echo "Plugin file $file not found" && err=1 ; fi
+	if [ "$commands" ] ; then
+	    PLUGINS_POSTPRO_EXPANDED=$PLUGINS_POSTPRO_EXPANDED" "$commands
+            # Splitting the command file sections
+	    awk -v outdir=$plugins_dir -v sections="$sections" -v filen=$file -v prefix=$prefix '
+             { if (match($0,"^ *\\[ *"prefix"([^ ]*) *\\].*",a) != 0)
+                 { section=a[1]; inheader=1 ;
+                   if (match(sections,".*\\y"section"\\y.*")==0)
+                       print "!!!! Warn : Incorrect section "prefix""section" in plugin file "filen" !!!!"
+                   else print "# Commands from section "section " of plugin "filen >> outdir"/"section
+                 }
+               else inheader=0;
+               if (section != "" && inheader==0)  print $0 >> outdir"/"section }
+            ' $commands
+	fi
+    done
 
     # Also take into account environment variables like COMPUTE_BEFORE_ADD ...
     for section in $sections ; do
@@ -162,9 +184,9 @@ instexp_process_plugins () {
 
     #
     echo "PLUGINS=\"$PLUGINS_EXPANDED\"" >> ${RELDIR}/${EXPID}.conf
+    export PLUGINS_POSTPRO=$PLUGINS_POSTPRO_EXPANDED
     # Sourcing the plugins pre-installation commands
     [ -f $plugins_dir/PREINSTALL ] && . $plugins_dir/PREINSTALL
-    export PLUGINS_POSTPRO
 }
 
 #################################################################################################
@@ -791,7 +813,7 @@ GEOM=${GEOM}
 testing=${testing}
 verbose=${verbose}
 on_fly=${on_fly}
-user=${user}
+user=${user:-$USER}
 ftserv_user=${FTSERV_USER:-$FTPUTOPT}
 archive_user=${ARCHIVE_USER:-$FTPUTOPT}
 archive_server=${ARCHIVE_SERVER:-"hendrix.meteo.fr"}

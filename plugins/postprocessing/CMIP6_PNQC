@@ -1,3 +1,9 @@
+[ PLUGIN_INSTALL ]
+
+cat <<-EOF >> ${RELDIR}/${EXPID}.postpro.0
+PNQC="${PNQC}"
+EOF
+
 [ PLUGIN_POSTPRO_PRE_INSTALL ]
 
 with open(init_args.conf_file, "a") as fic:

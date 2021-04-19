@@ -1,3 +1,11 @@
+[ PLUGIN_INSTALL ]
+
+cat <<-EOF >> ${RELDIR}/${EXPID}.postpro.0
+NCTIME="${NCTIME}"
+nctime_excluded_files="${nctime_excluded_files:-$NCTIME_EXCLUDED_FILES}"
+nctime_max_proc="${nctime_max_proc}"
+EOF
+
 [ PLUGIN_POSTPRO_PRE_INSTALL ]
 
 with open(init_args.conf_file, "a") as fic:

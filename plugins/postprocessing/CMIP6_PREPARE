@@ -1,3 +1,11 @@
+[ PLUGIN_INSTALL ]
+i
+cat <<-EOF >> ${RELDIR}/${EXPID}.postpro.0
+PrePARE="${PrePARE:-$PREPARE}"
+prepare_excluded_files="${prepare_excluded_files:-$PREPARE_EXCLUDED_FILES}"
+lfix_stdnames="${lfix_stdnames}"
+EOF
+
 [ PLUGIN_POSTPRO_PRE_INSTALL ]
 
 with open(init_args.conf_file, "a") as fic:
