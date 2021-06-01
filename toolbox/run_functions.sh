@@ -110,7 +110,7 @@
    file_get=$5
    archive_server=$6
    filenew=${7:-${file_archive}}
-   action=${8:-"ln -f"}
+   action=${8:-"ln -sf"}
    action_alt="cp -f"
 
    archive_user=${FTPUTOPT:-$USER}
@@ -240,7 +240,7 @@
    file_get=$5
    archive_server=$6
    filenew=${7:-${file_archive}}
-   action=${8:-"ln -f"}
+   action=${8:-"ln -sf"}
    substring=${9}
    nmax=${10/_/}
    ndigit=${11:-4}
