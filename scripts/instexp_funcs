@@ -861,8 +861,12 @@ instexp_epilog ()
 	instexp_banner
 	echo -e "Experiment $EXPID is now installed in $RELDIR"
 	PATH=$PATH:$ECLIS/Ext_tools/relan
-	if [[ "$*" != *-go* ]] ; then
-	    echo -e "Do you want to launch it NOW ? (y/n) \n" && read rep
+	if [[ "$*" != *-go* ]] ; then 
+            if [[  "$*"  == *-nogo* ]] ; then 
+                 rep='n'
+            else 
+	         echo -e "Do you want to launch it NOW ? (y/n) \n" && read rep
+            fi
 	    if [ "${rep:-n}" == 'y' ] ; then relan $EXPID ; ret=$?
 	    else
 		echo -e "\nFor launching the experiment later, type : \n\trelan $EXPID"

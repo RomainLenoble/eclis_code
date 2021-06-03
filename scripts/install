@@ -15,7 +15,6 @@
 #   - creating the re-launch history file
 #   - saving experiment configuration file ${EXPID}.conf for reference
 #   - storing plugins and executing their PLUGIN_[PRE]INSTALL parts
-[[  "$*"  == *-nogo* ]] && return 0
 [[ $* == *-setx* ]] && set -x
 module load python >/dev/null 2>&1
 param_file=$(cd $(dirname $0); pwd)/$(basename $0)
