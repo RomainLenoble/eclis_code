@@ -85,6 +85,8 @@ fi
 STORE_LOC=${STORE_LOC:-${FTDIR?}/eclis/${GROUP}/${EXPID}}
 FTEXP=${STORE_LOC}/transfert
 asyncput_install_dir=${FTEXP}/async_install_put
+mkdir -p ${asyncput_install_dir}
+rm -f ${asyncput_install_dir}/*
 
 RUNDIR=${RUNDIR:-$STORE_LOC}/rundirs
 [[  "$*"  == *-ln* ]] && rm -f relance_${EXPID} && ln -sf $RELDIR relance_${EXPID}
@@ -1131,8 +1133,7 @@ fi
 # TODO: Check if this is really the condition to be used...
 if [ ${do_install_restarts:-1} -eq 1 ] ; then
     echo " ****** Copy files on archive $ARCHIVE"
-    EFPUT_async "${putfiles}" "$ARCHIVE" "$ftserv_user" "$archive_user" "True"
-    err=$?
+    err=$(EFPUT_async ${putfiles} False "")
 else echo "WARNING : actually skipped" ; fi
 #
 echo " ****** Writing experiment configuration file ${EXPID}.conf "
