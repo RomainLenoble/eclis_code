@@ -45,7 +45,7 @@ EOF
 [ PLUGIN_FETCH_LOOP]
 if [ ${YEAR_CO2ANTH} != "no" ]
 then
-   RECUPFORCING "CO2ANTH" "$FORCO2ANTH" "$YEAR" "$MONTH" "${YEAR_CO2ANTH:-$YEAR_SST}" "ftfor"
+   RECUPFORCING "$FORCO2ANTH" "${FORCING_DIR}/CO2" "$YEAR" "$MONTH" "${YEAR_CO2ANTH:-$YEAR_SST}" "ftfor"
 fi
 
 
@@ -54,10 +54,12 @@ fi
 if [ ${YEAR_CO2ANTH} != "no" ]
 then
     if [ $INTERNAL_LOOP -eq 1 ] ; then
-        ln -sf $( FORCING ${FORCO2ANTH_LOC} $YEAR     $MONTH     ${YEAR_CO2ANTH:-$YEAR_SST} ) CO2
+        ln -sf $( FORCING "${FORCING_DIR}/CO2/"$(FILE_PATT $FORCO2ANTH) $YEAR $MONTH ${YEAR_CO2ANTH:-$YEAR_SST} ) CO2
+        ! readlink -e CO2 && ERROR
     else
 #MTOOL include files=cnrm-cm.loop_begin
-        ln -sf $( FORCING $FORCO2ANTH $YEAR     $MONTH     ${YEAR_CO2ANTH:-$YEAR_SST} ) CO2
+        ln -sf $( FORCING ${FORCO2ANTH_LOC} $YEAR     $MONTH     ${YEAR_CO2ANTH:-$YEAR_SST} ) CO2
+        ! readlink -e CO2 && ERROR
 #MTOOL include files=cnrm-cm.loop_end
 #MTOOL include files=cnrm-cm.date
 fi

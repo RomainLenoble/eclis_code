@@ -215,7 +215,6 @@ ARCHIVING=${ARCHIVING:-BEFORE}
 RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12}
 MACH_NAMELIST=${MACH_NAMELIST:-"local"}
 MACH_RESTART=${MACH_RESTART:-${ARCHIVE}}
-MACH_FORCING=${MACH_FORCING:-"local"}
 ftserv_user=${FTSERV_USER:-$FTPUTOPT}
 archive_user=${ARCHIVE_USER:-$FTPUTOPT}
 
@@ -1071,18 +1070,18 @@ if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-${GEOM:-none}} ] ; th
     echo " ****** Retrieving and checking forcing files on ${MACH_FORCING} server for $INIDATE (including size)"
     #
     > ftfor
-    RECUPFORCING "BCOND" "$BCOND" "${INIDATE:0:4}" "${INIDATE:4:2}" "$YEAR_BCD" "ftfor" "" "" "BCOND"
+    RECUPFORCING "$BCOND" "${FORCING_DIR}/BCOND" "${INIDATE:0:4}" "${INIDATE:4:2}" "$YEAR_BCD" "ftfor"
     for FOR in BCA ORA SDA SSA SUL VOL GHG OZO ; do
         eval file_pattern=\${FOR$FOR} scen=\${YEAR_$FOR}
-        RECUPFORCING "$FOR" "$file_pattern" "${INIDATE:0:4}" "${INIDATE:4:2}" "$scen" "ftfor"
+        RECUPFORCING "$file_pattern" "${FORCING_DIR}/$FOR" "${INIDATE:0:4}" "${INIDATE:4:2}" "$scen" "ftfor"
     done
-    EFGETNEW $PWD/ftfor "$MACH_FORCING" "$err"
-    err=$?
-    check_forcing_file BCOND $BCOND_LOC $YEAR_BCD $INIDATE ${GEOMH:-$GEOM} >> $$.diag ; err=$(( err + $? ))
+    err=$(EFGETNEW ftfor "$ARCHIVE" "$*" "$err" "$FTGET_ON_LOGIN")
+    check_forcing_file BCOND "${FORCING_DIR}/BCOND/"$( FILE_PATT $BCOND ) $YEAR_BCD $INIDATE ${GEOMH:-$GEOM} >> $$.diag ; err=$(( err + $? ))
     for FOR in BCA ORA SDA SSA SUL VOL GHG ; do  # OZO not checked : too many configs
-	eval file_pattern=\${FOR${FOR}_LOC} scen=\${YEAR_$FOR}
+	eval for_patt=\${FOR${FOR}} 
+        eval file_pattern=$( FILE_PATT $for_patt ) scen=\${YEAR_$FOR} local_dir=${FORCING_DIR}/$FOR
 	if [ ! -z "$file_pattern" ] ; then
-	    check_forcing_file $FOR $file_pattern "$scen" $INIDATE ${GEOMH:-$GEOM} >> $$.diag
+	    check_forcing_file "$FOR" "${local_dir}/$file_pattern" "$scen" $INIDATE ${GEOMH:-$GEOM} >> $$.diag
 	    err=$(( $err + $? ))
 	fi
     done

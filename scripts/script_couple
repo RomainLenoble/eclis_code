@@ -257,14 +257,14 @@ cd $FTEXP
 #
 #MTOOL include files=cnrm-cm.loop_begin
 if [ $LATM -eq 1 ] ; then
-  RECUPFORCING "BCOND" "$BCOND" "$YEAR" "$MONTH" "${YEAR_BCD}" "ftfor" "" "" "BCOND"
-  [ "$FORBCA" ] && RECUPFORCING "BCA" "$FORBCA" "$YEAR" "$MONTH" "${YEAR_BCA}" "ftfor"
-  [ "$FORORA" ] && RECUPFORCING "ORA" "$FORORA" "$YEAR" "$MONTH" "${YEAR_ORA}" "ftfor"
-  [ "$FORSDA" ] && RECUPFORCING "SDA" "$FORSDA" "$YEAR" "$MONTH" "${YEAR_SDA}" "ftfor"
-  [ "$FORSSA" ] && RECUPFORCING "SSA" "$FORSSA" "$YEAR" "$MONTH" "${YEAR_SSA}" "ftfor"
-  [ "$FORSUL" ] && RECUPFORCING "SUL" "$FORSUL" "$YEAR" "$MONTH" "${YEAR_SUL}" "ftfor"
-  [ "$FORVOL" ] && RECUPFORCING "VOL" "$FORVOL" "$YEAR" "$MONTH" "${YEAR_VOL}" "ftfor"
-  [ "$FOROZO" ] && RECUPFORCING "OZO" "$FOROZO" "$YEAR" "$MONTH" "${YEAR_OZO}" "ftfor"
+  RECUPFORCING "$BCOND" "$FORCING_DIR/BCOND" "$YEAR" "$MONTH" "${YEAR_BCD}" "ftfor"
+  [ "$FORBCA" ] && RECUPFORCING "$FORBCA" "$FORCING_DIR/BCA" "$YEAR" "$MONTH" "${YEAR_BCA}" "ftfor"
+  [ "$FORORA" ] && RECUPFORCING "$FORORA" "$FORCING_DIR/ORA" "$YEAR" "$MONTH" "${YEAR_ORA}" "ftfor"
+  [ "$FORSDA" ] && RECUPFORCING "$FORSDA" "$FORCING_DIR/SDA" "$YEAR" "$MONTH" "${YEAR_SDA}" "ftfor"
+  [ "$FORSSA" ] && RECUPFORCING "$FORSSA" "$FORCING_DIR/SSA" "$YEAR" "$MONTH" "${YEAR_SSA}" "ftfor"
+  [ "$FORSUL" ] && RECUPFORCING "$FORSUL" "$FORCING_DIR/SUL" "$YEAR" "$MONTH" "${YEAR_SUL}" "ftfor"
+  [ "$FORVOL" ] && RECUPFORCING "$FORVOL" "$FORCING_DIR/VOL" "$YEAR" "$MONTH" "${YEAR_VOL}" "ftfor"
+  [ "$FOROZO" ] && RECUPFORCING "$FOROZO" "$FORCING_DIR/OZO" "$YEAR" "$MONTH" "${YEAR_OZO}" "ftfor"
 fi
 #MTOOL include files=cnrm-cm.loop_end
 
@@ -743,28 +743,29 @@ fi
   # Atm monthly boundary conditions are updated with a
   #    special executable file
   #
+<<<<<<< HEAD
   if [ $LATM -eq 1 ] ; then
     if [ $INTERNAL_LOOP -eq 1 ] ; then
-       cp $( FORCING ${BCOND_LOC} $YEAR $MONTH $YEAR_BCD ) Const.Clim
-       [ "$FORBCA" ] && ln -sf $( FORCING ${FORBCA_LOC} $YEAR $MONTH $YEAR_BCA ) aero_bc
-       [ "$FORORA" ] && ln -sf $( FORCING ${FORORA_LOC} $YEAR $MONTH $YEAR_ORA ) aero_or
-       [ "$FORSDA" ] && ln -sf $( FORCING ${FORSDA_LOC} $YEAR $MONTH $YEAR_SDA ) aero_sd
-       [ "$FORSSA" ] && ln -sf $( FORCING ${FORSSA_LOC} $YEAR $MONTH $YEAR_SSA ) aero_ss
-       [ "$FORSUL" ] && ln -sf $( FORCING ${FORSUL_LOC} $YEAR $MONTH $YEAR_SUL ) aero_su
-       [ "$FORVOL" ] && ln -sf $( FORCING ${FORVOL_LOC} $YEAR $MONTH $YEAR_VOL ) aero_vo
-       [ "$FOROZO" ] && ln -sf $( FORCING ${FOROZO_LOC} $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
+       PATT="${FORCING_DIR}/BCOND/"$(FILE_PATT $BCOND) && cp $( FORCING "${PATT}" $YEAR $MONTH $YEAR_BCD ) Const.Clim
+       [ "$FORBCA" ] && PATT="${FORCING_DIR}/BCA/"$(FILE_PATT $FORBCA) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_BCA ) aero_bc
+       [ "$FORORA" ] && PATT="${FORCING_DIR}/ORA/"$(FILE_PATT $FORORA) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_ORA ) aero_or
+       [ "$FORSDA" ] && PATT="${FORCING_DIR}/SDA/"$(FILE_PATT $FORSDA) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SDA ) aero_sd
+       [ "$FORSSA" ] && PATT="${FORCING_DIR}/SSA/"$(FILE_PATT $FORSSA) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SSA ) aero_ss
+       [ "$FORSUL" ] && PATT="${FORCING_DIR}/SUL/"$(FILE_PATT $FORSUL) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SUL ) aero_su
+       [ "$FORVOL" ] && PATT="${FORCING_DIR}/VOL/"$(FILE_PATT $FORVOL) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_VOL ) aero_vo
+       [ "$FOROZO" ] && PATT="${FORCING_DIR}/OZO/"$(FILE_PATT $FOROZO) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
     else
        if [ ! -z "$UPDCLIARP" ] ; then
-          cp $( FORCING ${BCOND_LOC} $RESYEAR $RESMONTH $YEAR_BCD ) Const.Clim
+          PATT="${FORCING_DIR}/BCOND/"$(FILE_PATT $BCOND) && cp $( FORCING "${PATT}" $RESYEAR $RESMONTH $YEAR_BCD ) Const.Clim
 #MTOOL include files=cnrm-cm.loop_begin
 #MTOOL include files=COMPUTE_BEFORE_NO_INTERNAL_LOOP
-            [ "$FORBCA" ] && ln -sf $( FORCING ${FORBCA_LOC} $YEAR $MONTH $YEAR_BCA ) aero_bc
-            [ "$FORORA" ] && ln -sf $( FORCING ${FORORA_LOC} $YEAR $MONTH $YEAR_ORA ) aero_or
-            [ "$FORSDA" ] && ln -sf $( FORCING ${FORSDA_LOC} $YEAR $MONTH $YEAR_SDA ) aero_sd
-            [ "$FORSSA" ] && ln -sf $( FORCING ${FORSSA_LOC} $YEAR $MONTH $YEAR_SSA ) aero_ss
-            [ "$FORSUL" ] && ln -sf $( FORCING ${FORSUL_LOC} $YEAR $MONTH $YEAR_SUL ) aero_su
-            [ "$FORVOL" ] && ln -sf $( FORCING ${FORVOL_LOC} $YEAR $MONTH $YEAR_VOL ) aero_vo
-            [ "$FOROZO" ] && ln -sf $( FORCING ${FOROZO_LOC} $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
+            [ "$FORBCA" ] && PATT="${FORCING_DIR}/BCA/"$(FILE_PATT $FORBCA) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_BCA ) aero_bc
+            [ "$FORORA" ] && PATT="${FORCING_DIR}/ORA/"$(FILE_PATT $FORORA) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_ORA ) aero_or
+            [ "$FORSDA" ] && PATT="${FORCING_DIR}/SDA/"$(FILE_PATT $FORSDA) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SDA ) aero_sd
+            [ "$FORSSA" ] && PATT="${FORCING_DIR}/SSA/"$(FILE_PATT $FORSSA) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SSA ) aero_ss
+            [ "$FORSUL" ] && PATT="${FORCING_DIR}/SUL/"$(FILE_PATT $FORSUL) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SUL ) aero_su
+            [ "$FORVOL" ] && PATT="${FORCING_DIR}/VOL/"$(FILE_PATT $FORVOL) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_VOL ) aero_vo
+            [ "$FOROZO" ] && PATT="${FORCING_DIR}/OZO/"$(FILE_PATT $FOROZO) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
             $UPDCLIARP > stdo_updcliarp.${YEAR}${MONTH}.lst 2>&1 || \
             { cp stdo_updcliarp.${YEAR}${MONTH}.lst [DIRREL]/last_stdo_updcliarp.lst  ; $LS -l ; ERROR ;  }
             echo '\n $YEAR $MONTH' >> stdo_updcliarp.lst

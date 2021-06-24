@@ -26,6 +26,7 @@ You should of course use relevant Arpege binary and namelist ..."
 ##########################################################
 [ PLUGIN_INSTALL ]
 
+FOREXPDIR_CHEM=${FOREXPDIR_CHEM:-$FORCING_DIR}
 # if AUTO set CHEM_RAOA0 to the initial date of the run
 YEAROKAOA=`echo $INIDATE|cut -c -4`
 sed -i -e "s/CHEM_RAOA0=.*AUTO.*/CHEM_RAOA0=${YEAROKAOA}.0,/" $RELDIR/$ATMNAM
@@ -60,16 +61,16 @@ done
 
 [ PLUGIN_FETCH_LOOP]
 
-RECUPFORCING "H2SO4" "$FORH2SO4" "$YEAR" "$MONTH" "${YEAR_H2SO4}" "ftfor"
-RECUPFORCING "DROP" "$FORNDROP" "$YEAR" "$MONTH" "${YEAR_H2SO4}" "ftfor"
-RECUPFORCING "JDATA" "$FORJDATA" "$YEAR" "$MONTH" "${YEAR_JDATA}" "ftfor"
+RECUPFORCING "$FORH2SO4" "$FORCING_DIR/CHEM" "$YEAR" "$MONTH" "${YEAR_H2SO4}" "ftfor"
+RECUPFORCING "$FORNDROP" "$FORCING_DIR/CHEM" "$YEAR" "$MONTH" "${YEAR_H2SO4}" "ftfor"
+RECUPFORCING "$FORJDATA" "$FORCING_DIR/CHEM" "$YEAR" "$MONTH" "${YEAR_JDATA}" "ftfor"
 
 
 [ PLUGIN_COMPUTE_BEFORE]
 
-  ln -sf $( FORCING ${FORH2SO4_LOC} $YEAR $MONTH $YEAR_H2SO4 ) aero_chem_h2so4
-  ln -sf $( FORCING ${FORNDROP_LOC} $YEAR $MONTH $YEAR_H2SO4 ) aero_chem_ndrop
-  ln -sf $( FORCING ${FORJDATA_LOC} $YEAR $MONTH $YEAR_JDATA ) jdata
+  ln -sf $( FORCING "$FORCING_DIR/CHEM/"$(FILE_PATT $FORH2SO4) $YEAR $MONTH $YEAR_H2SO4 ) aero_chem_h2so4
+  ln -sf $( FORCING "$FORCING_DIR/CHEM/"$(FILE_PATT $FORNDROP) $YEAR $MONTH $YEAR_H2SO4 ) aero_chem_ndrop
+  ln -sf $( FORCING "$FORCING_DIR/CHEM/"$(FILE_PATT $FORJDATA) $YEAR $MONTH $YEAR_JDATA ) jdata
 
 ###############################################################################
 [ PLUGIN_COMPUTE_END ]

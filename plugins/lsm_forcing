@@ -18,13 +18,13 @@
 	EOF
 
 [ PLUGIN_FETCH_LOOP ]
-   RECUPFORCING "ATM" "$FORATM" "$YEAR" "$MONTH" "${YEAR_ATM}" "ftfor" "$SFXFRC"
+   RECUPFORCING "$FORATM" "${FORCING_DIR}/SFX/" "$YEAR" "$MONTH" "${YEAR_ATM}" "ftfor" "$SFXFRC"
 
 
 [ PLUGIN_COMPUTE_BEFORE ]
     YYEFF=$(YEAR_EFF $YEAR $YEAR_ATM)
     if [ $INTERNAL_LOOP -eq 1 ] ; then
-        ln -sf $( FORCING ${FORATM_LOC} $YEAR $MONTH ${YEAR_ATM} ) FORCING.nc
+        ln -sf $( FORCING "${FORCING_DIR}/SFX/"$(FILE_PATT $FORATM) $YEAR $MONTH ${YEAR_ATM} ) FORCING.nc
         # Must change again namcpl to account for YYEFF ( != YEAR)
         NDAY=$( NBDAY_MONTH $YYEFF $MONTH $DAY $LEAP)
         # For development purpose, one may want 1-day long simulations anyway
@@ -32,7 +32,7 @@
         [ $LCPL -eq 1 ] && $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YYEFF $MONTH $DAY $NDAY $FRCPL "$TOTAL_PROC_ARP" "$TOTAL_PROC_LSM" "$TOTAL_PROC_OCE" "$TOTAL_PROC_ICE" "$TOTAL_PROC_RIV" "$TOTAL_PROC_NIS" "$TOTAL_PROC_IOS" "$LSFXCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
     else
 #MTOOL include files=cmrn-cm.loop_begin
-        ln -sf $( FORCING ${FORATM_LOC} $YEAR $MONTH ${YEAR_ATM} ) FORCING.nc
+        ln -sf $( FORCING "${FORCING_DIR}/SFX/"$(FILE_PATT $FORATM) $YEAR $MONTH ${YEAR_ATM} ) FORCING.nc
         # Must change again namcpl to account for YYEFF ( != YEAR)
         NDAY=$( NBDAY_MONTH $YYEFF $MONTH $DAY $LEAP)
         # For development purpose, one may want 1-day long simulations anyway

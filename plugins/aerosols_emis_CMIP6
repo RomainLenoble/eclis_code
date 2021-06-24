@@ -29,11 +29,15 @@ You should of course use relevant Arpege binary and namelist ..."
 # Prognostic aerosols
 echo -e "\n# Prognostic aerosol emissions set by plugin aerosols" >> $RELEXP/$EXPID.conf ;
 
+# place on the local machine where forcings are taken, by default $FTEXP/forcing but can be changed via paramfile if this forcing is already on a local dir (enable sharing of forcing files)
+# possibility two write FOREMISSIONFF=hendrix:/home/nabat/...
+# note that in the case you do not have write permission on FOREXPDIR_EMIS then this directory has to contain all the necessary forcings
+
 YEAR_AER=${YEAR_AER:-2000}
-EMISSIONFF=${EMISSIONFF:-~nabat/DATA/AEROSOLS/EMISSIONS_CMIP6/${GEOMH}r/ESPECE_YYYYMM_historicv2017_${GEOMH}r.ieee}
-EMISSIONBB=${EMISSIONBB:-~nabat/DATA/AEROSOLS/EMISSIONS_CMIP6/${GEOMH}r/ESPECE1-2_YYYYMM_historic_${GEOMH}r.ieee}
-EMISSIONMM=${EMISSIONMM:-~nabat/DATA/AEROSOLS/EMISSIONS/${GEOMH}r/monthly/ESPECE_MM_${GEOMH}r.ieee}
-EMISSIONCST=${EMISSIONCST:-~nabat/DATA/AEROSOLS/EMISSIONS/${GEOMH}r/constant/ESPECE_new_historic_${GEOMH}r.ieee}
+FOREMISSIONFF=${EMISSIONFF:-~nabat/DATA/AEROSOLS/EMISSIONS_CMIP6/${GEOMH}r/ESPECE_YYYYMM_historicv2017_${GEOMH}r.ieee}
+FOREMISSIONBB=${EMISSIONBB:-~nabat/DATA/AEROSOLS/EMISSIONS_CMIP6/${GEOMH}r/ESPECE1-2_YYYYMM_historic_${GEOMH}r.ieee}
+FOREMISSIONMM=${EMISSIONMM:-~nabat/DATA/AEROSOLS/EMISSIONS/${GEOMH}r/monthly/ESPECE_MM_${GEOMH}r.ieee}
+FOREMISSIONCST=${EMISSIONCST:-~nabat/DATA/AEROSOLS/EMISSIONS/${GEOMH}r/constant/ESPECE_new_historic_${GEOMH}r.ieee}
 
 # Fossil fuel
 YEAR_OMFF=${YEAR_OMFF:-$YEAR_AER} ; FOREMISOMFF=${FOREMISOMFF:-${EMISSIONFF//ESPECE/omff}}
@@ -64,14 +68,14 @@ done
 
 [ PLUGIN_FETCH_LOOP]
 
-RECUPFORCING "EMISBCFF" "$FOREMISBCFF" "$YEAR" "$MONTH" "${YEAR_BCFF}" "ftfor"
-RECUPFORCING "EMISBCGF" "$FOREMISBCGF" "$YEAR" "$MONTH" "${YEAR_BCGF}" "ftfor"
-RECUPFORCING "EMISOMFF" "$FOREMISOMFF" "$YEAR" "$MONTH" "${YEAR_OMFF}" "ftfor"
-RECUPFORCING "EMISOMGF" "$FOREMISOMGF" "$YEAR" "$MONTH" "${YEAR_OMGF}" "ftfor"
-RECUPFORCING "EMISSO2L" "$FOREMISSO2L" "$YEAR" "$MONTH" "${YEAR_SO2L}" "ftfor"
-RECUPFORCING "EMISSO2H" "$FOREMISSO2H" "$YEAR" "$MONTH" "${YEAR_SO2H}" "ftfor"
-RECUPFORCING "EMISSOGF" "$FOREMISSOGF" "$YEAR" "$MONTH" "${YEAR_SOGF}" "ftfor"
-RECUPFORCING "EMISSOA" "$FOREMISSOA" "$YEAR" "$MONTH" "${YEAR_SOA}" "ftfor"
+RECUPFORCING "$FOREMISBCFF" "$FORCING_DIR/EMIS" "$YEAR" "$MONTH" "${YEAR_BCFF}" "ftfor"
+RECUPFORCING "$FOREMISBCGF" "$FORCING_DIR/EMIS" "$YEAR" "$MONTH" "${YEAR_BCGF}" "ftfor"
+RECUPFORCING "$FOREMISOMFF" "$FORCING_DIR/EMIS" "$YEAR" "$MONTH" "${YEAR_OMFF}" "ftfor"
+RECUPFORCING "$FOREMISOMGF" "$FORCING_DIR/EMIS" "$YEAR" "$MONTH" "${YEAR_OMGF}" "ftfor"
+RECUPFORCING "$FOREMISSO2L" "$FORCING_DIR/EMIS" "$YEAR" "$MONTH" "${YEAR_SO2L}" "ftfor"
+RECUPFORCING "$FOREMISSO2H" "$FORCING_DIR/EMIS" "$YEAR" "$MONTH" "${YEAR_SO2H}" "ftfor"
+RECUPFORCING "$FOREMISSOGF" "$FORCING_DIR/EMIS" "$YEAR" "$MONTH" "${YEAR_SOGF}" "ftfor"
+RECUPFORCING "$FOREMISSOA"  "$FORCING_DIR/EMIS" "$YEAR" "$MONTH" "${YEAR_SOA}" "ftfor"
 
 #################################################################################
 
@@ -81,28 +85,28 @@ RECUPFORCING "EMISSOA" "$FOREMISSOA" "$YEAR" "$MONTH" "${YEAR_SOA}" "ftfor"
 # mais contenant des emissions nulles, ne sont plus traites par ce plugin
 
   if [ $INTERNAL_LOOP -eq 1 ] ; then
-    ln -sf $( FORCING ${FOREMISBCFF_LOC} $YEAR $MONTH $YEAR_BCFF ) bcff
-    ln -sf $( FORCING ${FOREMISBCGF_LOC} $YEAR $MONTH $YEAR_BCGF ) bcgf
-    ln -sf $( FORCING ${FOREMISOMFF_LOC} $YEAR $MONTH $YEAR_OMFF ) omff
-    ln -sf $( FORCING ${FOREMISOMGF_LOC} $YEAR $MONTH $YEAR_OMGF ) omgf
-    ln -sf $( FORCING ${FOREMISSO2L_LOC} $YEAR $MONTH $YEAR_SO2L ) so2l
-    ln -sf $( FORCING ${FOREMISSO2H_LOC} $YEAR $MONTH $YEAR_SO2H ) so2h
-    ln -sf $( FORCING ${FOREMISSOGF_LOC} $YEAR $MONTH $YEAR_SOGF ) sogf
-    ln -sf $( FORCING ${FOREMISSOA_LOC}  $YEAR $MONTH $YEAR_SOA  ) soa
+    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISBCFF) $YEAR $MONTH $YEAR_BCFF ) bcff
+    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISBCGF) $YEAR $MONTH $YEAR_BCGF ) bcgf
+    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISOMFF) $YEAR $MONTH $YEAR_OMFF ) omff
+    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISOMGF) $YEAR $MONTH $YEAR_OMGF ) omgf
+    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISSO2L) $YEAR $MONTH $YEAR_SO2L ) so2l
+    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISSO2H) $YEAR $MONTH $YEAR_SO2H ) so2h
+    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISSOGF) $YEAR $MONTH $YEAR_SOGF ) sogf
+    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISSOA)  $YEAR $MONTH $YEAR_SOA  ) soa
   fi
 
 #################################################################################
 
 [ PLUGIN_COMPUTE_BEFORE_NO_INTERNAL_LOOP]
 
-    ln -sf $( FORCING ${FOREMISBCFF_LOC} $YEAR $MONTH $YEAR_BCFF ) bcff
-    ln -sf $( FORCING ${FOREMISBCGF_LOC} $YEAR $MONTH $YEAR_BCGF ) bcgf
-    ln -sf $( FORCING ${FOREMISOMFF_LOC} $YEAR $MONTH $YEAR_OMFF ) omff
-    ln -sf $( FORCING ${FOREMISOMGF_LOC} $YEAR $MONTH $YEAR_OMGF ) omgf
-    ln -sf $( FORCING ${FOREMISSO2L_LOC} $YEAR $MONTH $YEAR_SO2L ) so2l
-    ln -sf $( FORCING ${FOREMISSO2H_LOC} $YEAR $MONTH $YEAR_SO2H ) so2h
-    ln -sf $( FORCING ${FOREMISSOGF_LOC} $YEAR $MONTH $YEAR_SOGF ) sogf
-    ln -sf $( FORCING ${FOREMISSOA_LOC}  $YEAR $MONTH $YEAR_SOA  ) soa
+  ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISBCFF) $YEAR $MONTH $YEAR_BCFF ) bcff
+  ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISBCGF) $YEAR $MONTH $YEAR_BCGF ) bcgf
+  ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISOMFF) $YEAR $MONTH $YEAR_OMFF ) omff
+  ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISOMGF) $YEAR $MONTH $YEAR_OMGF ) omgf
+  ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISSO2L) $YEAR $MONTH $YEAR_SO2L ) so2l
+  ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISSO2H) $YEAR $MONTH $YEAR_SO2H ) so2h
+  ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISSOGF) $YEAR $MONTH $YEAR_SOGF ) sogf
+  ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISSOA)  $YEAR $MONTH $YEAR_SOA  ) soa
 
 ###############################################################################
 [ PLUGIN_COMPUTE_END ]

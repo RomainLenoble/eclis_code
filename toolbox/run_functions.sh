@@ -53,7 +53,7 @@
 
    case ${archive_server} in
        local|`uname -n`) echo "Could not find the file ${file_archive} on the current server" ; export err=1 ;;
-       $ARCHIVE|cougar|hendrix|hendrix.meteo.fr) echo ${file_archive} ${file_local} >> ${file_get} ;;
+       $ARCHIVE|hendrix|hendrix.meteo.fr) echo ${file_archive} ${file_local} >> ${file_get} ;;
        login0|login|nemo1|nemo2) scp "${archive_server}:${file_archive}" ${file_local} ;;
        *) ${RCP:-rcp} "${archive_server}:${file_archive}" ${file_local} ;;
    esac
@@ -127,7 +127,7 @@
      path_local_filenew=$(eval realpath -m ${path_local}/$filenew)
      path_ref_dir_filenew=$(eval realpath -m ${path_ref_dir}/$filenew)
      path_ref_dir_filearch=$(eval realpath -m ${path_ref_dir}/${file_archive})
-     path_archive_filearch=$(eval realpath -m ${path_archive}/${file_archive})
+     path_archive_filearch=$(eval realpath -m ${path_archive}/${file_archive}) #ca fait l'hypothese que archive peut etre local?
    fi
 
    if [[ ! -s "${path_local_filenew}" && ! -s "${path_local_filenew/.gz/}" ]] ; then
@@ -159,22 +159,38 @@
    fi
 }
 # ===============================================================
+  FILE_PATT () {
+# ======
+  # given that FORCING_NAME can now be machine:patt:cache_dir
+  # provides only the file_name pattern ie patt with directory removed
+  FORCING_NAME=$1
+  FORCING_FOLLOW=${FORCING_NAME#*:}
+  FORCING_PATH=${FORCING_FOLLOW%%"?"*}
+  FORCING_FILENAME=$(basename $FORCING_PATH)
+  echo $FORCING_FILENAME
+   }
+
+# ===============================================================
   RECUPFORCING () {
 # ======
-   FORCING_KIND=$1
-   FORCING_NAME=$2
+   FORCING_NAME=$1
+   FORCING_FTEXP=$2
    ACTUAL_YEAR=$3
    ACTUAL_MONTH=$4
    FORCING_YEAR=$5
    file_get=$6
-   FORCING_DIRNAME=${7:-"${FORCING_DIR}/${FORCING_KIND}"}
-   FORCING_REF_DIRNAME=${8:-"${FORCING_REF_DIR}/${FORCING_KIND}"}
-   FORCING_TITLE=${9:-"FOR${FORCING_KIND}"}
-   FORCING_FILENAME=$( FORCING "$FORCING_NAME" "${ACTUAL_YEAR}" "${ACTUAL_MONTH}" "$FORCING_YEAR" )
    if [[ ! -z "$FORCING_NAME" ]] ; then
-       mkdir -p ${FORCING_DIRNAME}
-       RECUPALT "$(basename $FORCING_FILENAME)" "$(dirname $FORCING_FILENAME)" "${FORCING_REF_DIRNAME}" "${FORCING_DIRNAME}" "${file_get}" "${MACH_FORCING}"
-       eval "export ${FORCING_TITLE}_LOC=${FORCING_DIRNAME}/$( basename $FORCING_NAME )"
+       FORCING_MACHINE=${FORCING_NAME%%:*}
+       [ "$FORCING_MACHINE" == "${FORCING_NAME}" ] && FORCING_MACHINE=$(uname -n) # par defaut les forçages sont sur la machine locale
+       FORCING_FOLLOW=${FORCING_NAME#*:}
+       FORCING_PATH=${FORCING_FOLLOW%%"?"*}
+       FORCING_CACHE=${FORCING_FOLLOW#*"?"}
+       [ "$FORCING_FOLLOW" == "$FORCING_CACHE" ] && FORCING_CACHE=${FORCING_FTEXP}
+       FORCING_DIRNAME=$(dirname $FORCING_PATH)
+       FORCING_FILENAME_PATT=$(basename $FORCING_PATH)
+       FORCING_FILENAME=$( FORCING "${FORCING_FILENAME_PATT}" "${ACTUAL_YEAR}" "${ACTUAL_MONTH}" "${FORCING_YEAR}" )
+       mkdir -p ${FORCING_FTEXP} || echo "Warning can not write on $FORCING_FTEXP"
+       RECUPALT "$FORCING_FILENAME" "$FORCING_DIRNAME" "$FORCING_CACHE" "$FORCING_FTEXP" "${file_get}" $FORCING_MACHINE
    fi
    }
 # ===============================================================
