@@ -149,7 +149,12 @@
                if [[ -s "${path_archive_filearch/.gz/}" ]] ; then
                  ${action} "${path_archive_filearch/.gz/}" "${path_local_filenew/.gz/}" || ${action_alt} "${path_archive_filearch/.gz/}" "${path_local_filenew/.gz/}"
                else
-                 GETFOREIGN "${path_archive}/${file_archive}" "${path_local_filenew}" "${archive_server}" "${file_get}"
+                 if [[ $(uname -n) == "${archive_server}"* ]] ; then
+                   echo "${path_archive}/${file_archive} does not exist on ${archive_server}"
+                   exit 1
+                 else
+                   GETFOREIGN "${path_archive}/${file_archive}" "${path_local_filenew}" "${archive_server}" "${file_get}"
+                 fi
                fi
              fi
            fi
