@@ -117,15 +117,14 @@
    path_archive=$(echo ${path_archive} | sed s/'^\~\/'/"\~${archive_user}\/"/g)
    path_local=$(echo ${path_local} | sed s/'^\~\/'/"\~${USER}\/"/g)
    path_ref_dir=$(echo ${path_ref_dir} | sed s/'^\~\/'/"\~${USER}\/"/g)
+   real_cache=true
+   [[ $path_ref_dir == $path_local ]] && real_cache=false
 
    path_local_filenew=$(eval realpath -m ${path_local}/$filenew)
    path_ref_dir_filenew=$(eval realpath -m ${path_ref_dir}/$filenew)
    path_ref_dir_filearch=$(eval realpath -m ${path_ref_dir}/${file_archive})
    path_archive_filearch=$(eval realpath -m ${path_archive}/${file_archive}) #ca fait l'hypothese que archive peut etre local?
-# teste d'abord si les fichiers sont a chercher sur l'archive, sinon, on peut arriver a ce que le fichier soit trouve sur la machine locale meme si l'utilisateur a specifie une machine distante = source d'erreurs
-  if [[ "$ARCHIVE" == "${archive_server}"* ]] ; then
-     GETFOREIGN "${path_archive}/${file_archive}" "${path_local_filenew}" "${archive_server}" "${file_get}"
-  else
+
    if [[ ! -s "${path_local_filenew}" && ! -s "${path_local_filenew/.gz/}" ]] ; then
      if [[ -s "${path_ref_dir_filenew}" ]] ; then
        ${action} "${path_ref_dir_filenew}" "${path_local_filenew}" || ${action_alt} "${path_ref_dir_filenew}" "${path_local_filenew}"
@@ -139,14 +138,20 @@
            if [[ -s "${path_ref_dir_filearch/.gz/}" ]] ; then
              ${action} "${path_ref_dir_filearch/.gz/}" "${path_local_filenew/.gz/}" || ${action_alt} "${path_ref_dir_filearch/.gz/}" "${path_local_filenew/.gz/}"
            else
-             if [[ -s "${path_archive_filearch}" ]] ; then
-               ${action} "${path_archive_filearch}" "${path_local_filenew}" || ${action_alt} "${path_archive_filearch}" "${path_local_filenew}"
+# teste d'abord si archive server est l'archive distante, si c'est le cas, prepare un get du fichier 
+#     sinon, on peut arriver a ce que le fichier soit trouve sur la machine locale meme si l'utilisateur a specifie une machine distante = source d'erreurs
+             if [[ "$ARCHIVE" == "${archive_server}"* ]] ; then
+                # a des fins de documenttation, si on va chercher sur la machine distante et que l'utilisateur a indique un "vrai" cache 
+                # on met un message pour que l'utilisateur sache que le fichier a du etre repris sur la machine distante
+                [ $real_cache == true ] && echo "$path_ref_dir_filenew and/or $path_ref_dir_filearch" 
+                GETFOREIGN "${path_archive}/${file_archive}" "${path_local_filenew}" "${archive_server}" "${file_get}"
              else
-               if [[ -s "${path_archive_filearch/.gz/}" ]] ; then
-                 ${action} "${path_archive_filearch/.gz/}" "${path_local_filenew/.gz/}" || ${action_alt} "${path_archive_filearch/.gz/}" "${path_local_filenew/.gz/}"
+               if [[ -s "${path_archive_filearch}" ]] ; then
+                 ${action} "${path_archive_filearch}" "${path_local_filenew}" || ${action_alt} "${path_archive_filearch}" "${path_local_filenew}"
                else
-                 echo "${path_archive}/${file_archive} does not exist on ${archive_server}"
-                 exit 1
+                 if [[ -s "${path_archive_filearch/.gz/}" ]] ; then
+                   ${action} "${path_archive_filearch/.gz/}" "${path_local_filenew/.gz/}" || ${action_alt} "${path_archive_filearch/.gz/}" "${path_local_filenew/.gz/}"
+                 fi
                fi
              fi
            fi
@@ -154,7 +159,6 @@
        fi
      fi
    fi
-  fi
 }
 # ===============================================================
   FILE_PATT () {
@@ -180,12 +184,12 @@
    ACTUAL_MONTH=$4
    FORCING_YEAR=$5
    file_get=$6
-   real_cache=True
+   real_cache=true
    if [[ ! -z "$FNAME" ]] ; then
        FCACHE=${FNAME%%"?"*}
        if [ "$FNAME" == "$FCACHE" ] ; then
           FCACHE=${FORFTEXP}
-          real_cache=False
+          real_cache=false
        fi
        FOLLOW=${FNAME#*"?"}
        FMACHINE=${FOLLOW%%:*}
@@ -195,11 +199,11 @@
        FFILENAME_PATT=$(basename $FPATH)
        FFILENAME=$( FORCING "${FFILENAME_PATT}" "${ACTUAL_YEAR}" "${ACTUAL_MONTH}" "${FYEAR}" )
        mkdir -p ${FORFTEXP} || echo "Warning can not write on $FORFTEXP"
-       if [ $real_cache == "True" ] ; then
+       if [ $real_cache == true ] ; then
           [ -f ${file_get} ] && lcount=$(wc -l  ${file_get} | awk '{print $1}' ) || lcount=0
        fi
        RECUPALT "$FFILENAME" "$FDIRNAME" "$FCACHE" "$FORFTEXP" "${file_get}" $FMACHINE
-       if [ $real_cache == "True" ] ; then
+       if [ $real_cache == true ] ; then
           [ -f ${file_get} ] && lcount_after=$(wc -l  ${file_get} | awk '{print $1}' ) || lcount_after=0
           if [ ${lcount_after} -gt ${lcount} ] ; then
                   echo "$FFILENAME not available on $FCACHE, it has been retrieved from $FMACHINE:$FDIRNAME\n"
@@ -223,8 +227,7 @@
       NPATH=${NNAME#*:}
       NDIRNAME=$(dirname $NPATH)
       NFILENAME=$(basename $NPATH)
-      #echo "$NFILENAME" "$NDIRNAME" "${NMACHINE}"
-      RECUPALT "$NFILENAME" "$NDIRNAME" "$NDIRNAME" "${NAMELIST_DIRNAME}" "${file_get}" "${NMACHINE}" "$NAMELIST_MODEL_FILENAME" "cp"
+      RECUPALT "$NFILENAME" "$NDIRNAME" "$NAMELIST_DIRNAME" "${NAMELIST_DIRNAME}" "${file_get}" "${NMACHINE}" "$NAMELIST_MODEL_FILENAME" "cp"
       if [[ -s "$NAMELIST_DIRNAME/$NAMELIST_MODEL_FILENAME" ]] ; then
         chmod u+w $NAMELIST_DIRNAME/$NAMELIST_MODEL_FILENAME
       fi

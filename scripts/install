@@ -247,8 +247,7 @@ CPLNAM=${CPLNAM:-namcouple}
 [ "$IOSNAMREF" -a -z "$IOSNAM" ] &&  IOSNAM=iodef.xml
 
 > getnam
-[ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  RECUPNAMELIST $ATMNAMREF $ATMNAM $RELDIR getnam
-#[ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  cache_mess+=$(RECUPNAMELIST $ATMNAMREF $ATMNAM $RELDIR getnam)
+[ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  cache_mess+=$(RECUPNAMELIST $ATMNAMREF $ATMNAM $RELDIR getnam)
 [ $LLSM -eq 1 ] && rm -f $RELDIR/$SFXNAM &&  cache_mess+=$(RECUPNAMELIST $SFXNAMREF $SFXNAM $RELDIR getnam)
 [ $LOCE -eq 1 ] && rm -f $RELDIR/$OCENAM &&  cache_mess+=$(RECUPNAMELIST $OCENAMREF $OCENAM $RELDIR getnam)
 [ $IOSNAMREF  ] && rm -f $RELDIR/$IOSNAM &&  cache_mess+=$(RECUPNAMELIST $IOSNAMREF $IOSNAM $RELDIR getnam)
@@ -260,7 +259,7 @@ CPLNAM=${CPLNAM:-namcouple}
 
 EFGETNEW $PWD/getnam $ARCHIVE $err
 err=$?
-[ $err -eq 1 ] && exit 1
+[ $err -eq 1 ] && exit 1 # pas la peine d aller plus loin ca va planter dans les updatenam
 #
 
 if [ $LLSM -eq 1 ] ; then
@@ -839,8 +838,6 @@ fi
 
 [ $(uname -n) = login0 -o $(uname -n) = login -o $(uname -n) = nemo1 -o $(uname -n) = nemo2 ] && instexp_create_archive_dirs
 #
-echo -e "\n\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" >> $$.diag
-echo "There are install issues to be solved, some may show above, some below " >> $$.diag
 #
 #if [ "$NN" ] ; then
 #   if [ $ATMEXE ] ; then NPROC_ARP=$((NPROC_ARP - 1))

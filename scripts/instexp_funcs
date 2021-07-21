@@ -845,10 +845,9 @@ EOF
 instexp_epilog ()
 {
 #
-    if [ $err -ne 0 ] ; then
-	echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" >> $$.diag
-	cat $$.diag ;     rm -f $$.diag
-	if [ $LATM -eq 1 ] ; then
+    if [[ "$err" -ne "0" ]] ; then
+	echo "!!!!!!!!!!!!!!! There are install issues to be solved !!!!!!!!!!!!!!!!!!!!!!"
+	if [ $LATM -eq 1 ] ; then 
 	    echo -e "Note : If you have non-standard forcing files, you may bypass all checks by setting LCHECKFOR=0 in the param_ file"
 	fi
 	ret=$err
