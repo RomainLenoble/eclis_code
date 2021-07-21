@@ -155,13 +155,14 @@ EOF
 
 echo " ****** Fetching namelists of biogeochemical model ******"
 > getnam
-RECUPNAMELIST $TOPNAMREF $TOPNAM $RELDIR "$NAMELIST_REF_DIR" getnam
-[ $LMBG -eq 1 ] && RECUPNAMELIST $MBGNAMREF $MBGNAM $RELDIR "$NAMELIST_REF_DIR" getnam
-[ $LCFC -eq 1 ] && RECUPNAMELIST $CFCNAMREF $CFCNAM $RELDIR "$NAMELIST_REF_DIR" getnam
-RECUPNAMELIST $IOXNAMREF $IOXNAM $RELDIR "$NAMELIST_REF_DIR" getnam
+cache_mess+=$(RECUPNAMELIST $TOPNAMREF $TOPNAM $RELDIR getnam)
+[ $LMBG -eq 1 ] && cache_mess+=$(RECUPNAMELIST $MBGNAMREF $MBGNAM $RELDIR getnam)
+[ $LCFC -eq 1 ] && cache_mess+=$(RECUPNAMELIST $CFCNAMREF $CFCNAM $RELDIR getnam)
+cache_mess+=$(RECUPNAMELIST $IOXNAMREF $IOXNAM $RELDIR getnam)
 
-EFGETNEW $PWD/getnam $MACH_NAMELIST $err
+EFGETNEW $PWD/getnam $ARCHIVE $err
 err=$?
+[ $err -eq 1 ] && exit 1
 
 echo " ****** Creating directories needed on FTDIR for Marine Biogeochemistry component ****** "
 mkdir -p $RESTART/mbg && rm -f $RESTART/mbg/*

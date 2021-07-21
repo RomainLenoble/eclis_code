@@ -29,6 +29,7 @@ export PROJECT
 
 [ -n "$MACH_FORCING" ] && echo "MACH_FORCING is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the forcing have to be taken can now be indicated on the FORXXX entry, using the syntax FORXXX=machine:path_pattern" && err=1 && exit 1
 [ -n "$MACH_RESTART" ] && echo "MACH_RESTART is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the restarts have to be taken can now be indicated on the RESTXXX entry, using the syntax RESTXXX=machine:path_pattern" && err=1 && exit 1
+[ -n "$MACH_NAMELIST" ] && echo "MACH_NAMELIST is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the namelist have to be taken can now be indicated on the NAMXXXREF entry, using the syntax NAMXXX=REFmachine:path_pattern" && err=1 && exit 1
 
 if [ ${LDR:=0} -ne 0 ]; then 
     [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to a valid experiment's settings file ($DR_EXP_SET)" \
@@ -222,11 +223,12 @@ MACH_NAMELIST=${MACH_NAMELIST:-"local"}
 MACH_RESTART=${MACH_RESTART:-${ARCHIVE}}
 ftserv_user=${FTSERV_USER:-$FTPUTOPT}
 archive_user=${ARCHIVE_USER:-$FTPUTOPT}
+export ARCHIVE=${ARCHIVE:-hendrix.meteo.fr}
 
 WRK=$TMPDIR/eclis.$$ ; mkdir -p $WRK
 ( cd $WRK
 #
-echo " ****** Fetching namelists from ${MACH_NAMELIST} server"
+echo " ****** Fetching namelists "
 #
 # Default namelists filenames (as expected by models)
 ATMNAM=${ATMNAM:-fort.4}
@@ -245,24 +247,24 @@ CPLNAM=${CPLNAM:-namcouple}
 [ "$IOSNAMREF" -a -z "$IOSNAM" ] &&  IOSNAM=iodef.xml
 
 > getnam
-[ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  RECUPNAMELIST $ATMNAMREF $ATMNAM $RELDIR "$NAMELIST_REF_DIR" getnam
-[ $LLSM -eq 1 ] && rm -f $RELDIR/$SFXNAM &&  RECUPNAMELIST $SFXNAMREF $SFXNAM $RELDIR "$NAMELIST_REF_DIR" getnam
-[ $LOCE -eq 1 ] && rm -f $RELDIR/$OCENAM &&  RECUPNAMELIST $OCENAMREF $OCENAM $RELDIR "$NAMELIST_REF_DIR" getnam
-[ $IOSNAMREF  ] && rm -f $RELDIR/$IOSNAM &&  RECUPNAMELIST $IOSNAMREF $IOSNAM $RELDIR "$NAMELIST_REF_DIR" getnam
-[ $IOXNAMREF  ] && rm -f $RELDIR/$IOXNAM &&  RECUPNAMELIST $IOXNAMREF $IOXNAM $RELDIR "$NAMELIST_REF_DIR" getnam
-[ $LNIS -eq 1 ] && rm -f $RELDIR/$NISNAM &&  RECUPNAMELIST $NISNAMREF $NISNAM $RELDIR "$NAMELIST_REF_DIR" getnam
-[ $LICE -eq 1 ] && rm -f $RELDIR/$ICENAM &&  RECUPNAMELIST $ICENAMREF $ICENAM $RELDIR "$NAMELIST_REF_DIR" getnam
-[ $LCPL -eq 1 ] && rm -f $RELDIR/$CPLNAM &&  RECUPNAMELIST $CPLNAMREF $CPLNAM $RELDIR "$NAMELIST_REF_DIR" getnam
-[ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  RECUPNAMELIST $RIVNAMREF $RIVNAM $RELDIR "$NAMELIST_REF_DIR" getnam
+[ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  RECUPNAMELIST $ATMNAMREF $ATMNAM $RELDIR getnam
+#[ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  cache_mess+=$(RECUPNAMELIST $ATMNAMREF $ATMNAM $RELDIR getnam)
+[ $LLSM -eq 1 ] && rm -f $RELDIR/$SFXNAM &&  cache_mess+=$(RECUPNAMELIST $SFXNAMREF $SFXNAM $RELDIR getnam)
+[ $LOCE -eq 1 ] && rm -f $RELDIR/$OCENAM &&  cache_mess+=$(RECUPNAMELIST $OCENAMREF $OCENAM $RELDIR getnam)
+[ $IOSNAMREF  ] && rm -f $RELDIR/$IOSNAM &&  cache_mess+=$(RECUPNAMELIST $IOSNAMREF $IOSNAM $RELDIR getnam)
+[ $IOXNAMREF  ] && rm -f $RELDIR/$IOXNAM &&  cache_mess+=$(RECUPNAMELIST $IOXNAMREF $IOXNAM $RELDIR getnam)
+[ $LNIS -eq 1 ] && rm -f $RELDIR/$NISNAM &&  cache_mess+=$(RECUPNAMELIST $NISNAMREF $NISNAM $RELDIR getnam)
+[ $LICE -eq 1 ] && rm -f $RELDIR/$ICENAM &&  cache_mess+=$(RECUPNAMELIST $ICENAMREF $ICENAM $RELDIR getnam)
+[ $LCPL -eq 1 ] && rm -f $RELDIR/$CPLNAM &&  cache_mess+=$(RECUPNAMELIST $CPLNAMREF $CPLNAM $RELDIR getnam)
+[ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  cache_mess+=$(RECUPNAMELIST $RIVNAMREF $RIVNAM $RELDIR getnam)
 
-EFGETNEW $PWD/getnam $MACH_NAMELIST $err
+EFGETNEW $PWD/getnam $ARCHIVE $err
 err=$?
+[ $err -eq 1 ] && exit 1
 #
 
 if [ $LLSM -eq 1 ] ; then
     [ "$SFXEXE" ] && [ -z $NPROC_LSM ] && echo "NPROC_LSM must be set" && err=1
-    [ -z $SFXNAMREF ] &&  \
-	echo "SFXNAMREF variable must be set to the Surfex namelist filename" && err=1
     LSFXPGD=${LSFXPGD:-0} ; [ "$DATA_SFX" ] && LSFXPGD=1 ;  [ "$SFXPGD" ] && LSFXPGD=1
     if [ $LSFXIOS -eq 1 ] ;
     then
@@ -436,11 +438,11 @@ if [ $LIOXOUT -eq 1 ] ; then
     LIOXRISKY=${LIOXRISKY:-0}  # If set to 1 , incremental files won't be deleted upon model crashes . They may be corrupted
     LIOXPUT=${LIOXPUT:-1}
     if [ ${LIOXPUT} -eq 1 ] ; then 
-	    echo " ****** Cleaning incremental files on ARCHIVE"
-	    python $TOOL/ftp_mkdir.py ${ARCHIVE:-hendrix.meteo.fr} $IOXOUTARCH || exit 1
+	    echo " ****** Cleaning incremental files on $ARCHIVE"
+	    python $TOOL/ftp_mkdir.py ${ARCHIVE} $IOXOUTARCH || exit 1
 	    #echo "**mkdir done - cleaning ..."
 	    echo -e "prompt\ncd ${IOXOUTARCH}\nmdel *\ncd ..\nrmdir $IOXOUTARCH" | \
-	        ftp ${ARCHIVE:-hendrix.meteo.fr} |\
+	        ftp ${ARCHIVE} |\
 	        grep -E -v -i "(trying|Interactive|No such file)"
     fi
     #  use a single output dir among runs for incremental Xios outputs

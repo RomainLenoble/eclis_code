@@ -226,7 +226,7 @@ def do_transfer(files_list, mail=None, max_trials=5, ftuser=getpass.getuser(), a
             to_transfer = [f for f in tmp_to_transfer if f is not None]
 
         if len(to_transfer) > 0:
-            msg_content = "After {} transfer trials, transfer failure for the following files\n".format(trial) + \
+            msg_content = "After {} transfer trials, transfer failure for the following files from {}\n".format(trial, ftarchive) + \
                           "\n".join([" ".join(files_name) for files_name in to_transfer])
             subject = "Experiment {} - ftget fail - step {}".format(expid, step)
             send_mail(dest=mail, subject=subject, text=msg_content)

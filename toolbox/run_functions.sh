@@ -118,18 +118,14 @@
    path_local=$(echo ${path_local} | sed s/'^\~\/'/"\~${USER}\/"/g)
    path_ref_dir=$(echo ${path_ref_dir} | sed s/'^\~\/'/"\~${USER}\/"/g)
 
-   if [[ $(uname -n) == beaufix*  || $(uname -n) == prolix* ]] ; then
-     path_local_filenew=$(eval readlink -m ${path_local}/$filenew)
-     path_ref_dir_filenew=$(eval readlink -m ${path_ref_dir}/$filenew)
-     path_ref_dir_filearch=$(eval readlink -m ${path_ref_dir}/${file_archive})
-     path_archive_filearch=$(eval readlink -m ${path_archive}/${file_archive})
-   else
-     path_local_filenew=$(eval realpath -m ${path_local}/$filenew)
-     path_ref_dir_filenew=$(eval realpath -m ${path_ref_dir}/$filenew)
-     path_ref_dir_filearch=$(eval realpath -m ${path_ref_dir}/${file_archive})
-     path_archive_filearch=$(eval realpath -m ${path_archive}/${file_archive}) #ca fait l'hypothese que archive peut etre local?
-   fi
-
+   path_local_filenew=$(eval realpath -m ${path_local}/$filenew)
+   path_ref_dir_filenew=$(eval realpath -m ${path_ref_dir}/$filenew)
+   path_ref_dir_filearch=$(eval realpath -m ${path_ref_dir}/${file_archive})
+   path_archive_filearch=$(eval realpath -m ${path_archive}/${file_archive}) #ca fait l'hypothese que archive peut etre local?
+# teste d'abord si les fichiers sont a chercher sur l'archive, sinon, on peut arriver a ce que le fichier soit trouve sur la machine locale meme si l'utilisateur a specifie une machine distante = source d'erreurs
+  if [[ "$ARCHIVE" == "${archive_server}"* ]] ; then
+     GETFOREIGN "${path_archive}/${file_archive}" "${path_local_filenew}" "${archive_server}" "${file_get}"
+  else
    if [[ ! -s "${path_local_filenew}" && ! -s "${path_local_filenew/.gz/}" ]] ; then
      if [[ -s "${path_ref_dir_filenew}" ]] ; then
        ${action} "${path_ref_dir_filenew}" "${path_local_filenew}" || ${action_alt} "${path_ref_dir_filenew}" "${path_local_filenew}"
@@ -149,12 +145,8 @@
                if [[ -s "${path_archive_filearch/.gz/}" ]] ; then
                  ${action} "${path_archive_filearch/.gz/}" "${path_local_filenew/.gz/}" || ${action_alt} "${path_archive_filearch/.gz/}" "${path_local_filenew/.gz/}"
                else
-                 if [[ $(uname -n) == "${archive_server}"* ]] ; then
-                   echo "${path_archive}/${file_archive} does not exist on ${archive_server}"
-                   exit 1
-                 else
-                   GETFOREIGN "${path_archive}/${file_archive}" "${path_local_filenew}" "${archive_server}" "${file_get}"
-                 fi
+                 echo "${path_archive}/${file_archive} does not exist on ${archive_server}"
+                 exit 1
                fi
              fi
            fi
@@ -162,6 +154,7 @@
        fi
      fi
    fi
+  fi
 }
 # ===============================================================
   FILE_PATT () {
@@ -179,7 +172,7 @@
   RECUPFORCING () {
 #   forcing name syntax : FNAME=${FCACHE}?${FMACHINE}:${FDIRNAME}/$FFILENAME_PATT
 #          in this syntax only ${FDIRNAME}/$FFILENAME_PATT is mandatory
-#          by default FMACHINE=$(uname -n) and ${FCACHE} is not searched for
+#          by default FMACHINE is the local machine and ${FCACHE} is not searched for
 # ======
    FORCING_NAME=$1
    FORCING_FTEXP=$2
@@ -216,22 +209,32 @@
    }
 # ===============================================================
   RECUPNAMELIST () {
+#   namelist name syntax : NNAME={NMACHINE}:${NDIRNAME}/$NFILENAME
+#          in this syntax ${NMACHINE} is optional
+#          by default NMACHINE is the local machine
 # ======
-   NAMELIST_FILENAME=$1
+   NNAME=$1
    NAMELIST_MODEL_FILENAME=$2
    NAMELIST_DIRNAME=$3
-   NAMELIST_REF_DIRNAME=$4
-   file_get=$5
-   RECUPALT "$(basename $NAMELIST_FILENAME)" "$(dirname $NAMELIST_FILENAME)" "${NAMELIST_REF_DIRNAME}" "${NAMELIST_DIRNAME}" "${file_get}" "${MACH_NAMELIST}" "$NAMELIST_MODEL_FILENAME" "cp"
-   if [[ -s "$NAMELIST_DIRNAME/$NAMELIST_MODEL_FILENAME" ]] ; then
-       chmod u+w $NAMELIST_DIRNAME/$NAMELIST_MODEL_FILENAME
+   file_get=$4
+   if [[ ! -z "$NNAME" ]] ; then
+      NMACHINE=${NNAME%%:*}
+      [ "$NMACHINE" == "${NNAME}" ] && NMACHINE=$(uname -n) # par defaut les forcages sont sur la machine locale
+      NPATH=${NNAME#*:}
+      NDIRNAME=$(dirname $NPATH)
+      NFILENAME=$(basename $NPATH)
+      #echo "$NFILENAME" "$NDIRNAME" "${NMACHINE}"
+      RECUPALT "$NFILENAME" "$NDIRNAME" "$NDIRNAME" "${NAMELIST_DIRNAME}" "${file_get}" "${NMACHINE}" "$NAMELIST_MODEL_FILENAME" "cp"
+      if [[ -s "$NAMELIST_DIRNAME/$NAMELIST_MODEL_FILENAME" ]] ; then
+        chmod u+w $NAMELIST_DIRNAME/$NAMELIST_MODEL_FILENAME
+      fi
    fi
    }
 # ===============================================================
   RECUPRESTART () {
 #  restart name syntax : RNAME=${RCACHE}?${RMACHINE}:${RDIRNAME}/$RFILENAME
 #          in this syntax only ${RDIRNAME}/$RFILENAME is mandatory
-#          by default RMACHINE=$(uname -n) and ${RCACHE} is not searched for
+#          by default RMACHINE is the local and ${RCACHE} is not searched for
 #          RCACHE can be a directory or a full filename
 #     
 # ======

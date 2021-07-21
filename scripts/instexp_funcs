@@ -364,8 +364,6 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	DIR_LISTING=$DIR_LISTING
 	RESTART=$RESTART
 	RESTART_REF_DIR=${RESTART_REF_DIR}
-	FORCING_DIR=${FORCING_DIR} 
-	MACH_NAMELIST=$MACH_NAMELIST
 	NAMELIST_REF_DIR=$NAMELIST_REF_DIR
 	MACH_ANALYSIS=$MACH_ANALYSIS
 	FTEXP=$FTEXP
@@ -438,8 +436,8 @@ write_conf_file_atm () {
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# Atmosphere model parameters
-	# At install, we had :
-	#   ATMNAMREF=$MACH_NAMELIST:$ATMNAMREF
+	# At install, we had :  
+	#   ATMNAMREF=$ATMNAMREF
 	#   ATMREST=$ATMREST
 	GEOM=$GEOM
 	ATMEXE=$ATMEXE
@@ -497,8 +495,8 @@ write_conf_file_lsm () {
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# Land surface model parameters
-	# At install, we had :
-	#  SFXNAMREF=$MACH_NAMELIST:$SFXNAMREF
+	# At install, we had : 
+	#  SFXNAMREF=$SFXNAMREF
 	#  SFXREST=$SFXREST
 	#  SFXPGD=$SFXPGD
 	DATSFXRES=$DATSFXRES
@@ -554,8 +552,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# Ocean model parameters
 	OCEEXE=$OCEEXE
-	# At install, we had :
-	#  OCENAMREF=$MACH_NAMELIST:$OCENAMREF
+	# At install, we had : 
+	#  OCENAMREF=$OCENAMREF
 	#  OCEREST=$OCEREST
 	LOCEREST=$LOCEREST
 	OCENAM=$OCENAM
@@ -619,8 +617,8 @@ write_conf_file_cpl () {
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# Coupler parameters
-	# At install, we had :
-	#  CPLNAMREF=$MACH_NAMELIST:$CPLNAMREF
+	# At install, we had : 
+	#  CPLNAMREF=$CPLNAMREF
 	CPLEXE=$CPLEXE
 	FRCPL=${FRCPL}
 	CPLNAM=$CPLNAM
@@ -642,8 +640,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# River model parameters
 	RIVEXE=$RIVEXE
-	# At install, we had :
-	#  RIVNAMREF=$MACH_NAMELIST:$RIVNAMREF
+	# At install, we had : 
+	#  RIVNAMREF=$RIVNAMREF
 	#  RIVREST=$RIVREST
 	RIVNAM=$RIVNAM
 	UPDNAMRIV=$UPDNAMRIV
@@ -683,8 +681,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# Additional component model parameters (e.g. for Northern Ice Sheet - hence : NIS)
 	NISEXE=$NISEXE
-	# At install, we had :
-	#  NISNAMREF=$MACH_NAMELIST:$NISNAMREF
+	# At install, we had : 
+	#  NISNAMREF=$NISNAMREF
 	#  NISREST=$NISREST
 	LNISREST=$LNISREST
 	NISNAM=$NISNAM
