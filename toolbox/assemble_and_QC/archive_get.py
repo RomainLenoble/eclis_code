@@ -13,6 +13,7 @@ import re
 import time
 import getpass
 import argparse
+import sys
 
 from toolbox.assemble_and_QC.mail_sender import send_mail
 from toolbox.assemble_and_QC.tools import AssembleAndQCError
@@ -50,7 +51,8 @@ def change_node(function):
                                              " ".join(args),
                                              " ".join(['--{}="{}"'.format(key, value)
                                                        for (key, value) in kwargs.items()]))
-        subprocess.check_call(command, shell=True)
+        output=subprocess.call(command, shell=True)
+        if output == 1 : sys.exit(output)
 
     logger = get_logger()
     sys_name = os.uname()[1]
@@ -233,7 +235,7 @@ def do_transfer(files_list, mail=None, max_trials=5, ftuser=getpass.getuser(), a
         logger.info(msg_content)
 
         if len(to_transfer) > 0:
-            raise Exception("Could not get all files...")
+            sys.exit("Could not get all files...")
 
 
 def check_data_on_run_server_and_archive(input_dir, backup_input_dir, archive_server, ftuser=getpass.getuser(),
