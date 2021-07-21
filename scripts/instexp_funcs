@@ -363,7 +363,6 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	SAVE_LISTING=$SAVE_LISTING
 	DIR_LISTING=$DIR_LISTING
 	RESTART=$RESTART
-	MACH_RESTART=$MACH_RESTART
 	RESTART_REF_DIR=${RESTART_REF_DIR}
 	FORCING_DIR=${FORCING_DIR} 
 	MACH_NAMELIST=$MACH_NAMELIST
@@ -441,7 +440,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# Atmosphere model parameters
 	# At install, we had :
 	#   ATMNAMREF=$MACH_NAMELIST:$ATMNAMREF
-	#   ATMREST=$MACH_RESTART:$ATMREST
+	#   ATMREST=$ATMREST
 	GEOM=$GEOM
 	ATMEXE=$ATMEXE
 	UPDCLI=$UPDCLI
@@ -483,9 +482,9 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 if [ $LCPL -eq 1 ] ;  then
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	# Atmospheric coupling
-	# At install, we had :
-	#  CPLATMRES=$MACH_RESTART:$CPLATMRES
+	# Atmospheric coupling 
+	# At install, we had : 
+	#  CPLATMRES=$CPLATMRES
 	CPLATMRESGEN=$CPLATMRESGEN
 	CPLATMRESIO=${CPLATMRESIO}
 	EOF
@@ -500,8 +499,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# Land surface model parameters
 	# At install, we had :
 	#  SFXNAMREF=$MACH_NAMELIST:$SFXNAMREF
-	#  SFXREST=$MACH_RESTART:$SFXREST
-	#  SFXPGD=$MACH_RESTART:$SFXPGD
+	#  SFXREST=$SFXREST
+	#  SFXPGD=$SFXPGD
 	DATSFXRES=$DATSFXRES
 	SFXNAM=$SFXNAM
 	UPDNAMLSM=$UPDNAMLSM
@@ -538,9 +537,9 @@ if [ $LATM -eq 0 ] ;  then
 	EOF
     if [ $LCPL -eq 1 ] ;  then
 	cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	# Surface coupling
-	# At install, we had :
-	#  CPLLSMRES=$MACH_RESTART:$CPLLSMRES
+	# Surface coupling 
+	# At install, we had : 
+	#  CPLLSMRES=$CPLLSMRES
 	CPLLSMRESGEN=$CPLLSMRESGEN
 	CPLLSMRESIO=${CPLLSMRESIO}
 	EOF
@@ -557,7 +556,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	OCEEXE=$OCEEXE
 	# At install, we had :
 	#  OCENAMREF=$MACH_NAMELIST:$OCENAMREF
-	#  OCEREST=$MACH_RESTART:$OCEREST
+	#  OCEREST=$OCEREST
 	LOCEREST=$LOCEREST
 	OCENAM=$OCENAM
 	IOXNAM=$IOXNAM
@@ -583,8 +582,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	EOF
 if [ $LCPL -eq 1 ] ; then
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	# At install, we had :
-	#  CPLOCERES=$MACH_RESTART:$CPLOCERES
+	# At install, we had : 
+	#  CPLOCERES=$CPLOCERES
 	CPLOCERESGEN=$CPLOCERESGEN
 	CPLOCERESIO=${CPLOCERESIO}
 	EOF
@@ -645,7 +644,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	RIVEXE=$RIVEXE
 	# At install, we had :
 	#  RIVNAMREF=$MACH_NAMELIST:$RIVNAMREF
-	#  RIVREST=$MACH_RESTART:$RIVREST
+	#  RIVREST=$RIVREST
 	RIVNAM=$RIVNAM
 	UPDNAMRIV=$UPDNAMRIV
 	RIVRESGEN=$RIVRESGEN
@@ -661,8 +660,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	EOF
 if [ $LCPL -eq 1 ] ; then
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	# At install, we had :
-	#  CPLRIVRES=$MACH_RESTART:$CPLRIVRES
+	# At install, we had : 
+	#  CPLRIVRES=$CPLRIVRES
 	CPLRIVRESGEN=$CPLRIVRESGEN
 	CPLRIVRESIO=${CPLRIVRESIO}
 	EOF
@@ -686,7 +685,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	NISEXE=$NISEXE
 	# At install, we had :
 	#  NISNAMREF=$MACH_NAMELIST:$NISNAMREF
-	#  NISREST=$MACH_RESTART:$NISREST
+	#  NISREST=$NISREST
 	LNISREST=$LNISREST
 	NISNAM=$NISNAM
 	UPDNAMNIS=$UPDNAMNIS
@@ -705,8 +704,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	EOF
 if [ $LCPL -eq 1 ] ; then
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	# At install, we had :
-	#  CPLNISRES=$MACH_RESTART:$CPLNISRES
+	# At install, we had : 
+	#  CPLNISRES=$CPLNISRES
 	CPLNISRESGEN=$CPLNISRESGEN
 	CPLNISRESIO=${CPLNISRESIO}
 	EOF
@@ -747,7 +746,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# Ice model parameters for Gelato
 	# At install, we had :
 	#  ICENAMREF=$ICENAMREF
-	#  ICEREST=$MACH_RESTART:$ICEREST
+	#  ICEREST=$ICEREST
 	LLIM=$LLIM
 	ICENAM=$ICENAM
 	UPDNAMICE=$UPDNAMICE
@@ -761,8 +760,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	EOF
 if [ $LCPL -eq 1 ] ; then
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	# At install, we had :
-	#  CPLICE=$MACH_RESTART:$CPLNICERES
+	# At install, we had : 
+	#  CPLICE=$CPLNICERES
 	CPLICERESGEN=$CPLICERESGEN
 	CPLICERESIO=${CPLICERESIO}
 	EOF

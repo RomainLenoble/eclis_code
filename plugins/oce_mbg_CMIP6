@@ -171,8 +171,8 @@ mkdir -p $RESTART/mbg && rm -f $RESTART/mbg/*
 if [ $LMBGREST -eq 1 ] ; then
 #
   echo " ****** Retrieving restarts for Marine Biogeochemistry component******"
-  RECUPRESTART $MBGREST mbg $(SUBM $MBGRESGEN _DDDD_ ${INIDATE} _NUMPROC '') $RESTART ${RESTART_REF_DIR} getrest
-  EFGETNEW $PWD/getrest $MACH_RESTART $err
+  RECUPRESTART $MBGREST $RESTART/mbg $(SUBM $MBGRESGEN _DDDD_ ${INIDATE} _NUMPROC '') getrest
+  EFGETNEW $PWD/getrest $ARCHIVE $err
   err=$?
 
   echo " ****** Copying Marine Biogeochemistry restart files on archive machine ******"

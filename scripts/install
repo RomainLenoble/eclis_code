@@ -27,7 +27,10 @@ TOOL=${TOOL:-$ECLIS/toolbox}
 [ -z $PROJECT ] && PROJECT="default"
 export PROJECT
 
-if [ ${LDR:=0} -ne 0 ]; then
+[ -n "$MACH_FORCING" ] && echo "MACH_FORCING is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the forcing have to be taken can now be indicated on the FORXXX entry, using the syntax FORXXX=machine:path_pattern" && err=1 && exit 1
+[ -n "$MACH_RESTART" ] && echo "MACH_RESTART is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the restarts have to be taken can now be indicated on the RESTXXX entry, using the syntax RESTXXX=machine:path_pattern" && err=1 && exit 1
+
+if [ ${LDR:=0} -ne 0 ]; then 
     [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to a valid experiment's settings file ($DR_EXP_SET)" \
 	&& err=1 && exit 1
     [ ! -f ${DR_LAB_SET:-foo} ] && echo "Must set DR_LAB_SET to a valid lab and model's settings file ($DR_LAB_SET)" \
@@ -941,30 +944,30 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     [ $LNIS == 1 ]    && mkdir -p $RESTART/nis && rm -f $RESTART/nis/* 
 #
 #
-
-    echo " ****** Retrieving restarts from $MACH_RESTART with options : '$FTGETOPT'"
+    
+    echo " ****** Retrieving restarts with options : '$FTGETOPT'"
 #
 #
-    [ $LATM -eq 1 ]     && RECUPRESTART "$ATMREST" "atm" "$(SUBS $ATMRESGEN _DDDD_ ${INIDATE})" "$RESTART" "${RESTART_REF_DIR}" "getrest"
-    [ $LOCEREST -eq 1 ] && RECUPRESTART "$OCEREST" "oce" "$(SUBM $OCERESGEN _DDDD_ ${INIDATE} _NUMPROC '')" "$RESTART" "${RESTART_REF_DIR}" "getrest"
+    [ $LATM -eq 1 ]     && cache_mess+=$(RECUPRESTART "$ATMREST" "$RESTART/atm" "$(SUBS $ATMRESGEN _DDDD_ ${INIDATE})" "getrest")
+    [ $LOCEREST -eq 1 ] && cache_mess+=$(RECUPRESTART "$OCEREST" "$RESTART/oce" "$(SUBM $OCERESGEN _DDDD_ ${INIDATE} _NUMPROC '')" "getrest")
     if [ $LLSM == 1 ] ; then
 	    rm -f  $RESTART/sfx/$SFXPGDIN  $RESTART/sfx/SFXREST
-	    RECUPRESTART "$SFXREST" "sfx" "SFXREST" "$RESTART" "${RESTART_REF_DIR}" "getrest"
-	    RECUPRESTART "$SFXPGD" "sfx" "$SFXPGDIN" "$RESTART" "${RESTART_REF_DIR}" "getrest"
+	    cache_mess+=$(RECUPRESTART "$SFXREST" "$RESTART/sfx" "SFXREST" "$RESTART" "${RESTART_REF_DIR}" "getrest")
+	    cache_mess+=$(RECUPRESTART "$SFXPGD" "$RESTART/sfx" "$SFXPGDIN" "$RESTART" "${RESTART_REF_DIR}" "getrest")
     fi
-    [ $LICEREST -eq 1 ] && RECUPRESTART "$ICEREST" "ice" "$(SUBM $ICERESGEN _DDDD_ ${INIDATE} _NUMPROC '')" "$RESTART" "${RESTART_REF_DIR}" "getrest"
-    [ $LRIV -eq 1 ]     && RECUPRESTART "$RIVREST" "riv" "$(SUBS $RIVRESGEN _DDDD_ ${INIDATE})" "$RESTART" "${RESTART_REF_DIR}" "getrest"
-    [ $LNISREST -eq 1 ] && RECUPRESTART "$NISREST" "nis" "$(SUBM $NISRESGEN _DDDD_ ${INIDATE} _NUMPROC '')" "$RESTART" "${RESTART_REF_DIR}" "getrest"
-    if [ $LCPL -eq 1 ] ; then
-        [ $LATM -eq 1 ] && RECUPRESTART "$CPLATMRES" "cpl" "$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" "$RESTART" "${RESTART_REF_DIR}" "getrest"
-        [ $LLSM -eq 1 ] && [ "$CPLLSMRESGEN" ] && "RECUPRESTART" "$CPLLSMRES" "cpl" "$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE})" "$RESTART" "${RESTART_REF_DIR}" "getrest"
-        [ $LOCE -eq 1 ] && RECUPRESTART "$CPLOCERES" "cpl" "$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" "$RESTART" "${RESTART_REF_DIR}" "getrest"
-        [ $LICE -eq 1 ] && [ "$CPLICERESGEN" ] && RECUPRESTART "$CPLICERES" "cpl" "$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE})" "$RESTART" "${RESTART_REF_DIR}" "getrest"
-        [ $LRIV -eq 1 ] && [ "$CPLRIVRESGEN" ] && RECUPRESTART "$CPLRIVRES" "cpl" "$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" "$RESTART" "${RESTART_REF_DIR}" "getrest"
-        [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && RECUPRESTART "$CPLNISRES" "cpl" "$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" "$RESTART" "${RESTART_REF_DIR}" "getrest"
+    [ $LICEREST -eq 1 ] && cache_mess+=$(RECUPRESTART "$ICEREST" "$RESTART/ice" "$(SUBM $ICERESGEN _DDDD_ ${INIDATE} _NUMPROC '')" "getrest")
+    [ $LRIV -eq 1 ]     && cache_mess+=$(RECUPRESTART "$RIVREST" "$RESTART/riv" "$(SUBS $RIVRESGEN _DDDD_ ${INIDATE})" "$RESTART" "getrest")
+    [ $LNISREST -eq 1 ] && cache_mess+=$(RECUPRESTART "$NISREST" "$RESTART/nis" "$(SUBM $NISRESGEN _DDDD_ ${INIDATE} _NUMPROC '')" "getrest")
+    if [ $LCPL -eq 1 ] ; then 
+        [ $LATM -eq 1 ] && cache_mess+=$(RECUPRESTART "$CPLATMRES" "$RESTART/cpl" "$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" "getrest")
+        [ $LLSM -eq 1 ] && [ "$CPLLSMRESGEN" ] && cache_mess+=$("RECUPRESTART" "$CPLLSMRES" "$RESTART/cpl" "$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE})" "getrest")
+        [ $LOCE -eq 1 ] && cache_mess+=$(RECUPRESTART "$CPLOCERES" "$RESTART/cpl" "$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" "getrest")
+        [ $LICE -eq 1 ] && [ "$CPLICERESGEN" ] && cache_mess+=$(RECUPRESTART "$CPLICERES" "$RESTART/cpl" "$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE})" "getrest")
+        [ $LRIV -eq 1 ] && [ "$CPLRIVRESGEN" ] && cache_mess+=$(RECUPRESTART "$CPLRIVRES" "$RESTART/cpl" "$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" "getrest")
+        [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && cache_mess+=$(RECUPRESTART "$CPLNISRES" "$RESTART/cpl" "$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" "getrest")
     fi
 
-    EFGETNEW $PWD/getrest $MACH_RESTART $err
+    EFGETNEW $PWD/getrest $ARCHIVE $err
     err=$?
 
     [ $LATM -eq 1 ]     && [ ! -f  $RESTART/atm/$( SUBS $ATMRESGEN _DDDD_ ${INIDATE}) ] && \

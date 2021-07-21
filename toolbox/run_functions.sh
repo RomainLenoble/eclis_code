@@ -177,6 +177,9 @@
 
 # ===============================================================
   RECUPFORCING () {
+#   forcing name syntax : FNAME=${FCACHE}?${FMACHINE}:${FDIRNAME}/$FFILENAME_PATT
+#          in this syntax only ${FDIRNAME}/$FFILENAME_PATT is mandatory
+#          by default FMACHINE=$(uname -n) and ${FCACHE} is not searched for
 # ======
    FORCING_NAME=$1
    FORCING_FTEXP=$2
@@ -184,18 +187,31 @@
    ACTUAL_MONTH=$4
    FORCING_YEAR=$5
    file_get=$6
-   if [[ ! -z "$FORCING_NAME" ]] ; then
-       FORCING_MACHINE=${FORCING_NAME%%:*}
-       [ "$FORCING_MACHINE" == "${FORCING_NAME}" ] && FORCING_MACHINE=$(uname -n) # par defaut les forçages sont sur la machine locale
-       FORCING_FOLLOW=${FORCING_NAME#*:}
-       FORCING_PATH=${FORCING_FOLLOW%%"?"*}
-       FORCING_CACHE=${FORCING_FOLLOW#*"?"}
-       [ "$FORCING_FOLLOW" == "$FORCING_CACHE" ] && FORCING_CACHE=${FORCING_FTEXP}
-       FORCING_DIRNAME=$(dirname $FORCING_PATH)
-       FORCING_FILENAME_PATT=$(basename $FORCING_PATH)
-       FORCING_FILENAME=$( FORCING "${FORCING_FILENAME_PATT}" "${ACTUAL_YEAR}" "${ACTUAL_MONTH}" "${FORCING_YEAR}" )
-       mkdir -p ${FORCING_FTEXP} || echo "Warning can not write on $FORCING_FTEXP"
-       RECUPALT "$FORCING_FILENAME" "$FORCING_DIRNAME" "$FORCING_CACHE" "$FORCING_FTEXP" "${file_get}" $FORCING_MACHINE
+   real_cache=True
+   if [[ ! -z "$FNAME" ]] ; then
+       FCACHE=${FNAME%%"?"*}
+       if [ "$FNAME" == "$FCACHE" ] ; then
+          FCACHE=${FORFTEXP}
+          real_cache=False
+       fi
+       FOLLOW=${FNAME#*"?"}
+       FMACHINE=${FOLLOW%%:*}
+       [ "$FMACHINE" == "${FOLLOW}" ] && FMACHINE=$(uname -n) # par defaut les forcages sont sur la machine locale
+       FPATH=${FOLLOW#*:}
+       FDIRNAME=$(dirname $FPATH)
+       FFILENAME_PATT=$(basename $FPATH)
+       FFILENAME=$( FORCING "${FFILENAME_PATT}" "${ACTUAL_YEAR}" "${ACTUAL_MONTH}" "${FYEAR}" )
+       mkdir -p ${FORFTEXP} || echo "Warning can not write on $FORFTEXP"
+       if [ $real_cache == "True" ] ; then
+          [ -f ${file_get} ] && lcount=$(wc -l  ${file_get} | awk '{print $1}' ) || lcount=0
+       fi
+       RECUPALT "$FFILENAME" "$FDIRNAME" "$FCACHE" "$FORFTEXP" "${file_get}" $FMACHINE
+       if [ $real_cache == "True" ] ; then
+          [ -f ${file_get} ] && lcount_after=$(wc -l  ${file_get} | awk '{print $1}' ) || lcount_after=0
+          if [ ${lcount_after} -gt ${lcount} ] ; then
+                  echo "$FFILENAME not available on $FCACHE, it has been retrieved from $FMACHINE:$FDIRNAME\n"
+          fi
+       fi
    fi
    }
 # ===============================================================
@@ -213,23 +229,48 @@
    }
 # ===============================================================
   RECUPRESTART () {
+#  restart name syntax : RNAME=${RCACHE}?${RMACHINE}:${RDIRNAME}/$RFILENAME
+#          in this syntax only ${RDIRNAME}/$RFILENAME is mandatory
+#          by default RMACHINE=$(uname -n) and ${RCACHE} is not searched for
+#          RCACHE can be a directory or a full filename
+#     
 # ======
-   RESTART_FILENAME=$1
-   RESTART_TYPE=$2
+   RNAME=$1
+   RFTDIR=$2
    RESTART_MODEL_NAME=$3
-   RESTART_DIRNAME=$4
-   RESTART_REF_DIRNAME=$5
-   file_get=$6
-   substring=${7:-"_NUMPROC"}
-   nmax=${8:-"_1"}
-   ndigit=${9:-4}
-   mkdir -p $RESTART_DIRNAME/$RESTART_TYPE
-   if [[ $1 != *.tar ]] ; then
-      RECUPALT "$(basename $RESTART_FILENAME)" "$(dirname $RESTART_FILENAME)" "$RESTART_REF_DIRNAME/${RESTART_TYPE}" "$RESTART_DIRNAME/${RESTART_TYPE}" "${file_get}" "${MACH_RESTART}" "$RESTART_MODEL_NAME" "cp"
-   else
-      RECUPALTTAR "$(basename $RESTART_FILENAME)" "$(dirname $RESTART_FILENAME)" "$RESTART_REF_DIRNAME/${RESTART_TYPE}" "$RESTART_DIRNAME/${RESTART_TYPE}" "${file_get}" "${MACH_RESTART}" "$RESTART_MODEL_NAME" "cp" "${substring}" "${nmax}" "${ndigit}"
+   file_get=$4
+   substring=${5:-"_NUMPROC"}
+   nmax=${6:-"_1"}
+   ndigit=${7:-4}
+   real_cache=True
+   if [[ ! -z "$RNAME" ]] ; then
+       RCACHE=${RNAME%%"?"*}
+       FOLLOW=${RNAME#*"?"}
+       RMACHINE=${FOLLOW%%:*}
+       [ "$RMACHINE" == "${FOLLOW}" ] && RMACHINE=$(uname -n) # par defaut les restarts sont sur la machine locale
+       RPATH=${FOLLOW#*:}
+       RDIRNAME=$(dirname $RPATH)
+       RFILENAME=$(basename $RPATH)
+       if [ "$RNAME" == "$RCACHE" ] ; then
+          real_cache=False
+       fi
+       mkdir -p $RFTDIR || echo "Warning can not write on $RFTDIR"
+       if [ $real_cache == "True" ] ; then
+          [ -f ${file_get} ] && lcount=$(wc -l  ${file_get} | awk '{print $1}' ) || lcount=0
+       fi
+       if [[ $1 != *.tar ]] ; then
+          RECUPALT "${RFILENAME}" "$RDIRNAME" "${RCACHE}" "${RFTDIR}" "${file_get}" "${RMACHINE}" "$RESTART_MODEL_NAME" "cp"
+       else
+          RECUPALTTAR "${RFILENAME}" "$RDIRNAME" "${RCACHE}" "${RFTDIR}" "${file_get}" "${RMACHINE}" "$RESTART_MODEL_NAME" "cp" "${substring}" "${nmax}" "${ndigit}"
+       fi
+       if [ $real_cache == "True" ] ; then
+          [ -f ${file_get} ] && lcount_after=$(wc -l  ${file_get} | awk '{print $1}' ) || lcount_after=0
+          if [ ${lcount_after} -gt ${lcount} ] ; then
+                  echo "$RFILENAME not available on $RCACHE, it has been retrieved from $RMACHINE:$RDIRNAME\n"
+          fi
+       fi
    fi
-   }
+  }
 # ===============================================================
 # --  As TOPUT but indicate directly the complete path of the archive file
 #
