@@ -1098,7 +1098,7 @@ fi
 [ ! -z $param_file ] && PUTFOREIGN "$(basename $param_file)" "$(dirname $param_file)" "$PARAMDIRARCH" "$ARCHIVE" "${putfiles}" "param_${EXPID}" "${asyncput_install_dir}"
 #
 # TODO: Check if this is really the condition to be used...
-if [ ${do_install_restarts:-1} -eq 1 ] ; then
+if [ ${do_install_restarts:-1} -eq 1 -a ${archive_init_restart:-1} -eq 1 ] ; then
     echo " ****** Copy files on archive $ARCHIVE"
     err=$(EFPUT_async ${putfiles} False "")
 else echo "WARNING : actually skipped" ; fi
