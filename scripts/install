@@ -986,7 +986,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    fi
     fi
 #
-    echo " ****** Preparing the copy of restarts to $ARCHIVE (with option '$FTPUTOPT',and renamed with $EXPID and $INIDATE) "
+#    echo " ****** Preparing the copy of restarts to $ARCHIVE (with option '$FTPUTOPT',and renamed with $EXPID and $INIDATE) "
 #
     [ $LATM -eq 1 ] && PUTFOREIGN "$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})" "$RESTART/atm" "$ATMRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
     if [ $LLSM -eq 1 ] ; then
@@ -1098,7 +1098,7 @@ fi
 [ ! -z $param_file ] && PUTFOREIGN "$(basename $param_file)" "$(dirname $param_file)" "$PARAMDIRARCH" "$ARCHIVE" "${putfiles}" "param_${EXPID}" "${asyncput_install_dir}"
 #
 # TODO: Check if this is really the condition to be used...
-if [ ${do_install_restarts:-1} -eq 1 -a ${archive_init_restart:-1} -eq 1 ] ; then
+if [ ${do_install_restarts:-1} -eq 1 -a ${ARCHIVE_INIT_RESTART:-1} -eq 1 ] ; then
     echo " ****** Copy files on archive $ARCHIVE"
     err=$(EFPUT_async ${putfiles} False "")
 else echo "WARNING : actually skipped" ; fi
