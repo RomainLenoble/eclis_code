@@ -243,7 +243,7 @@ function create_his_file () {
     add_param $hisfile MEM       ${MEM:-240Gb} "Memory requested for vector/parallel steps"
     add_param $hisfile ELAPS     ${ELAPS:-04:00:00} "Elapsed time requested for vector/parallel steps"
     add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job"
-    add_param $hisfile INTERNAL_LOOP ${INTERNAL_LOOP:-1} "internal loop on month or unique model run for NMONTH"
+    add_param $hisfile INTERNAL_LOOP ${INTERNAL_LOOP} "internal loop on month or unique model run for NMONTH"
     add_param $hisfile QOS       ${QOS:-normal} "QoS for for slurm"
     add_param $hisfile ELAPS_AQC  ${ELAPS_AQC:-01:00:00} "Elapsed time requested for assemble and quality control"
     add_param $hisfile ELAPSFRONT_AQC    ${ELAPSFRONT_AQC:-05:00:00} "Elapsed time requested for assemble and quality control"
@@ -364,6 +364,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	DIR_LISTING=$DIR_LISTING
 	RESTART=$RESTART
 	RESTART_REF_DIR=${RESTART_REF_DIR}
+        FORCING_DIR=${FORCING_DIR}
 	NAMELIST_REF_DIR=$NAMELIST_REF_DIR
 	MACH_ANALYSIS=$MACH_ANALYSIS
 	FTEXP=$FTEXP
@@ -387,8 +388,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	OTHER_FILES="$OTHER_FILES_BASENAMES"
 	FTPUTOPT="$FTPUTOPT"
 	FTGETOPT="$FTGETOPT"
-	ftserv_user=${FTSERV_USER:-$FTPUTOPT}
-	archive_user=${ARCHIVE_USER:-$FTPUTOPT}
+	FTSERV_USER=${FTSERV_USER}
+	ARCHIVE_USER=${ARCHIVE_USER}
 	ARCHIVE=${ARCHIVE}
 	#
 	LIOSOUT=$LIOSOUT
@@ -507,6 +508,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	SFXTRESGEN=$SFXTRESGEN
 	SFXOUTARCH='${SFXOUTARCH}'
 	SFXOUTPATT="${SFXOUTPATT}"
+        SFXOUTFAPATT=${SFXOUTFAPATT:-SFX+IECH.fa} # specific case when surfex output are delt with in ARPEGE
 	SFXOUTTAR=${SFXOUTTAR}
 	SFXRESARCH='${SFXRESARCH}'
 	SFXFRESIN=${SFXFRESIN}

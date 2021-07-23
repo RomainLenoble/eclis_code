@@ -94,6 +94,7 @@ rm -f ${asyncput_install_dir}/*
 
 RUNDIR=${RUNDIR:-$STORE_LOC}/rundirs
 [[  "$*"  == *-ln* ]] && rm -f relance_${EXPID} && ln -sf $RELDIR relance_${EXPID}
+export INTERNAL_LOOP=${INTERNAL_LOOP:-1}
 
 # Backward compatibility:
 if [ "$NN" ] ; then
@@ -221,8 +222,10 @@ ARCHIVING=${ARCHIVING:-BEFORE}
 RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12}
 MACH_NAMELIST=${MACH_NAMELIST:-"local"}
 MACH_RESTART=${MACH_RESTART:-${ARCHIVE}}
-ftserv_user=${FTSERV_USER:-$FTPUTOPT}
-archive_user=${ARCHIVE_USER:-$FTPUTOPT}
+FTSERV_USER=${FTSERV_USER:-$FTPUTOPT}
+FTSERV_USER=${FTSERV_USER:-$USER}
+ARCHIVE_USER=${ARCHIVE_USER:-$FTPUTOPT}
+ARCHIVE_USER=${ARCHIVE_USER:-$USER}
 export ARCHIVE=${ARCHIVE:-hendrix.meteo.fr}
 
 WRK=$TMPDIR/eclis.$$ ; mkdir -p $WRK
@@ -324,7 +327,7 @@ if [ $LLSM -eq 1 ] ; then
 	SFXTRESIN=${SFXTRESIN:-SURFIN.txt} ; 	[ $LSFXPGD -eq 1 ] && SFXTRESIN=""
 	SFXFRESOUT=${SFXFRESOUT:-SFX_RESTART.fa}
 	SFXTRESOUT=${SFXTRESOUT:-SFX_RESTART.txt}
-	SFXPGDIN=PGD.fa
+	SFXPGDIN=${SFXPGDIN:-PGD.fa}
     fi
     [ $SFXFRESIN = $SFXFRESOUT ] && err=1 && echo "Cannot have the same name for SFXFRESIN and SFXFRESOUT ($SFXFRESIN)"
     if [ $LSFXPGD -eq 0 ] ; then
@@ -1099,8 +1102,8 @@ fi
 #
 # TODO: Check if this is really the condition to be used...
 if [ ${do_install_restarts:-1} -eq 1 -a ${ARCHIVE_INIT_RESTART:-1} -eq 1 ] ; then
-    echo " ****** Copy files on archive $ARCHIVE"
-    err=$(EFPUT_async ${putfiles} False "")
+    echo " ****** Copy files on archive $ARCHIVE (with option '$FTPUTOPT',and renamed with $EXPID and $INIDATE)"
+    err=$(EFPUT_async "${putfiles}" "$ARCHIVE" "$FTSERV_USER" "$ARCHIVE_USER" "True")
 else echo "WARNING : actually skipped" ; fi
 #
 echo " ****** Writing experiment configuration file ${EXPID}.conf "

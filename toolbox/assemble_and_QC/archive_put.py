@@ -12,6 +12,7 @@ import argparse
 import os
 import subprocess
 import getpass
+import sys
 
 from toolbox.assemble_and_QC.logger import get_logger, change_log_level, change_log_file
 from toolbox.assemble_and_QC.multiprocessing_interface import launch_several_processes
@@ -103,7 +104,7 @@ def do_transfer(files_list, mail=None, max_trials=5, ftuser=getpass.getuser(), f
             to_transfer = [f for f in tmp_to_transfer if f is not None]
 
         if len(to_transfer) > 0:
-            msg_content = "After {} transfer trials, transfer failure for the following files\n".format(trial) + \
+            msg_content = "After {} transfer trials, transfer failure for the following files from {}\n".format(trial, ftarchive) + \
                           "\n".join([" ".join(files_name) for files_name in to_transfer])
             subject = "Experiment {} - ftput fail - step {}".format(expid, step)
             send_mail(dest=mail, subject=subject, text=msg_content)
@@ -112,7 +113,7 @@ def do_transfer(files_list, mail=None, max_trials=5, ftuser=getpass.getuser(), f
         logger.info(msg_content)
 
         if len(to_transfer) > 0:
-            raise Exception("Could not put all files...")
+            sys.exit("Could not put all files...")
 
 
 if __name__ == "__main__":

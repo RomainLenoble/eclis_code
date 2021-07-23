@@ -32,7 +32,7 @@
    path_local=$2
    path_archive=$3
    file_get=$4
-   archive_user=${FTPUTOPT:-$USER}
+   archive_user=${ARCHIVE_USER}
    path_archive=$(echo ${path_archive} | sed s/'^\~\/'/"\~${archive_user}\/"/g)
    path_local=$(echo ${path_local} | sed s/'^\~\/'/"\~${USER}\/"/g)
 
@@ -113,7 +113,7 @@
    action=${8:-"ln -sf"}
    action_alt="cp -f"
 
-   archive_user=${FTPUTOPT:-$USER}
+   archive_user=${ARCHIVE_USER}
    path_archive=$(echo ${path_archive} | sed s/'^\~\/'/"\~${archive_user}\/"/g)
    path_local=$(echo ${path_local} | sed s/'^\~\/'/"\~${USER}\/"/g)
    path_ref_dir=$(echo ${path_ref_dir} | sed s/'^\~\/'/"\~${USER}\/"/g)
@@ -163,13 +163,13 @@
 # ===============================================================
   FILE_PATT () {
 # ======
-  # given that FORCING_NAME can now be machine:patt:cache_dir
-  # provides only the file_name pattern ie patt with directory removed
-  FORCING_NAME=$1
-  FORCING_FOLLOW=${FORCING_NAME#*:}
-  FORCING_PATH=${FORCING_FOLLOW%%"?"*}
-  FORCING_FILENAME=$(basename $FORCING_PATH)
-  echo $FORCING_FILENAME
+  # given that FNAME can now be machine:patt:cache_dir
+  # provides only the file_name with directory removed
+  NAME=$1
+  FOLLOW=${NAME#*"?"}
+  FPATH=${FOLLOW#*:}
+  FILENAME=$(basename $FPATH)
+  echo $FILENAME
    }
 
 # ===============================================================
@@ -178,11 +178,11 @@
 #          in this syntax only ${FDIRNAME}/$FFILENAME_PATT is mandatory
 #          by default FMACHINE is the local machine and ${FCACHE} is not searched for
 # ======
-   FORCING_NAME=$1
-   FORCING_FTEXP=$2
+   FNAME=$1
+   FORFTEXP=$2
    ACTUAL_YEAR=$3
    ACTUAL_MONTH=$4
-   FORCING_YEAR=$5
+   FYEAR=$5
    file_get=$6
    real_cache=true
    if [[ ! -z "$FNAME" ]] ; then
@@ -414,7 +414,7 @@
    export ECLIS_DEFAULT_SENDER="${USER}@meteo.fr"
    export ECLIS_SMTP="smtp.meteo.fr"
    export ECLIS_SEND_MAIL="False"
-   python $ECLIS/toolbox/assemble_and_QC/archive_get.py --files_list=${ftget_files} --expid=$EXPID --ftarchive=${archive_server} --archive_user=${ARCHIVE_USER:-FTPUTOPT}
+   python $ECLIS/toolbox/assemble_and_QC/archive_get.py --files_list=${ftget_files} --expid=$EXPID --ftarchive=${archive_server} --archive_user=${ARCHIVE_USER}
    err=$?
    return $err
 }

@@ -743,7 +743,6 @@ fi
   # Atm monthly boundary conditions are updated with a
   #    special executable file
   #
-<<<<<<< HEAD
   if [ $LATM -eq 1 ] ; then
     if [ $INTERNAL_LOOP -eq 1 ] ; then
        PATT="${FORCING_DIR}/BCOND/"$(FILE_PATT $BCOND) && cp $( FORCING "${PATT}" $YEAR $MONTH $YEAR_BCD ) Const.Clim
@@ -1053,7 +1052,7 @@ fi
   if [ $((10#${NEXTMONTH}%SAVE_PER)) -eq 1 ] ; then
     # If relevant and possible, complement arpege restart with surfex diags
     if [ $LATM -eq 1 -a  $LLSM -eq 1 -a ${ASCEXE:-no} != no ]  ; then
-            $ASCEXE $(printf "SFX+%04d.fa" $NSTOP) $RESTART/atm/$( SUBS ${ATMRESGEN} _DDDD_ ${NEXTRUNDATE})
+            $ASCEXE ${SFXOUTFAPATT/IECH/$NSTOP} $RESTART/atm/$( SUBS ${ATMRESGEN} _DDDD_ ${NEXTRUNDATE})
     fi
     cat ftputres.${RUNDATE} >> $FTEXP/ftputres.${RESDATE}
   fi
@@ -1099,7 +1098,7 @@ fi
            # Rename and mv SURFEX output files
            [ $LSFXPGD -eq 0 ]  && cp ${SFXTRES} $FTSFXOUT/$( SUBS ${SFXTRESGEN} _DDDD_ ${NEXTRUNDATE})
            if [ $LATM -eq 1 -a -z "$SFXOUTPATT" ] ; then
-              REDATE SFX+IECH.fa  ${FTSFXOUT}/"SFX"${EXPID}_DDDD_.fa $NFRSFXHIS $NSTOP \
+              REDATE ${SFXOUTFAPATT}  ${FTSFXOUT}/"SFX"${EXPID}_DDDD_.fa $NFRSFXHIS $NSTOP \
                $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
            else
               for f in $($LS $SFXOUTPATT 2>/dev/null) ; do
@@ -1112,7 +1111,7 @@ fi
      else
       if [ $LSFXIOS -eq 0 ] ; then
         # Discard Sfx outputs if not wished (either generally or only in spinup phase)
-        if [ $LATM -eq 1 ] ; then rm SFX+*
+        if [ $LATM -eq 1 ] ; then rm ${SFXOUTFAPATT/IECH/*}
         else for f in $($LS $SFXOUTPATT 2>/dev/null) ; do rm $f; done; fi
       fi
      fi
