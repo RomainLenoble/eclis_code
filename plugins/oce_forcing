@@ -37,7 +37,6 @@
 	[ -z $val ] && eval $var=$FORYEAR && eval val=\$$var
 	[ -z $val ] && echo " Must provide forcing evolution scenario as $yearp or FORYEAR" >&2 && err=1
     done
-echo "before cat FTFORCING="${FORCING:-$FTEXP/forcings}
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# Ocean forcing parameters

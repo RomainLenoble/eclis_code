@@ -158,7 +158,6 @@ echo " ****** Fetching namelists of biogeochemical model ******"
 cache_mess+=$(RECUPNAMELIST $TOPNAMREF $TOPNAM $RELDIR getnam)
 [ $LMBG -eq 1 ] && cache_mess+=$(RECUPNAMELIST $MBGNAMREF $MBGNAM $RELDIR getnam)
 [ $LCFC -eq 1 ] && cache_mess+=$(RECUPNAMELIST $CFCNAMREF $CFCNAM $RELDIR getnam)
-cache_mess+=$(RECUPNAMELIST $IOXNAMREF $IOXNAM $RELDIR getnam)
 
 EFGETNEW $PWD/getnam $ARCHIVE $err
 err=$?
@@ -179,16 +178,16 @@ if [ $LMBGREST -eq 1 ] ; then
   echo " ****** Copying Marine Biogeochemistry restart files on archive machine ******"
   manage_tar_restart $MBGRESGEN $OCEREST $OCE_PROCN_REGEXP "$OCE_REBUILD_ON_INSTALL" $NPROC_OCE mbg
   mbgrestart=$(SUBM $MBGRESGEN _DDDD_ ${INIDATE} _NUMPROC '')
-  PUTFOREIGN $mbgrestart $RESTART/mbg $MBGRESARCH $ARCHIVE putrest
-  err=$(EFPUT putrest no "" "FTPUT_ON_LOGIN" "echo 1")
+  PUTFOREIGN "$mbgrestart" "$RESTART/mbg" "$MBGRESARCH" "$ARCHIVE" "putall" "" "${asyncput_install_dir}"
 fi
 
 # Namelists are managed with the others at once
 echo " ****** Copying namelists of Marine Biogeochemistry component on archive machine ******"
-[ $LMBG -eq 1 ] && PUTFOREIGN $MBGNAM $RELDIR $OCEARCH $ARCHIVE putnam namelist.mbg
-[ $LCFC -eq 1 ] && PUTFOREIGN $CFCNAM $RELDIR $OCEARCH $ARCHIVE putnam namelist.cfc
-PUTFOREIGN $TOPNAM $RELDIR $OCEARCH $ARCHIVE putnam namelist.top
-err=$(EFPUT putnam no "" "FTPUT_ON_LOGIN" "echo 1")
+[ $LMBG -eq 1 ] && PUTFOREIGN $MBGNAM $RELDIR $OCEARCH $ARCHIVE putall namelist.mbg
+[ $LCFC -eq 1 ] && PUTFOREIGN $CFCNAM $RELDIR $OCEARCH $ARCHIVE putall namelist.cfc
+PUTFOREIGN $TOPNAM $RELDIR $OCEARCH $ARCHIVE putall namelist.top
+# on envoi un job pour restarts et namelists
+EFPUT_async "putall" "$ARCHIVE" "$FTSERV_USER" "$ARCHIVE_USER" "False" # pas completement optimal serait mieux de regrouper ca avec els autres restarts mais pas variemtn un soucis de fair eun job pour
 
 
 ###################################################
