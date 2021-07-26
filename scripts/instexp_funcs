@@ -847,6 +847,7 @@ EOF
 instexp_epilog ()
 {
 #
+echo $err
     if [[ "$err" -ne "0" ]] ; then
 	echo "!!!!!!!!!!!!!!! There are install issues to be solved !!!!!!!!!!!!!!!!!!!!!!"
 	if [ $LATM -eq 1 ] ; then 
@@ -916,11 +917,11 @@ delete_redundant_tar ()
     pattern=${RESGEN/_DDDD_/*}
     #
     pattern_tar=${pattern/_NUMPROC/}
-    nbtar=$(ls $pattern_tar | wc -w)
+    nbtar=$(ls $pattern_tar 2>/dev/null | wc -w)
     #
     pattern_pieces=${pattern/_NUMPROC/_*}
     pattern_pieces=${pattern_pieces/.tar/}
-    nbp=$(ls $pattern_pieces | wc -w)
+    nbp=$(ls $pattern_pieces 2>/dev/null | wc -w)
     [ $nbtar -eq 1 -a $nbp -gt 1 ] && rm $(ls $pattern_tar)
 }
 

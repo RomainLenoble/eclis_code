@@ -1103,7 +1103,7 @@ fi
 # TODO: Check if this is really the condition to be used...
 if [ ${do_install_restarts:-1} -eq 1 -a ${ARCHIVE_INIT_RESTART:-1} -eq 1 ] ; then
     echo " ****** Copy files on archive $ARCHIVE (with option '$FTPUTOPT',and renamed with $EXPID and $INIDATE)"
-    err=$(EFPUT_async "${putfiles}" "$ARCHIVE" "$FTSERV_USER" "$ARCHIVE_USER" "True")
+    EFPUT_async "${putfiles}" "$ARCHIVE" "$FTSERV_USER" "$ARCHIVE_USER" "True"
 else echo "WARNING : actually skipped" ; fi
 #
 echo " ****** Writing experiment configuration file ${EXPID}.conf "
