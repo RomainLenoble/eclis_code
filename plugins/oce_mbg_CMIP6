@@ -159,7 +159,7 @@ cache_mess+=$(RECUPNAMELIST $TOPNAMREF $TOPNAM $RELDIR getnam)
 [ $LMBG -eq 1 ] && cache_mess+=$(RECUPNAMELIST $MBGNAMREF $MBGNAM $RELDIR getnam)
 [ $LCFC -eq 1 ] && cache_mess+=$(RECUPNAMELIST $CFCNAMREF $CFCNAM $RELDIR getnam)
 
-EFGETNEW $PWD/getnam $ARCHIVE $err
+EFGETNEW $PWD/getnam
 err=$?
 [ $err -eq 1 ] && exit 1
 
@@ -172,7 +172,7 @@ if [ $LMBGREST -eq 1 ] ; then
 #
   echo " ****** Retrieving restarts for Marine Biogeochemistry component******"
   RECUPRESTART $MBGREST $RESTART/mbg $(SUBM $MBGRESGEN _DDDD_ ${INIDATE} _NUMPROC '') getrest
-  EFGETNEW $PWD/getrest $ARCHIVE $err
+  EFGETNEW $PWD/getrest
   err=$?
 
   echo " ****** Copying Marine Biogeochemistry restart files on archive machine ******"
@@ -187,7 +187,7 @@ echo " ****** Copying namelists of Marine Biogeochemistry component on archive m
 [ $LCFC -eq 1 ] && PUTFOREIGN $CFCNAM $RELDIR $OCEARCH $ARCHIVE putall namelist.cfc
 PUTFOREIGN $TOPNAM $RELDIR $OCEARCH $ARCHIVE putall namelist.top
 # on envoi un job pour restarts et namelists
-EFPUT_async "putall" "$ARCHIVE" "$FTSERV_USER" "$ARCHIVE_USER" "False" # pas completement optimal serait mieux de regrouper ca avec els autres restarts mais pas variemtn un soucis de fair eun job pour
+EFPUT_async "putall" "$ARCHIVE" "$ARCHIVE_USER" "False" # pas completement optimal serait mieux de regrouper ca avec els autres restarts mais pas variemtn un soucis de fair eun job pour
 
 
 ###################################################

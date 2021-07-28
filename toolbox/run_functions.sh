@@ -506,10 +506,9 @@
      filelist=$1
      archive_server=$2
      ftserv_user=$3
-     archive_user=$4
-     erase=${5:-False}
-     trials=${6:-0}
-     step=${7:-install}
+     erase=${4:-False}
+     trials=${5:-0}
+     step=${6:-install}
      maxtrials=5
      job=${DIR_LISTING}/ftput_${step}.$$.sh
      job_out=${DIR_LISTING}/ftput_${step}.$$.out
@@ -532,7 +531,6 @@ expid=${4}
 step=${5}
 archive=${6}
 ftserv_user=${7}
-archive_user=${8}
 
 module load python
 
@@ -542,12 +540,12 @@ export ECLIS_DEFAULT_SENDER="${USER}@meteo.fr"
 export ECLIS_SMTP="smtp.meteo.fr"
 export ECLIS_SEND_MAIL="False"
 
-python $ECLIS/toolbox/assemble_and_QC/archive_put.py ${listfiles} --remove_files=${remove} --max_trials=${max_trials} --expid=${expid} --step=${step} --ftarchive=${archive} --ftuser=${ftserv_user} --archive_user=${archive_user} -v
+python $ECLIS/toolbox/assemble_and_QC/archive_put.py ${listfiles} --remove_files=${remove} --max_trials=${max_trials} --expid=${expid} --step=${step} --ftarchive=${archive} --ftuser=${ftserv_user} -v
 
 EOJ_ftput_async
 
       echo "Asynchroneous put on ${archive_server}: output available in ${job_out} and error in ${job_err}"
-      sbatch --output=${job_out} --error=${job_err} $job ${filelist} ${erase} ${maxtrials} ${EXPID:-unknown} ${step} ${archive_server} ${ftserv_user} ${archive_user}
+      sbatch --output=${job_out} --error=${job_err} $job ${filelist} ${erase} ${maxtrials} ${EXPID:-unknown} ${step} ${archive_server} ${ftserv_user}
    fi
    }
 #

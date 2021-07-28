@@ -388,7 +388,6 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	OTHER_FILES="$OTHER_FILES_BASENAMES"
 	FTPUTOPT="$FTPUTOPT"
 	FTGETOPT="$FTGETOPT"
-	FTSERV_USER=${FTSERV_USER}
 	ARCHIVE_USER=${ARCHIVE_USER}
 	ARCHIVE=${ARCHIVE}
 	#
@@ -811,9 +810,9 @@ testing=${testing}
 verbose=${verbose}
 on_fly=${on_fly}
 user=${user:-$USER}
-ftserv_user=${FTSERV_USER:-$FTPUTOPT}
-archive_user=${ARCHIVE_USER:-$FTPUTOPT}
-archive_server=${ARCHIVE_SERVER:-"hendrix.meteo.fr"}
+ftserv_user=${ARCHIVE_USER}
+archive_user=${ARCHIVE_USER}
+archive_server=${ARCHIVE}
 RUNMAIL=${RUNMAIL}
 from_archive=${from_archive}
 input_dir=${IOXKEEPDIR}

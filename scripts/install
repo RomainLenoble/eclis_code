@@ -220,12 +220,9 @@ instexp_process_plugins
 SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
 ARCHIVING=${ARCHIVING:-BEFORE}
 RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12}
-MACH_NAMELIST=${MACH_NAMELIST:-"local"}
-MACH_RESTART=${MACH_RESTART:-${ARCHIVE}}
-FTSERV_USER=${FTSERV_USER:-$FTPUTOPT}
-FTSERV_USER=${FTSERV_USER:-$USER}
-ARCHIVE_USER=${ARCHIVE_USER:-$FTPUTOPT}
 ARCHIVE_USER=${ARCHIVE_USER:-$USER}
+FTPUTOPT=" -u $ARCHIVE_USER"
+FTGETOPT=" -u $ARCHIVE_USER"
 export ARCHIVE=${ARCHIVE:-hendrix.meteo.fr}
 
 WRK=$TMPDIR/eclis.$$ ; mkdir -p $WRK
@@ -260,7 +257,7 @@ CPLNAM=${CPLNAM:-namcouple}
 [ $LCPL -eq 1 ] && rm -f $RELDIR/$CPLNAM &&  cache_mess+=$(RECUPNAMELIST $CPLNAMREF $CPLNAM $RELDIR getnam)
 [ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  cache_mess+=$(RECUPNAMELIST $RIVNAMREF $RIVNAM $RELDIR getnam)
 
-EFGETNEW $PWD/getnam $ARCHIVE $err
+EFGETNEW $PWD/getnam
 err=$?
 [ $err -eq 1 ] && exit 1 # pas la peine d aller plus loin ca va planter dans les updatenam
 #
@@ -947,7 +944,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 #
 #
     
-    echo " ****** Retrieving restarts with options : '$FTGETOPT'"
+    echo " ****** Retrieving restarts "
 #
 #
     [ $LATM -eq 1 ]     && cache_mess+=$(RECUPRESTART "$ATMREST" "$RESTART/atm" "$(SUBS $ATMRESGEN _DDDD_ ${INIDATE})" "getrest")
@@ -969,7 +966,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
         [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && cache_mess+=$(RECUPRESTART "$CPLNISRES" "$RESTART/cpl" "$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" "getrest")
     fi
 
-    EFGETNEW $PWD/getrest $ARCHIVE $err
+    EFGETNEW $PWD/getrest
     err=$?
     [ $err -eq 1 ] && exit 1
 
@@ -989,7 +986,7 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
 	    fi
     fi
 #
-#    echo " ****** Preparing the copy of restarts to $ARCHIVE (with option '$FTPUTOPT',and renamed with $EXPID and $INIDATE) "
+#    echo " ****** Preparing the copy of restarts to $ARCHIVE (renamed with $EXPID and $INIDATE) "
 #
     [ $LATM -eq 1 ] && PUTFOREIGN "$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})" "$RESTART/atm" "$ATMRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
     if [ $LLSM -eq 1 ] ; then
@@ -1039,7 +1036,7 @@ else echo " ****** WARN : Skipping restarts install " ; fi
 #
 if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-${GEOM:-none}} ] ; then
     #
-    echo " ****** Retrieving and checking forcing files on ${MACH_FORCING} server for $INIDATE (including size)"
+    echo " ****** Retrieving and checking forcing files for $INIDATE (including size)"
     #
     > ftfor
     RECUPFORCING "$BCOND" "${FORCING_DIR}/BCOND" "${INIDATE:0:4}" "${INIDATE:4:2}" "$YEAR_BCD" "ftfor"
@@ -1047,7 +1044,7 @@ if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-${GEOM:-none}} ] ; th
         eval file_pattern=\${FOR$FOR} scen=\${YEAR_$FOR}
         RECUPFORCING "$file_pattern" "${FORCING_DIR}/$FOR" "${INIDATE:0:4}" "${INIDATE:4:2}" "$scen" "ftfor"
     done
-    err=$(EFGETNEW ftfor "$ARCHIVE" "$*" "$err" "$FTGET_ON_LOGIN")
+    EFGETNEW ftfor
     check_forcing_file BCOND "${FORCING_DIR}/BCOND/"$( FILE_PATT $BCOND ) $YEAR_BCD $INIDATE ${GEOMH:-$GEOM} >> $$.diag ; err=$(( err + $? ))
     for FOR in BCA ORA SDA SSA SUL VOL GHG ; do  # OZO not checked : too many configs
 	eval for_patt=\${FOR${FOR}} 
@@ -1102,8 +1099,8 @@ fi
 #
 # TODO: Check if this is really the condition to be used...
 if [ ${do_install_restarts:-1} -eq 1 -a ${ARCHIVE_INIT_RESTART:-1} -eq 1 ] ; then
-    echo " ****** Copy files on archive $ARCHIVE (with option '$FTPUTOPT',and renamed with $EXPID and $INIDATE)"
-    EFPUT_async "${putfiles}" "$ARCHIVE" "$FTSERV_USER" "$ARCHIVE_USER" "True"
+    echo " ****** Copy files on archive $ARCHIVE (USER:$ARCHIVE_USER, and renamed with $EXPID and $INIDATE)"
+    EFPUT_async "${putfiles}" "$ARCHIVE" "$ARCHIVE_USER" "True"
 else echo "WARNING : actually skipped" ; fi
 #
 echo " ****** Writing experiment configuration file ${EXPID}.conf "
