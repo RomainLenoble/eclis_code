@@ -50,7 +50,6 @@
    file_local=$2
    archive_server=$3
    file_get=$4
-
    case ${archive_server} in
        local|`uname -n`) echo "Could not find the file ${file_archive} on the current server" ; export err=1 ;;
        $ARCHIVE|hendrix|hendrix.meteo.fr) echo ${file_archive} ${file_local} >> ${file_get} ;;
@@ -259,6 +258,7 @@
        RFILENAME=$(basename $RPATH)
        if [ "$RNAME" == "$RCACHE" ] ; then
           real_cache=False
+          RCACHE=$RFTDIR 
        fi
        mkdir -p $RFTDIR || echo "Warning can not write on $RFTDIR"
        if [ $real_cache == "True" ] ; then
@@ -406,8 +406,6 @@
   EFGETNEW () {
 # =====
    ftget_files=$1
-   archive_server=$2
-   err=$3
 
    module load python > /dev/null 2>&1
    export PYTHONPATH=${PYTHONPATH}:${ECLIS}
