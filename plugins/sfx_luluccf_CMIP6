@@ -57,9 +57,10 @@ then
        ln -sf $( FORCING "$FORCING_DIR/LUC/"$(FILE_PATT $FORLUC) ${YEAR} ${MM} ${YEARSFXLUC} )   PGD.fa # linking new PGD within run folder
     else
 #MTOOL include files=cnrm-cm.loop_begin
-    ln -sf $( FORCING "$FORCING_DIR/LUC/"$(FILE_PATT $FORLUC) ${YEAR} ${MM} ${YEARSFXLUC} )   PGD.fa # linking new PGD within run folder
+      ln -sf $( FORCING "$FORCING_DIR/LUC/"$(FILE_PATT $FORLUC) ${YEAR} ${MM} ${YEARSFXLUC} )   PGD.fa # linking new PGD within run folder
 #MTOOL include files=cnrm-cm.loop_end
 #MTOOL include=cnrm-cm.date
+#   fi
 fi
 
 #==============================

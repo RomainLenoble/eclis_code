@@ -155,9 +155,9 @@ EOF
 
 echo " ****** Fetching namelists of biogeochemical model ******"
 > getnam
-cache_mess+=$(RECUPNAMELIST $TOPNAMREF $TOPNAM $RELDIR getnam)
-[ $LMBG -eq 1 ] && cache_mess+=$(RECUPNAMELIST $MBGNAMREF $MBGNAM $RELDIR getnam)
-[ $LCFC -eq 1 ] && cache_mess+=$(RECUPNAMELIST $CFCNAMREF $CFCNAM $RELDIR getnam)
+RECUPNAMELIST $TOPNAMREF $TOPNAM $RELDIR getnam
+[ $LMBG -eq 1 ] && RECUPNAMELIST $MBGNAMREF $MBGNAM $RELDIR getnam
+[ $LCFC -eq 1 ] && RECUPNAMELIST $CFCNAMREF $CFCNAM $RELDIR getnam
 
 EFGETNEW $PWD/getnam
 err=$?
