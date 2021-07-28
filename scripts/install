@@ -247,15 +247,15 @@ CPLNAM=${CPLNAM:-namcouple}
 [ "$IOSNAMREF" -a -z "$IOSNAM" ] &&  IOSNAM=iodef.xml
 
 > getnam
-[ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  cache_mess+=$(RECUPNAMELIST $ATMNAMREF $ATMNAM $RELDIR getnam)
-[ $LLSM -eq 1 ] && rm -f $RELDIR/$SFXNAM &&  cache_mess+=$(RECUPNAMELIST $SFXNAMREF $SFXNAM $RELDIR getnam)
-[ $LOCE -eq 1 ] && rm -f $RELDIR/$OCENAM &&  cache_mess+=$(RECUPNAMELIST $OCENAMREF $OCENAM $RELDIR getnam)
-[ $IOSNAMREF  ] && rm -f $RELDIR/$IOSNAM &&  cache_mess+=$(RECUPNAMELIST $IOSNAMREF $IOSNAM $RELDIR getnam)
-[ $IOXNAMREF  ] && rm -f $RELDIR/$IOXNAM &&  cache_mess+=$(RECUPNAMELIST $IOXNAMREF $IOXNAM $RELDIR getnam)
-[ $LNIS -eq 1 ] && rm -f $RELDIR/$NISNAM &&  cache_mess+=$(RECUPNAMELIST $NISNAMREF $NISNAM $RELDIR getnam)
-[ $LICE -eq 1 ] && rm -f $RELDIR/$ICENAM &&  cache_mess+=$(RECUPNAMELIST $ICENAMREF $ICENAM $RELDIR getnam)
-[ $LCPL -eq 1 ] && rm -f $RELDIR/$CPLNAM &&  cache_mess+=$(RECUPNAMELIST $CPLNAMREF $CPLNAM $RELDIR getnam)
-[ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  cache_mess+=$(RECUPNAMELIST $RIVNAMREF $RIVNAM $RELDIR getnam)
+[ $LATM -eq 1 ] && rm -f $RELDIR/$ATMNAM &&  RECUPNAMELIST $ATMNAMREF $ATMNAM $RELDIR getnam
+[ $LLSM -eq 1 ] && rm -f $RELDIR/$SFXNAM &&  RECUPNAMELIST $SFXNAMREF $SFXNAM $RELDIR getnam
+[ $LOCE -eq 1 ] && rm -f $RELDIR/$OCENAM &&  RECUPNAMELIST $OCENAMREF $OCENAM $RELDIR getnam
+[ $IOSNAMREF  ] && rm -f $RELDIR/$IOSNAM &&  RECUPNAMELIST $IOSNAMREF $IOSNAM $RELDIR getnam
+[ $IOXNAMREF  ] && rm -f $RELDIR/$IOXNAM &&  RECUPNAMELIST $IOXNAMREF $IOXNAM $RELDIR getnam
+[ $LNIS -eq 1 ] && rm -f $RELDIR/$NISNAM &&  RECUPNAMELIST $NISNAMREF $NISNAM $RELDIR getnam
+[ $LICE -eq 1 ] && rm -f $RELDIR/$ICENAM &&  RECUPNAMELIST $ICENAMREF $ICENAM $RELDIR getnam
+[ $LCPL -eq 1 ] && rm -f $RELDIR/$CPLNAM &&  RECUPNAMELIST $CPLNAMREF $CPLNAM $RELDIR getnam
+[ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  RECUPNAMELIST $RIVNAMREF $RIVNAM $RELDIR getnam
 
 EFGETNEW $PWD/getnam
 err=$?
@@ -947,23 +947,23 @@ if [ ${do_install_restarts:-1} -eq 1 ] ; then
     echo " ****** Retrieving restarts "
 #
 #
-    [ $LATM -eq 1 ]     && cache_mess+=$(RECUPRESTART "$ATMREST" "$RESTART/atm" "$(SUBS $ATMRESGEN _DDDD_ ${INIDATE})" "getrest")
-    [ $LOCEREST -eq 1 ] && cache_mess+=$(RECUPRESTART "$OCEREST" "$RESTART/oce" "$(SUBM $OCERESGEN _DDDD_ ${INIDATE} _NUMPROC '')" "getrest")
+    [ $LATM -eq 1 ]     && RECUPRESTART "$ATMREST" "$RESTART/atm" "$(SUBS $ATMRESGEN _DDDD_ ${INIDATE})" "getrest"
+    [ $LOCEREST -eq 1 ] && RECUPRESTART "$OCEREST" "$RESTART/oce" "$(SUBM $OCERESGEN _DDDD_ ${INIDATE} _NUMPROC '')" "getrest"
     if [ $LLSM == 1 ] ; then
 	    rm -f  $RESTART/sfx/$SFXPGDIN  $RESTART/sfx/SFXREST
-	    cache_mess+=(RECUPRESTART "$SFXREST" "$RESTART/sfx" "SFXREST" "getrest")
-	    cache_mess+=$(RECUPRESTART "$SFXPGD" "$RESTART/sfx" "$SFXPGDIN" "getrest")
+	    RECUPRESTART "$SFXREST" "$RESTART/sfx" "SFXREST" "getrest"
+	    RECUPRESTART "$SFXPGD" "$RESTART/sfx" "$SFXPGDIN" "getrest"
     fi
-    [ $LICEREST -eq 1 ] && cache_mess+=$(RECUPRESTART "$ICEREST" "$RESTART/ice" "$(SUBM $ICERESGEN _DDDD_ ${INIDATE} _NUMPROC '')" "getrest")
-    [ $LRIV -eq 1 ]     && cache_mess+=$(RECUPRESTART "$RIVREST" "$RESTART/riv" "$(SUBS $RIVRESGEN _DDDD_ ${INIDATE})" "getrest")
-    [ $LNISREST -eq 1 ] && cache_mess+=$(RECUPRESTART "$NISREST" "$RESTART/nis" "$(SUBM $NISRESGEN _DDDD_ ${INIDATE} _NUMPROC '')" "getrest")
+    [ $LICEREST -eq 1 ] && RECUPRESTART "$ICEREST" "$RESTART/ice" "$(SUBM $ICERESGEN _DDDD_ ${INIDATE} _NUMPROC '')" "getrest"
+    [ $LRIV -eq 1 ]     && RECUPRESTART "$RIVREST" "$RESTART/riv" "$(SUBS $RIVRESGEN _DDDD_ ${INIDATE})" "getrest"
+    [ $LNISREST -eq 1 ] && RECUPRESTART "$NISREST" "$RESTART/nis" "$(SUBM $NISRESGEN _DDDD_ ${INIDATE} _NUMPROC '')" "getrest"
     if [ $LCPL -eq 1 ] ; then 
-        [ $LATM -eq 1 ] && cache_mess+=$(RECUPRESTART "$CPLATMRES" "$RESTART/cpl" "$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" "getrest")
-        [ $LLSM -eq 1 ] && [ "$CPLLSMRESGEN" ] && cache_mess+=$("RECUPRESTART" "$CPLLSMRES" "$RESTART/cpl" "$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE})" "getrest")
-        [ $LOCE -eq 1 ] && cache_mess+=$(RECUPRESTART "$CPLOCERES" "$RESTART/cpl" "$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" "getrest")
-        [ $LICE -eq 1 ] && [ "$CPLICERESGEN" ] && cache_mess+=$(RECUPRESTART "$CPLICERES" "$RESTART/cpl" "$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE})" "getrest")
-        [ $LRIV -eq 1 ] && [ "$CPLRIVRESGEN" ] && cache_mess+=$(RECUPRESTART "$CPLRIVRES" "$RESTART/cpl" "$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" "getrest")
-        [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && cache_mess+=$(RECUPRESTART "$CPLNISRES" "$RESTART/cpl" "$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" "getrest")
+        [ $LATM -eq 1 ] && RECUPRESTART "$CPLATMRES" "$RESTART/cpl" "$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" "getrest"
+        [ $LLSM -eq 1 ] && [ "$CPLLSMRESGEN" ] && RECUPRESTART "$CPLLSMRES" "$RESTART/cpl" "$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE})" "getrest"
+        [ $LOCE -eq 1 ] && RECUPRESTART "$CPLOCERES" "$RESTART/cpl" "$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" "getrest"
+        [ $LICE -eq 1 ] && [ "$CPLICERESGEN" ] && RECUPRESTART "$CPLICERES" "$RESTART/cpl" "$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE})" "getrest"
+        [ $LRIV -eq 1 ] && [ "$CPLRIVRESGEN" ] && RECUPRESTART "$CPLRIVRES" "$RESTART/cpl" "$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" "getrest"
+        [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && RECUPRESTART "$CPLNISRES" "$RESTART/cpl" "$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" "getrest"
     fi
 
     EFGETNEW $PWD/getrest
