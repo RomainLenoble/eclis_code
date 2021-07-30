@@ -162,45 +162,45 @@ if [ [this:skipstep1] -eq 0 ] ; then
 # rm -rf !(restart)  # Nuisible pour le cas des plugins
 
 rm -f ftres ftfor ${FTEXP}/ftputice.${RESDATE} ${FTEXP}/ftputriv.${RESDATE} ${FTEXP}/ftputres.${RESDATE} ${FTEXP}/ftputnis.${RESDATE}
-[ $LATM -eq 1 ] && RECUPRESTART "${ATMRESARCH}/$( SUBS ${ATMRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/atm" "$( SUBS ${ATMRESGEN} _DDDD_ ${RESDATE} )" "ftres"
+[ $LATM -eq 1 ] && RECUPRESTART "${ARCHIVE}:${ATMRESARCH}/$( SUBS ${ATMRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/atm" "$( SUBS ${ATMRESGEN} _DDDD_ ${RESDATE} )" "ftres"
 if [ $LLSM -eq 1 ] ; then
   if [ $LSFXPGD -eq 0 ] ; then
-   RECUPRESTART "${SFXRESARCH}/$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/sfx" "$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE})" "ftres"
-   RECUPRESTART "${SFXRESARCH}/$( SUBS ${SFXTRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/sfx" "$( SUBS ${SFXTRESGEN} _DDDD_ ${RESDATE})" "ftres"
+   RECUPRESTART "${ARCHIVE}:${SFXRESARCH}/$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/sfx" "$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE})" "ftres"
+   RECUPRESTART "${ARCHIVE}:${SFXRESARCH}/$( SUBS ${SFXTRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/sfx" "$( SUBS ${SFXTRESGEN} _DDDD_ ${RESDATE})" "ftres"
   else
-   RECUPRESTART "${SFXRESARCH}/$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE} ).gz" "${RESTART}/sfx" "$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE}).gz" "ftres"
-   RECUPRESTART "${SFXRESARCH}/${SFXPGDIN}.gz" "${RESTART}/sfx" "${SFXPGDIN}.gz" "$RESTART" "${RESTART_REF_DIR}" "ftres"
+   RECUPRESTART "${ARCHIVE}:${SFXRESARCH}/$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE} ).gz" "${RESTART}/sfx" "$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE}).gz" "ftres"
+   RECUPRESTART "${ARCHIVE}:${SFXRESARCH}/${SFXPGDIN}.gz" "${RESTART}/sfx" "${SFXPGDIN}.gz" "ftres"
  fi
 fi
 if [ $LOCE -eq 1 ] && [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
-  RECUPRESTART "${OCERESARCH}/$( SUBS ${OCERESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/oce" "$( SUBS ${OCERESGEN} _DDDD_ ${RESDATE})" "ftres" "_NUMPROC" "_$NPROC_OCE"
+  RECUPRESTART "${ARCHIVE}:${OCERESARCH}/$( SUBS ${OCERESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/oce" "$( SUBS ${OCERESGEN} _DDDD_ ${RESDATE})" "ftres" "_NUMPROC" "_$NPROC_OCE"
 fi
 if [ $LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
-  RECUPRESTART "${ICERESARCH}/$( SUBS ${ICERESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/ice" "$( SUBS ${ICERESGEN} _DDDD_ ${RESDATE})" "_NUMPROC" "_$NPROC_OCE"
+  RECUPRESTART "${ARCHIVE}:${ICERESARCH}/$( SUBS ${ICERESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/ice" "$( SUBS ${ICERESGEN} _DDDD_ ${RESDATE})" "ftres" "_NUMPROC" "_$NPROC_OCE"
 fi
-[ $LRIV -eq 1 ] && RECUPRESTART "${RIVRESARCH}/$( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE})" "${RESTART}/riv" "$( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE})" "ftres"
+[ $LRIV -eq 1 ] && RECUPRESTART "${ARCHIVE}:${RIVRESARCH}/$( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE})" "${RESTART}/riv" "$( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE})" "ftres"
 if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RESDATE -gt $INIDATE ] && [ $NISRESIN ]; then
   if [ $NISTAR -eq 1  ] ; then
     # A dirty trick for coping with AGRIF being NIS
     nproc=$NPROC_NIS ; [ $nproc -eq 0 ] && nproc=$NPROC_OCE
-    RECUPRESTART "${NISRESARCH}/$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/nis" "$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE})" "ftres" "_NUMPROC" "_${nproc}"
+    RECUPRESTART "${ARCHIVE}:${NISRESARCH}/$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/nis" "$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE})" "ftres" "_NUMPROC" "_${nproc}"
   else
-    RECUPRESTART "${NISRESARCH}/$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/nis" "$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )" "ftres"
+    RECUPRESTART "${ARCHIVE}:${NISRESARCH}/$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/nis" "$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )" "ftres"
   fi
 fi
 if [ $LCPL -eq 1 ] ; then
    [ $LATM -eq 1 ] && [ "$CPLATMRESGEN" ] && \
-      RECUPRESTART "${CPLRESARCH}/$( SUBS ${CPLATMRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/cpl" "$( SUBS ${CPLATMRESGEN} _DDDD_ ${RESDATE} )" "ftres"
+      RECUPRESTART "${ARCHIVE}:${CPLRESARCH}/$( SUBS ${CPLATMRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/cpl" "$( SUBS ${CPLATMRESGEN} _DDDD_ ${RESDATE} )" "ftres"
    [ $LLSM -eq 1 ] && [ "$CPLLSMRESGEN" ] && \
-      RECUPRESTART "${CPLRESARCH}/$( SUBS ${CPLLSMRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/cpl" "$( SUBS ${CPLLSMRESGEN} _DDDD_ ${RESDATE} )" "ftres"
+      RECUPRESTART "${ARCHIVE}:${CPLRESARCH}/$( SUBS ${CPLLSMRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/cpl" "$( SUBS ${CPLLSMRESGEN} _DDDD_ ${RESDATE} )" "ftres"
    [ $LOCE -eq 1 ] && \
-      RECUPRESTART "${CPLRESARCH}/$( SUBS ${CPLOCERESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/cpl" "$( SUBS ${CPLOCERESGEN} _DDDD_ ${RESDATE} )" "ftres"
+      RECUPRESTART "${ARCHIVE}:${CPLRESARCH}/$( SUBS ${CPLOCERESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/cpl" "$( SUBS ${CPLOCERESGEN} _DDDD_ ${RESDATE} )" "ftres"
    [ $LICE -eq 1 ] && [ "$CPLICERESGEN" ] && \
-      RECUPRESTART "${CPLRESARCH}/$( SUBS ${CPLICERESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/cpl" "$( SUBS ${CPLICERESGEN} _DDDD_ ${RESDATE} )" "ftres"
+      RECUPRESTART "${ARCHIVE}:${CPLRESARCH}/$( SUBS ${CPLICERESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/cpl" "$( SUBS ${CPLICERESGEN} _DDDD_ ${RESDATE} )" "ftres"
    [ $LRIV -eq 1 ] && [ "$CPLRIVRESGEN" ] && \
-      RECUPRESTART "${CPLRESARCH}/$( SUBS ${CPLRIVRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/cpl" "$( SUBS ${CPLRIVRESGEN} _DDDD_ ${RESDATE} )" "ftres"
+      RECUPRESTART "${ARCHIVE}:${CPLRESARCH}/$( SUBS ${CPLRIVRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/cpl" "$( SUBS ${CPLRIVRESGEN} _DDDD_ ${RESDATE} )" "ftres"
    [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && \
-      RECUPRESTART "${CPLRESARCH}/$( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/cpl" "$( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE} )" "ftres"
+      RECUPRESTART "${ARCHIVE}:${CPLRESARCH}/$( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/cpl" "$( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE} )" "ftres"
 fi
 
 if [ $LIOXOUT -eq 1 ] ; then
@@ -210,7 +210,7 @@ if [ $LIOXOUT -eq 1 ] ; then
      # Incremental mode
      # Get Xios restart
      [ $LIOXREST -eq 1 -o $RESDATE -gt $INIDATE ] && \
-         RECUPRESTART "${CPLRESARCH}/$( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/iox" "$( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE} )" "ftres"
+         RECUPRESTART "${ARCHIVE}:${CPLRESARCH}/$( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/iox" "$( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE} )" "ftres"
      #
      # Get backup-ed Xios incremental files if needed (i.e. no file available locally)
      # and relevant (i.e. last backup date >= RESDATE)
@@ -1048,7 +1048,7 @@ fi
     fi
   fi
   # Only save on cougar one out of $SAVE_PER restart files
-  if [ $((10#${NEXTMONTH}%SAVE_PER)) -eq 1 ] ; then
+  if [ $((10#${NEXTMONTH}%SAVE_PER)) -eq 1 -o $SAVE_PER -eq 1 -o ${AT_END} -eq 1] ; then
     # If relevant and possible, complement arpege restart with surfex diags
     if [ $LATM -eq 1 -a  $LLSM -eq 1 -a ${ASCEXE:-no} != no ]  ; then
             $ASCEXE ${SFXOUTFAPATT/IECH/$NSTOP} $RESTART/atm/$( SUBS ${ATMRESGEN} _DDDD_ ${NEXTRUNDATE})
@@ -1567,21 +1567,21 @@ if [ $LIOXOUT -eq 1 ] ; then
   if [ ${LIOXSAFE:-0} -ne 1 ] ; then
     if [ $JENDDATEFF_RUN ] ; then
       if [ $exec_error -eq 0 ] ; then
-        if [ -d ${IOXDIR}.$RUNDATE ] ; then
+        if [ -d ${IOXDIR}.$RESDATE ] ; then
           #
           if [ ${LIOXPUT:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then
-            time python $HOM_TOOL/pcif.py ${IOXDIR}.$RUNDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix.meteo.fr} 1 $RERUN || ERROR
+            time python $HOM_TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix.meteo.fr} 1 $RERUN || ERROR
             python $HOM_TOOL/clean_index.py [DIRREL]/iox_index
             LBACKUP_TS=$(LIOXSAVE $INIDATE $RUNDATE $NMONTH $IOXSAVEPER)
             [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $JENDDATEFF_RUN >> [DIRREL]/iox_backups
           fi
           if [ $LIOXKEEP -eq 1 ] ; then
-             cfiles=${IOXDIR}.$RUNDATE/complete_files
+             cfiles=${IOXDIR}.$RESDATE/complete_files
              if [ -s $cfiles ] ; then
-               while read file ; do mv ${IOXDIR}.$RUNDATE/$file $IOXKEEPDIR ; done < $cfiles
+               while read file ; do mv ${IOXDIR}.$RESDATE/$file $IOXKEEPDIR ; done < $cfiles
             fi
           fi
-          rm -fR ${IOXDIR?}.$RUNDATE
+          rm -fR ${IOXDIR?}.$RESDATE
         fi
       else
         # When using incremental XIos outputs, cannot tell from outputs that a crashed run is OK for outputs
