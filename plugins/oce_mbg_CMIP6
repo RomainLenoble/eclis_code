@@ -163,23 +163,25 @@ EFGETNEW $PWD/getnam
 err=$?
 [ $err -eq 1 ] && exit 1
 
-echo " ****** Creating directories needed on FTDIR for Marine Biogeochemistry component ****** "
-mkdir -p $RESTART/mbg && rm -f $RESTART/mbg/*
+if [ ${do_install_restarts:-1} -eq 1 ] ; then
+  echo " ****** Creating directories needed on FTDIR for Marine Biogeochemistry component ****** "
+  mkdir -p $RESTART/mbg && rm -f $RESTART/mbg/*
 
 # If one start from previous run:
 >getrest
 if [ $LMBGREST -eq 1 ] ; then
 #
   echo " ****** Retrieving restarts for Marine Biogeochemistry component******"
-  RECUPRESTART $MBGREST $RESTART/mbg $(SUBM $MBGRESGEN _DDDD_ ${INIDATE} _NUMPROC '') getrest
+  RECUPRESTART "$MBGREST" "$RESTART/mbg" "$(SUBM $MBGRESGEN _DDDD_ ${INIDATE} _NUMPROC '' )" "getrest"
   EFGETNEW $PWD/getrest
   err=$?
 
   echo " ****** Copying Marine Biogeochemistry restart files on archive machine ******"
-  manage_tar_restart $MBGRESGEN $OCEREST $OCE_PROCN_REGEXP "$OCE_REBUILD_ON_INSTALL" $NPROC_OCE mbg
+  manage_tar_restart $MBGRESGEN $MBGREST $OCE_PROCN_REGEXP "$OCE_REBUILD_ON_INSTALL" "$NPROC_OCE" "mbg"
   mbgrestart=$(SUBM $MBGRESGEN _DDDD_ ${INIDATE} _NUMPROC '')
   PUTFOREIGN "$mbgrestart" "$RESTART/mbg" "$MBGRESARCH" "$ARCHIVE" "putall" "" "${asyncput_install_dir}"
 fi
+fi # fin de skip install_restart
 
 # Namelists are managed with the others at once
 echo " ****** Copying namelists of Marine Biogeochemistry component on archive machine ******"
@@ -310,23 +312,22 @@ fi
 # Ensures some cleaning consistently with the main scripts
 #-------------------------------------------------------------------------
 if [ $LOFF -eq 0 ]; then
-  if [ $((10#$MONTH%SAVE_PER)) -ne 1 -a $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -gt 0 ]
+  if [ $INTERNAL_LOOP -eq 1 -a ${AT_END} -eq 0 -a $((10#${NEXTMONTH}%SAVE_PER)) -ne 1 -a $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -eq 0 ]
   then
     rm -f $RESTART/mbg/$(SUBM ${MBGRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "*" "\.tar\$" "" ) && \
     rm -f $RESTART/mbg/$(SUBM ${MBGRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "")
   fi
-fi
+
 
 #-------------------------------------------------------------------------
 # move or copy output restarts to FTEXP and prepare directives for saving 
 # them on ARCHIVE machine
 #--------------------------------------------------------------------------
 #
-if [ $LOFF -eq 0 ]; then
   cat /dev/null > ftputres.${RUNDATE}
   TOPUT noop $RESTART/mbg/${MBGRESG} "" "$MBGRESARCH" ftputres.${RUNDATE}
   # Only save on cougar one out of $SAVE_PER restart files:
-  [ $((10#$MONTH%SAVE_PER)) -eq 0 ] && cat ftputres.${RUNDATE} >> $FTEXP/ftputres.${RUNDATE}
+  [ $((10#$NEXTMONTH%SAVE_PER)) -eq 1 -o $SAVE_PER -eq 1 ] && cat ftputres.${RUNDATE} >> $FTEXP/ftputres.${RESDATE}
 fi
 
 # collecting namelist out of the collect function:

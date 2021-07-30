@@ -62,6 +62,7 @@ then
         ! readlink -e CO2 && ERROR
 #MTOOL include files=cnrm-cm.loop_end
 #MTOOL include files=cnrm-cm.date
+    fi
 fi
 ##
 ##
