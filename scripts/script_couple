@@ -1048,7 +1048,7 @@ fi
     fi
   fi
   # Only save on cougar one out of $SAVE_PER restart files
-  if [ $((10#${NEXTMONTH}%SAVE_PER)) -eq 1 -o $SAVE_PER -eq 1 -o ${AT_END} -eq 1] ; then
+  if [ $((10#${NEXTMONTH}%SAVE_PER)) -eq 1 -o $SAVE_PER -eq 1 -o ${AT_END} -eq 1 ] ; then
     # If relevant and possible, complement arpege restart with surfex diags
     if [ $LATM -eq 1 -a  $LLSM -eq 1 -a ${ASCEXE:-no} != no ]  ; then
             $ASCEXE ${SFXOUTFAPATT/IECH/$NSTOP} $RESTART/atm/$( SUBS ${ATMRESGEN} _DDDD_ ${NEXTRUNDATE})
@@ -1372,8 +1372,8 @@ if [ $ARCHIVING = DURING ] ; then
             cp $RELDIR/${EXPID}_his $RELDIR/${EXPID}.conf $DIR_LISTING
             ( cd $DIR_LISTING ; t=$EXPID.listings.[DATE].tgz ;
                rm -f $t ; tar -czf $t * ;  $FTPUT $t $EXPARCHDIR/$t ; rm $t ; )
-            [ $NEXTEXP != no ] && relan ${NEXTEXP}
-            [ "$EXP_END_CMD" ] && eval $EXP_END_CMD
+            [ $NEXTEXP != no ] && relan ${NEXTEXP} || true
+            [ "$EXP_END_CMD" ] && eval $EXP_END_CMD || true
         fi
      fi
   fi

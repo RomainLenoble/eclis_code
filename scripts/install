@@ -166,6 +166,11 @@ LATMIOS=${LATMIOS:-$LSFXIOS}
 
 instexp_prolog script_couple $*
 
+ARCHIVE_INIT_RESTART=${ARCHIVE_INIT_RESTART:-1}
+do_install_restarts=${do_install_restarts:-1}
+[ $ARCHIVE_INIT_RESTART -eq 0 -a $do_install_restarts -eq 0 ] && echo "not possible to use -nrst option when ARCHIVE_INIT_RESTART has been set to 0" && exit 1
+
+
 if [ ${LDR:=0} -ne 0 ]; then
     if [ "$HOMEDR" ] ; then
 	HDR=$RELDIR/home_data_request.txt
@@ -927,7 +932,7 @@ putfiles=${FTEXP}/putfiles
 > ${putfiles}
 
 #
-if [ ${do_install_restarts:-1} -eq 1 ] ; then
+if [ ${do_install_restarts} -eq 1 ] ; then
     echo -e " ****** Creating restart directories needed on "
     echo -e " ****** \t$RESTART"
 #
@@ -1048,11 +1053,13 @@ if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-${GEOM:-none}} ] ; th
     check_forcing_file BCOND "${FORCING_DIR}/BCOND/"$( FILE_PATT $BCOND ) $YEAR_BCD $INIDATE ${GEOMH:-$GEOM} >> $$.diag ; err=$(( err + $? ))
     for FOR in BCA ORA SDA SSA SUL VOL GHG ; do  # OZO not checked : too many configs
 	eval for_patt=\${FOR${FOR}} 
-        eval file_pattern=$( FILE_PATT $for_patt ) scen=\${YEAR_$FOR} local_dir=${FORCING_DIR}/$FOR
-	if [ ! -z "$file_pattern" ] ; then
+        if [ ! -z "$for_patt" ] ; then
+          eval file_pattern=$( FILE_PATT $for_patt ) scen=\${YEAR_$FOR} local_dir=${FORCING_DIR}/$FOR
+	  if [ ! -z "$file_pattern" ] ; then
 	    check_forcing_file "$FOR" "${local_dir}/$file_pattern" "$scen" $INIDATE ${GEOMH:-$GEOM} >> $$.diag
 	    err=$(( $err + $? ))
-	fi
+	  fi
+        fi
     done
     # Atmospheric forcing (for SFX or Nemo) not checked, because it is on cougar -> more complex
 fi
@@ -1098,7 +1105,7 @@ fi
 [ ! -z $param_file ] && PUTFOREIGN "$(basename $param_file)" "$(dirname $param_file)" "$PARAMDIRARCH" "$ARCHIVE" "${putfiles}" "param_${EXPID}" "${asyncput_install_dir}"
 #
 # TODO: Check if this is really the condition to be used...
-if [ ${do_install_restarts:-1} -eq 1 -a ${ARCHIVE_INIT_RESTART:-1} -eq 1 ] ; then
+if [ ${do_install_restarts} -eq 1 -a ${ARCHIVE_INIT_RESTART} -eq 1 ] ; then
     echo " ****** Copy files on archive $ARCHIVE (USER:$ARCHIVE_USER, and renamed with $EXPID and $INIDATE)"
     EFPUT_async "${putfiles}" "$ARCHIVE" "$ARCHIVE_USER" "True"
 else echo "WARNING : actually skipped" ; fi
