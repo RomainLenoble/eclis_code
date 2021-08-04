@@ -6,10 +6,11 @@
 #SBATCH --time=[this:elaps]
 #SBATCH --mem=[this:mem]
 #SBATCH --exclusive
-#SBATCH --export=ALL
+#SBATCH --export=NONE    
 #SBATCH --partition=[this:queue]
 #SBATCH --qos=[this:qos]
 #SBATCH --no-requeue
+##### !!! export=NONE changed from export=ALL to avoid spurious user effects
 module() { eval `/usr/bin/modulecmd bash $*`; }
 
 module purge
