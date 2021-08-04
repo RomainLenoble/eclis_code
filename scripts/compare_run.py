@@ -28,10 +28,9 @@ parser.add_argument("-u", "--user", type=str, help="User name which has done all
 parser.add_argument("-u1", "--user1", type=str, help="User name which has done ref simulation (in case different from test simulation)")
 parser.add_argument("-u2", "--user2", type=str, help="User name which has done tested simulation (in case different from ref simulation)")
 parser.add_argument("-v", "--verbose", help="Use verbose mode", action="store_true")
-parser.add_argument("-r", "--restart", type=int, help="Test restart")
-parser.add_argument("-o", "--output", type=int, help="Test output")
-
-
+parser.add_argument("-r", "--restart", type=int, help="Test restart 0/1 default 1", default=1)
+parser.add_argument("-o", "--output", type=int, help="Test output 0/1 default 1", default=1)
+parser.add_argument("-s", "--summarize", help="Summarize tests by a simple integer 1 for high similarity 0 if not", action="store_true", default=False)
 
 class CMFilesError(Exception):
     def __init__(self, value):
@@ -51,6 +50,7 @@ class CMFilesError(Exception):
 args = parser.parse_args()
 
 
+
 # ----------------
 # Activate logging
 # ----------------
@@ -61,6 +61,8 @@ if verbose:
     change_log_level("debug")
 else:
     change_log_level("info")
+if args.summarize :
+    change_log_level("critical")
 logger = get_logger()
 
 
@@ -95,10 +97,10 @@ HOME = os.path.expanduser("~%s" % USER)
 logger.debug("---------------------------------------\n\n"
              "Find the relance directory\n\n")
 test_restart=args.restart
-if test_restart is None : test_restart=1 
+#if test_restart is None : test_restart=1 
 
 test_output=args.output
-if test_output is None : test_output=1 
+#if test_output is None : test_output=1 
 
 
 # Read the relanrc file
@@ -290,28 +292,35 @@ def get_last_out(EXPE, USER, fic_cmd='ftp.in') :
    archive = read_in_conf(EXPE, USER, "ARCHIVE")
    if archive is None : archive=archive_default
    # get last file listed name
-   fic_ls = 'ftp.ls'
+   fic_ls = 'ftp.ls' ; fic_lsout='lsout'
    tmpexp = "%s/%s"%(tmpdir, EXPE)
    o = open("%s/%s"%(tmpexp,fic_ls), 'w')
    o.write('ls %s\n'%outdir)
    o.close()
    # get this last file
-   output = subprocess.check_output('ftp -i %s < %s/%s |tail -1 | awk \' {printf($9)}\''%(archive,tmpexp, fic_ls), shell=True, stderr=sys.stdout)
-   output = output.decode("utf-8")
-   if len(output) > 0:
+   output = subprocess.check_output('ftp -i %s < %s/%s > %s/%s'%(archive, tmpexp, fic_ls, tmpexp, fic_lsout),
+                                     shell=True, stderr=sys.stdout)
+   nbfilout = subprocess.check_output('wc -l %s/%s'%(tmpexp, fic_lsout), shell=True, stderr=sys.stdout)
+   nbfilout = nbfilout.decode("utf-8")
+   nbfilout = int(nbfilout.split(' ')[0])
+   lastfile = subprocess.check_output('cat %s/%s |tail -1 | awk \' {printf($9)}\''%(tmpexp, fic_lsout),
+                                     shell=True, stderr=sys.stdout)
+   lastfile = lastfile.decode("utf-8")
+   if len(lastfile) > 0:
      o = open("%s/%s"%(tmpexp,fic_cmd), 'w')
-     o.write('get %s %s/%s\n'%(output, tmpexp, os.path.basename(output)))
+     o.write('get %s %s/%s\n'%(lastfile, tmpexp, os.path.basename(lastfile)))
      o.close()
      logger.debug("---------------------------------------\n\n"
-             "Get output file %s for %s\n\n"%(os.path.basename(output),EXPE))
+             "Get output file %s for %s\n\n"%(os.path.basename(lastfile),EXPE))
      subprocess.check_output("ftp -i %s < %s/%s" % (archive, tmpexp, fic_cmd), shell=True, stderr=sys.stdout)
    else :
      sys.exit('ERROR : Output not available for %s on %s'%(EXPE, outdir))
-   return "%s/%s"%(tmpexp,os.path.basename(output))
+   return nbfilout, "%s/%s"%(tmpexp,os.path.basename(lastfile))
 
 def compar_nc(file1, file2) :
-   import netCDF4, numpy
+   import netCDF4
    logger.debug("Comparing %s and %s"%(file1, file2))
+   differ = 0
    ncr1 = netCDF4.Dataset(file1)
    ncr2 = netCDF4.Dataset(file2)   
    var1 = ncr1.variables
@@ -319,26 +328,52 @@ def compar_nc(file1, file2) :
    listvar1 = var1.keys()
    listvar2 = var2.keys()
    if set(listvar1) != set(listvar2) :
-      print("Output file tested ----- List of variables different :\n")
-      print("%s list= %s"%(os.path.basename(file1), listvar1.join(" ")))
-      print("%s list= %s"%(os.path.basename(file2), listvar2.join(" ")))
+      logger.info("Output file tested ----- List of variables different :\n")
+      logger.info("%s list= %s"%(os.path.basename(file1), listvar1.join(" ")))
+      logger.info("%s list= %s"%(os.path.basename(file2), listvar2.join(" ")))
+      differ = 1
    else :
-      print("Output file tested : %s\n"%os.path.basename(file1))
+      logger.info("Output file tested : %s\n"%os.path.basename(file1))
       for var in list(listvar1) :
         try :
           diff = ncr2.variables[var][...] - ncr1.variables[var][...]
         except :
-          print("%s not checked"%var)
+          logger.info("%s not checked"%var)
         else :
           if diff.min() != 0. and diff.max() != 0. : 
-            print("%s differ"%var)
+            logger.info("%s differ"%var)
             logger.debug("%s min=%f and max=%s"%(os.path.basename(file1), diff.min(), diff.max()))
+            differ = 1
           else :
-            print("%s ok" %var)
+            logger.info("%s ok" %var)
+   return differ
+
+def compar_header_nc(file1, file2) :
+    """compare the header as given by ncdump -h"""
+    differ = 0
+    file1_h=file1.replace('.nc','.head')
+    file2_h=file2.replace('.nc','.head')
+    subprocess.check_output("ncdump -h %s > %s"%(file1, file1_h),
+                            shell=True, stderr=sys.stdout)
+    subprocess.check_output("ncdump -h %s > %s"%(file2, file2_h),
+                            shell=True, stderr=sys.stdout)
+    nblinediff = subprocess.check_output('diff %s %s |grep "^>" |wc -l'%(file1_h,file2_h),
+                            shell=True, stderr=sys.stdout)
+    nblinediff = int(nblinediff.decode("utf-8"))
+    nblineheader1 = subprocess.check_output('cat %s |wc -l'%file1_h,shell=True, stderr=sys.stdout)
+    #nblineheader2 = subprocess.check_output('cat %s |wc -l'%file2_h,shell=True, stderr=sys.stdout)
+    nblineheader1 = int(nblineheader1.decode("utf-8"))
+    #nblineheader2 = int(nblineheader2.decode("utf-8"))
+    percent_change = nblinediff*100./nblineheader1
+    logger.info("%i lines differ in header of netcdf files over %i (%3.0f%%)"%(nblinediff,nblineheader1,percent_change))
+    if percent_change > 5 : differ = 1
+    return differ
+
 #  Comparaison des restarts 2 à 2, il se peut que certains restarts n'aient pas ete recuperes, dans ce cas les 2 expe ne doivent pas  en voir pour que la comparaison soit ok
 #   == Restarts comparison
 #
 # Recupere les restarts
+differ = 0
 if test_restart == 1 :
   rest1 = get_last_restarts(EXPE1, USER1)
   rest2 = get_last_restarts(EXPE2, USER2)
@@ -356,17 +391,28 @@ if test_restart == 1 :
         output= subprocess.check_output('cmp -l %s %s | wc -l'%(file1,file2),
                           shell=True, stderr=sys.stdout)
         if int(output) > 10 : 
-             print("%s %i lines differ"%(os.path.basename(file1), int(output)))
+             logger.info("%s %i lines differ"%(os.path.basename(file1), int(output)))
         else :
-             print("%s %i = ok"%(os.path.basename(file1), int(output)))
+             logger.info("%s %i = ok"%(os.path.basename(file1), int(output)))
+             differ = 1
       else :
-        print("%s is a tarfile, not tested"%os.path.basename(file1))
+        logger.info("%s is a tarfile, not tested"%os.path.basename(file1))
 
 #   == Output file comparisons
 #   take the last file in iox/output (only read IOXOUTARCH in .conf file, nothing more)
 #   normally should match 
 if test_output == 1 :
-  file1 = get_last_out(EXPE1, USER1) 
-  file2 = get_last_out(EXPE2, USER2) 
-  compar_nc(file1, file2)
+  nbout1, lfile1 = get_last_out(EXPE1, USER1) 
+  nbout2, lfile2 = get_last_out(EXPE2, USER2) 
+  if nbout2 != nbout1 : 
+     logger.info("Nb of output files different \n  %s produced %i\n  %s produced %i\n"%(EXPE1, nbout1, EXPE2, nbout2))
+     differ = 1
+  else :
+     logger.info("Equal Nb of output files (%i)= ok"%nbout1)
+  diff = compar_nc(lfile1, lfile2)
+  differ = max(diff, differ)
+  diff = compar_header_nc(lfile1, lfile2)
+  differ = max(diff, differ)
 
+if args.summarize :
+  if differ != 0 : logger.critical("Experiments different")
