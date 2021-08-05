@@ -213,8 +213,6 @@ archive_parser.add_argument(dest="output_dir", type=check_none_or_other,
                             help="Directory where post-processed data will be put on archive server")
 archive_parser.add_argument(dest="listings_output_dir", type=check_none_or_other, hide=True,
                             help="Directory where listings will be put on archive server")
-archive_parser.add_argument(dest="archive_user", default=current_user, type=check_none_or_other,
-                            help="User on the archive server")
 archive_parser.add_argument(dest="ftserv_user", default=current_user, type=check_none_or_other,
                             help="User for ftserv")
 archive_parser.add_argument(dest="archive_server", default="hendrix.meteo.fr",
@@ -339,8 +337,6 @@ if not isinstance(args.split_freq, six.string_types):
     args.split_freq = str(args.split_freq)
 if not isinstance(args.HDL, six.string_types):
     args.HDL = str(args.HDL)
-if args.archive_user is None:
-    args.archive_user = args.user
 if args.ftserv_user is None:
     args.ftserv_user = args.user
 if isinstance(args.RUNMAIL, six.string_types) and len(args.RUNMAIL) == 0:
@@ -359,12 +355,10 @@ if args.DONT_SAVE_DIR in ["None", ""]:
     args.DONT_SAVE_DIR = None
 if args.output_dir is None:
     if args.from_archive:
-        args.output_dir = os.sep.join(["", "home", args.archive_user, args.GROUP, args.EXPID, "iox",
+        args.output_dir = os.sep.join([args.GROUP, args.EXPID, "iox",
                                        "output_postprocessed"])
     else:
-        args.output_dir = os.sep.join(["", "home", args.archive_user, args.GROUP, args.EXPID, "iox", "output"])
-if args.output_dir.startswith("~"):
-    args.output_dir = args.output_dir.replace("~", "/home/{}".format(args.archive_user), 1)
+        args.output_dir = os.sep.join([args.GROUP, args.EXPID, "iox", "output"])
 if args.listings_output_dir is None:
     args.listings_output_dir = os.sep.join([args.output_dir, ".."])
 if args.listings_dir is None:

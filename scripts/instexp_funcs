@@ -810,7 +810,6 @@ verbose=${verbose}
 on_fly=${on_fly}
 user=${user:-$USER}
 ftserv_user=${ARCHIVE_USER}
-archive_user=${ARCHIVE_USER}
 archive_server=${ARCHIVE}
 RUNMAIL=${RUNMAIL}
 from_archive=${from_archive}

@@ -80,7 +80,7 @@ RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
 
 . $ECLIS/cm_environment
 
-EXPARCHDIR="${EXPARCHDIR:-~/${GROUP%/}/$EXPID}" ; EXPARCHDIR="${EXPARCHDIR/\/\//\/}"
+EXPARCHDIR="${EXPARCHDIR:-${GROUP%/}/$EXPID}" ; EXPARCHDIR="${EXPARCHDIR/\/\//\/}"
 if [ -z "$FTDIR" ] ; then 
     if [ -z "$ECLIS_SCRATCH" ] ; then  
 	    echo "Must set ECLIS_SCRATCH (or FTDIR)" ; exit 1
@@ -1107,7 +1107,7 @@ fi
 # TODO: Check if this is really the condition to be used...
 if [ ${do_install_restarts} -eq 1 -a ${ARCHIVE_INIT_RESTART} -eq 1 ] ; then
     echo " ****** Copy files on archive $ARCHIVE (USER:$ARCHIVE_USER, and renamed with $EXPID and $INIDATE)"
-    EFPUT_async "${putfiles}" "$ARCHIVE" "$ARCHIVE_USER" "True"
+    EFPUT_async "${putfiles}" "$ARCHIVE" "$ARCHIVE_USER" "False"
 else echo "WARNING : actually skipped" ; fi
 #
 echo " ****** Writing experiment configuration file ${EXPID}.conf "

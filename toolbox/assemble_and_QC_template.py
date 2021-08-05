@@ -94,8 +94,6 @@ logger.debug("log: %s" % log)
 
 user = ${user}  # User who does the post-processing
 logger.debug("user: %s" % user)
-archive_user = ${archive_user}  # User to be used on the archive server, if different from user
-logger.debug("archive_user: %s" % archive_user)
 ftserv_user = ${ftserv_user}  # User to be used on the archive server, if different from user
 logger.debug("ftserv_user: %s" % ftserv_user)
 archive_server = ${archive_server}  # Archive server to be used
@@ -218,8 +216,7 @@ if from_archive:
     change_log_file(ftget_log)
     get_datafiles_from_archive(datadir=datadir, ioxoutarch=input_dir, archive_server=archive_server,
                                ftuser=ftserv_user, patterns=patterns, raz_datadir=raz_datadir,
-                               verbose=verbose, max_trials=max_trials, max_procs=maxproc_ftput,
-                               archive_user=archive_user)
+                               verbose=verbose, max_trials=max_trials, max_procs=maxproc_ftput)
     change_log_file(default=True)
     add_to_transfer_file(current_file=ftget_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
 
@@ -250,7 +247,7 @@ elif not must_ncrcat:
 else:
     # logger.info("Check that all data are on the current server, else get them from archive if they exist")
     # check_data_on_run_server_and_archive(input_dir=input_dir, backup_input_dir=backup_input_dir,
-    #                                      archive_server=archive_server, ftuser=ftserv_user, archive_user=archive_user,
+    #                                      archive_server=archive_server, ftuser=ftserv_user,
     #                                      max_trials=max_trials, max_procs=maxproc_ftput)
     logger.info("Data is already on the current server and concatenation is needed...")
     if not os.path.isdir(datadir):
@@ -287,7 +284,7 @@ if os.path.exists(files_to_save):
     if anything_to_transfer:
         do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=ftserv_user,
                     ftarchive=archive_server, expid=expid, step="save originals", log=transfer_1_files_log,
-                    verbose=verbose, max_procs=maxproc_ftput, archive_user=archive_user,
+                    verbose=verbose, max_procs=maxproc_ftput,
                     remove_files=not(not from_archive and not must_ncrcat))
         add_to_transfer_file(current_file=transfer_1_files_log, archive_dir=listings_arch_dir,
                              transfert_file=listings_to_save)
@@ -425,7 +422,7 @@ if os.path.isfile(files_to_save):
     if anything_to_transfer:
         do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=ftserv_user,
                     ftarchive=archive_server, expid=expid, step="save post-processed", log=transfer_2_files_log,
-                    verbose=verbose, max_procs=maxproc_ftput, remove_files=can_erase_datadir, archive_user=archive_user)
+                    verbose=verbose, max_procs=maxproc_ftput, remove_files=can_erase_datadir)
         add_to_transfer_file(current_file=transfer_2_files_log, archive_dir=listings_arch_dir,
                              transfert_file=listings_to_save)
 change_log_file(default=True)

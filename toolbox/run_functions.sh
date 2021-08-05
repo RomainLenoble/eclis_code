@@ -32,8 +32,6 @@
    path_local=$2
    path_archive=$3
    file_get=$4
-   archive_user=${ARCHIVE_USER}
-   path_archive=$(echo ${path_archive} | sed s/'^\~\/'/"\~${archive_user}\/"/g)
    path_local=$(echo ${path_local} | sed s/'^\~\/'/"\~${USER}\/"/g)
 
    if [ ! -s ${path_local}/$filenew -a ! -s ${path_local}/${filenew/.gz/} ] ; then
@@ -112,8 +110,6 @@
    action=${8:-"ln -sf"}
    action_alt="cp -f"
 
-   archive_user=${ARCHIVE_USER}
-   path_archive=$(echo ${path_archive} | sed s/'^\~\/'/"\~${archive_user}\/"/g)
    path_local=$(echo ${path_local} | sed s/'^\~\/'/"\~${USER}\/"/g)
    path_ref_dir=$(echo ${path_ref_dir} | sed s/'^\~\/'/"\~${USER}\/"/g)
    real_cache=true
@@ -412,7 +408,7 @@
    export ECLIS_DEFAULT_SENDER="${USER}@meteo.fr"
    export ECLIS_SMTP="smtp.meteo.fr"
    export ECLIS_SEND_MAIL="False"
-   python $ECLIS/toolbox/assemble_and_QC/archive_get.py --files_list=${ftget_files} --expid=$EXPID --ftarchive=${archive_server} --archive_user=${ARCHIVE_USER}
+   python $ECLIS/toolbox/assemble_and_QC/archive_get.py --files_list=${ftget_files} --expid=$EXPID --ftarchive=${archive_server}
    err=$?
    return $err
 }

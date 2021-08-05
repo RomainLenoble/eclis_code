@@ -260,7 +260,7 @@ else
 fi
 
 python $here/assemble_and_QC.py --must_ncrcat="$NCRCAT" --DONT_SEND="$DONT_SEND" --carry_on_ncrcat="$CARRY_ON" \
-                                --archive_user="$huser" --begin_date="$BEGIN_DATE" --end_date="$END_DATE" \
+                                --begin_date="$BEGIN_DATE" --end_date="$END_DATE" \
                                 -- EXPID="$EXPID" --RUNMAIL="$RUNMAIL" --patterns="$PATTERNS" --NCTIME="$NCTIME" \
                                 --PrePARE="$PREPARE" --PNQC="$PNQC" --output_dir="$output_dir" --RELDIR="$RELDIR" \
                                 --GROUP="$GROUP/$MIP" --DATADIR="$DATADIR" \
