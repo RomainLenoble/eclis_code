@@ -92,7 +92,7 @@ asyncput_install_dir=${FTEXP}/async_install_put
 mkdir -p ${asyncput_install_dir}
 rm -f ${asyncput_install_dir}/*
 
-RUNDIR=${RUNDIR:-$STORE_LOC}/rundirs
+RUNDIR=${RUNDIR:-$TMPDIR}/rundirs
 [[  "$*"  == *-ln* ]] && rm -f relance_${EXPID} && ln -sf $RELDIR relance_${EXPID}
 export INTERNAL_LOOP=${INTERNAL_LOOP:-1}
 
@@ -262,7 +262,7 @@ CPLNAM=${CPLNAM:-namcouple}
 [ $LCPL -eq 1 ] && rm -f $RELDIR/$CPLNAM &&  RECUPNAMELIST $CPLNAMREF $CPLNAM $RELDIR getnam
 [ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  RECUPNAMELIST $RIVNAMREF $RIVNAM $RELDIR getnam
 
-EFGETNEW $PWD/getnam
+EFGETNEW getnam
 err=$?
 [ $err -eq 1 ] && exit 1 # pas la peine d aller plus loin ca va planter dans les updatenam
 #
@@ -971,7 +971,7 @@ if [ ${do_install_restarts} -eq 1 ] ; then
         [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && RECUPRESTART "$CPLNISRES" "$RESTART/cpl" "$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" "getrest"
     fi
 
-    EFGETNEW $PWD/getrest
+    EFGETNEW getrest
     err=$?
     [ $err -eq 1 ] && exit 1
 

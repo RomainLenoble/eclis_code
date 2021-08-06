@@ -1063,10 +1063,10 @@ fi
   # Rename and mv arpege output files and arpege namelist
   #
   if [ $LATM -eq 1 ] ; then
-    mkdir -p $FTATMOUT
-    cp ${ATMNAM} $FTATMOUT/NAM${EXPID}${YYMMDATE}
-    cp ${ATMNAM} $DIR_LISTING/$RESDATE/NAMATM.${EXPID}.${YYMMDATE}
     if [ $LATMOUT -eq 1 ] ; then
+       mkdir -p $FTATMOUT
+       cp ${ATMNAM} $FTATMOUT/NAM${EXPID}${YYMMDATE}
+       cp ${ATMNAM} $DIR_LISTING/$RESDATE/NAMATM.${EXPID}.${YYMMDATE}
        REDATE "PF0123*+IECH" ${FTATMOUT}/"PL"${EXPID}_DDDD_ $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
        rm -f PF0123*+$(printf "${IECH_FORMAT:-'%04d'}" 0)
     else
