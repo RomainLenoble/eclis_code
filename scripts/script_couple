@@ -210,7 +210,7 @@ if [ $LIOXOUT -eq 1 ] ; then
      # Incremental mode
      # Get Xios restart
      [ $LIOXREST -eq 1 -o $RESDATE -gt $INIDATE ] && \
-         RECUPRESTART "${ARCHIVE}:${CPLRESARCH}/$( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/iox" "$( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE} )" "ftres"
+         RECUPRESTART "${ARCHIVE}:${IOXRESARCH}/$( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/iox" "$( SUBS ${IOXRESGEN} _DDDD_ ${RESDATE} )" "ftres"
      #
      # Get backup-ed Xios incremental files if needed (i.e. no file available locally)
      # and relevant (i.e. last backup date >= RESDATE)
@@ -422,10 +422,10 @@ function ERROR {
   # Save rundir by changing its name (but on the same file system)
   # and save a link to steps dir
   set -x
-  eval ALTRUNDIR=$WDIR"_errors/error_"$RUNDATE"_"$(date +"%Y-%m-%dT%H:%M")
+  eval ALTRUNDIR=$RUNDIR"_errors/error_"$RUNDATE"_"$(date +"%Y-%m-%dT%H:%M")
   mkdir -p $(dirname $ALTRUNDIR)
   ln -sf $MTOOL_STEP_DEPOT steps
-  cd [DIRREL] ; mv $WDIR $ALTRUNDIR ; ln -sf $ALTRUNDIR . ; ln -sf $ALTRUNDIR rundir ;
+  cd [DIRREL] ; mv $RUNDIR $ALTRUNDIR ; ln -sf $ALTRUNDIR . ; ln -sf $ALTRUNDIR rundir ;
   # [ $exec_error -eq 1 ] && [ LIOXOUT -eq 1 ] && mv $IOXDIR $ALTRUNDIR
 #  if [ $LIOXOUT -eq 1 ] ; then JENDDATEFF=$(  date -d "$RESDATE - 1day" '+%Y%m%d' )  #because all months have to be re-run
 #  else JENDDATEFF=$(  date -d "$RUNDATE - 1day" '+%Y%m%d' ) ; fi
@@ -461,8 +461,7 @@ rm -f [DIRREL]/rundir
 #    MYTMP=${TMPDIR?}/$EXPID #Exits if TMPDIR is not set
 #    mkdir -p $MYTMP ;     cd $MYTMP
 #fi
-WDIR=$(pwd)
-(cd [DIRREL] ; ln -sf $WDIR rundir)
+(cd [DIRREL] ; ln -sf $RUNDIR rundir)
 mkdir -p plugins
 #
 #
@@ -549,7 +548,7 @@ if [ $LLSM -eq 1 ] ; then
     cd $RESTART/sfx ;
       [ ! -f $SFXINIRES ] && gunzip $SFXINIRES.gz
       [ ! -f $SFXPGDIN ] && gunzip ${SFXPGDIN}.gz
-    cd $WDIR
+    cd $RUNDIR
     $CPRST $RESTART/sfx/$SFXINIRES ${SFXFRESIN}
      [ ! -f  ${SFXPGDIN} ] && $CPRST $RESTART/sfx/${SFXPGDIN} .
   fi
@@ -576,7 +575,7 @@ if [ $LIOXOUT -eq 1 ] ; then
 fi
 
 #MTOOL include files=COMPUTE_INIT
-cd $WDIR #in case the plugin made a 'cd'
+cd $RUNDIR #in case the plugin made a 'cd'
 MODELSUM=0
 #
 #     Prepare to run the model
@@ -737,7 +736,7 @@ fi
   [ $LCPL -eq 1 ] && $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "$TOTAL_PROC_ARP" "$TOTAL_PROC_LSM" "$TOTAL_PROC_OCE" "$TOTAL_PROC_ICE" "$TOTAL_PROC_RIV" "$TOTAL_PROC_NIS" "$TOTAL_PROC_IOS" "$LSFXCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
 
 #MTOOL include files=COMPUTE_BEFORE
-  cd $WDIR #in case the plugin made a 'cd'
+  cd $RUNDIR #in case the plugin made a 'cd'
 
   #
   # Atm monthly boundary conditions are updated with a
@@ -892,7 +891,7 @@ fi
   [ $LIOXOUT -eq 1 ] && $LS -l $IOXDIR
   collect $YYMMDATE
 #MTOOL include files=COMPUTE_AFTER
-  cd $WDIR #in case the plugin made a 'cd'
+  cd $RUNDIR #in case the plugin made a 'cd'
   set -e
   #
   if [ $RUNDATE -eq $INIDATE ] && [ $LCPL -eq 1 ] && [ $SAVE_CPL_FILES -eq 1 ] && [ -w $DATA_CPL ] ; then

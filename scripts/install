@@ -92,7 +92,7 @@ asyncput_install_dir=${FTEXP}/async_install_put
 mkdir -p ${asyncput_install_dir}
 rm -f ${asyncput_install_dir}/*
 
-RUNDIR=${RUNDIR:-$TMPDIR}/rundirs
+RUNDIR=${RUNDIR:-$TMPDIR/eclis/${GROUP}/${EXPID}}/rundirs
 [[  "$*"  == *-ln* ]] && rm -f relance_${EXPID} && ln -sf $RELDIR relance_${EXPID}
 export INTERNAL_LOOP=${INTERNAL_LOOP:-1}
 
@@ -262,7 +262,7 @@ CPLNAM=${CPLNAM:-namcouple}
 [ $LCPL -eq 1 ] && rm -f $RELDIR/$CPLNAM &&  RECUPNAMELIST $CPLNAMREF $CPLNAM $RELDIR getnam
 [ $LRIV -eq 1 ] && rm -f $RELDIR/$RIVNAM &&  RECUPNAMELIST $RIVNAMREF $RIVNAM $RELDIR getnam
 
-EFGETNEW getnam
+EFGETNEW $PWD/getnam
 err=$?
 [ $err -eq 1 ] && exit 1 # pas la peine d aller plus loin ca va planter dans les updatenam
 #
@@ -855,7 +855,7 @@ mv EEE_his ${RELDIR}/${EXPID}_his
 #
 SAVE_LISTING=${SAVE_LISTING:-no}
 # A listing directory is unconditionally created
-DIR_LISTING=${DIR_LISTING:-"${WORKDIR}/$GROUP/$EXPID/listings"}
+DIR_LISTING=${DIR_LISTING:-"${WORKDIR}/eclis/$GROUP/$EXPID/listings"}
 DIR_LISTINGS_RELDIR=${RELDIR}/listings
 mkdir -p $DIR_LISTING
 if [[ "$DIR_LISTING" != "${DIR_LISTINGS_RELDIR}" && ! -e "${DIR_LISTINGS_RELDIR}" ]] ; then
@@ -971,7 +971,7 @@ if [ ${do_install_restarts} -eq 1 ] ; then
         [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && RECUPRESTART "$CPLNISRES" "$RESTART/cpl" "$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" "getrest"
     fi
 
-    EFGETNEW getrest
+    EFGETNEW $PWD/getrest
     err=$?
     [ $err -eq 1 ] && exit 1
 
