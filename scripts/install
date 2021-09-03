@@ -264,7 +264,7 @@ CPLNAM=${CPLNAM:-namcouple}
 
 EFGETNEW $PWD/getnam
 err=$?
-[ $err -eq 1 ] && exit 1 # pas la peine d aller plus loin ca va planter dans les updatenam
+[ $err -ne 0 ] && exit 1 # pas la peine d aller plus loin ca va planter dans les updatenam
 #
 
 if [ $LLSM -eq 1 ] ; then
@@ -973,7 +973,7 @@ if [ ${do_install_restarts} -eq 1 ] ; then
 
     EFGETNEW $PWD/getrest
     err=$?
-    [ $err -eq 1 ] && exit 1
+    [ $err -ne 0 ] && exit 1
 
     if [ $LSFXPGD -eq 1 ] ; then 
 	    if [ -f  $RESTART/sfx/SFXREST ] ; then

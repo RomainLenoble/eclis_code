@@ -403,12 +403,11 @@
 # =====
    ftget_files=$1
 
-   module load python > /dev/null 2>&1
    export PYTHONPATH=${PYTHONPATH}:${ECLIS}
    export ECLIS_DEFAULT_SENDER="${USER}@meteo.fr"
    export ECLIS_SMTP="smtp.meteo.fr"
    export ECLIS_SEND_MAIL="False"
-   python $ECLIS/toolbox/assemble_and_QC/archive_get.py --files_list=${ftget_files} --expid=$EXPID --ftarchive=${archive_server}
+   python3 $ECLIS/toolbox/assemble_and_QC/archive_get.py --files_list=${ftget_files} --expid=$EXPID --ftarchive=${archive_server}
    err=$?
    return $err
 }
