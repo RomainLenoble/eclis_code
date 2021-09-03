@@ -30,6 +30,7 @@ parser.add_argument("-u2", "--user2", type=str, help="User name which has done t
 parser.add_argument("-v", "--verbose", help="Use verbose mode", action="store_true")
 parser.add_argument("-r", "--restart", type=int, help="Test restart 0/1 default 1", default=1)
 parser.add_argument("-o", "--output", type=int, help="Test output 0/1 default 1", default=1)
+parser.add_argument("-d", "--output_dir", type=str, help="ECLIS key where to find output files to be tested, default is IOXOUTARCH", default="IOXOUTARCH")
 parser.add_argument("-s", "--summarize", help="Summarize tests by a simple integer 1 for high similarity 0 if not", action="store_true", default=False)
 
 class CMFilesError(Exception):
@@ -287,7 +288,7 @@ def get_last_restarts(EXPE, USER, fic_cmd='ftp.in') :
 
 def get_last_out(EXPE, USER, fic_cmd='ftp.in') :
    """ retrieve last output file on archive """
-   outdir = read_in_conf(EXPE, USER, "IOXOUTARCH") 
+   outdir = read_in_conf(EXPE, USER, args.output_dir) 
    outdir = expand_dir(outdir, USER)
    archive = read_in_conf(EXPE, USER, "ARCHIVE")
    if archive is None : archive=archive_default

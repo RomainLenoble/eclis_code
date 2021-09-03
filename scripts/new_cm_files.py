@@ -1,1 +1,0 @@
-../../tools/new_cm_files.py
