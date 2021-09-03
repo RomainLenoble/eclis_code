@@ -41,7 +41,7 @@
 
 	# Ocean forcing parameters
 	# Directory where forcings are stored 
-	FTFORCING=${FORCING:-$FTEXP/forcings}
+	FTFORCING=${FTFORCING:-${FORCING_DIR}/oce}
 	OCEFORCINGS="$OCEFORCINGS"
 	LINTERP_FORCING=${LINTERP_FORCING:-0}
 	NSPINUPS=$NSPINUPS
