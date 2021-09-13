@@ -15,10 +15,10 @@
 #   - creating the re-launch history file
 #   - saving experiment configuration file ${EXPID}.conf for reference
 #   - storing plugins and executing their PLUGIN_[PRE]INSTALL parts
+INSTALLER=${BASH_SOURCE}
 [[ $* == *-setx* ]] && set -x
 module load python >/dev/null 2>&1
 param_file=$(cd $(dirname $0); pwd)/$(basename $0)
-[ -z $INSTALLER ] && echo "You must set INSTALLER to a CNRM-CM experiment installation script path">&2 && exit 1
 INSTALLER_DIR=$(cd $(dirname $INSTALLER); pwd)
 . $INSTALLER_DIR/instexp_funcs
 export ECLIS=${SETCM:-$(dirname $INSTALLER_DIR)}
@@ -441,6 +441,7 @@ if [ $LIOXOUT -eq 1 ] ; then
     LIOXREST=0
     LIOXRISKY=${LIOXRISKY:-0}  # If set to 1 , incremental files won't be deleted upon model crashes . They may be corrupted
     LIOXPUT=${LIOXPUT:-1}
+    LIOXKEEP=${LIOXKEEP:-0}
     if [ ${LIOXPUT} -eq 1 ] ; then 
 	    echo " ****** Cleaning incremental files on $ARCHIVE"
 	    python $TOOL/ftp_mkdir.py ${ARCHIVE} $IOXOUTARCH || exit 1
@@ -457,7 +458,7 @@ if [ $LIOXOUT -eq 1 ] ; then
     #
     if [ ${LIOXSAFE:=0} -eq 1 ] ; then
         IOXTMPOUTARCH="${IOXTMPOUTARCH:-$EXPARCHDIR/iox/tmp_output}"
-	    [ ${LIOXKEEP:-0} -ne 1 ] && echo "Setting LIOXKEEP=1 because LIOXSAFE=1" && LIOXKEEP=1
+	    [ ${LIOXKEEP} -ne 1 ] && echo "Setting LIOXKEEP=1 because LIOXSAFE=1" && LIOXKEEP=1
 	    [ ${LIOXPUT:-1} -ne 0 ]  && echo "Setting LIOXPUT=0  because LIOXSAFE=1" &&  LIOXPUT=0
 	    # Use a post-processing which moves all files except empty one
 	    POSTIOX=${POSTIOX:-$ECLIS/toolbox/postxios_nmonth.sh}
@@ -471,7 +472,7 @@ if [ $LIOXOUT -eq 1 ] ; then
     [ $SFXOUTARCH ] && [ $LSFXIOS -eq 1 ] && SFXOUTARCH=""
     [ $OCEOUTARCH ] && [ $LOCEIOS -eq 1 ] && OCEOUTARCH=""
     [ $ICEOUTARCH ] && [ $LICEIOS -eq 1 ] && ICEOUTARCH=""
-    if [ ${LIOXKEEP:=0} -eq 1 ] ; then
+    if [ ${LIOXKEEP} -eq 1 ] ; then
 	IOXKEEPDIR=${IOXKEEPDIR:-$WORKDIR/${GROUP%/}/$EXPID/outputs}
 	mkdir -p $IOXKEEPDIR
 	rm -fR ${IOXKEEPDIR?}/* $RELDIR/iox_keep

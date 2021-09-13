@@ -1144,7 +1144,7 @@ fi
   [ $LOCE -eq 1 ] && cp ${OCENAM} $DIR_LISTING/$RESDATE/NAMOCE.${EXPID}.${YYMMDATE}
   if [ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] ; then
     mkdir -p $FTOCEOUT
-    for file in $($LS ${EXPID}_*_$RUNDATE}_$( date -d "$NEXTRUNDATE -1day"  '+%Y%m%d' )_*) ; do mv $file $FTOCEOUT/; done
+    for file in $($LS ${EXPID}_*_${RUNDATE}_$( date -d "${NEXTRUNDATE} -1day"  '+%Y%m%d' )_*) ; do mv $file $FTOCEOUT/; done
   fi
   #
   # mv trip diagnostics files after monthly average
@@ -1670,7 +1670,8 @@ fi
 
 if [ $JENDDATEFF_RUN -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
   echo "Congratulations " > filemssg.txt
-  if [ $LIOXKEEP -eq 1 ] ; then
+  if [ $LIOXOUT -eq 1 ] ; then
+  if [ $LIOXKEEP -eq 1 ] ; then # not defined if LIOXOUT eq 0 -> need to keep the former case to avoid confusion
      if [ "$NCTIME$PREPARE$PNQC$UPOSTPRO" ] || [ ${LIOXSAFE:-0} -eq 1 ]  ; then
          DONT_SEND=0 ; [ ${LIOXPUT:-1} -eq 1 ] && [ $LIOXSAFE -eq 0 ] && DONT_SEND=1
          export NCTIME=$NCTIME
@@ -1685,6 +1686,7 @@ if [ $JENDDATEFF_RUN -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
          echo -e "If you don't, see [DIRREL]/listings/assemble_and_QC.out.$$ and *.out\n" >> filemssg.txt
          #echo -e "\nAlso, intermediate results can be seen in $(pwd)/pnqcout*.txt" >> filemssg.txt
      fi
+  fi
   fi
   mail -s "Experiment $EXPID is finished (at DATFC=$( date -d "${JENDDATEFF_RUN} - 1 day" '+%Y%m%d' )" $RUNMAIL < filemssg.txt
 fi
