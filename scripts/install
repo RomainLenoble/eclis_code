@@ -1051,13 +1051,13 @@ if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-${GEOM:-none}} ] ; th
         RECUPFORCING "$file_pattern" "${FORCING_DIR}/$FOR" "${INIDATE:0:4}" "${INIDATE:4:2}" "$scen" "ftfor"
     done
     EFGETNEW ftfor
-    check_forcing_file BCOND "${FORCING_DIR}/BCOND/"$( FILE_PATT $BCOND ) $YEAR_BCD $INIDATE ${GEOMH:-$GEOM} >> $$.diag ; err=$(( err + $? ))
+    check_forcing_file BCOND $BCOND $YEAR_BCD $INIDATE ${GEOMH:-$GEOM} "${FORCING_DIR}/BCOND/" >> $$.diag ; err=$(( err + $? ))
     for FOR in BCA ORA SDA SSA SUL VOL GHG ; do  # OZO not checked : too many configs
 	eval for_patt=\${FOR${FOR}} 
         if [ ! -z "$for_patt" ] ; then
-          eval file_pattern=$( FILE_PATT $for_patt ) scen=\${YEAR_$FOR} local_dir=${FORCING_DIR}/$FOR
+          eval scen=\${YEAR_$FOR} local_dir=${FORCING_DIR}/$FOR
 	  if [ ! -z "$file_pattern" ] ; then
-	    check_forcing_file "$FOR" "${local_dir}/$file_pattern" "$scen" $INIDATE ${GEOMH:-$GEOM} >> $$.diag
+	    check_forcing_file "$FOR" $for_patt "$scen" $INIDATE ${GEOMH:-$GEOM} ${local_dir} >> $$.diag
 	    err=$(( $err + $? ))
 	  fi
         fi

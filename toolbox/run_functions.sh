@@ -1137,12 +1137,15 @@ typeset PAT=$2
 typeset SCEN=$3
 typeset DATE=$4
 typeset GEOM=$5
+typeset DIR_LOC=${6}
 typeset file
 typeset YYYY=$(echo $DATE | cut -c 1-4)
 typeset MM=$(echo $DATE | cut -c 5-6)
-file=$(FORCING $PAT $YYYY $MM $SCEN)
+file_orig=$(FORCING $PAT $YYYY $MM $SCEN)
+if [ ${DIR_LOC} ] ; then file=${DIR_LOC}/$( basename ${file_orig} ) ; else file=${file_orig} ; fi 
 if [ ! -r $file ] ; then 
-    echo "Issue accessing forcing file $file for pattern $PAT, scenario $SCEN and date $DATE" 
+    echo "Issue accessing $NAM forcing file"
+    echo " File name searched : ${file_orig}" 
     return 1
 else
     [[ $NAM = GHG ]] && return 0  # No check for size on GHG files
