@@ -1268,12 +1268,15 @@ do
 	files=""
 	# Build input files 4-plet and test existence
         files=""
-        [ $internal_loop -eq 1 ] && files="${field}_PREC ${field} ${field}_SUIV  ${field}_SUIV2"
-        i=0
-        while [ $i -lt 14 ] ; do
+        if [ $internal_loop -eq 1 ] ; then
+             files="${field}_PREC ${field} ${field}_SUIV  ${field}_SUIV2"
+        else
+          i=0
+          while [ $i -lt 14 ] ; do
             files=$files" "${field}_$( printf "%02d" $i)
             i=$(( i + 1 ))
-        done
+          done
+        fi
 	for f in $files ; do 
 	    if [ $action = check ] ; then 
 		if [ ! -f $f ] ; then 

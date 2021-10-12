@@ -251,8 +251,6 @@ function create_his_file () {
     add_param $hisfile MEMFRONT_AQC    ${MEMFRONT_AQC:-2Gb} "Partition / job queue for assemble and quality control"
     add_param $hisfile QOS_AQC    ${QOS_AQC:-normal} "QoS for assemble and quality control"
     add_param $hisfile QUEUE_AQC  ${QUEUE_AQC:-normal256} "Partition / job queue (if applicable) for assemble and quality control"
-    add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job"
-    add_param $hisfile QOS       ${QOS:-normal} "QoS for slurm"
     USE_OTHER_ACCOUNT=no ;     [ $ACCOUNT ]&& USE_OTHER_ACCOUNT=yes
     add_param $hisfile OTHER_ACCOUNT  ${ACCOUNT:-nil} "Alternate account charged if USE_OTHER_ACCOUNT is set to yes"
     add_param $hisfile USE_OTHER_ACCOUNT  $USE_OTHER_ACCOUNT \
