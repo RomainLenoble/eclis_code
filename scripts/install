@@ -925,7 +925,7 @@ fi
 FORCING_DIR=$FTEXP/forcing
 rm -rf ${FORCING_DIR}
 mkdir -p ${FORCING_DIR}
-RESTART=$FTEXP/restart
+RESTART=${RESTART:-$FTEXP/restart}
 mkdir -p $RESTART
 (cd $RELDIR ; rm -f ftexp ; ln -sf ${FTEXP} ftexp )
 # Create file for transfers to archive
