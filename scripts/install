@@ -224,6 +224,8 @@ instexp_process_plugins
 
 SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
 ARCHIVING=${ARCHIVING:-BEFORE}
+# ARCHIVING must be in DURING or BEFORE otherwize relan is not done
+[ ! $ARCHIVING = BEFORE -a ! $ARCHIVING = DURING ] && echo "ARCHIVING must be set to BEFORE or DURING (in capitals)"&& err=1 && exit 1
 RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12}
 ARCHIVE_USER=${ARCHIVE_USER:-$USER}
 FTPUTOPT=" -u $ARCHIVE_USER"
