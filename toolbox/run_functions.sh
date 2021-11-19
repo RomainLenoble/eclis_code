@@ -1069,20 +1069,6 @@ do
 done
 }
 
-nemo_forcing_filename () {
-#####################################################
-# Finds in Nemo NAMELIST_FILE , and in its NAMELIST (usually namsbc), 
-# the surface forcing data filename root for a given VARIABLE
-# Actually : select column 3 on line matching sn_VARIABLE 
-# Example : "nemo_forcing_filename namelist namsbc_core tair"
-#   could return : "t2" , or "t2_core", depending on the namelist
-namfile=$1
-nam=$2
-var=$3
-echo -e "/&$nam/\n+1 ,/&/p" | ed $namfile 2>/dev/null | grep sn_$var \
-    | awk '{print $3}' | tr -d "\'," 
-}
-
 
 YYYYMMDD_plus_MM () {
 # Adds a number of months to a date YYYYMMD or YYYYMM. 

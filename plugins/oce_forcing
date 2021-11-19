@@ -1,4 +1,19 @@
 [ PLUGIN_INSTALL ]
+nemo_forcing_filename () {
+#####################################################
+# Finds in Nemo NAMELIST_FILE , and in its NAMELIST (usually namsbc), 
+# the surface forcing data filename root for a given VARIABLE
+# Actually : select column 3 on line matching sn_VARIABLE 
+# Example : "nemo_forcing_filename namelist namsbc_core tair"
+#   could return : "t2" , or "t2_core", depending on the namelist
+namfile=$1
+nam=$2
+var=$3
+echo -e "/&$nam/\n+1 ,/&/p" | ed $namfile 2>/dev/null | grep sn_$var \
+    | awk '{print $3}' | tr -d "\',"
+}
+
+
     OCEFORCINGS="${OCEFORCINGS:-U10 V10 Q2M T2M PCP SNW LWR SWR TDF SLP CSW CLW RNF}"
     declare -a    mnemo=(U10  V10  Q2M  T2M  PCP  SNW  LWR SWR TDF  SLP  CSW  CLW  RNF) #nicknames in script variables
     declare -a namentry=(wndi wndj humi tair prec snow qlw qsr tdif mslp cosr colw rnf) #nicknames in namelist
@@ -34,7 +49,7 @@
 	    echo "Must provide a forcing file local name in $var for OCE forcing $forc">&2 && \
 	    err=1
 	var=YEAR_${forc} ; eval val=\$$var
-	[ -z $val ] && eval $var=$FORYEAR && eval val=\$$var
+        [ -z $val ] && eval $var=$FORYEAR && eval val=\$$var
 	[ -z $val ] && echo " Must provide forcing evolution scenario as $yearp or FORYEAR" >&2 && err=1
     done
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
@@ -92,7 +107,6 @@ EOF
            ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $PREVYEAR $PREVMONTH) 
 #MTOOL include files=cnrm-cm.loop_end
            ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $YEARP1   $MONTHP1  ) 
-#MTOOL include files=cnrm-cm.date
          fi
        fi
      fi
