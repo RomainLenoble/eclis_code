@@ -216,7 +216,6 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 #MTOOL include files=cnrm-cm.loop_begin
      ln -sf ${FTEXP}/atm_nudlbc${YEAR}${MONTH}/${ATM_NUDLBC_GEN/YYYYMMDDHH/*}* .
 #MTOOL include files=cnrm-cm.loop_end
-#MTOOL include files=cnrm-cm.date
    fi
 
 ###################################################
@@ -228,7 +227,6 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 #MTOOL include files=cnrm-cm.loop_begin
      rm -f ${FTEXP}/atm_nudlbc${YEAR}${MONTH}/${ATM_NUDLBC_GEN/YYYYMMDDHH/*}* .
 #MTOOL include files=cnrm-cm.loop_end
-#MTOOL include files=cnrm-cm.date
    fi
 
 
@@ -243,6 +241,5 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 #MTOOL include files=cnrm-cm.loop_begin
       rm -fR ${FTEXP}/atm_nudlbc${YEAR}${MONTH}
 #MTOOL include files=cnrm-cm.loop_end
-#MTOOL include files=cnrm-cm.date
     fi
   fi

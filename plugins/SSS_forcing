@@ -36,10 +36,26 @@ EOF
 
 #################################################################################
 [ PLUGIN_FETCH_LOOP ]
-RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS" "$PREVYEAR" "$PREVMONTH" "${YEAR_SSS:-$YEAR_SST}" "ftfor"
-RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS" "$YEARP1" "$MONTHP1" "${YEAR_SSS:-$YEAR_SST}" "ftfor"
-RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS" "$YEARP2" "$MONTHP2" "${YEAR_SSS:-$YEAR_SST}" "ftfor"
-RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS" "$YEAR" "$MONTH" "${YEAR_SSS:-$YEAR_SST}" "ftfor"
+  if [ ${INTERNAL_LOOP} -eq 1 ] ; then
+    RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS" "$PREVYEAR" "$PREVMONTH" "${YEAR_SSS:-$YEAR_SST}" "ftfor"
+    RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS" "$YEARP1" "$MONTHP1" "${YEAR_SSS:-$YEAR_SST}" "ftfor"
+    RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS" "$YEARP2" "$MONTHP2" "${YEAR_SSS:-$YEAR_SST}" "ftfor"
+    RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS" "$YEAR" "$MONTH" "${YEAR_SSS:-$YEAR_SST}" "ftfor"
+  fi
+
+[ PLUGIN_FETCH ]
+  if [ ${INTERNAL_LOOP} -eq 0 ] ; then
+#MTOOL include files=cnrm-cm.date
+    JENDDATE=$( date -d "$RESDATE + 12month"  '+%Y%m%d' )
+    ENDDATE_1=$JENDDATE
+    i=0
+#MTOOL include files=cnrm-cm.loop_begin
+     RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS/" "$PREVYEAR" "$PREVMONTH" "${YEAR_SSS}" "ftfor"
+#MTOOL include files=cnrm-cm.loop_end
+     RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS/" "$YEAR" "$MONTH" "${YEAR_SSS}" "ftfor"
+     RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS/" "$YEARP1" "$MONTHP1" "${YEAR_SSS}" "ftfor"
+#MTOOL include files=cnrm-cm.date
+  fi
 
 
 [ PLUGIN_COMPUTE_BEFORE ]
@@ -75,5 +91,4 @@ RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS" "$YEAR" "$MONTH" "${YEAR_SSS:-$YEAR_
 #MTOOL include files=cnrm-cm.loop_end
     ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SSS ) SSS_$( printf "%02d" $i )
     ln -sf $( FORCING "${PATT}" $YEARP1   $MONTHP1   $YEAR_SSS ) SSS_$( printf "%02d" $(( i+1 )) )
-  fi
-#MTOOL include files=cnrm-cm.date
+  fi#MTOOL include files=cnrm-cm.date

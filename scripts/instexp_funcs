@@ -456,13 +456,6 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	YEAR_OZO=${YEAR_OZO:-no}
 	BCOND=$BCOND
 	FORGHG=$FORGHG
-	FORBCA=$FORBCA
-	FORORA=$FORORA
-	FORSDA=$FORSDA
-	FORSSA=$FORSSA
-	FORSUL=$FORSUL
-	FORVOL=$FORVOL
-	FOROZO=$FOROZO
 	LATMIOS=$LATMIOS
 	ATMOUTARCH="${ATMOUTARCH}"
 	ATMRESARCH="${ATMRESARCH}"
@@ -473,7 +466,16 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	NHH=${NHH:-6}
 	IECH_FORMAT="$IECH_FORMAT"  # If using a number of digits <> 4 for Arpege output filenames
 	LTHROW_RESTARTS=${LTHROW_RESTARTS:-0}
+        LIST_FORUPDARP="${LIST_FORUPDARP}"
 	EOF
+for elt in ${LIST_FORUPDARP_INSTALL} ; do # for the others, we do not know at this stage how they are defined 
+  forcage=\$FOR$elt ; eval forcage=$forcage
+  filename=\$FOR${elt}_MNAME ; eval filename=$filename
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+        FOR${elt}=$forcage
+        FOR${elt}_MNAME=$filename
+	EOF
+done
 
 if [ $LCPL -eq 1 ] ;  then
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf

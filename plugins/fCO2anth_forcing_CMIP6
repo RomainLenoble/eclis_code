@@ -61,7 +61,6 @@ then
         ln -sf $( FORCING ${FORCO2ANTH_LOC} $YEAR     $MONTH     ${YEAR_CO2ANTH:-$YEAR_SST} ) CO2
         ! readlink -e CO2 && ERROR
 #MTOOL include files=cnrm-cm.loop_end
-#MTOOL include files=cnrm-cm.date
     fi
 fi
 ##

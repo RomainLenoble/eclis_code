@@ -257,18 +257,13 @@ cd $FTEXP
 #
 #MTOOL include files=cnrm-cm.loop_begin
 if [ $LATM -eq 1 ] ; then
+  for elt in ${LIST_FORUPDARP} ; do
+      forcage=\$FOR$elt ; eval forcage=$forcage
+      foryear=\$YEAR_${elt} ; eval foryear=$foryear
+      RECUPFORCING "$forcage" "$FORCING_DIR/${elt}" "$YEAR" "$MONTH" $foryear "ftfor"
+  done
   RECUPFORCING "$BCOND" "$FORCING_DIR/BCOND" "$YEAR" "$MONTH" "${YEAR_BCD}" "ftfor"
-  [ "$FORBCA" ] && RECUPFORCING "$FORBCA" "$FORCING_DIR/BCA" "$YEAR" "$MONTH" "${YEAR_BCA}" "ftfor"
-  [ "$FORORA" ] && RECUPFORCING "$FORORA" "$FORCING_DIR/ORA" "$YEAR" "$MONTH" "${YEAR_ORA}" "ftfor"
-  [ "$FORSDA" ] && RECUPFORCING "$FORSDA" "$FORCING_DIR/SDA" "$YEAR" "$MONTH" "${YEAR_SDA}" "ftfor"
-  [ "$FORSSA" ] && RECUPFORCING "$FORSSA" "$FORCING_DIR/SSA" "$YEAR" "$MONTH" "${YEAR_SSA}" "ftfor"
-  [ "$FORSUL" ] && RECUPFORCING "$FORSUL" "$FORCING_DIR/SUL" "$YEAR" "$MONTH" "${YEAR_SUL}" "ftfor"
-  [ "$FORVOL" ] && RECUPFORCING "$FORVOL" "$FORCING_DIR/VOL" "$YEAR" "$MONTH" "${YEAR_VOL}" "ftfor"
-  [ "$FOROZO" ] && RECUPFORCING "$FOROZO" "$FORCING_DIR/OZO" "$YEAR" "$MONTH" "${YEAR_OZO}" "ftfor"
 fi
-#MTOOL include files=cnrm-cm.loop_end
-
-#MTOOL include files=cnrm-cm.loop_begin
 
 #MTOOL include files=FETCH_LOOP1,FETCH_LOOP
 
@@ -734,6 +729,17 @@ fi
   [ $LNIS -eq 1 ] && $UPDNAMNIS ${NISNAM} $EXPID $YEAR $MONTH $DAY $NDAY $TOTAL_PROC_NIS
      [ -f ./defvars ] && . ./defvars
   [ $LCPL -eq 1 ] && $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "$TOTAL_PROC_ARP" "$TOTAL_PROC_LSM" "$TOTAL_PROC_OCE" "$TOTAL_PROC_ICE" "$TOTAL_PROC_RIV" "$TOTAL_PROC_NIS" "$TOTAL_PROC_IOS" "$LSFXCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
+  
+  link_aerosols_ozone () {
+       YEAR=$1
+       MONTH=$2
+       for elt in ${LIST_FORUPDARP} ; do
+          forcage=\$FOR$elt ; eval forcage=$forcage
+          filename=\$FOR${elt}_MNAME ; eval filename=$filename
+          foryear=\$YEAR_${elt} ; eval foryear=$foryear
+          PATT="${FORCING_DIR}/$elt/"$(FILE_PATT $forcage) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $foryear ) $filename
+       done
+   }
 
 #MTOOL include files=COMPUTE_BEFORE
   cd $RUNDIR #in case the plugin made a 'cd'
@@ -742,38 +748,6 @@ fi
   # Atm monthly boundary conditions are updated with a
   #    special executable file
   #
-  if [ $LATM -eq 1 ] ; then
-    if [ $INTERNAL_LOOP -eq 1 ] ; then
-       PATT="${FORCING_DIR}/BCOND/"$(FILE_PATT $BCOND) && cp $( FORCING "${PATT}" $YEAR $MONTH $YEAR_BCD ) Const.Clim
-       [ "$FORBCA" ] && PATT="${FORCING_DIR}/BCA/"$(FILE_PATT $FORBCA) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_BCA ) aero_bc
-       [ "$FORORA" ] && PATT="${FORCING_DIR}/ORA/"$(FILE_PATT $FORORA) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_ORA ) aero_or
-       [ "$FORSDA" ] && PATT="${FORCING_DIR}/SDA/"$(FILE_PATT $FORSDA) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SDA ) aero_sd
-       [ "$FORSSA" ] && PATT="${FORCING_DIR}/SSA/"$(FILE_PATT $FORSSA) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SSA ) aero_ss
-       [ "$FORSUL" ] && PATT="${FORCING_DIR}/SUL/"$(FILE_PATT $FORSUL) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SUL ) aero_su
-       [ "$FORVOL" ] && PATT="${FORCING_DIR}/VOL/"$(FILE_PATT $FORVOL) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_VOL ) aero_vo
-       [ "$FOROZO" ] && PATT="${FORCING_DIR}/OZO/"$(FILE_PATT $FOROZO) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
-    else
-       if [ ! -z "$UPDCLIARP" ] ; then
-          PATT="${FORCING_DIR}/BCOND/"$(FILE_PATT $BCOND) && cp $( FORCING "${PATT}" $RESYEAR $RESMONTH $YEAR_BCD ) Const.Clim
-#MTOOL include files=cnrm-cm.loop_begin
-            [ "$FORBCA" ] && PATT="${FORCING_DIR}/BCA/"$(FILE_PATT $FORBCA) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_BCA ) aero_bc
-            [ "$FORORA" ] && PATT="${FORCING_DIR}/ORA/"$(FILE_PATT $FORORA) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_ORA ) aero_or
-            [ "$FORSDA" ] && PATT="${FORCING_DIR}/SDA/"$(FILE_PATT $FORSDA) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SDA ) aero_sd
-            [ "$FORSSA" ] && PATT="${FORCING_DIR}/SSA/"$(FILE_PATT $FORSSA) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SSA ) aero_ss
-            [ "$FORSUL" ] && PATT="${FORCING_DIR}/SUL/"$(FILE_PATT $FORSUL) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SUL ) aero_su
-            [ "$FORVOL" ] && PATT="${FORCING_DIR}/VOL/"$(FILE_PATT $FORVOL) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_VOL ) aero_vo
-            [ "$FOROZO" ] && PATT="${FORCING_DIR}/OZO/"$(FILE_PATT $FOROZO) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_OZO ) Const.Clim.O3
-            $UPDCLIARP > stdo_updcliarp.${YEAR}${MONTH}.lst 2>&1 || \
-            { cp stdo_updcliarp.${YEAR}${MONTH}.lst [DIRREL]/last_stdo_updcliarp.lst  ; $LS -l ; ERROR ;  }
-            echo '\n $YEAR $MONTH' >> stdo_updcliarp.lst
-            cat stdo_updcliarp.${YEAR}${MONTH}.lst >> stdo_updcliarp.lst
-            cp ${ATMRESIN} AEROZO.${YEAR}${MONTH}
-#MTOOL include files=cnrm-cm.loop_end
-#MTOOL include files=cnrm-cm.date
-          cp stdo_updcliarp.lst [DIRREL]/last_stdo_updcliarp.lst
-       fi
-    fi
-  fi
   if [ $LATM -eq 0 -a $LLSM -eq 1 ] ; then
      LSFXSPINUP=0
      [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && LSFXSPINUP=1
@@ -796,7 +770,7 @@ fi
        fi
     fi
   fi
-   if [ $LATM -eq 0 -a $LRIV -eq 1 ] ; then
+  if [ $LATM -eq 0 -a $LRIV -eq 1 ] ; then
      if [ $RIVRESIN = TRIP_PREP.nc ] ; then
        ln -s TRIP_PREP.nc ${RIVRESOUT}
        $HOM_TOOL/trip_change_date.sh $YEAR $MONTH $DAY $HOUR $RIVRESOUT > run_stdout 2>run_stderr
@@ -804,31 +778,44 @@ fi
        cat run_stderr >> [DIRREL]/last_stdo_datres_riv.lst
        rm ${RIVRESOUT}
      fi
-   fi
+  fi
   #
-  if [ -z "$UPDCLISFX" -a -z "$UPDCLIARP" ] ; then
-    if [ $LATM -eq 1 ] ; then
-       if [ -f ./updozo ] ; then
-         ./updozo > stdo_updozo.lst 2>&1 || { cp stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst ; $LS -l ; ERROR;  }
-         cp stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst
-       fi
-       rm -f aero_bc aero_or aero_sd aero_ss aero_su aero_vo Const.Clim.O3
-    fi
-  else
-    # New updcli scheme
-    if [ $LLSM -eq 1 ] ; then
+  if [ $LLSM -eq 1 -a ! -z "$UPDCLISFX" ] ; then
        do_forcing_fields check $INTERNAL_LOOP SST SIC SIT SSS WG || ERROR
        echo $YEAR $MONTH $DAY $HOUR > datres_sfx.txt
        $UPDCLISFX > stdo_updclisfx.lst 2>&1 || \
         { echo ERROR ; cp stdo_updclisfx.lst [DIRREL]/last_stdo_updclisfx.lst  ; $LS -l ; ERROR ;  }
        cp stdo_updclisfx.lst [DIRREL]/last_stdo_updclisfx.lst
        do_forcing_fields erase $INTERNAL_LOOP SST SIC SIT SSS WG
-    fi
-    if [ $LATM -eq 1 ]  ; then
-       $UPDCLIARP > stdo_updcliarp.lst 2>&1 || \
-        { cp stdo_updcliarp.lst [DIRREL]/last_stdo_updcliarp.lst  ; $LS -l ; ERROR ;  }
+  fi
+#
+  if [ $LATM -eq 1 ] ; then
+    if [ $INTERNAL_LOOP -eq 1 ] ; then
+       PATT="${FORCING_DIR}/BCOND/"$(FILE_PATT $BCOND) && cp $( FORCING "${PATT}" $YEAR $MONTH $YEAR_BCD ) Const.Clim
+       link_aerosols_ozone $YEAR $MONTH
+       if [ -z "$UPDCLIARP" ] ; then # old case kept
+          if [ -f ./updozo ] ; then
+             ./updozo > stdo_updozo.lst 2>&1 || { cp stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst ; $LS -l ; ERROR;  }
+             cp stdo_updozo.lst [DIRREL]/last_stdo_updozo.lst
+          fi
+          rm -f aero_bc aero_or aero_sd aero_ss aero_su aero_vo Const.Clim.O3
+       else
+          $UPDCLIARP > stdo_updcliarp.lst 2>&1 || \
+          { cp stdo_updcliarp.lst [DIRREL]/last_stdo_updcliarp.lst  ; $LS -l ; ERROR ;  }
+          cp stdo_updcliarp.lst [DIRREL]/last_stdo_updcliarp.lst
+       fi
+    else
+       PATT="${FORCING_DIR}/BCOND/"$(FILE_PATT $BCOND) && cp $( FORCING "${PATT}" $RESYEAR $RESMONTH $YEAR_BCD ) Const.Clim
+#MTOOL include files=cnrm-cm.loop_begin
+          link_aerosols_ozone $YEAR $MONTH
+          $UPDCLIARP > stdo_updcliarp.${YEAR}${MONTH}.lst 2>&1 || \
+          { cp stdo_updcliarp.${YEAR}${MONTH}.lst [DIRREL]/last_stdo_updcliarp.lst  ; $LS -l ; ERROR ;  }
+          echo '\n $YEAR $MONTH' >> stdo_updcliarp.lst
+          cat stdo_updcliarp.${YEAR}${MONTH}.lst >> stdo_updcliarp.lst
+          cp ${ATMRESIN} AEROZO.${YEAR}${MONTH}
+#MTOOL include files=cnrm-cm.loop_end
+#MTOOL include files=cnrm-cm.loop_begin.0     # only really called in case of internal_loop=0
        cp stdo_updcliarp.lst [DIRREL]/last_stdo_updcliarp.lst
-
     fi
   fi
   #

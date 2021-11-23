@@ -19,6 +19,11 @@ You should of course use relevant Arpege binary and namelist ..."
 
 ##########################################################
 [ PLUGIN_PREINSTALL ]
+LIST_EMIS="OMFF OMGF BCFF BCGF SO2L SOGF SOA SO2H"
+for var in ${LIST_EMIS} ; do
+    LIST_FORUPDARP+=" EMIS$var"
+done
+
 
 # Setting plugin-specific default values for variables having another
 # default value for CM
@@ -56,60 +61,18 @@ YEAR_SOA=${YEAR_SOA:-$YEAR_AER}   ; FOREMISSOA=${FOREMISSOA:-${EMISSIONMM//ESPEC
 YEAR_SO2H=${YEAR_SO2H:-no}        ; FOREMISSO2H=${FOREMISSO2H:-${EMISSIONCST//ESPECE/so2h}}
 
 # Update .conf file
-for var in OMFF OMGF BCFF BCGF SO2L SOGF SOA SO2H
+LIST_EMIS="OMFF OMGF BCFF BCGF SO2L SOGF SOA SO2H"
+for var in ${LIST_EMIS}
 do
-    eval yearval=\$YEAR_$var
+    eval yearval=\$YEAR_$var  
     eval forval=\$FOREMIS$var
-    echo "YEAR_$var=$yearval" >> $RELEXP/$EXPID.conf
-    echo "FOREMIS$var=$forval" >> $RELEXP/$EXPID.conf
+cat <<EOF >> $RELEXP/$EXPID.conf
+    YEAR_EMIS${var}=$yearval  
+    FOREMIS${var}=$forval 
+    FOREMIS${var}_MNAME=${var~~}
+EOF
 done
 
-#################################################################################
-
-[ PLUGIN_FETCH_LOOP]
-
-RECUPFORCING "$FOREMISBCFF" "$FORCING_DIR/EMIS" "$YEAR" "$MONTH" "${YEAR_BCFF}" "ftfor"
-RECUPFORCING "$FOREMISBCGF" "$FORCING_DIR/EMIS" "$YEAR" "$MONTH" "${YEAR_BCGF}" "ftfor"
-RECUPFORCING "$FOREMISOMFF" "$FORCING_DIR/EMIS" "$YEAR" "$MONTH" "${YEAR_OMFF}" "ftfor"
-RECUPFORCING "$FOREMISOMGF" "$FORCING_DIR/EMIS" "$YEAR" "$MONTH" "${YEAR_OMGF}" "ftfor"
-RECUPFORCING "$FOREMISSO2L" "$FORCING_DIR/EMIS" "$YEAR" "$MONTH" "${YEAR_SO2L}" "ftfor"
-RECUPFORCING "$FOREMISSO2H" "$FORCING_DIR/EMIS" "$YEAR" "$MONTH" "${YEAR_SO2H}" "ftfor"
-RECUPFORCING "$FOREMISSOGF" "$FORCING_DIR/EMIS" "$YEAR" "$MONTH" "${YEAR_SOGF}" "ftfor"
-RECUPFORCING "$FOREMISSOA"  "$FORCING_DIR/EMIS" "$YEAR" "$MONTH" "${YEAR_SOA}" "ftfor"
 
 #################################################################################
-
-[ PLUGIN_COMPUTE_BEFORE]
-
-# A noter que les fichiers bcbf, ombf  dont la structure est presente  dans le code ARPEGE-Climat (historiquement)
-# mais contenant des emissions nulles, ne sont plus traites par ce plugin
-
-  if [ $INTERNAL_LOOP -eq 1 ] ; then
-    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISBCFF) $YEAR $MONTH $YEAR_BCFF ) bcff
-    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISBCGF) $YEAR $MONTH $YEAR_BCGF ) bcgf
-    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISOMFF) $YEAR $MONTH $YEAR_OMFF ) omff
-    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISOMGF) $YEAR $MONTH $YEAR_OMGF ) omgf
-    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISSO2L) $YEAR $MONTH $YEAR_SO2L ) so2l
-    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISSO2H) $YEAR $MONTH $YEAR_SO2H ) so2h
-    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISSOGF) $YEAR $MONTH $YEAR_SOGF ) sogf
-    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISSOA)  $YEAR $MONTH $YEAR_SOA  ) soa
-  else
-
-#################################################################################
-
-#MTOOL include files=cnrm-cm.loop_begin
-    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISBCFF) $YEAR $MONTH $YEAR_BCFF ) bcff
-    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISBCGF) $YEAR $MONTH $YEAR_BCGF ) bcgf
-    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISOMFF) $YEAR $MONTH $YEAR_OMFF ) omff
-    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISOMGF) $YEAR $MONTH $YEAR_OMGF ) omgf
-    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISSO2L) $YEAR $MONTH $YEAR_SO2L ) so2l
-    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISSO2H) $YEAR $MONTH $YEAR_SO2H ) so2h
-    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISSOGF) $YEAR $MONTH $YEAR_SOGF ) sogf
-    ln -sf $( FORCING "$FORCING_DIR/EMIS/"$(FILE_PATT $FOREMISSOA)  $YEAR $MONTH $YEAR_SOA  ) soa
-#MTOOL include files=cnrm-cm.loop_end
-#MTOOL include files=cnrm-cm.date
-  fi
-###############################################################################
-[ PLUGIN_COMPUTE_END ]
-
 

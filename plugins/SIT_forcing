@@ -36,10 +36,28 @@ EOF
 
 #################################################################################
 [ PLUGIN_FETCH_LOOP ]
-RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$PREVYEAR" "$PREVMONTH" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
-RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$YEARP1" "$MONTHP1" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
-RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$YEARP2" "$MONTHP2" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
-RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$YEAR" "$MONTH" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
+  if [ ${INTERNAL_LOOP} -eq 1 ] ; then
+    RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$PREVYEAR" "$PREVMONTH" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
+    RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$YEARP1" "$MONTHP1" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
+    RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$YEARP2" "$MONTHP2" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
+    RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$YEAR" "$MONTH" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
+  fi
+
+[ PLUGIN_FETCH ]
+  if [ ${INTERNAL_LOOP} -eq 0 ] ; then
+#MTOOL include files=cnrm-cm.date
+    # change JENDDATE to force a loop over 12 months, to be removed when SURFEX will read through XIOS
+    # its effect will be removed by the last call to cnrm-cm.date
+    JENDDATE=$( date -d "$RESDATE + 12month"  '+%Y%m%d' )
+    ENDDATE_1=$JENDDATE
+    i=0
+#MTOOL include files=cnrm-cm.loop_begin
+     RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT/" "$PREVYEAR" "$PREVMONTH" "${YEAR_SIT}" "ftfor"
+#MTOOL include files=cnrm-cm.loop_end
+     RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT/" "$YEAR" "$MONTH" "${YEAR_SIT}" "ftfor"
+     RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT/" "$YEARP1" "$MONTHP1" "${YEAR_SIT}" "ftfor"
+#MTOOL include files=cnrm-cm.date
+  fi
 
 
 [ PLUGIN_COMPUTE_BEFORE ]
@@ -59,7 +77,7 @@ RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$YEAR" "$MONTH" "${YEAR_SIT:-$YEAR_
 # need to read 14 files in updclisfx but not used in the model
     i=4
     while [ $i -le 14 ] ; do
-      ln -sf $( FORCING $FORSIT $YEARP2   $MONTHP2   $YEAR_SIT ) SIT_$( printf "%02d" $i )
+      ln -sf $( FORCING "${PATT}" $YEARP2   $MONTHP2   $YEAR_SIT ) SIT_$( printf "%02d" $i )
       i=$(( i + 1 ))
     done
   else
@@ -70,7 +88,7 @@ RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$YEAR" "$MONTH" "${YEAR_SIT:-$YEAR_
     ENDDATE_1=$JENDDATE
     i=0
 #MTOOL include files=cnrm-cm.loop_begin
-    ln -sf $( FORCING "${PATT}" $PREVYEAR     $PREVMONTH     $YEAR_SIT ) SIT_$( printf "%02d" $i )
+    ln -sf $( FORCING "${PATT}" $PREVYEAR $PREVMONTH $YEAR_SIT ) SIT_$( printf "%02d" $i )
     i=$(( i + 1 ))
 #MTOOL include files=cnrm-cm.loop_end
     ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SIT ) SIT_$( printf "%02d" $i )

@@ -41,7 +41,10 @@ EOF
     RECUPFORCING "$FORSIC" "${FORCING_DIR}/SIC" "$YEARP1" "$MONTHP1" "${YEAR_SIC:-$YEAR_SIC}" "ftfor"
     RECUPFORCING "$FORSIC" "${FORCING_DIR}/SIC" "$YEARP2" "$MONTHP2" "${YEAR_SIC:-$YEAR_SIC}" "ftfor"
     RECUPFORCING "$FORSIC" "${FORCING_DIR}/SIC" "$YEAR" "$MONTH" "${YEAR_SIC:-$YEAR_SIC}" "ftfor"
-  else 
+  fi
+
+[ PLUGIN_FETCH ]
+  if [ ${INTERNAL_LOOP} -eq 0 ] ; then
 #MTOOL include files=cnrm-cm.date
     # change JENDDATE to force a loop over 12 months, to be removed when SURFEX will read through XIOS
     # its effect will be removed by the last call to cnrm-cm.date
@@ -55,8 +58,6 @@ EOF
      RECUPFORCING "$FORSIC" "${FORCING_DIR}/SIC/" "$YEARP1" "$MONTHP1" "${YEAR_SIC}" "ftfor"
 #MTOOL include files=cnrm-cm.date
   fi
-EFGET ftfor
-
 
 
 [ PLUGIN_COMPUTE_BEFORE ]
