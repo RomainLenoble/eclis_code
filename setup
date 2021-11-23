@@ -16,10 +16,6 @@ fi
 
 export PATH=$PATH:$ECLIS/scripts:$ECLIS/Ext_tools/relan:$ECLIS/Ext_tools/mtool/bin
 CM=$ECLIS
-if [[ $(uname -n) = ada* ]] ; then 
-    export CM_ARCHIVE=ergon
-    module load python/2 # For use of 'cm_files' script
-fi
 
 
 # ******************
