@@ -447,13 +447,6 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	ATMRESGEN=$ATMRESGEN
 	YEAR_BCD=${YEAR_BCD:-no}
 	YEAR_GHG=${YEAR_GHG:-no}
-	YEAR_BCA=${YEAR_BCA:-no}
-	YEAR_ORA=${YEAR_ORA:-no}
-	YEAR_SDA=${YEAR_SDA:-no}
-	YEAR_SSA=${YEAR_SSA:-no}
-	YEAR_SUL=${YEAR_SUL:-no}
-	YEAR_VOL=${YEAR_VOL:-no}
-	YEAR_OZO=${YEAR_OZO:-no}
 	BCOND=$BCOND
 	FORGHG=$FORGHG
 	LATMIOS=$LATMIOS
@@ -471,9 +464,11 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 for elt in ${LIST_FORUPDARP_INSTALL} ; do # for the others, we do not know at this stage how they are defined 
   forcage=\$FOR$elt ; eval forcage=$forcage
   filename=\$FOR${elt}_MNAME ; eval filename=$filename
+  year=\$YEAR_${elt} ; eval year=$year
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
         FOR${elt}=$forcage
         FOR${elt}_MNAME=$filename
+        YEAR_${elt}=$year
 	EOF
 done
 
