@@ -59,7 +59,6 @@ echo -e "/&$nam/\n+1 ,/&/p" | ed $namfile 2>/dev/null | grep sn_$var \
 	FTFORCING=${FTFORCING:-${FORCING_DIR}/oce}
 	OCEFORCINGS="$OCEFORCINGS"
 	LINTERP_FORCING=${LINTERP_FORCING:-0}
-	NSPINUPS=$NSPINUPS
 	# Forcing data : local names, scenario , names as archive, tar archive name if applicable, 
 EOF
     for forname in $OCEFORCINGS ; do 

@@ -523,7 +523,6 @@ if [ $LATM -eq 0 ] ;  then
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# Next lines for offline mode
 	SFXEXE=$SFXEXE
-	NSPINUPS=$NSPINUPS
 	EOF
     if [ $LCPL -eq 1 ] ;  then
 	cat <<-EOF >> ${RELDIR}/${EXPID}.conf

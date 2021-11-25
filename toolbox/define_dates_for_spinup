@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+
+NSPINUPS=$1
+YEARTMP=$2
+store=$3
+if [ -z "$NSPINUPS" -o -z "$YEARTMP" -o -z "$store" ] ; then 
+  echo """The define_dates_for_spinup script has to be called with 3 arguments:
+      define_dates_for_spinup NSPINUPS YEAR_XXX store_file
+      store_file is a file to be sourced to get the proper INIDATE and ENDDATE"""
+  exit 1
+fi
+if [ $NSPINUPS -lt 1 ] ; then
+  echo """The define_dates_for_spinup NSPINUPS argument chould be at least 1"""
+  exit 1
+fi
+if [[  "$YEARTMP" = SCYC* ]]  ; then
+  FORBEG=$(echo $YEARTMP | cut -d _ -f 2) # Start date of forcing data
+  CYCEND=$(echo $YEARTMP | cut -d _ -f 3) # End date of forcing data applied to spinup cycle
+  [ -z $FORBEG -o -z $CYCEND ] && echo "Ill-formed forcing scenario $YEARTMP" && exit 1
+  FOREND=$(echo $YEARTMP | cut -d _ -f 4)
+  if [ "$FOREND" ] ; then # take earlier dates in order to end last phase at FOREND
+  	INIYEAR=$((FORBEG - NSPINUPS * ( CYCEND - FORBEG + 1))) ;
+	INIDATE=$INIYEAR"0101"
+	ENDDATE=$FOREND"1231"
+        INIDATESFX=$FORBEG"0101"
+	echo "Will run a spinup of $NSPINUPS cycles of forcing ${FORBEG}->${CYCEND} on [ $INIYEAR , $((FORBEG -1)) ] , then [ $FORBEG, $FOREND ] "
+   else
+	INIDATE=$FORBEG"0101"
+	ENDYEAR=$((FORBEG - 1 + NSPINUPS * ( CYCEND - FORBEG + 1)))
+	ENDDATE=$ENDYEAR"1231"
+        INIDATESFX=$FORBEG"0101"
+	echo "Will run $NSPINUPS cycles of forcing ${FORBEG}->${CYCEND} on [ $FORBEG , $ENDYEAR ] "
+   fi
+   echo "ECLIS INIDATE set to "$INIDATE
+   echo "ECLIS ENDDATE set to "$ENDDATE
+else
+   echo "make_spinup dates has not to be called since the $YEARTMP does not start with SCYC" 
+   exit 1
+fi ;
+cat <<-EOF >> ${store}
+INIDATE=$INIDATE
+ENDDATE=$ENDDATE
+INIDATESFX=$INIDATESFX
+EOF
+
+
