@@ -438,9 +438,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	#   ATMREST=$ATMREST
 	GEOM=$GEOM
 	ATMEXE=$ATMEXE
-	UPDCLI=$UPDCLI
 	UPDCLIARP=$UPDCLIARP
-	UPDOZO=$UPDOZO
 	DATRES=$DATRES
 	ATMNAM=$ATMNAM
 	UPDNAMARP=$UPDNAMARP
@@ -526,7 +524,6 @@ if [ $LATM -eq 0 ] ;  then
 	# Next lines for offline mode
 	SFXEXE=$SFXEXE
 	NSPINUPS=$NSPINUPS
-	UPDCLI=$UPDCLI
 	EOF
     if [ $LCPL -eq 1 ] ;  then
 	cat <<-EOF >> ${RELDIR}/${EXPID}.conf
