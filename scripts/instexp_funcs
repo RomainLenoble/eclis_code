@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+!/usr/bin/env bash
 
 # To be sourced. Set of functions shared by the installation scripts
 # for coupled, atmosphere-only and ocean-only experiments
@@ -287,38 +287,6 @@ function create_his_file () {
 #    add_param $hisfile STACK     ${STACK:-0.5gb} "Stack memory requested per process (at IDRIS)"
     #add_param $hisfile FEQUEUE   ${FEQUEUE:-ft}
 #
-}
-
-#################################################################################################
-
-instexp_create_archive_dirs () {
-    rm -f cmd_mkdir
-    [ ${LATM:-0}    -eq 1 ] &&  $TOOL/cree_arbo.sh ${ATMRESARCH} cmd_mkdir
-    [ ${LATMOUT:-0} -eq 1 ] && $TOOL/cree_arbo.sh ${ATMOUTARCH} cmd_mkdir
-    [ ${LLSM:-0}    -eq 1 -a ${LSFXOUT:-0} -eq 1 ] && $TOOL/cree_arbo.sh ${SFXOUTARCH} cmd_mkdir
-    [ ${LLSM:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${SFXRESARCH} cmd_mkdir
-    [ ${LOCE:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${OCERESARCH} cmd_mkdir
-    [ ${LOCEOUT:-0} -eq 1 ] && $TOOL/cree_arbo.sh ${OCEOUTARCH} cmd_mkdir
-    [ ${LICE:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${ICERESARCH} cmd_mkdir
-    [ ${LICEOUT:-0} -eq 1 ] && $TOOL/cree_arbo.sh ${ICEOUTARCH} cmd_mkdir
-    [ ${LRIV:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${RIVRESARCH} cmd_mkdir
-    [ ${LRIVOUT:-0} -eq 1 ] && $TOOL/cree_arbo.sh ${RIVOUTARCH} cmd_mkdir
-    [ ${LNIS:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${NISRESARCH} cmd_mkdir
-    [ ${LNISOUT:-0} -eq 1 ] && $TOOL/cree_arbo.sh ${NISOUTARCH} cmd_mkdir
-    [ ${LCPL:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${CPLRESARCH} cmd_mkdir
-    [ ${LIOS:-0}    -eq 1 ] && $TOOL/cree_arbo.sh ${IOXRESARCH} cmd_mkdir
-    $TOOL/cree_arbo.sh ${PARAMDIRARCH} cmd_mkdir
-#
-    $FTP $ARCHIVE < cmd_mkdir > $$.outftp 2>&1
-    if [ "$rep" == 'y' -o "$rep" == 'o' ] ; then # this is a re-install, don't show warnings on dir creation
-	grep -v "Create directory operation failed." $$.outftp || :
-    else
-	cat $$.outftp | grep -v Connecting | grep -v ProFTPD |\
-        grep -v "(L|l)oggin.* in" || :
-	echo """Messages like 'Create dir failed' can happen at first install of an
-experiment in the group of another one"""
-    fi
-    rm -f $$.outftp cmd_mkdir
 }
 
 #################################################################################################

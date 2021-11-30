@@ -817,13 +817,7 @@ if [ -z $PARAMDIRARCH ] ; then
 fi
 [ $err -eq 1 ] && exit 1
 
-[ $(uname -n) = login0 -o $(uname -n) = login -o $(uname -n) = nemo1 -o $(uname -n) = nemo2 ] && instexp_create_archive_dirs
 #
-#
-#if [ "$NN" ] ; then
-#   if [ $ATMEXE ] ; then NPROC_ARP=$((NPROC_ARP - 1))
-#   else NPROC_LSM=$((NPROC_LSM - 1)); fi
-#fi
 #
 create_his_file EEE_his
 mv EEE_his ${RELDIR}/${EXPID}_his
