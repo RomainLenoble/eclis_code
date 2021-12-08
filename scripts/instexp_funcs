@@ -1,4 +1,4 @@
-!/usr/bin/env bash
+#!/usr/bin/env bash
 
 # To be sourced. Set of functions shared by the installation scripts
 # for coupled, atmosphere-only and ocean-only experiments
