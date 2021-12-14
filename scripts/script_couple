@@ -594,20 +594,20 @@ fi
 
 # Linking ocean restarts (from $RESTART)
 if [ $LOCE -eq 1 ] && [ $LOCEREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then
-    for f in $($LS $RESTART/oce/$(SUBM ${OCERESGEN} _DDDD_ $RUNDATE _NUMPROC "[0-9]*" "\.tar\$" "")) ; do
+    for f in $($LS $RESTART/oce/$(SUBM ${OCERESGEN} _DDDD_ $RUNDATE _NUMPROC "_[0-9]*" "\.tar\$" "")) ; do
       [[ $f != *.tar ]] && ln -sf $f $(restart_name $OCERESIN NUMPROC $f "$OCE_PROCN_REGEXP")
 done; fi
 
 # Linking ice restarts (from $RESTART)
 if [ $LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then
-    for f in $($LS $RESTART/ice/$(SUBM ${ICERESGEN} _DDDD_ $RUNDATE _NUMPROC "[0-9]*" "\.tar\$" "")) ; do
+    for f in $($LS $RESTART/ice/$(SUBM ${ICERESGEN} _DDDD_ $RUNDATE _NUMPROC "_[0-9]*" "\.tar\$" "")) ; do
       [[ $f != *.tar ]] && ln -sf $f $(restart_name $ICERESIN NUMPROC $f "$ICE_PROCN_REGEXP")
 done; fi
 
 # Linking nis restarts (from $RESTART)
 if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RUNDATE -gt $INIDATE ] && [ $NISRESIN ]; then
   if [ $NISTAR -eq 1 ] ; then
-    for f in $($LS $RESTART/nis/$(SUBM ${NISRESGEN} _DDDD_ $RUNDATE _NUMPROC "[0-9]*" "\.tar\$" "")) ; do
+    for f in $($LS $RESTART/nis/$(SUBM ${NISRESGEN} _DDDD_ $RUNDATE _NUMPROC "_[0-9]*" "\.tar\$" "")) ; do
       [[ $f != *.tar ]] && ln -sf $f $(restart_name $NISRESIN NUMPROC $f "$NIS_PROCN_REGEXP")
     done;
   else
@@ -881,7 +881,7 @@ fi
   # Rename output restarts for next execution
   # plutot que de definir IECH_FORMAT dans le fichier param, on apprend de la forme des fichiers produits
   NB_CHAR_WITHOUT_ECH=$(echo ${ATMRESOUT/_DDDD_/} | wc -m )
-  NB_CHAR_REAL=$(ls ${ATMRESOUT/_DDDD_/*} |tail -1 | wc -m )
+  NB_CHAR_REAL=$(ls ${ATMRESOUT/_DDDD_/*[0-9]} |tail -1 | wc -m )
   NB_DIGIT_RESTART=$(( $NB_CHAR_REAL - $NB_CHAR_WITHOUT_ECH ))
   IECH_FORMAT="%0${NB_DIGIT_RESTART}d"
   if [ $LATM -eq 1 ] ; then
@@ -926,7 +926,7 @@ fi
     OCERESG=$(SUBM ${OCERESGEN} _DDDD_ ${NEXTRUNDATE} "\.tar\$" '')
     OCERES=$(SUBS ${OCERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_OCE}))
     #ALL_OCERES=" "
-    for res in $($LS $(SUBM $OCERES _NUMPROC '*' )) ; do
+    for res in $($LS $(SUBM $OCERES _NUMPROC '_[0-9]*' )) ; do
        mv $res $(restart_name $RESTART/oce/$OCERESG NUMPROC $res $OCE_PROCN_REGEXP)
     done
   fi
@@ -938,7 +938,7 @@ fi
     ICERESG=$(SUBM ${ICERESGEN} _DDDD_ ${NEXTRUNDATE} "\.tar\$" '')
     ICERES=$(SUBS ${ICERESOUT} _DDDD_ $(printf "%08d" ${NSTEP_ICE}))
     #ALL_ICERES=" "
-    for res in $($LS $(SUBM ${ICERES} _NUMPROC '*' NUMPROC '*')) ; do
+    for res in $($LS $(SUBM ${ICERES} _NUMPROC '_[0-9]*' NUMPROC '[0-9]*')) ; do
       mv $res $(restart_name $RESTART/ice/$ICERESG NUMPROC $res $ICE_PROCN_REGEXP)
     done
   fi
