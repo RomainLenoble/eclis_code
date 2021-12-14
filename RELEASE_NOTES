@@ -1,9 +1,0 @@
-See now git log and/or http://www.cnrm.meteo.fr/cm/spip.php?article14 for detailed log of changes
-
-
-
-Pour calculer les poids :
- - faire un run avec dr2xml , qui active le max de grilles
- - récupérer les dr2xml_zzz.xml dans le rép listings, y ajouter des write_weight=true. Les ajouter aussi au domain complete dans context_sfx.xml
- - refaire le run, avec DO_DR2XML=0, et en indiquant les paths des dr2xml_zzz.xml, 
- - récupérer les fichiers de poids dans le rundir, les mettre dans un rép nommé selon le modèle (et sa résolution, si toy)
