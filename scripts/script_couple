@@ -1101,7 +1101,7 @@ fi
     mkdir -p $FTICEOUT
     # Next case apply only to Gelato (w/o IOS). LIM output go with Nemo outputs (except restart)
     for file in $($LS 2d* 0d* 2>/dev/null); do
-      TOPUT mv $file $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RUNDATE} ${file}_$RUNDATE
+      TOPUT mv $file $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RESDATE} ${file}_$RUNDATE
     done
     # Next case apply only to Gelato (with IOS). LIM output go with Nemo outputs (except restart)
     for file in $($LS $EXPID*gelato*.nc 2>/dev/null); do mv $file $FTICEOUT/; done
@@ -1386,7 +1386,8 @@ done < ftputres.${RESDATE} > ftputres2
 mv ftputres2 ftputres.${RESDATE}
 #
 OUT_PBS=""
-cat /dev/null > ftputout.${RESDATE}
+FTPUTOUT=${FTEXP}/ftputout.${RESDATE}
+cat /dev/null > ${FTPUTOUT}
 #
 TO_ERASE="" # List of directories which were correctly archived and can be erased
 
@@ -1398,14 +1399,14 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
   if [ $LATM -eq 1 -a $SAVE_RESTART_PER = "m15" ] ; then
     cd resdir.$YYMMDATE
       TOPUT noop $(SUBS $ATMRESGEN _DDDD_ ${YEAR}${MONTH}15${HOUR}00 ) ""  \
-        $ATMRESARCH $FTEXP/ftputout.${RUNDATE} $(SUBS $ATMRESGEN _DDDD_ ${YEAR}${MONTH}15)
+        $ATMRESARCH ${FTPUTOUT} $(SUBS $ATMRESGEN _DDDD_ ${YEAR}${MONTH}15)
    fi
   if [ $LATM -eq 1 -a $SAVE_RESTART_PER = "all" -a ${LTHROW_RESTARTS:-0} -eq 0 ] ; then
     cd resdir.$YYMMDATE
     tar -cf ../RE${EXPID}${YEAR}${MONTH}.tar ${CM_TAR_OPTIONS} *
     TO_ERASE=$TO_ERASE" "$(pwd)
     cd ..
-    TOPUT noop RE${EXPID}${YEAR}${MONTH}.tar "" $ATMRESARCH $FTEXP/ftputout.${RUNDATE}
+    TOPUT noop RE${EXPID}${YEAR}${MONTH}.tar "" $ATMRESARCH ${FTPUTOUT}
     TO_ERASE=$TO_ERASE" "RE${EXPID}${YEAR}${MONTH}.tar
   fi
   #
@@ -1415,29 +1416,29 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       cd ${FTEXP}/tardir.$YYMMDATE
       rm -f POST$EXPID$YYMMDATE
       tar -cf POST$EXPID$YYMMDATE ${CM_TAR_OPTIONS_OUTPUT} *
-      TOPUT noop POST$EXPID$YYMMDATE "" ${ATMOUTARCH} $FTEXP/ftputout.${RUNDATE}
+      TOPUT noop POST$EXPID$YYMMDATE "" ${ATMOUTARCH} ${FTPUTOUT}
       TO_ERASE=$TO_ERASE" "$(pwd)
     else
       OUT_PBS=$OUT_PBS" Arpege"
     fi
   fi
   if [ $LLSM -eq 1 ] && [ $LSFXOUT -eq 1 ] ; then
-    if [ -d ${FTEXP}/sfxdir.$RUNDATE ] ; then
-       cd ${FTEXP}/sfxdir.$RUNDATE
+    if [ -d ${FTEXP}/sfxdir.${YYMMDATE} ] ; then
+       cd ${FTEXP}/sfxdir.${YYMMDATE}
        if [ "$POSTSFX" ] ; then
           time outfiles=$($POSTSFX $EXPID $YEAR $MONTH "$SFXOUTPATT")
           [ -f $(basename $POSTSFX).out ] && cat $(basename $POSTSFX).out || :
           #[ -z $outfiles ] && echo ERROR && ERROR
           for f in $outfiles  ; do
-             TOPUT noop $f "" ${SFXOUTARCH} $FTEXP/ftputout.${RUNDATE} ;
+             TOPUT noop $f "" ${SFXOUTARCH} ${FTPUTOUT} ;
           done
        else
           if [ $SFXOUTTAR -eq 1 ] ; then
              rm -f SFXPOST$EXPID$YYMMDATE
              tar -cf SFXPOST$EXPID$YYMMDATE ${CM_TAR_OPTIONS_OUTPUT} *
-             TOPUT noop SFXPOST$EXPID$YYMMDATE "" ${SFXOUTARCH} $FTEXP/ftputout.${RUNDATE}
+             TOPUT noop SFXPOST$EXPID$YYMMDATE "" ${SFXOUTARCH} ${FTPUTOUT}
           else
-             for f in $($LS)  ; do TOPUT noop $f "" ${SFXOUTARCH} $FTEXP/ftputout.${RUNDATE} ; done
+             for f in $($LS)  ; do TOPUT noop $f "" ${SFXOUTARCH} ${FTPUTOUT} ; done
           fi
        fi
        TO_ERASE=$TO_ERASE" "$(pwd)
@@ -1460,7 +1461,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       else
          [ -f posterase.$RUNDATE ] && TO_ERASE="$TO_ERASE $(cat posterase.$RUNDATE)"
          for f in $(cat postsave.$RUNDATE)  ; do
-            TOPUT noop $f "" ${IOSOUTARCH} $FTEXP/ftputout.${RUNDATE}
+            TOPUT noop $f "" ${IOSOUTARCH} ${FTPUTOUT}
          done
       fi
   fi
@@ -1477,7 +1478,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
       outfiles=$($POSTOCE $EXPID $YEAR $MONTH $DATA_OCE)
       [ -f $(basename $POSTOCE).out ] && cat $(basename $POSTOCE).out || :
       for oceoutfile in $outfiles ; do
-        [ -f $oceoutfile ] && TOPUT noop $oceoutfile "" ${OCEOUTARCH} $FTEXP/ftputout.${RUNDATE}
+        [ -f $oceoutfile ] && TOPUT noop $oceoutfile "" ${OCEOUTARCH} ${FTPUTOUT}
       done
       TO_ERASE=$TO_ERASE" "$(pwd)
     else
@@ -1493,7 +1494,7 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
            $HOM_TOOL/rebuild_nemo_outputs.sh
            rm -f ICE$EXPID$YYMMDATE
            tar -cf ICE$EXPID$YYMMDATE ${CM_TAR_OPTIONS} $EXPID*gelato*.nc
-           TOPUT noop ICE$EXPID$YYMMDATE "" ${ICEOUTARCH} $FTEXP/ftputice.${RUNDATE}
+           TOPUT noop ICE$EXPID$YYMMDATE "" ${ICEOUTARCH} $FTEXP/ftputice.${RESDATE}
         fi
         TO_ERASE=$TO_ERASE" "$(pwd)
      else
@@ -1573,7 +1574,7 @@ fi
 
 cd $FTEXP
 EFPUT ftputres.${RESDATE} no "" "$FTPUT"
-EFPUT ftputout.${RESDATE} no "" "$FTPUT"
+EFPUT ${FTPUTOUT} no "" "$FTPUT"
 if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then
   EFPUT ftputice.${RESDATE} no "" "$FTPUT"
 fi
