@@ -472,19 +472,7 @@
      # echo "Trying to transfer:" && cat $filelist
      ${ftput_func}<$filelist | tee $log 2>&1
      cat $log | grep $FTABORT | grep -v "vide" | awk "{print \$$FTFIELDNUMBER}" | sort > $errs
-     if [ -s $errs ] ; then
-	 # cat $log
-	 trials=$(( 10#$trials + 1 ))
-	 if [ $trials == $maxtrials ] ; then ${err_func}
-	 else
-	     echo "Trying again for these files (trial #$trials) :" && cat $errs
-	     sort $filelist | join - $errs > $rest ; ${ftput_func} $rest "$erase" $trials ;
-	 fi
-       set -e
-     fi
-     if [ ${erase} = erase ] ; then
-	 sort $filelist | join -v 1 - $errs | xargs rm 2>/dev/null
-     fi
+     [ -s $errs ] && ${err_func}
      rm -f $log $rest $errs
    fi
    rm -f $filelist
