@@ -594,21 +594,21 @@ fi
 
 # Linking ocean restarts (from $RESTART)
 if [ $LOCE -eq 1 ] && [ $LOCEREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then
-    for f in $($LS $RESTART/oce/$(SUBM ${OCERESGEN} _DDDD_ $RUNDATE _NUMPROC "_[0-9]*" "\.tar\$" "")) ; do
-      [[ $f != *.tar ]] && ln -sf $f $(restart_name $OCERESIN NUMPROC $f "$OCE_PROCN_REGEXP")
+    for f in $($LS $RESTART/oce/$(SUBM ${OCERESGEN} _DDDD_ $RUNDATE _NUMPROC "*" "\.tar\$" "")) ; do
+      ln -sf $f $(restart_name $OCERESIN NUMPROC $f "$OCE_PROCN_REGEXP")
 done; fi
 
 # Linking ice restarts (from $RESTART)
 if [ $LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then
-    for f in $($LS $RESTART/ice/$(SUBM ${ICERESGEN} _DDDD_ $RUNDATE _NUMPROC "_[0-9]*" "\.tar\$" "")) ; do
-      [[ $f != *.tar ]] && ln -sf $f $(restart_name $ICERESIN NUMPROC $f "$ICE_PROCN_REGEXP")
+    for f in $($LS $RESTART/ice/$(SUBM ${ICERESGEN} _DDDD_ $RUNDATE _NUMPROC "*" "\.tar\$" "")) ; do
+      ln -sf $f $(restart_name $ICERESIN NUMPROC $f "$ICE_PROCN_REGEXP")
 done; fi
 
 # Linking nis restarts (from $RESTART)
 if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RUNDATE -gt $INIDATE ] && [ $NISRESIN ]; then
   if [ $NISTAR -eq 1 ] ; then
-    for f in $($LS $RESTART/nis/$(SUBM ${NISRESGEN} _DDDD_ $RUNDATE _NUMPROC "_[0-9]*" "\.tar\$" "")) ; do
-      [[ $f != *.tar ]] && ln -sf $f $(restart_name $NISRESIN NUMPROC $f "$NIS_PROCN_REGEXP")
+    for f in $($LS $RESTART/nis/$(SUBM ${NISRESGEN} _DDDD_ $RUNDATE _NUMPROC "*" "\.tar\$" "")) ; do
+      ln -sf $f $(restart_name $NISRESIN NUMPROC $f "$NIS_PROCN_REGEXP")
     done;
   else
     $CPRST $RESTART/nis/$( SUBS ${NISRESGEN} _DDDD_ ${RUNDATE}) ${NISRESIN}
@@ -952,9 +952,9 @@ fi
      [ $LATM -eq 1 ] && rm -f $RESTART/atm/$(SUBS ${ATMRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY})
      [ $LLSM -eq 1 ] && rm -f $RESTART/sfx/$(SUBS ${SFXFRESGEN} _DDDD_ ${YEAR}${MONTH}${DAY})
      [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 0 ] && rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   _DDDD_ ${YEAR}${MONTH}${DAY})
-     [ $LOCE -eq 1 ] && rm -f $RESTART/oce/$(SUBM ${OCERESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "[0-9]*" "\.tar\$" "" ) && \
+     [ $LOCE -eq 1 ] && rm -f $RESTART/oce/$(SUBM ${OCERESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "_[0-9]*" "\.tar\$" "" ) && \
                         rm -f $RESTART/oce/$(SUBM ${OCERESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "") && \
-     [ $LICE -eq 1 ] && rm -f $RESTART/ice/$(SUBM ${ICERESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "[0-9]*" "\.tar\$" "") && \
+     [ $LICE -eq 1 ] && rm -f $RESTART/ice/$(SUBM ${ICERESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "_[0-9]*" "\.tar\$" "") && \
                         rm -f $RESTART/ice/$(SUBM ${ICERESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "")
      [ $LRIV -eq 1 ] && rm -f $RESTART/riv/$(SUBS ${RIVRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY})
      [ $LNIS -eq 1 ] && rm -f $RESTART/nis/$(SUBS ${NISRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY})
