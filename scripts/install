@@ -401,7 +401,6 @@ if [ $LATM -eq 1 ] ; then
     # Names of output listings produced by models
     ATMLISTOUT=${ATMLISTOUT:-"NODE.001_01 ifs.stat"}
     ATMARCH=${ATMARCH:-$ATMRESARCH}
-    IECH_FORMAT=${IECH_FORMAT:-"%04d"} # How to format the 'echeance' to find Arpege outputs
 else
     LATMOUT=0
 fi
@@ -461,8 +460,6 @@ if [ $LIOXOUT -eq 1 ] ; then
     #  use a single output dir among runs for incremental Xios outputs
     IOXDIR=${IOXDIR:-${FTEXP}/iox}
     rm -fR ${IOXDIR?} # clean it (for re-install cases)
-    #  IOXOUTCPATT is then used to get start and end dates in filenames
-    IOXOUTPATT=${IOXOUTPATT:-".*_([0-9]{4,12})-([0-9]{4,12}).*"}
     #
     if [ ${LIOXSAFE:=0} -eq 1 ] ; then
         IOXTMPOUTARCH="${IOXTMPOUTARCH:-$EXPARCHDIR/iox/tmp_output}"
