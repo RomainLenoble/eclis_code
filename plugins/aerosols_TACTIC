@@ -1,0 +1,120 @@
+# -*- mode:shell-script -*-
+
+"This file is the set of commands that have to be included by CNRM-CM
+to add aerosols species handling to CNRM-CM.  You tell
+CNRM-CM to use it by adding the path for the current file to variable
+PLUGINS (in the experiment 'param_' file). It will dispatch these
+commands at various stages of the run. See CNRM-CM doc for details
+
+The parameters which defaut values are set in section USER_INSTALL
+should be changed in the experiment 'param_' file rather than
+here. See example in next section [ PARAM_EXAMPLE ]
+
+You should of course use relevant Arpege binary and namelist ..."
+
+##########################################################
+
+[ PARAM_EXAMPLE ] # This is an example of a sequence to put in your 
+# param_ file if you are not OK with default values of PLUGIN_INSTALL 
+
+##########################################################
+[ PLUGIN_PREINSTALL ]
+LIST_EMIS="OMFF OMGF OMBF BCFF BCGF SO2L SOGF NH3G NH3F SOA SO2H"
+LIST_CONC="HNO3"
+LIST_OXY="H2O2 OH O3"
+
+for var in ${LIST_EMIS} ; do
+    LIST_FORUPDARP+=" EMIS$var"
+done
+
+for var in ${LIST_CONC} ; do
+    LIST_FORUPDARP+=" $var"
+done
+
+for var in ${LIST_OXY} ; do
+    LIST_FORUPDARP+=" $var"
+done
+
+# Setting plugin-specific default values for variables having another
+# default value for CM
+
+##########################################################
+[ PLUGIN_INSTALL ]
+
+# Prognostic aerosols
+echo -e "\n# Prognostic aerosol emissions set by plugin aerosols" >> $RELEXP/$EXPID.conf ; 
+
+YEAR_AER=${YEAR_AER:-2000}
+
+# Generic paths
+EMISSIONFF=${EMISSIONFF:-/scratch/climat/CEDRE/data/aerchem/emissions/aeroff/${GEOMH}/CMIP6-historical/ESPECE_YYYYMM_historicv2017_${GEOMH}r.ieee}
+EMISSIONBF=${EMISSIONBF:-/scratch/climat/CEDRE/data/aerchem/emissions/aerobf/${GEOMH}/CMIP6-historical/ESPECE_YYYYMM_historicv2017_${GEOMH}r.ieee}
+EMISSIONBB=${EMISSIONBB:-/scratch/climat/CEDRE/data/aerchem/emissions/aerobb/${GEOMH}/CMIP6-historical/ESPECE1-2_YYYYMM_historic_${GEOMH}r.ieee}
+EMISSIONMM=${EMISSIONMM:-/scratch/climat/CEDRE/data/aerchem/emissions/ESPECE/${GEOMH}/dentener06/ESPECE_MM_${GEOMH}r.ieee}
+EMISSIONCST=${EMISSIONCST:-/scratch/climat/CEDRE/data/aerchem/emissions/volc/${GEOMH}/andres98/ESPECE_new_historic_${GEOMH}r.ieee}
+CLIMATO=${CLIMATO:-/scratch/climat/CEDRE/data/aerchem/concentrations/ESPECE/${GEOM}/CAMSRA/ESPECE_eac4_ml_monL91_200301-201812_ymonmean_mMM_${GEOMH}.ieee}
+
+# Fossil fuel
+YEAR_EMISOMFF=${YEAR_EMISOMFF:-$YEAR_AER} ; FOREMISOMFF=${FOREMISOMFF:-${EMISSIONFF//ESPECE/omff}}
+YEAR_EMISBCFF=${YEAR_EMISBCFF:-$YEAR_AER} ; FOREMISBCFF=${FOREMISBCFF:-${EMISSIONFF//ESPECE/bcff}}
+YEAR_EMISSO2L=${YEAR_EMISSO2L:-$YEAR_AER} ; FOREMISSO2L=${FOREMISSO2L:-${EMISSIONFF//ESPECE/so2l}}
+YEAR_EMISNH3F=${YEAR_EMISNH3F:-$YEAR_AER} ; FOREMISNH3F=${FOREMISNH3F:-${EMISSIONFF//ESPECE/nh3f}}
+
+# Fossil fuel
+YEAR_EMISOMBF=${YEAR_EMISOMBF:-$YEAR_AER} ; FOREMISOMBF=${FOREMISOMBF:-${EMISSIONBF//ESPECE/omff}}
+
+# Biomass burning
+YEAR_EMISOMGF=${YEAR_EMISOMGF:-$YEAR_AER} ; FOREMISOMGF=${FOREMISOMGF:-${EMISSIONBB//ESPECE/omgf}}
+YEAR_EMISBCGF=${YEAR_EMISBCGF:-$YEAR_AER} ; FOREMISBCGF=${FOREMISBCGF:-${EMISSIONBB//ESPECE/bcgf}}
+YEAR_EMISSOGF=${YEAR_EMISSOGF:-$YEAR_AER} ; FOREMISSOGF=${FOREMISSOGF:-${EMISSIONBB//ESPECE/sogf}}
+YEAR_EMISNH3G=${YEAR_EMISNH3G:-$YEAR_AER} ; FOREMISNH3G=${FOREMISNH3G:-${EMISSIONBB//ESPECE/nh3g}}
+
+# Monthly emissions (soa)
+YEAR_EMISSOA=${YEAR_EMISSOA:-$YEAR_AER}   ; FOREMISSOA=${FOREMISSOA:-${EMISSIONMM//ESPECE/soa}}
+
+# Constant emissions (so2h)
+YEAR_EMISSO2H=${YEAR_EMISSO2H:-no}        ; FOREMISSO2H=${FOREMISSO2H:-${EMISSIONCST//ESPECE/so2h}}
+
+# Climatologies
+YEAR_HNO3=${YEAR_HNO3:-$YEAR_AER} ; FORHNO3=${FORHNO3:-${CLIMATO//ESPECE/HNO3}}
+YEAR_H2O2=${YEAR_H2O2:-$YEAR_AER} ; FORH2O2=${FORH2O2:-${CLIMATO//ESPECE/H2O2}}
+YEAR_OH=${YEAR_OH:-$YEAR_AER} ; FOROH=${FOROH:-${CLIMATO//ESPECE/OH}}
+YEAR_O3=${YEAR_O3:-$YEAR_AER} ; FORO3=${FORO3:-${CLIMATO//ESPECE/O3}}
+
+# Update .conf file
+LIST_EMIS="OMFF OMGF OMBF BCFF BCGF SO2L SOGF NH3G NH3F SOA SO2H" # il est malheureusement necessaire de le mettre dans PREINSTALL et dans INSTALL
+LIST_CONC="HNO3"
+LIST_OXY="H2O2 OH O3"
+
+for var in ${LIST_EMIS} ; do
+    eval yearval=\$YEAR_EMIS$var  
+    eval forval=\$FOREMIS$var
+cat <<EOF >> $RELEXP/$EXPID.conf
+    YEAR_EMIS${var}=$yearval  
+    FOREMIS${var}=$forval 
+    FOREMIS${var}_MNAME=${var~~}
+EOF
+done
+
+for var in ${LIST_CONC} ; do
+    eval yearval=\$YEAR_$var  
+    eval forval=\$FOR$var
+cat <<EOF >> $RELEXP/$EXPID.conf
+    YEAR_${var}=$yearval  
+    FOR${var}=$forval 
+    FOR${var}_MNAME=${var}
+EOF
+done
+
+for var in ${LIST_OXY} ; do
+    eval yearval=\$YEAR_$var  
+    eval forval=\$FOR$var
+cat <<EOF >> $RELEXP/$EXPID.conf
+    YEAR_${var}=$yearval  
+    FOR${var}=$forval 
+    FOR${var}_MNAME=${var}_conc_clim
+EOF
+done
+
+#################################################################################
+
