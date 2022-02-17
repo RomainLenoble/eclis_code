@@ -478,7 +478,7 @@ if [ $LIOXOUT -eq 1 ] ; then
     [ $OCEOUTARCH ] && [ $LOCEIOS -eq 1 ] && OCEOUTARCH=""
     [ $ICEOUTARCH ] && [ $LICEIOS -eq 1 ] && ICEOUTARCH=""
     if [ ${LIOXKEEP} -eq 1 ] ; then
-	IOXKEEPDIR=${IOXKEEPDIR:-$WORKDIR/${GROUP%/}/$EXPID/outputs}
+	IOXKEEPDIR=${IOXKEEPDIR:-$WORKDIR/eclis/${GROUP%/}/$EXPID/outputs}
 	mkdir -p $IOXKEEPDIR
 	rm -fR ${IOXKEEPDIR?}/* $RELDIR/iox_keep
 	ln -sf $IOXKEEPDIR $RELDIR/iox_keep
