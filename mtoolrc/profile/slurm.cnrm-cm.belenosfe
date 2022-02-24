@@ -8,7 +8,12 @@
 #SBATCH --mem=[this:memfront]
 #SBATCH --export=ALL
 #SBATCH --partition=transfert
-#SBATCH --qos=[this:qos]
+if [[ "${my_part}" == debug* ]] ; then
+  echo "Do not set qos because queue is debug: [this:queue]"
+else
+  echo "Set qos because queue is not debug: [this:queue]"
+  #SBATCH --qos=[this:qos]
+fi
 #SBATCH --oversubscribe
 
 set -x
