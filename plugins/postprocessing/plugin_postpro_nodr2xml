@@ -1,0 +1,123 @@
+######################################################################################################
+# Plugin to make postprocessing run with files with name that do not follow CMIP6 or Cordex patterns #
+######################################################################################################
+#
+# Elements to change in the plugin to fit with the outputs of the simulation:
+# - input_expid_exp (use to rebuild name at the end)
+# - input_expi_regexp (use to identify elements that are useful for fitting with CMIP6 or Cordex conventions)
+# Take care of following the same syntax for the pattern (including # and not $ within the template).
+# You could also have to change the following elements:
+# - postpro_expid_exp
+# - postpro_expid_regexp
+# Those keys are the equivalent for the postprocessing patterns.
+# If you change those keys, you must take care of keeping the following structure:
+# - no "_" within elements of the patterns (if "_" are present in input experiment, they will be replace by "-" for the post-treatment
+#                                           and then changed again into "_", the replacement character can be changed if needed at lines 89 and 108 but must be coherent)
+# - for CMIP6 type experiments, patterns follows: variable_freq_*_*_*_grid_period.nc
+# - for Cordex type experiments, patterns follows: variable_grid_*_*_*_*_*_freq_period.nc
+# - the patterns of the different keys must be: for regexp (?P<my_key>[^_]+) at the place of None, for template #{my_key} at the place of None (like key expid, that can be replaced with None)
+#
+# The following keys must appear within the patterns:
+# - variable
+# - freq (or table for CMIP6 type experiment but must keep the "freq" name)
+# - grid
+# - period
+# Others can be also used, like expid in the current version
+#
+# The following keys can be used as argument for the post-processing within the configuration file or as a key of the launching script:
+# - init_input_dir
+# - remove_init_input_dir
+# With option hide, those keys can be viewed if --help is launched with --verbose or -x
+# In this version, it can not be put within the ECliS param.
+#
+
+[ PLUGIN_POSTPRO_INSTALL ]
+
+run_parser.add_argument(dest="init_input_dir", type=check_none_or_other, help="Directory in which original files produced by the simulation will be put")
+run_parser.add_argument(dest="remove_init_input_dir", action="store_true", default=False, hide=True, help="If set, remove init_input_dir at the end of the post-processing")
+
+[ PLUGIN_POSTPRO_POST_INSTALL ]
+
+if args.init_input_dir is None:
+    args.init_input_dir = os.sep.join([args.DATADIR, "init"])
+
+[ PLUGIN_POSTPRO_INIT ]
+
+# Add import
+import re
+import getpass
+import string
+
+init_input_dir = ${init_input_dir}
+logger.debug("init_input_dir: %s" % init_input_dir)
+remove_init_input_dir = ${remove_init_input_dir}
+logger.debug("remove_init_input_dir: %s" % remove_init_input_dir)
+
+current_user = getpass.getuser()
+
+
+class CustomedTemplate(string.Template):
+    delimiter = "#"
+
+input_expid_exp = CustomedTemplate("#{expid}_#{realm}_#{freq}_#{variable}_#{period}.nc")
+input_expid_regexp = re.compile(r"(?P<expid>.*)_(?P<realm>arpsfx|trip+)_(?P<freq>[^_]+)_(?P<variable>.*)_(?P<period>\d+[-_]{1}\d+).nc")
+postpro_expid_exp = CustomedTemplate("#{variable}_#{freq}_#{realm}_#{expid}_None_None_#{period}.nc")
+postpro_expid_regexp = re.compile(r"(?P<variable>[^_]+)_(?P<freq>[^_]+)_(?P<realm>[^_]+)_(?P<expid>[^_]+)_None_None_(?P<period>[^_]+).nc")
+
+input_expid_regexp_fx = re.compile(r"(?P<expid>.*)_(?P<realm>arpsfx|trip+)_(?P<freq>[^_]+)_(?P<variable>.*).nc")
+postpro_expid_exp_fx = CustomedTemplate("#{variable}_#{freq}_#{realm}_#{expid}_None_None.nc")
+
+[ PLUGIN_POSTPRO_GET ]
+
+# Move files from input dir to init_input_dir
+init_input_dir, input_dir = input_dir, init_input_dir
+
+# (Re)create input_dir from init_input_dir
+if os.path.isdir(input_dir):
+    shutil.rmtree(input_dir)
+os.makedirs(input_dir)
+
+dir_regexp = re.compile(r"\d+")
+for d in [d for d in os.listdir(init_input_dir) if os.path.isdir(os.sep.join([init_input_dir, d])) and dir_regexp.match(d)]:
+    logger.debug(d)
+    target_data_dir = os.sep.join([input_dir, d])
+    source_data_dir = os.sep.join([init_input_dir, d])
+    os.makedirs(target_data_dir)
+    for f in [f for f in os.listdir(source_data_dir) if f not in ["dummy.nc", ]]:
+        logger.debug(f)
+        match = input_expid_regexp.match(f)
+        match_fx = input_expid_regexp_fx.match(f)
+        if match is None:
+            if match_fx is None:
+                logger.error("Filename %s does not match regexp." % f)
+                raise ValueError("Filename %s does not match regexp." % f)
+            else:
+                logger.debug("%s is treated as a fixed field" % f)
+                sub_dict = {key: match_fx.groupdict()[key].replace("_", "-") for key in match_fx.groupdict()}
+                target_f = postpro_expid_exp_fx.safe_substitute(**sub_dict) 
+                logger.debug(target_f)
+                os.symlink(os.sep.join([source_data_dir, f]), os.sep.join([target_data_dir, target_f]))
+        else:
+            sub_dict = {key: match.groupdict()[key].replace("_", "-") for key in match.groupdict()}
+            target_f = postpro_expid_exp.safe_substitute(**sub_dict) 
+            logger.debug(target_f)
+            os.symlink(os.sep.join([source_data_dir, f]), os.sep.join([target_data_dir, target_f]))
+
+[ PLUGIN_POSTPRO_POST_CONCATENATE ]
+
+if remove_init_input_dir:
+    shutil.rmtree(init_input_dir)
+
+list_input_files = [f for f in os.listdir(datadir) if f not in ["dummy.nc", ] and os.path.isfile(os.sep.join([datadir, f]))]
+
+for f in list_input_files:
+    logger.debug(f)
+    match = postpro_expid_regexp.match(f)
+    if match is None:
+        logger.error("Filename %s does not match regexp." % f)
+        raise ValueError("Filename %s does not match regexp." % f)
+    else:
+        sub_dict = {key: match.groupdict()[key].replace("-", "_") for key in match.groupdict()}
+        target_f = input_expid_exp.safe_substitute(**sub_dict)
+        logger.debug(target_f)
+        shutil.move(os.sep.join([datadir, f]), os.sep.join([datadir, target_f]))
