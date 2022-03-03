@@ -930,12 +930,12 @@ if [ ${do_install_restarts} -eq 1 ] ; then
     [ $LRIV -eq 1 ]     && RECUPRESTART "$RIVREST" "$RESTART/riv" "$(SUBS $RIVRESGEN _DDDD_ ${INIDATE})" "getrest"
     [ $LNISREST -eq 1 ] && RECUPRESTART "$NISREST" "$RESTART/nis" "$(SUBM $NISRESGEN _DDDD_ ${INIDATE} _NUMPROC '')" "getrest"
     if [ $LCPL -eq 1 ] ; then 
-        [ $LATM -eq 1 ] && RECUPRESTART "$CPLATMRES" "$RESTART/cpl" "$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" "getrest"
-        [ $LLSM -eq 1 ] && [ "$CPLLSMRESGEN" ] && RECUPRESTART "$CPLLSMRES" "$RESTART/cpl" "$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE})" "getrest"
-        [ $LOCE -eq 1 ] && RECUPRESTART "$CPLOCERES" "$RESTART/cpl" "$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" "getrest"
-        [ $LICE -eq 1 ] && [ "$CPLICERESGEN" ] && RECUPRESTART "$CPLICERES" "$RESTART/cpl" "$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE})" "getrest"
-        [ $LRIV -eq 1 ] && [ "$CPLRIVRESGEN" ] && RECUPRESTART "$CPLRIVRES" "$RESTART/cpl" "$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" "getrest"
-        [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && RECUPRESTART "$CPLNISRES" "$RESTART/cpl" "$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" "getrest"
+        [ $LATM -eq 1 ] && [ "$CPLATMRES" ] && RECUPRESTART "$CPLATMRES" "$RESTART/cpl" "$( SUBS $CPLATMRESGEN _DDDD_ ${INIDATE})" "getrest"
+        [ $LLSM -eq 1 ] && [ "$CPLLSMRES" ] && RECUPRESTART "$CPLLSMRES" "$RESTART/cpl" "$( SUBS $CPLLSMRESGEN _DDDD_ ${INIDATE})" "getrest"
+        [ $LOCE -eq 1 ] && [ "$CPLOCERES" ] && RECUPRESTART "$CPLOCERES" "$RESTART/cpl" "$( SUBS $CPLOCERESGEN _DDDD_ ${INIDATE})" "getrest"
+        [ $LICE -eq 1 ] && [ "$CPLICERES" ] && RECUPRESTART "$CPLICERES" "$RESTART/cpl" "$( SUBS $CPLICERESGEN _DDDD_ ${INIDATE})" "getrest"
+        [ $LRIV -eq 1 ] && [ "$CPLRIVRES" ] && RECUPRESTART "$CPLRIVRES" "$RESTART/cpl" "$( SUBS $CPLRIVRESGEN _DDDD_ ${INIDATE})" "getrest"
+        [ $LNIS -eq 1 ] && [ "$CPLNISRES" ] && RECUPRESTART "$CPLNISRES" "$RESTART/cpl" "$( SUBS $CPLNISRESGEN _DDDD_ ${INIDATE})" "getrest"
     fi
 
     EFGETNEW $PWD/getrest
