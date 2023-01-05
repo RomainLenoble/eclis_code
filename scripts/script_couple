@@ -654,7 +654,7 @@ fi
   [ "$DATA_CPL" ] && ln -sf $DATA_CPL/* .
   [ "$CPLEXE"   ] && ln -sf ${CPLEXE} oasis
   [ $LIOS -eq 1 ] && [ $NPROC_IOS -ne 0 ] && ln -sf ${IOSEXE} ionemo
-  [ $LIOS -eq 1 ] && ln -sf $DATA_IOS_WEIGHTS/* .
+  [ $LIOS -eq 1 ] && [ "$(ls -A ${DATA_IOS_WEIGHTS} 2> /dev/null)" == "" ] && ln -sf $DATA_IOS_WEIGHTS/* . # second test avoid linkig an empty directory
   for f in $OTHER_FILES ; do
       if [ -f [DIRREL]/$f ] ; then
          rm -f $f
