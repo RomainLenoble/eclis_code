@@ -848,7 +848,7 @@ while [ $i -le $(( ${#flags[@]} - 1 )) -a $REP -eq 0 ]; do
     local flag
     # Look for logical flag value relevant to this forcing
     #echo "Checking for ${flags[$i]} in $namelist" >&2
-    flag=$(grep "${flags[$i]} *=" $namelist | awk '{print $3}')
+    flag=$(grep "^ *${flags[$i]} *=" $namelist | awk '{print $3}')
     if [[ ${flag:-false} = .true. || ${flag:-false} = 0 ]] ; then
 	local toggles
 	#echo "Looking in namelist nam${nams[$i]}" >&2
