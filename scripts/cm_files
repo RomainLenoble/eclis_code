@@ -11,8 +11,11 @@ import re
 from argparse import ArgumentParser
 import subprocess
 
-
-sys.path.append("/home/gmgec/mrgu/rigoudyg/eclis/V6.45")
+try:
+    ECLIS = os.environ["ECLIS"]
+except KeyError:
+    raise Exception("You must run ECLIS setup before to have all environment variables defined")
+sys.path.append(ECLIS)
 
 
 from toolbox.assemble_and_QC.logger import get_logger, change_log_file, change_log_level
