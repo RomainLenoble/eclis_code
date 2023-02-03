@@ -92,6 +92,9 @@ def do_transfer(files_list, mail=None, max_trials=5, ftuser=getpass.getuser(), f
         if compressed is not False:
             command_line_tar = " ".join(["tar -cvf", compressed] + to_transfer)
             subprocess.check_call(command_line_tar, shell=True)
+            if remove_files:
+                for f in to_transfer:
+                    os.remove(f)
             to_transfer = [compressed, ]
 
         while len(to_transfer) > 0 and trial < max_trials:
@@ -99,7 +102,7 @@ def do_transfer(files_list, mail=None, max_trials=5, ftuser=getpass.getuser(), f
             logger.debug("Trial's number %d" % trial)
             tmp_to_transfer = launch_several_processes(call_transfer, list_values=to_transfer, max_procs=max_procs,
                                                        fixed_options=dict(ftuser=ftuser, ftarchive=ftarchive,
-                                                                          remove_files=remove_files,
+                                                                          remove_files=remove_files or compressed is not False,
                                                                           archive_user=archive_user))
             to_transfer = [f for f in tmp_to_transfer if f is not None]
 

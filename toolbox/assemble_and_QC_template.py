@@ -182,6 +182,11 @@ logger.debug("vtdirs_file: %s" % vtdirs_file)
 QC_is_blocking = ${QC_is_blocking}  # Should the quality control check be blocking or not?
 logger.debug("QC_is_blocking: %s" % QC_is_blocking)
 
+compressed = ${compressed} # Should the final outputs be compressed before being sent to archive server
+if compressed:
+    compressed_final = "_".join([expid, "final", "outputs.tar"])
+    compressed_original = "_".join([expid, "original", "outputs.tar"])
+
 
 __PLUGIN_POSTPRO_INIT__
 
@@ -263,8 +268,6 @@ else:
                           end_date=end_date, maxproc=maxproc, postpros=upostpro, project=project, verbose=verbose)
     change_log_file(default=True)
     add_to_transfer_file(current_file=transpose_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
-    add_content_to_transfer_file(directory=os.sep.join([datadir, "fixed_fields"]), archive_dir=output_dir,
-                                 transfert_file=files_to_save, patterns=patterns)
     if not carry_on_ncrcat and os.path.isfile(vtdirs_file):
         os.remove(vtdirs_file)
     with open(vtdirs_file, "a") as vtdirs_fic:
@@ -287,8 +290,8 @@ if os.path.exists(files_to_save):
     if anything_to_transfer:
         do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=ftserv_user,
                     ftarchive=archive_server, expid=expid, step="save originals", log=transfer_1_files_log,
-                    verbose=verbose, max_procs=maxproc_ftput,
-                    remove_files=not(not from_archive and not must_ncrcat))
+                    verbose=verbose, max_procs=maxproc_ftput, remove_files=not(not from_archive and not must_ncrcat),
+                    compressed=compressed_original)
         add_to_transfer_file(current_file=transfer_1_files_log, archive_dir=listings_arch_dir,
                              transfert_file=listings_to_save)
 change_log_file(default=True)
@@ -409,6 +412,8 @@ if not dont_send:
     logger.info("List files to be transfered...")
     add_content_to_transfer_file(directory=datadir, archive_dir=output_dir, transfert_file=files_to_save,
                                  patterns=patterns)
+    add_content_to_transfer_file(directory=os.sep.join([datadir, "fixed_fields"]), archive_dir=output_dir,
+                                 transfert_file=files_to_save, patterns=patterns)
 
 ########################################################################################
 # If there are files to be stored on the archive server, do it
@@ -426,7 +431,8 @@ if os.path.isfile(files_to_save):
     if anything_to_transfer:
         do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=ftserv_user,
                     ftarchive=archive_server, expid=expid, step="save post-processed", log=transfer_2_files_log,
-                    verbose=verbose, max_procs=maxproc_ftput, remove_files=can_erase_datadir)
+                    verbose=verbose, max_procs=maxproc_ftput, remove_files=can_erase_datadir,
+                    compressed=compressed_final)
         add_to_transfer_file(current_file=transfer_2_files_log, archive_dir=listings_arch_dir,
                              transfert_file=listings_to_save)
 change_log_file(default=True)
