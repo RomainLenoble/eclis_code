@@ -765,6 +765,10 @@ fi ; }
 	      YYYY=$(( 10#$yydeb + ( 10#$YEAR - 10#$INIYEAR ) % 10#$CYCLE ))
 	  else YYYY=$YEAR ; fi
 	  ;;
+      "RAND")
+          nbyears=$((yyfin-yydeb+1))
+          YYYY=$(($RANDOM%$nbyears))
+          ;;
   esac
   echo $YYYY ; }
   
