@@ -24,8 +24,11 @@ import copy
 # Directory in which the Assemble and QC are placed
 here = os.path.dirname(__file__)
 # Directory in which ECliS scripts are placed
-ECLIS = os.sep.join([here, ".."])
-ECLIS = os.path.abspath(ECLIS)
+if "ECLIS" in os.environ:
+    ECLIS = os.environ["ECLIS"]
+else:
+    ECLIS = os.sep.join([here, ".."])
+    ECLIS = os.path.abspath(ECLIS)
 
 if not os.path.isdir(ECLIS):
     print("The version of ECLIS scripts used at experiment setup is no more available!")
