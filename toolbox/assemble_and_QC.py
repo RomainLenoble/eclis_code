@@ -203,6 +203,9 @@ else:
 ncrcatting_parser.add_argument(dest="split_freq", type=check_none_or_other, default=default_split_freq,
                                help="Either a file telling which split duration per (variable,table) "
                                     "or a MAXSIZE (Mbytes)")
+ncrcatting_parser.add_argument(dest="concatenation_max_files_at_once", default=200, type=check_int, hide=True,
+                               help="Define the maximum number of files that can be concatenate at once"
+                                    " (if more than this, concatenation will be performed in several times.")
 
 # Add parameters for post-processing settings
 postpro_parser = parser.add_argument_group(title="Post-processing settings")

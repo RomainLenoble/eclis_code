@@ -140,6 +140,8 @@ carry_on_ncrcat = ${carry_on_ncrcat}  # Should a begun ncr-catting be carried on
 logger.debug("carry_on_ncrcat: %s" % carry_on_ncrcat)
 split_freq = ${split_freq}  # Either a file telling which split duration per (variable,table) or a MAXSIZE (Mbytes)
 logger.debug("split_freq: %s" % split_freq)
+concatenation_max_files_at_once = ${concatenation_max_files_at_once}
+logger.debug("concatenation_max_files_at_once: %d" % concatenation_max_files_at_once)
 upostpro = ${upostpro}  # Script implementing datafiles post-processing
 logger.debug("upostpro: %s" % upostpro)
 pre_upostpro = ${pre_upostpro}  # Script implementing datafiles post-processing before ncrcatting
@@ -321,7 +323,7 @@ if not from_archive and must_ncrcat and pre_upostpro is not None and l_save_orig
     change_log_file(originals_ncrcat_log)
     ncrcat(input_dirs=vtdirs, output_dir=tmp_originals_ftput_dir, log=originals_ncrcat_log, sji=sji,
            split_freqs=split_freq, patterns=patterns, hdl=hdl, testing=testing, maxproc=maxproc, verbose=verbose,
-           mail=mail, expid=expid)
+           mail=mail, expid=expid, concatenation_max_files_at_once=concatenation_max_files_at_once)
     change_log_file(default=True)
     add_content_to_transfer_file(directory=tmp_originals_ftput_dir, archive_dir=output_originals_archive_dir,
                                  transfert_file=files_to_save, patterns=patterns)
@@ -357,7 +359,8 @@ if not from_archive and must_ncrcat:
     logger.info("See dedicated log file for more information: %s" % ncrcat_log)
     change_log_file(ncrcat_log)
     ncrcat(input_dirs=vtdirs, output_dir=datadir, log=ncrcat_log, sji=sji, split_freqs=split_freq, patterns=patterns,
-           hdl=hdl, testing=testing, maxproc=maxproc, verbose=verbose, mail=mail, expid=expid)
+           hdl=hdl, testing=testing, maxproc=maxproc, verbose=verbose, mail=mail, expid=expid,
+           concatenation_max_files_at_once=concatenation_max_files_at_once)
     change_log_file(default=True)
     add_to_transfer_file(current_file=ncrcat_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
 

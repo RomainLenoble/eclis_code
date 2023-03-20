@@ -35,7 +35,7 @@ durations_allowed = [["year", 1000], ["year", 500], ["year", 300], ["year", 200]
 
 def ncrcat(input_dirs, output_dir, log, sji=None, split_freqs=None,
            patterns=".*.nc", hdl="21.14100", testing=False, maxproc=None, verbose=False, no_delete=False, mail=None,
-           expid="Unknown"):
+           expid="Unknown", concatenation_max_files_at_once=200):
     logger = get_logger()
     if verbose:
         change_log_level("debug")
@@ -71,7 +71,9 @@ def ncrcat(input_dirs, output_dir, log, sji=None, split_freqs=None,
             launch_several_processes(func=do_ncrcat_dir, list_values=input_dirs, max_procs=maxproc,
                                      fixed_options=dict(output_dir=output_dir, max_size=split_freqs,
                                                         no_delete=no_delete, testing=testing, hdl=hdl,
-                                                        verbose=verbose, pattern=pattern, log=log))
+                                                        verbose=verbose, pattern=pattern, log=log,
+                                                        concatenation_max_files_at_once=concatenation_max_files_at_once)
+                                     )
         not_treated_dirs = [d for d in input_dirs if os.path.isdir(d)]
         if len(not_treated_dirs) > 0:
             send_mail(dest=mail, subject="Experiment %s - final ncrcat has issue!" % expid,
@@ -153,7 +155,7 @@ def find_info_from_input_dir(input_dir):
 
 
 def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100", verbose=False, pattern="*.nc",
-                  no_delete=False, log=None):
+                  no_delete=False, log=None, concatenation_max_files_at_once=200):
     """
     Perform ncrcating
     :param six.string_types input_dir: directory in which input files are
@@ -212,12 +214,12 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
             logger.debug("Deal with split freqs file %s" % max_size)
             do_ncrcat_dir_by_time(output_dir=output_dir, max_size=max_size, testing=testing, hdl=hdl, verbose=verbose,
                                   var=var, log=subprocess_log, files=files, begins=begins, ends=ends, table=table,
-                                  no_delete=no_delete)
+                                  no_delete=no_delete, concatenation_max_files_at_once=concatenation_max_files_at_once)
         else:
             logger.debug("Deal with max size %s" % max_size)
             do_ncrcat_dir_by_size(output_dir=output_dir, max_size=max_size, testing=testing, hdl=hdl, verbose=verbose,
                                   var=var, log=subprocess_log, files=files, sizes=sizes, begins=begins, ends=ends,
-                                  no_delete=no_delete)
+                                  no_delete=no_delete, concatenation_max_files_at_once=concatenation_max_files_at_once)
 
     logger = change_log_file(log)
     # Check results
@@ -252,7 +254,7 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
 
 
 def do_ncrcat_dir_by_time(output_dir, max_size, testing, hdl, var, table, files, begins, ends,
-                          no_delete=False, log=None, verbose=False):
+                          no_delete=False, log=None, verbose=False, concatenation_max_files_at_once=200):
     """
     Perform ncrcating in case of split frequencies
     :param six.string_types output_dir: directory in which outputs will be produced
@@ -304,7 +306,8 @@ def do_ncrcat_dir_by_time(output_dir, max_size, testing, hdl, var, table, files,
             logger.debug("Concatenate the following list of files: %s" % files[i_begin:i_end + 1])
             concatenate_files(list_files=files[i_begin:i_end + 1], list_begins=begins[i_begin:i_end + 1],
                               output_dir=output_dir, hdl=hdl, uuidgen=str(uuid.uuid4()), log=log,
-                              testing=testing, verbose=verbose, no_delete=no_delete)
+                              testing=testing, verbose=verbose, no_delete=no_delete,
+                              concatenation_max_files_at_once=concatenation_max_files_at_once)
             i_begin = i_end + 1
             i_end = len(files) - 1
         else:
@@ -313,7 +316,7 @@ def do_ncrcat_dir_by_time(output_dir, max_size, testing, hdl, var, table, files,
 
 
 def do_ncrcat_dir_by_size(output_dir, max_size, testing, hdl, verbose, var, log, files, sizes, begins, ends,
-                          no_delete=False):
+                          no_delete=False, concatenation_max_files_at_once=200):
     """
     Perform ncrcating in case of max size
     :param six.string_types output_dir: directory in which outputs will be produced
@@ -341,7 +344,7 @@ def do_ncrcat_dir_by_size(output_dir, max_size, testing, hdl, verbose, var, log,
     max_size = max_size * 1000 * 1000
 
     # Find the fixed size for the considered variable
-    fixed_size = find_fixed_size(a_file=files[0], var=var)
+    fixed_size = find_fixed_size(a_file=files[0], var=var, a_size=sizes[0])
     logger.debug("The fixed size of the files containing the variable %s is: %s" % (var, fixed_size))
     # Find the correct list of files to concatenate
     i_begin = 0
@@ -407,7 +410,8 @@ def do_ncrcat_dir_by_size(output_dir, max_size, testing, hdl, verbose, var, log,
             logger.debug("Concatenate the following list of files: %s" % files[i_begin:i_end])
             concatenate_files(list_files=files[i_begin:i_end], list_begins=begins[i_begin:i_end],
                               output_dir=output_dir, hdl=hdl, uuidgen=str(uuid.uuid4()), log=log,
-                              total_size=total_size, testing=testing, verbose=verbose, no_delete=no_delete)
+                              total_size=total_size, testing=testing, verbose=verbose, no_delete=no_delete,
+                              concatenation_max_files_at_once=concatenation_max_files_at_once)
             i_begin = i_end
             i_end = len(files)
         else:
@@ -416,7 +420,7 @@ def do_ncrcat_dir_by_size(output_dir, max_size, testing, hdl, verbose, var, log,
 
 
 def concatenate_files(list_files, list_begins, output_dir, hdl, uuidgen, log, total_size=0, testing=False,
-                      verbose=False, no_delete=False):
+                      verbose=False, no_delete=False, concatenation_max_files_at_once=200):
     """
     Concatenate input files and setting meta-data
     :param list of six.string_types list_files: List of the files to be concatenate
@@ -443,9 +447,12 @@ def concatenate_files(list_files, list_begins, output_dir, hdl, uuidgen, log, to
             name.replace(".nc", "_{}.nc".format(str(total_size)))
             open(os.path.sep.join([output_dir, name]), "a").close()
             logger.debug("Create %s" % name)
-        else:
+        elif no_delete:
             shutil.copy(list_files[0], output_dir)
             logger.debug("Copy the file to %s" % output_dir)
+        else:
+            shutil.move(list_files[0], output_dir)
+            logger.debug("Move the file to %s" % output_dir)
     else:
         actual_begin = list_begins[0]
         old_begin = list_begins[-1]
@@ -457,24 +464,40 @@ def concatenate_files(list_files, list_begins, output_dir, hdl, uuidgen, log, to
             open(name, "a").close()
             logger.debug("Create %s" % name)
         else:
-            logger.debug("Launch ncrcat...")
-            logger.debug(subprocess.check_output("ncrcat --version", shell=True))
-            command_line = 'ncrcat -h -H -O {} {}'.format(" ".join(list_files), name)
-            logger.debug(command_line)
-            logger.debug(subprocess.check_output(command_line, shell=True))
-            logger.debug("Launch ncatted...")
-            logger.debug(subprocess.check_output("ncatted --version", shell=True))
-            command_line = 'ncatted -h -O -a tracking_id,global,m,c,"hdl:{}/{}" {}'.format(hdl, uuidgen, name)
-            logger.debug(command_line)
-            logger.debug(subprocess.check_output(command_line, shell=True))
-    if not testing and not no_delete:
-        logger.debug("Make house keeping")
-        for a_file in list_files:
-            logger.debug("Remove %s" % a_file)
-            os.remove(a_file)
+            do_concatenate(list_files=list_files, name=name, hdl=hdl, uuidgen=uuidgen, no_delete=no_delete,
+                           concatenation_max_files_at_once=concatenation_max_files_at_once)
 
 
-def find_fixed_size(a_file, var):
+def do_concatenate(list_files, name, hdl, uuidgen, no_delete=False, concatenation_max_files_at_once=200, recursion=1):
+    logger = get_logger()
+    if len(list_files) > concatenation_max_files_at_once:
+        tmp_name = name + "_{}.nc".format(recursion)
+        start_list_files = list_files[0:concatenation_max_files_at_once]
+        do_concatenate(start_list_files, name=tmp_name, hdl=hdl, uuidgen=uuidgen, no_delete=no_delete,
+                       concatenation_max_files_at_once=concatenation_max_files_at_once)
+        end_list_files = list_files[concatenation_max_files_at_once:]
+        end_list_files.append(tmp_name)
+        do_concatenate(end_list_files, name=tmp_name, hdl=hdl, uuidgen=uuidgen, no_delete=no_delete,
+                       concatenation_max_files_at_once=concatenation_max_files_at_once, recursion=recursion + 1)
+    else:
+        logger.debug("Launch ncrcat...")
+        logger.debug(subprocess.check_output("ncrcat --version", shell=True))
+        command_line = 'ncrcat -h -H -O {} {}'.format(" ".join(list_files), name)
+        logger.debug(command_line)
+        logger.debug(subprocess.check_output(command_line, shell=True))
+        logger.debug("Launch ncatted...")
+        logger.debug(subprocess.check_output("ncatted --version", shell=True))
+        command_line = 'ncatted -h -O -a tracking_id,global,m,c,"hdl:{}/{}" {}'.format(hdl, uuidgen, name)
+        logger.debug(command_line)
+        logger.debug(subprocess.check_output(command_line, shell=True))
+        if not no_delete:
+            logger.debug("Make house keeping")
+            for a_file in list_files:
+                logger.debug("Remove %s" % a_file)
+                os.remove(a_file)
+
+
+def find_fixed_size(a_file, a_size, var):
     """
     Find the fixed size of a NetCDF file (coordinates, dim... but not value of the main field)
     :param six.string_types a_file: file from which the fixed size will be computed
@@ -482,9 +505,14 @@ def find_fixed_size(a_file, var):
     :return int: the fixed size of the file
     """
     fixed_fic = "fixfield.nc"
-    subprocess.check_call("ncks -O -x -v {} {} {}".format(var, a_file, fixed_fic), shell=True)
+    if var in ["None", "none", None]:
+        subprocess.check_call("ncks -O -x {} {}".format(a_file, fixed_fic), shell=True)
+    else:
+        subprocess.check_call("ncks -O -x -v {} {} {}".format(var, a_file, fixed_fic), shell=True)
     fixedsize = os.path.getsize(fixed_fic)
     os.remove(fixed_fic)
+    if fixedsize > a_size:
+        fixedsize = 0
     return fixedsize
 
 
