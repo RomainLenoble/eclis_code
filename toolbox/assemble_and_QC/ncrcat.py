@@ -114,7 +114,7 @@ def check_files_list(list_sizes, list_begins, list_ends, fixed_size, max_size, l
     if test:
         logger.debug("Yes... The total size will be %d" % total_size)
     else:
-        logger.debug("No... The file would be too big.")
+        logger.debug("No... The file would be too big: %d > %d" % (total_size, max_size))
     # Check time continuity
     if test:
         test = check_time_continuity(begins=list_begins, ends=list_ends)
@@ -464,30 +464,31 @@ def concatenate_files(list_files, list_begins, output_dir, hdl, uuidgen, log, to
             open(name, "a").close()
             logger.debug("Create %s" % name)
         else:
-            do_concatenate(list_files=list_files, name=name, hdl=hdl, uuidgen=uuidgen, no_delete=no_delete,
+            do_concatenate(list_files=list_files, name=name, no_delete=no_delete,
                            concatenation_max_files_at_once=concatenation_max_files_at_once)
+            logger.debug("Launch ncatted...")
+            logger.debug(subprocess.check_output("ncatted --version", shell=True))
+            command_line = 'ncatted -h -O -a tracking_id,global,m,c,"hdl:{}/{}" {}'.format(hdl, uuidgen, name)
+            logger.debug(command_line)
+            logger.debug(subprocess.check_output(command_line, shell=True))
 
 
-def do_concatenate(list_files, name, hdl, uuidgen, no_delete=False, concatenation_max_files_at_once=200, recursion=1):
+def do_concatenate(list_files, name, no_delete=False, concatenation_max_files_at_once=200, recursion=1):
     logger = get_logger()
+    logger.debug("Number of files to be concatenate: %d" % len(list_files))
     if len(list_files) > concatenation_max_files_at_once:
         tmp_name = name + "_{}.nc".format(recursion)
         start_list_files = list_files[0:concatenation_max_files_at_once]
-        do_concatenate(start_list_files, name=tmp_name, hdl=hdl, uuidgen=uuidgen, no_delete=no_delete,
+        do_concatenate(start_list_files, name=tmp_name, no_delete=no_delete,
                        concatenation_max_files_at_once=concatenation_max_files_at_once)
         end_list_files = list_files[concatenation_max_files_at_once:]
         end_list_files.append(tmp_name)
-        do_concatenate(end_list_files, name=tmp_name, hdl=hdl, uuidgen=uuidgen, no_delete=no_delete,
+        do_concatenate(end_list_files, name=name, no_delete=no_delete,
                        concatenation_max_files_at_once=concatenation_max_files_at_once, recursion=recursion + 1)
     else:
         logger.debug("Launch ncrcat...")
         logger.debug(subprocess.check_output("ncrcat --version", shell=True))
         command_line = 'ncrcat -h -H -O {} {}'.format(" ".join(list_files), name)
-        logger.debug(command_line)
-        logger.debug(subprocess.check_output(command_line, shell=True))
-        logger.debug("Launch ncatted...")
-        logger.debug(subprocess.check_output("ncatted --version", shell=True))
-        command_line = 'ncatted -h -O -a tracking_id,global,m,c,"hdl:{}/{}" {}'.format(hdl, uuidgen, name)
         logger.debug(command_line)
         logger.debug(subprocess.check_output(command_line, shell=True))
         if not no_delete:
@@ -530,4 +531,4 @@ def check_files_size(sizes, fixedsize, max_size):
     if total_size <= max_size:
         return True, total_size
     else:
-        return False, None
+        return False, total_size
