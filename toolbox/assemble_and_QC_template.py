@@ -49,6 +49,7 @@ from toolbox.assemble_and_QC.transpose import do_transpose
 from toolbox.assemble_and_QC.ncrcat import ncrcat
 from toolbox.assemble_and_QC.archive_put import do_transfer
 from toolbox.assemble_and_QC.logger import change_log_level, change_log_file
+from toolbox.assemble_and_QC.utilities import glob_re_regexp
 
 #MTOOL include files=prolog.step
 
@@ -186,6 +187,9 @@ compressed = ${compressed} # Should the final outputs be compressed before being
 if compressed:
     compressed_final = "_".join([expid, "final", "outputs.tar"])
     compressed_original = "_".join([expid, "original", "outputs.tar"])
+else:
+    compressed_final = False
+    compressed_original = False
 
 
 __PLUGIN_POSTPRO_INIT__
@@ -240,7 +244,7 @@ elif not must_ncrcat:
         logger.info("Copy input files from %s to %s" % (input_dir, datadir))
         list_files = list()
         for p in patterns:
-            list_files.extend(glob.glob(os.sep.join([input_dir, p])))
+            list_files.extend(glob_re_regexp(pattern=p, input_dir=input_dir))
         for f in list_files:
             shutil.copy2(f, datadir)
     if l_save_originals:
