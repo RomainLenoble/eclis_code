@@ -186,10 +186,9 @@ def find_default_conf_values(conf_file, source_conf_file, keys_from_source_conf_
         conf_dict = dict()
         comments = list()
     if source_conf_file is not None and source_conf_file != conf_file and os.path.isfile(source_conf_file):
-        source_conf_dict, source_comments = read_conf_file(source_conf_file)
+        source_conf_dict, _ = read_conf_file(source_conf_file)
     else:
         source_conf_dict = dict()
-        source_comments = list()
     rep_dict = dict()
     for key in set(list(conf_dict) + list(source_conf_dict)):
         if key in keys_from_source_conf_file and key in source_conf_dict:
@@ -218,3 +217,17 @@ def get_default_value(args_values, conf_values):
         else:
             conf_values[key] = args_value
     return args_values, conf_values
+
+
+def find_experiment_from_relanrc(expid, user):
+    relanrc_path = os.path.expanduser("~{}/.relances/relanrc".format(user))
+    with open(relanrc_path, "r") as f:
+        content = f.readlines()
+    reg = re.compile("{}=(?P<path>.*)".format(expid))
+    content = [reg.match(elt).groupdict()["path"] for elt in content if reg.match(elt) is not None]
+    if len(content) ==0:
+        raise ValueError("Could not find expid %s in relanrc for user %s. Provide GROUP of the expid to find it" % (expid, user))
+    elif len(content) > 1:
+        raise ValueError("Found several values for expid %s of user %s. Error" % (expid, user))
+    else:
+        return content[0]
