@@ -240,7 +240,7 @@ archive_parser.add_argument(dest="DONT_SAVE_LIST", type=check_none_or_other, hid
                             help="File containing the list of files not to save")
 archive_parser.add_argument(dest="DONT_SAVE_DIR", type=check_none_or_other, hide=True,
                             help="Directory in which files not to save will be moved")
-archive_parser.add_argument(dest="compressed", type=check_bool, hide=True,
+archive_parser.add_argument(dest="compressed", type=check_bool, hide=True, default=False,
                             help="Should outputs be compressed before being sent to archive?")
 
 # Add parameters for job settings
