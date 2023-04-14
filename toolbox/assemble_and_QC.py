@@ -22,7 +22,7 @@ import copy
 # Define first variables and set environment variables
 # --------------------------------------------------------------------
 # Directory in which the Assemble and QC are placed
-here = os.path.dirname(__file__)
+here = os.path.dirname(os.path.abspath(__file__))
 # Directory in which ECliS scripts are placed
 if "ECLIS" in os.environ:
     ECLIS = os.environ["ECLIS"]
@@ -47,7 +47,7 @@ print("PATH=%s" % os.environ["PATH"])
 # --------------------------------------------------------------------
 from cm_environment import set_eclis_environment
 from toolbox.assemble_and_QC.tools import find_default_conf_values, write_conf_file, exec_file, get_default_value, \
-    find_conf_file, read_expid_conf_file
+    find_conf_file, read_expid_conf_file, find_experiment_from_relanrc
 from toolbox.assemble_and_QC.parser_utilities import reformat_time_limit, check_bool, check_int, check_none_or_other, \
     CheckIntAction, CustomedDictArgumentParser, format_string, plugins_management, format_list
 
@@ -66,8 +66,8 @@ print_help = False
 parser = CustomedDictArgumentParser(allow_print_help=False)
 parser.add_argument("--EXPID", required=True,
                     help="Id of the experiment")
-parser.add_argument("--GROUP", required=True,
-                    help="Group of the experiment")
+parser.add_argument("--GROUP",
+                    help="Group of the experiment (if not specified, use .relanrc, possible only for own experiment)")
 parser.add_argument("--conf_file",
                     help="Configuration file")
 parser.add_argument("--user", default=os.environ.get("user", current_user),
@@ -91,24 +91,28 @@ init_args, remaining_args = parser.parse_known_args()
 
 if init_args:
     if init_args.SOURCE_RELDIR is None:
-        init_args.SOURCE_RELDIR = os.sep.join([os.path.expanduser("~{}".format(init_args.user)), "relances",
-                                               init_args.GROUP, init_args.EXPID])
+        if init_args.GROUP is None:
+            init_args.SOURCE_RELDIR = find_experiment_from_relanrc(expid=init_args.EXPID, user=init_args.user)
+            init_args.GROUP = read_expid_conf_file(os.sep.join([init_args.SOURCE_RELDIR, init_args.EXPID + ".conf"]),
+                                                   "GROUP")
+        else:
+            init_args.SOURCE_RELDIR = os.sep.join([os.path.expanduser("~{}".format(init_args.user)), "relances",
+                                                   init_args.GROUP, init_args.EXPID])
+    if init_args.source_conf_file is None:
+        init_args.source_conf_file, tmp = find_conf_file(os.sep.join([init_args.SOURCE_RELDIR,
+                                                                      init_args.EXPID + ".postpro"]))
+
     if init_args.RELDIR is None:
         if current_user == init_args.user:
             init_args.RELDIR = init_args.SOURCE_RELDIR
         else:
             init_args.RELDIR = os.sep.join([init_args.WORKDIR, init_args.GROUP, init_args.EXPID, "postpros"])
-    if not os.path.isdir(init_args.RELDIR):
-        os.makedirs(init_args.RELDIR)
 
     if init_args.conf_file is None:
         init_args.conf_file, next_conf_file = find_conf_file(os.sep.join([init_args.RELDIR,
                                                                           init_args.EXPID + ".postpro"]))
     else:
         init_args.conf_file, next_conf_file = find_conf_file(init_args.conf_file)
-    if init_args.source_conf_file is None:
-        init_args.source_conf_file, tmp = find_conf_file(os.sep.join([init_args.SOURCE_RELDIR,
-                                                                      init_args.EXPID + ".postpro"]))
 
     if init_args.keys_from_source_conf_file is None:
         init_args.keys_from_source_conf_file = list()
@@ -120,10 +124,13 @@ if init_args:
             init_args.keys_from_source_conf_file.pop(elt)
             init_args.keys_from_source_conf_file.extend(tmp_elt)
     init_args.keys_from_source_conf_file.extend(["PLUGINS_POSTPRO", "begin_date", "end_date", "PROJECT", "GEOM", "HDL",
-                                                 "split_freq", "upostpro", "pre_upostpro"])
+                                                 "split_freq", "upostpro", "pre_upostpro", "GROUP"])
 
     conf_dict, comments = find_default_conf_values(init_args.conf_file, init_args.source_conf_file,
                                                    init_args.keys_from_source_conf_file)
+
+    if not os.path.isdir(init_args.RELDIR):
+        os.makedirs(init_args.RELDIR)
 
     if init_args.PLUGINS_POSTPRO is None:
         init_args.PLUGINS_POSTPRO = list()
