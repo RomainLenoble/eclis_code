@@ -149,7 +149,7 @@ mkdir -p $RESTART ;
 (cd $RESTART ;
  [ $LATM -eq 1 ] && mkdir -p atm ; [ $LOCE -eq 1 ] && mkdir -p oce ; [ $LICE -eq 1 ] && mkdir -p ice
  [ $LLSM -eq 1 ] && mkdir -p sfx ; [ $LRIV -eq 1 ] && mkdir -p riv ; [ $LCPL -eq 1 ] && mkdir -p cpl
- [ $LNIS -eq 1 ] && mkdir -p nis ; [ $LIOXOUT -eq 1 ] && mkdir -p iox ; : )
+ [ $LIOXOUT -eq 1 ] && mkdir -p iox ; : )
 mkdir -p ${FTEXP?} # Exits if FTEXP is not set
 cd $FTEXP
 
@@ -178,15 +178,6 @@ if [ $LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
   RECUPRESTART "${ARCHIVE}:${ICERESARCH}/$( SUBS ${ICERESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/ice" "$( SUBS ${ICERESGEN} _DDDD_ ${RESDATE})" "ftres" "_NUMPROC" "_$NPROC_OCE"
 fi
 [ $LRIV -eq 1 ] && RECUPRESTART "${ARCHIVE}:${RIVRESARCH}/$( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE})" "${RESTART}/riv" "$( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE})" "ftres"
-if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RESDATE -gt $INIDATE ] && [ $NISRESIN ]; then
-  if [ $NISTAR -eq 1  ] ; then
-    # A dirty trick for coping with AGRIF being NIS
-    nproc=$NPROC_NIS ; [ $nproc -eq 0 ] && nproc=$NPROC_OCE
-    RECUPRESTART "${ARCHIVE}:${NISRESARCH}/$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/nis" "$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE})" "ftres" "_NUMPROC" "_${nproc}"
-  else
-    RECUPRESTART "${ARCHIVE}:${NISRESARCH}/$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/nis" "$( SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )" "ftres"
-  fi
-fi
 if [ $LCPL -eq 1 ] ; then
    [ $LATM -eq 1 ] && [ "$CPLATMRESGEN" ] && \
       RECUPRESTART "${ARCHIVE}:${CPLRESARCH}/$( SUBS ${CPLATMRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/cpl" "$( SUBS ${CPLATMRESGEN} _DDDD_ ${RESDATE} )" "ftres"
@@ -198,8 +189,6 @@ if [ $LCPL -eq 1 ] ; then
       RECUPRESTART "${ARCHIVE}:${CPLRESARCH}/$( SUBS ${CPLICERESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/cpl" "$( SUBS ${CPLICERESGEN} _DDDD_ ${RESDATE} )" "ftres"
    [ $LRIV -eq 1 ] && [ "$CPLRIVRESGEN" ] && \
       RECUPRESTART "${ARCHIVE}:${CPLRESARCH}/$( SUBS ${CPLRIVRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/cpl" "$( SUBS ${CPLRIVRESGEN} _DDDD_ ${RESDATE} )" "ftres"
-   [ $LNIS -eq 1 ] && [ "$CPLNISRESGEN" ] && \
-      RECUPRESTART "${ARCHIVE}:${CPLRESARCH}/$( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/cpl" "$( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE} )" "ftres"
 fi
 
 if [ $LIOXOUT -eq 1 ] ; then
@@ -248,8 +237,9 @@ if [ $LIOXOUT -eq 1 ] ; then
 fi
 
 mkdir -p ${FORCING_DIR} ;
-mkdir -p ${FTEXP?} # Exits if FTEXP is not set
 cd $FTEXP
+
+#MTOOL include files=FETCH_INIT
 
 #
 # Three loops on months for plugins and to get forcing files
@@ -291,13 +281,6 @@ if [ $LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
   RECUPTAR_END $RESTART/ice/$(SUBS ${ICERESGEN} _DDDD_ ${RESDATE} )  _NUMPROC $NPIECES_ICE
 fi
 
-if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RESDATE -gt $INIDATE ] && [ $NISTAR -eq 1 ]; then
-  # extract pieces of restart from tar file if needed
-  # A dirty trick for coping with AGRIF being NIS
-  nproc=$NPROC_NIS ; [ $nproc -eq 0 ] && nproc=$NPROC_OCE
-  RECUPTAR_END $RESTART/nis/$(SUBS ${NISRESGEN} _DDDD_ ${RESDATE} )  _NUMPROC $nproc
-fi
-
 #MTOOL include files=cnrm-cm.loop_begin
 #MTOOL include files=FETCH_LOOP2
 #MTOOL include files=cnrm-cm.loop_end
@@ -326,26 +309,14 @@ launch=0
 function collect {
   shopt -s extglob
   set +vx
-  LISTINGS=""
-  [ $LATM -eq 1 ] && [[ $SAVE_LISTING == all || $SAVE_LISTING == *A* ]] && LISTINGS+=" $ATMLISTOUT"
-                     [[ $SAVE_LISTING == all || $SAVE_LISTING == *S* ]] && LISTINGS+=" $SFXLISTOUT"
-  [ $LOCE -eq 1 ] && [[ $SAVE_LISTING == all || $SAVE_LISTING == *O* ]] && LISTINGS+=" $OCELISTOUT"
-  [ $LICE -eq 1 ] && [[ $SAVE_LISTING == all || $SAVE_LISTING == *I* ]] && LISTINGS+=" $ICELISTOUT"
-                     [[ $SAVE_LISTING == all || $SAVE_LISTING == *C* ]] && LISTINGS+=" $CPLLISTOUT"
-                     [[ $SAVE_LISTING == all || $SAVE_LISTING == *R* ]] && LISTINGS+=" $RIVLISTOUT"
-                     [[ $SAVE_LISTING == all || $SAVE_LISTING == *N* ]] && LISTINGS+=" $NISLISTOUT"
-  for listout in $LISTINGS ; do
+  for listout in ${LISTINGS_SAVED} ; do
      [ -f $listout ] && cp ${listout} $DIR_LISTING/$RESDATE/${listout}_$1 >/dev/null 2>&1
   done
-  for listout in $(ls ${ATMLISTOUT} ${SFXLISTOUT} ${OCELISTOUT} ${CPLLISTOUT} ${ICELISTOUT} \
-                      ${RIVLISTOUT} $NISLISTOUT ); do
+  for listout in $LISTINGS; do
      [ -f $listout ] && cp ${listout} [DIRREL]/last_${listout} >/dev/null 2>&1
   done
-  if [ $LIOS -eq 1 ] && [[ $SAVE_LISTING = all || $SAVE_LISTING == *X* ]]  ; then
-     outs=$(ls $IOSLISTOUT)
-     [ $(echo "$outs" | wc -w ) -ge 1 ] && tar -czf $DIR_LISTING/$RESDATE/xioslogs_${1}.tgz $outs
-  fi
-  for namout in ${ATMNAM} ${ICENAM} ${CPLNAM} ${OCENAM} ${RIVNAM} ${SFXNAM} ${IOSNAM} ${IOXNAM} ${NISNAM} fort.10 ; do
+  for nam in ${LIST_NAMELIST} ; do
+     eval namout=\${$nam}
      [ -f $namout ] && cp ${namout} [DIRREL]/last_${namout} >/dev/null 2>&1
   done
   if [  ! -f run_stderr ] ; then
@@ -433,14 +404,6 @@ function ERROR {
 trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 touch [this:depot]/step.[this:number].begin
 #
-# When step1 is skipped, some dirs have not been created :
-mkdir -p $RESTART ;
-(cd $RESTART ;
- [ $LATM -eq 1 ] && mkdir -p atm ; [ $LOCE -eq 1 ] && mkdir -p oce ; [ $LICE -eq 1 ] && mkdir -p ice
- [ $LLSM -eq 1 ] && mkdir -p sfx ; [ $LRIV -eq 1 ] && mkdir -p riv ; [ $LCPL -eq 1 ] && mkdir -p cpl
- [ $LNIS -eq 1 ] && mkdir -p nis ; [ $LIOXOUT -eq 1 ] && mkdir -p iox ; : )
-mkdir -p ${FTEXP?} # Exits if FTEXP is not set
-
 
 # For efficient I/O, choose node-local file system ${TMP_LOC} if no more than one node used
 # Next include may define TMP_LOC, if necessary, and may define RUNDIR (as $WORKDIR of $FTDIR)
@@ -555,7 +518,6 @@ if [ $LCPL -eq 1 ] ; then
  [ $LOCE -eq 1 ] && [ $CPLOCERESGEN ] && $CPRST $RESTART/cpl/$( SUBS ${CPLOCERESGEN} _DDDD_ ${RESDATE}) ${CPLOCERESIO}
  [ $LICE -eq 1 ] && [ $CPLICERESGEN ] && $CPRST $RESTART/cpl/$( SUBS ${CPLICERESGEN} _DDDD_ ${RESDATE}) ${CPLICERESIO}
  [ $LRIV -eq 1 ] && [ $CPLRIVRESGEN ] && $CPRST $RESTART/cpl/$( SUBS ${CPLRIVRESGEN} _DDDD_ ${RESDATE}) ${CPLRIVRESIO}
- [ $LNIS -eq 1 ] && [ $CPLNISRESGEN ] && $CPRST $RESTART/cpl/$( SUBS ${CPLNISRESGEN} _DDDD_ ${RESDATE}) ${CPLNISRESIO}
 fi
 
 IOXOUTDIR=$IOXDIR
@@ -604,40 +566,22 @@ if [ $LICE -eq 1 ] && [ $LICEREST -eq 1 -o $RUNDATE -gt $INIDATE ] ; then
       ln -sf $f $(restart_name $ICERESIN NUMPROC $f "$ICE_PROCN_REGEXP")
 done; fi
 
-# Linking nis restarts (from $RESTART)
-if [ $LNIS -eq 1 ] && [ $LNISREST -eq 1 -o $RUNDATE -gt $INIDATE ] && [ $NISRESIN ]; then
-  if [ $NISTAR -eq 1 ] ; then
-    for f in $($LS $RESTART/nis/$(SUBM ${NISRESGEN} _DDDD_ $RUNDATE _NUMPROC "*" "\.tar\$" "")) ; do
-      ln -sf $f $(restart_name $NISRESIN NUMPROC $f "$NIS_PROCN_REGEXP")
-    done;
-  else
-    $CPRST $RESTART/nis/$( SUBS ${NISRESGEN} _DDDD_ ${RUNDATE}) ${NISRESIN}
-  fi
-fi
-
 # Linking Xios restart (from $RESTART) at first iteration
 [ $LIOXOUT -eq 1 ] && [ $LIOXREST -eq 1 -o $RUNDATE -gt $INIDATE ] && [ $RUNDATE -eq $RESDATE ] &&\
     [ ${LIOXSAFE} -ne 1 ] && $CPRST $RESTART/iox/$( SUBS ${IOXRESGEN} _DDDD_ ${RUNDATE}) ${IOXRESIO}
 
 
   # Getting base namelists
-  [ $LATM -eq 1 ] && cp [DIRREL]/$ATMNAM .
-  [ $LLSM -eq 1 ] && cp [DIRREL]/$SFXNAM .
-  [ $LOCE -eq 1 ] && cp [DIRREL]/$OCENAM .
-  [ $LICE -eq 1 ] && cp [DIRREL]/$ICENAM .
-  [ $LNIS -eq 1 ] && cp [DIRREL]/$NISNAM .
-  [ $LRIV -eq 1 ] && cp [DIRREL]/$RIVNAM .
-  [ $LCPL -eq 1 ] && cp [DIRREL]/$CPLNAM .
-  [ "$IOXNAM" ] && cp [DIRREL]/$IOXNAM .
-  [ "$IOSNAM" ] && cp [DIRREL]/$IOSNAM .
-  #
+  for namelist in $LIST_NAMELIST ; do
+    eval nam=\${$namelist}
+    cp [DIRREL]/$nam .
+  done
 
   # Cleaning output dirs
   FTATMOUT=${FTEXP}/tardir.${YYMMDATE} ; FTSFXOUT=${FTEXP}/sfxdir.${YYMMDATE}
   FTRES=${FTEXP}/resdir.${YYMMDATE}    ; FTRIVOUT=${FTEXP}/rivdir.${YYMMDATE}
   FTICEOUT=${FTEXP}/icedir.${YYMMDATE} ;  FTOCEOUT=${FTEXP}/ocedir.${YYMMDATE}
-  FTNISOUT=${FTEXP}/nisdir.${YYMMDATE} ;  FTIOSOUT=${FTEXP}/$IOSDIR.${YYMMDATE}
-  rm -fR $FTSFXOUT $FTRES $FTATMOUT $FTICEOUT $FTOCEOUT $FTRIVOUT $FTNISOUT $FTIOSOUT
+  rm -fR $FTSFXOUT $FTRES $FTATMOUT $FTICEOUT $FTOCEOUT $FTRIVOUT $FTIOSOUT
   [ $LIOSOUT -eq 1 ] && mkdir -p $FTIOSOUT
   [ $LIOXOUT -eq 1 ] && mkdir -p $IOXDIR
   #
@@ -650,7 +594,6 @@ fi
   [ $LICE -eq 1 ] && [ "$DATA_ICE" ] && ln -sf $DATA_ICE/* .
   [ $LICE -eq 1 ] && [ "$ICEEXE" ] && ln -sf $ICEEXE gelato
   [ $LRIV -eq 1 ] && ln -sf $DATA_RIV/* . &&   ln -sf ${RIVEXE} trip
-  [ $LNIS -eq 1 ] && ln -sf ${NISEXE} nis && [ "$DATA_NIS" ] && ln -sf $DATA_NIS/* .
   if [ "$DATA_CPL" ] ; then 
      for CPATT in $DATA_CPL_PATT ; do 
      ln -sf $DATA_CPL/$CPATT .
@@ -701,8 +644,6 @@ fi
   [ $RUNDATE -eq $INIDATE -a ${LOCEREST:-1} -eq 0 ] && OPA_RESTART=".false."
   ICE_RESTART=".true."
   [ $RUNDATE -eq $INIDATE -a ${LICEREST:-1} -eq 0 ] && ICE_RESTART=".false."
-  NIS_RESTART=".true."
-  [ $RUNDATE -eq $INIDATE -a ${LNISREST:-1} -eq 0 ] && NIS_RESTART=".false."
   #
   # Adaptation of all namelists
   #
@@ -719,7 +660,6 @@ fi
        . ./defvars && rm ./defvars
   [ $LICE -eq 1 ] && [ "$UPDNAMICE" ] && $UPDNAMICE ${ICENAM} $YEAR $MONTH $DAY $NDAY $ICE_RESTART
   [ $LRIV -eq 1 ] && [ "$UPDNAMRIV" ] && $UPDNAMRIV ${RIVNAM} $YEAR $MONTH $DAY $NDAY
-  [ $LNIS -eq 1 ] && $UPDNAMNIS ${NISNAM} $EXPID $YEAR $MONTH $DAY $NDAY $TOTAL_PROC_NIS
      [ -f ./defvars ] && . ./defvars
   [ $LCPL -eq 1 ] && $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "$TOTAL_PROC_ARP" "$TOTAL_PROC_LSM" "$TOTAL_PROC_OCE" "$TOTAL_PROC_ICE" "$TOTAL_PROC_RIV" "$TOTAL_PROC_NIS" "$TOTAL_PROC_IOS" "$LSFXCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
   
@@ -903,25 +843,6 @@ fi
     fi
   fi
   [ $LRIV -eq 1 ] && RIVRES=${RIVRESOUT} && cp ${RIVRES} ${RIVRESIN}
-  if [ $LNIS -eq 1 ] ; then
-    if [ $NISTAR -eq 1 ] ; then
-      # move output restart to $RESTART/nis (cycling it is done at loop begin)
-      NISRESG=$(SUBM ${NISRESGEN} _DDDD_ ${NEXTRUNDATE} "\.tar\$" '')
-      NISRES=$(SUBS ${NISRESOUT} _DDDD_ $(printf "%08d" ${NSTEP_NIS}))
-      for res in $($LS $(SUBM $NISRES _NUMPROC '*' )) ; do
-         mv $res $(restart_name $RESTART/nis/$NISRESG NUMPROC $res $NIS_PROCN_REGEXP)
-      done
-    else
-      if [ $NISRESIN ] ; then
-         if [ -f $NISRESOUT ] ; then cp $NISRESOUT ${NISRESIN}
-         else
-            mv -f $NISRESIN $NISRESOUT &&
-            echo "No output restart for NIS, using input restart instead"
-         fi
-         NISRES=$NISRESOUT
-      fi
-    fi
-  fi
   #
   if [ $LOCE -eq 1 ] ; then
     # Remove one-piece initial restart if applicable
@@ -995,20 +916,12 @@ fi
   [ $LOCE -eq 1 ] && TOPUT noop $RESTART/oce/${OCERESG} "" $OCERESARCH ftputres.${RUNDATE}
   [ $LICE -eq 1 ] && TOPUT noop $RESTART/ice/${ICERESG} "" $ICERESARCH ftputres.${RUNDATE}
   [ $LRIV -eq 1 ] && TOPUT mv   ${RIVRES} $RESTART/riv $RIVRESARCH ftputres.${RUNDATE} $( SUBS ${RIVRESGEN} _DDDD_ ${NEXTRUNDATE})
-  if [ $LNIS -eq 1 ] && [ $NISRESIN ] ; then
-    if [ $NISTAR -eq 1 ] ; then
-       TOPUT noop $RESTART/nis/${NISRESG} "" $NISRESARCH ftputres.${RUNDATE}
-    else
-       TOPUT mv   ${NISRES} $RESTART/nis $NISRESARCH ftputres.${RUNDATE} $( SUBS ${NISRESGEN} _DDDD_ ${NEXTRUNDATE})
-    fi
-  fi
   if [ $LCPL -eq 1 ] ; then
     [ $LATM -eq 1 ] && [ $CPLATMRESGEN ] && TOPUT cp ${CPLATMRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RUNDATE} $( SUBS ${CPLATMRESGEN} _DDDD_ ${NEXTRUNDATE})
     [ $LLSM -eq 1 ] && [ $CPLLSMRESGEN ] && [ "$CPLLSMRESGEN" ] && TOPUT cp ${CPLLSMRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RUNDATE} $( SUBS ${CPLLSMRESGEN} _DDDD_ ${NEXTRUNDATE})
     [ $LOCE -eq 1 ] && [ $CPLOCERESGEN ] && TOPUT cp ${CPLOCERESIO} $RESTART/cpl $CPLRESARCH ftputres.${RUNDATE} $( SUBS ${CPLOCERESGEN} _DDDD_ ${NEXTRUNDATE})
     [ $LICE -eq 1 ] && [ $CPLICERESGEN ] && TOPUT cp ${CPLICERESIO} $RESTART/cpl $CPLRESARCH ftputres.${RUNDATE} $( SUBS ${CPLICERESGEN} _DDDD_ ${NEXTRUNDATE})
     [ $LRIV -eq 1 ] && [ $CPLRIVRESGEN ] && TOPUT cp ${CPLRIVRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RUNDATE} $( SUBS ${CPLRIVRESGEN} _DDDD_ ${NEXTRUNDATE})
-    [ $LNIS -eq 1 ] && [ $CPLNISRESGEN ] && [ "$CPLNISRESGEN" ] && TOPUT cp ${CPLNISRESIO} $RESTART/cpl $CPLRESARCH ftputres.${RUNDATE} $( SUBS ${CPLNISRESGEN} _DDDD_ ${NEXTRUNDATE})
   fi
   if [ $LIOXOUT -eq 1 ]; then
     if [ -f $IOXRESIO ] && [ ${LIOXSAFE} -ne 1 ]; then
@@ -1140,13 +1053,6 @@ fi
      fi
   fi
   #
-  [ $LNIS -eq 1 ] && cp ${NISNAM} $DIR_LISTING/$RESDATE/NAMNIS.${EXPID}.${YYMMDATE}
-  if [ $LNIS -eq 1 ] && [ $LNISOUT -eq 1 ] ; then
-    mkdir -p $FTNISOUT
-    for nisoutfile in $( $POSTNIS $EXPID $YYMMDATE 2>/dev/null) ; do
-      [ -f $nisoutfile ] && TOPUT mv $nisoutfile $FTNISOUT ${NISOUTARCH} ${FTEXP}/ftputnis.${RUNDATE}
-    done
-  fi
 #MTOOL include files=COMPUTE_AFTER_LATE
   # End of loop on NMONTH
 #MTOOL include files=cnrm-cm.loop_end.[this:internal_loop]
@@ -1359,11 +1265,6 @@ if [ $LRIV -eq 1 ] && [ $LRIVOUT -eq 1 ] && [ -f ${FTEXP}/ftputriv.${RESDATE} ] 
   EFPUT ftputriv.${RESDATE} "" "" "$FTPUT"
 fi
 
-# Save monthly output dir for Northern Ice Sheet
-if [ $LNIS -eq 1 ] && [ $LNISOUT -eq 1 ] ; then
-  EFPUT ftputnis.${RESDATE} "" "" "$FTPUT"
-fi
-
 #
 # Save restart files : need some re-work on ftput directives and related files (tar, zip...)
 #
@@ -1394,6 +1295,7 @@ FTPUTOUT=${FTEXP}/ftputout.${RESDATE}
 cat /dev/null > ${FTPUTOUT}
 #
 TO_ERASE="" # List of directories which were correctly archived and can be erased
+#MTOOL include files=PUT_INIT
 
 
 #MTOOL include files=cnrm-cm.loop_begin.[this:internal_loop]
@@ -1512,13 +1414,6 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
         TO_ERASE=$TO_ERASE" "${FTEXP}/norivdiagspin.${YYMMDATE}
       else
         OUT_PBS=$OUT_PBS" Trip"
-      fi
-  fi
-  if [ $LNIS -eq 1 ] && [ $LNISOUT -eq 1 ] ; then
-      if [ -d ${FTEXP}/nisdir.$YYMMDATE ] ; then
-        TO_ERASE=$TO_ERASE" "$(cd ${FTEXP}/nisdir.$YYMMDATE ; pwd)
-      else
-        OUT_PBS=$OUT_PBS" NIS"
       fi
   fi
   cd ${FTEXP?}
