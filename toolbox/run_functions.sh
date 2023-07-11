@@ -735,6 +735,7 @@ fi ; }
 # ========
   YEAR=$(printf %02d $((10#$1)))
   TYPE=$2
+  MONTH=${3:-01}
   # Defaut
   YYYY=$TYPE
   # Otherwise
@@ -767,7 +768,30 @@ fi ; }
 	  ;;
       "RAND")
           nbyears=$((yyfin-yydeb+1))
-          YYYY=$(($RANDOM%$nbyears))
+          YYYY=$(($yydeb + $RANDOM%$nbyears))
+          month_start=$( echo $TYPE  | cut -b 16-17 )
+          readate=''
+          if [ -s ${RELDIR}/random_dates ] ; then
+              readate=$(grep "^$YEAR$MONTH" ${RELDIR}/random_dates)
+          fi
+          if [ "$readate" ] ; then
+             YYYY=$(echo $readate | cut -b 8-11)
+          else 
+             if [ $MONTH -lt ${month_start} ] ; then # cas particulier ou l'on a commence avant la date de "tirage au sort" attendue
+                for MM in $(seq 1 $(( ${month_start} - 1)) ) ; do
+                 echo "$YEAR$(printf "%02d" $MM ) $YYYY" >> ${RELDIR}/random_dates
+               done
+             fi  
+             for MM in $(seq ${month_start} 12 ) ; do
+               echo "$YEAR$(printf "%02d" $MM ) $YYYY" >> ${RELDIR}/random_dates
+             done
+             if [ ${month_start} -gt 1 ] ; then
+               for MM in $(seq 1 $(( ${month_start} - 1)) ) ; do
+                 echo "$(( YEAR + 1 ))$(printf "%02d" $MM ) $(( $YYYY + 1 ))" >> ${RELDIR}/random_dates
+               done
+             fi
+          fi
+          
           ;;
   esac
   echo $YYYY ; }
@@ -825,7 +849,7 @@ fi ; }
   YEAR=$2
   MONTH=$3
   TYPE=$4
-  YYYY=$( YEAR_EFF $YEAR $TYPE )
+  YYYY=$( YEAR_EFF $YEAR $TYPE $MONTH )
   FILOUT=$( NAME $FILE $YYYY $MONTH )
   echo $FILOUT ; }
 
