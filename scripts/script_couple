@@ -651,7 +651,11 @@ fi
   [ $LICE -eq 1 ] && [ "$ICEEXE" ] && ln -sf $ICEEXE gelato
   [ $LRIV -eq 1 ] && ln -sf $DATA_RIV/* . &&   ln -sf ${RIVEXE} trip
   [ $LNIS -eq 1 ] && ln -sf ${NISEXE} nis && [ "$DATA_NIS" ] && ln -sf $DATA_NIS/* .
-  [ "$DATA_CPL" ] && ln -sf $DATA_CPL/* .
+  if [ "$DATA_CPL" ] ; then 
+     for CPATT in $DATA_CPL_PATT ; do 
+     ln -sf $DATA_CPL/$CPATT .
+     done
+  fi
   [ "$CPLEXE"   ] && ln -sf ${CPLEXE} oasis
   [ $LIOS -eq 1 ] && [ $NPROC_IOS -ne 0 ] && ln -sf ${IOSEXE} ionemo
   [ $LIOS -eq 1 ] && [ "$(ls -A ${DATA_IOS_WEIGHTS} 2> /dev/null)" == "" ] && ln -sf $DATA_IOS_WEIGHTS/* . # second test avoid linkig an empty directory
