@@ -94,7 +94,7 @@ add_command "# ECLIS=$ECLIS"
 
 # Check if any step is running or queued
 who=$(whoami) ; [ $home = $althome ] && who=$1
-any_running=$(squeue -u $who --format="%i %.100j" | grep -E "${EXPID}_" | grep -v " CG " | sed -r -e 's/  */ /g')
+any_running=$(squeue -u $who --format="%i %.100j" | grep -E "${EXPID}_[0-9][0-9][0-9][0-9]" | grep -v " CG " | sed -r -e 's/  */ /g')
 if [ "$any_running" ] ; then  
     add_command  "# a step is running (or queued) ! (JobId=${any_running}) \n" 
     exit 255
