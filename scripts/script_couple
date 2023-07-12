@@ -163,13 +163,8 @@ if [ [this:skipstep1] -eq 0 ] ; then
 rm -f ftres ftfor ${FTEXP}/ftputice.${RESDATE} ${FTEXP}/ftputriv.${RESDATE} ${FTEXP}/ftputres.${RESDATE} ${FTEXP}/ftputnis.${RESDATE}
 [ $LATM -eq 1 ] && RECUPRESTART "${ARCHIVE}:${ATMRESARCH}/$( SUBS ${ATMRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/atm" "$( SUBS ${ATMRESGEN} _DDDD_ ${RESDATE} )" "ftres"
 if [ $LLSM -eq 1 ] ; then
-  if [ $LSFXPGD -eq 0 ] ; then
-   RECUPRESTART "${ARCHIVE}:${SFXRESARCH}/$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/sfx" "$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE})" "ftres"
-   RECUPRESTART "${ARCHIVE}:${SFXRESARCH}/$( SUBS ${SFXTRESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/sfx" "$( SUBS ${SFXTRESGEN} _DDDD_ ${RESDATE})" "ftres"
-  else
    RECUPRESTART "${ARCHIVE}:${SFXRESARCH}/$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE} ).gz" "${RESTART}/sfx" "$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE}).gz" "ftres"
    RECUPRESTART "${ARCHIVE}:${SFXRESARCH}/${SFXPGDIN}.gz" "${RESTART}/sfx" "${SFXPGDIN}.gz" "ftres"
- fi
 fi
 if [ $LOCE -eq 1 ] && [ $LOCEREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
   RECUPRESTART "${ARCHIVE}:${OCERESARCH}/$( SUBS ${OCERESGEN} _DDDD_ ${RESDATE} )" "${RESTART}/oce" "$( SUBS ${OCERESGEN} _DDDD_ ${RESDATE})" "ftres" "_NUMPROC" "_$NPROC_OCE"
@@ -262,7 +257,7 @@ fi
 cd $FTEXP
 EFGET ftres
 EFGET ftfor
-if [ "$LLSM" -eq 1 ] && [ "$LSFXPGD" -eq 1 ] ; then
+if [ "$LLSM" -eq 1 ] ; then
   cd $RESTART/sfx
   SFXINIRES=$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${RESDATE})
   [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES
@@ -460,13 +455,11 @@ if [ $RESDATE -eq $INIDATE ] ; then
       cp stdo_datres.lst [DIRREL]/last_stdo_datres.lst
    fi
    if [ $LLSM -eq 1 ] ; then
-     if [ "$LSFXPGD" -eq 1 ] ; then
-       ( cd $RESTART/sfx
+     ( cd $RESTART/sfx
        SFXINIRES=$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${RESDATE})
        [ ! -f ${SFXINIRES%.gz} ] && gunzip $SFXINIRES
        [ ! -f  ${SFXPGDIN} ] && gunzip ${SFXPGDIN}.gz
        cd $FTEXP )
-     fi
      Restart=${RESTART}/sfx/$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE})
      if [ $SFXFRESIN = PREP.txt ] ; then
        $HOM_TOOL/change_date_sfx_txt $Restart $RESYEAR $RESMONTH $RESDAY $RESHOUR
@@ -495,10 +488,6 @@ fi
 [ $LATM -eq 1 ] && $CPRST $RESTART/atm/$( SUBS ${ATMRESGEN} _DDDD_ ${RESDATE}) ${ATMRESIN}
 [ $LRIV -eq 1 ] && $CPRST $RESTART/riv/$( SUBS ${RIVRESGEN} _DDDD_ ${RESDATE}) ${RIVRESIN}
 if [ $LLSM -eq 1 ] ; then
-  if [ $LSFXPGD -eq 0 ] ; then
-    $CPRST $RESTART/sfx/$( SUBS ${SFXFRESGEN} _DDDD_ ${RESDATE}) ${SFXFRESIN}
-    $CPRST $RESTART/sfx/$( SUBS ${SFXTRESGEN} _DDDD_ ${RESDATE}) ${SFXTRESIN}
-  else
     SFXINIRES=$( SUBS $SFXFRESGEN _DDDD_ ${RESDATE})
     # Un-zipping was anticipated in scalar step 1, but zipping
     # may have occurred in between if ARCHVING=DURING
@@ -508,7 +497,6 @@ if [ $LLSM -eq 1 ] ; then
     cd $RUNDIR
     $CPRST $RESTART/sfx/$SFXINIRES ${SFXFRESIN}
      [ ! -f  ${SFXPGDIN} ] && $CPRST $RESTART/sfx/${SFXPGDIN} .
-  fi
 fi
 
 if [ $LCPL -eq 1 ] ; then
@@ -546,7 +534,7 @@ DRSUM=0
 
 if [ $INTERNAL_LOOP -eq 1 -a $RUNDATE -gt $RESDATE ] ; then  # recycle some files (e.g. restarts)
     mkdir tmp
-    for f in ${ATMRESIN} ${SFXFRESIN} ${SFXTRESIN} ${SFXPGDIN} ${RIVRESIN} \
+    for f in ${ATMRESIN} ${SFXFRESIN} ${SFXPGDIN} ${RIVRESIN} \
       ${NISRESIN} ${IOXRESIO} ${CPLATMRESIO} ${CPLLSMRESIO} ${CPLOCERESIO} \
       ${CPLICERESIO} ${CPLRIVRESIO} ${CPLNISRESIO} plugins dr2xml*xml ; do
         mv -f $f tmp || :
@@ -588,7 +576,7 @@ done; fi
   # Data and exe files -linking datafiles each month is due to house-keeping above
   #
   [ $LATM -eq 1 ] && ln -sf ${ATMEXE} arpege
-  [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
+  [ $LLSM -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
   [ $LLSM -eq 1 ] && [ "$SFXEXE" ] && ln -sf ${SFXEXE} surfex
   [ $LOCE -eq 1 ] && ln -sf $DATA_OCE/* . && ln -sf ${OCEEXE} ocean
   [ $LICE -eq 1 ] && [ "$DATA_ICE" ] && ln -sf $DATA_ICE/* .
@@ -695,12 +683,8 @@ done; fi
     if [ $SFXFRESIN = PREP.txt ] ; then
        $HOM_TOOL/change_date_sfx_txt $SFXFRESIN $YYEFF $MONTH $DAY $HOUR
     else
-       if [ $LSFXPGD -eq 0 ] ; then
-         change_date_sfx $SFRFRESIN $YYEFF $MONTH $DAY $HOUR
-       else
-         ln -sf $SFXFRESIN Restart
-         echo $YYEFF $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa
-       fi
+       ln -sf $SFXFRESIN Restart
+       echo $YYEFF $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa
     fi
   fi
   if [ $LATM -eq 0 -a $LRIV -eq 1 ] ; then
@@ -837,10 +821,6 @@ done; fi
     SFXFRES=$( SUBS ${SFXFRESOUT} _DDDD_ $(printf "${IECH_FORMAT}" ${NSTEP_ATM}) )
     mv -f ${SFXFRESIN} ${SFXFRESIN}.init
     cp ${SFXFRES} ${SFXFRESIN}
-    if [ $LSFXPGD -eq 0 ] ; then
-      SFXTRES=$( SUBS ${SFXTRESOUT} _DDDD_ $(printf "${IECH_FORMAT}" ${NSTEP_ATM}) )
-      cp -f ${SFXTRES} ${SFXTRESIN}
-    fi
   fi
   [ $LRIV -eq 1 ] && RIVRES=${RIVRESOUT} && cp ${RIVRES} ${RIVRESIN}
   #
@@ -876,7 +856,6 @@ done; fi
   then
      [ $LATM -eq 1 ] && rm -f $RESTART/atm/$(SUBS ${ATMRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY})
      [ $LLSM -eq 1 ] && rm -f $RESTART/sfx/$(SUBS ${SFXFRESGEN} _DDDD_ ${YEAR}${MONTH}${DAY})
-     [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 0 ] && rm -f $RESTART/sfx/$( SUBS ${SFXTRESGEN}   _DDDD_ ${YEAR}${MONTH}${DAY})
      [ $LOCE -eq 1 ] && rm -f $RESTART/oce/$(SUBM ${OCERESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "_[0-9]*" "\.tar\$" "" ) && \
                         rm -f $RESTART/oce/$(SUBM ${OCERESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "") && \
      [ $LICE -eq 1 ] && rm -f $RESTART/ice/$(SUBM ${ICERESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "_[0-9]*" "\.tar\$" "") && \
@@ -904,12 +883,7 @@ done; fi
   cat /dev/null > ftputres.${RUNDATE}
 
   if [ $LLSM -eq 1 ] ; then
-     if [ $LSFXPGD -eq 0 ] ; then
        TOPUT cp ${SFXFRES} $RESTART/sfx $SFXRESARCH ftputres.${RUNDATE} $( SUBS ${SFXFRESGEN} _DDDD_ ${NEXTRUNDATE})
-       TOPUT cp ${SFXTRES} $RESTART/sfx $SFXRESARCH ftputres.${RUNDATE} $( SUBS ${SFXTRESGEN} _DDDD_ ${NEXTRUNDATE})
-     else
-       TOPUT cp ${SFXFRES} $RESTART/sfx $SFXRESARCH ftputres.${RUNDATE} $( SUBS ${SFXFRESGEN} _DDDD_ ${NEXTRUNDATE})
-     fi
   fi
 
   [ $LATM -eq 1 ] && TOPUT cp   ${ATMRES} $RESTART/atm $ATMRESARCH ftputres.${RUNDATE} $( SUBS ${ATMRESGEN} _DDDD_ ${NEXTRUNDATE})
@@ -979,7 +953,6 @@ done; fi
          cp ${SFXNAM} $FTSFXOUT/NAMSFX${EXPID}${YYMMDATE}
          [ $LATM -eq 1 ] && cp ${ATMNAM} $FTSFXOUT/NAM${EXPID}${YYMMDATE} || :
            # Rename and mv SURFEX output files
-           [ $LSFXPGD -eq 0 ]  && cp ${SFXTRES} $FTSFXOUT/$( SUBS ${SFXTRESGEN} _DDDD_ ${NEXTRUNDATE})
            if [ $LATM -eq 1 -a -z "$SFXOUTPATT" ] ; then
               REDATE ${SFXOUTFAPATT}  ${FTSFXOUT}/"SFX"${EXPID}_DDDD_.fa $NFRSFXHIS $NSTOP \
                $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
@@ -1270,7 +1243,7 @@ fi
 #
 > ftputres2
 while read from to ; do
-  if [ $LLSM -eq 1 ] && [ $LSFXPGD -eq 1 ] && [[ $from = */sfx/* ]] ; then
+  if [ $LLSM -eq 1 ] && [[ $from = */sfx/* ]] ; then
     from=${from/.gz} ; to=${to/.gz}
     if [ ! -f ${from}.gz ] ; then
       # Must compress Surfex restarts, but keep also an uncompressed version,

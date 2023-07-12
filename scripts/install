@@ -275,7 +275,6 @@ err=$?
 
 if [ $LLSM -eq 1 ] ; then
     [ "$SFXEXE" ] && [ -z $NPROC_LSM ] && echo "NPROC_LSM must be set" && err=1
-    LSFXPGD=${LSFXPGD:-0} ; [ "$DATA_SFX" ] && LSFXPGD=1 ;  [ "$SFXPGD" ] && LSFXPGD=1
     if [ $LSFXIOS -eq 1 ] ;
     then
 	sed -r -i -e "s/CTIMESERIES_FILETYPE = '......'/CTIMESERIES_FILETYPE = 'XIOS  '/g" \
@@ -318,9 +317,8 @@ if [ $LLSM -eq 1 ] ; then
 	SFXOUTPATT=${SFXOUTPATT:-"SURFOUT.*.fa ISBA_*.OUT.nc SURF_ATM.*OUT.nc"}
 	SFXLISTOUT=${SFXLISTOUT:-"LISTING_OFFLINE0.txt LISTING_OFFLINE.txt"}
 	# Input and output filenames for Surfex
-	SFXTRESIN=${SFXTRESIN:-PREP.txt} ; SFXTRESOUT=${SFXTRESOUT:-SURFOUT.txt}
 	if [[ $SFXREST == *.txt ]] ; then
-	    SFXFRESIN=$SFXTRESIN ; SFXFRESOUT=$SFXTRESOUT ;
+	    SFXFRESIN=${SFXFRESIN:-PREP.txt} ; SFXFRESOUT=${SFXFRESOUT:-SURFOUT.txt} ;
 	    SFXPGDIN=${SFXPGDIN:-PGD.txt}
 	else
 	    SFXFRESIN=${SFXFRESIN:-PREP.fa} ; SFXFRESOUT=${SFXFRESOUT:-SURFOUT.fa} ;
@@ -332,30 +330,22 @@ if [ $LLSM -eq 1 ] ; then
     else
 	SFXLISTOUT=${SFXLISTOUT:-OUTPUT_LISTING}
 	SFXFRESIN=${SFXFRESIN:-SURFIN.fa}
-	SFXTRESIN=${SFXTRESIN:-SURFIN.txt} ; 	[ $LSFXPGD -eq 1 ] && SFXTRESIN=""
 	SFXFRESOUT=${SFXFRESOUT:-SFX_RESTART.fa}
-	SFXTRESOUT=${SFXTRESOUT:-SFX_RESTART.txt}
 	SFXPGDIN=${SFXPGDIN:-PGD.fa}
     fi
     LISTINGS+=" $SFXLISTOUT"
     [[ $SAVE_LISTING == all || $SAVE_LISTING == *S* ]] && LISTINGS_SAVED+=" $SFXLISTOUT"
     [ $SFXFRESIN = $SFXFRESOUT ] && err=1 && echo "Cannot have the same name for SFXFRESIN and SFXFRESOUT ($SFXFRESIN)"
-    if [ $LSFXPGD -eq 0 ] ; then
-	SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.P_DDDD_.fa}
-	SFXTRESGEN=${SFXTRESGEN:-$EXPID.rst.sfx.P_DDDD_.txt}
-    else
-	SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.P_DDDD_}
-	[ -z "$DATA_SFX" ] && \
+    SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.P_DDDD_}
+    [ -z "$DATA_SFX" ] && \
 	    echo "When quoting a PGD, you are supposed to set DATA_SFX to smthing like" \
 	    echo "~decharme/ecoclimap_gmgec/ecoclimap*.bin" && err=1
-	[ -z "$SFXPGD" ] && SFXPGD=$(dirname $SFXREST)/$SFXPGDIN.gz
-    fi
+    [ -z "$SFXPGD" ] && SFXPGD=$(dirname $SFXREST)/$SFXPGDIN.gz
     [ $POSTSFX ] && [ ! -x $POSTSFX ] && \
 	echo "Issue with POSTSFX (=$POSTSFX) : not executable " && err=1
     # Update Arpege Namelist if XIOS is used and N1POS=AUTO
 else
     LSFXOUT=0
-    LSFXPGD=0
     LSFXSPINOUT=0
     LSFXIOS=0
 fi
@@ -831,33 +821,26 @@ if [ ${do_install_restarts} -eq 1 ] ; then
     err=$?
     [ $err -ne 0 ] && exit 1
 
-    if [ $LSFXPGD -eq 1 ] ; then 
-	    if [ -f  $RESTART/sfx/SFXREST ] ; then
-		( cd $RESTART/sfx/
-		    if [[ $SFXREST != *.gz ]] ; then
-			gzip SFXREST ; mv SFXREST.gz $( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})
-		    else mv SFXREST $( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})
-		    fi )
-	    fi
-	    if [ -f $RESTART/sfx/$SFXPGDIN ] ; then  
-		( cd $RESTART/sfx/
-		    if [ ${SFXPGD/.gz}.gz != $SFXPGD ] ;
-		    then gzip $SFXPGDIN
-		    else mv $SFXPGDIN $SFXPGDIN.gz ; fi )
-	    fi
+    if [ -f  $RESTART/sfx/SFXREST ] ; then
+	( cd $RESTART/sfx/
+	    if [[ $SFXREST != *.gz ]] ; then
+		gzip SFXREST ; mv SFXREST.gz $( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})
+	    else mv SFXREST $( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})
+	    fi )
+    fi
+    if [ -f $RESTART/sfx/$SFXPGDIN ] ; then  
+	( cd $RESTART/sfx/
+	    if [ ${SFXPGD/.gz}.gz != $SFXPGD ] ;
+	    then gzip $SFXPGDIN
+	    else mv $SFXPGDIN $SFXPGDIN.gz ; fi )
     fi
 #
 #    echo " ****** Preparing the copy of restarts to $ARCHIVE (renamed with $EXPID and $INIDATE) "
 #
     [ $LATM -eq 1 ] && PUTFOREIGN "$( SUBS $ATMRESGEN _DDDD_ ${INIDATE})" "$RESTART/atm" "$ATMRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
     if [ $LLSM -eq 1 ] ; then
-	if [ $LSFXPGD -eq 0 ] ; then 
-	    PUTFOREIGN "$( SUBS $SFXFRESGEN _DDDD_ ${INIDATE})" "$RESTART/sfx" "$SFXRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
-	    PUTFOREIGN "$( SUBS $SFXTRESGEN _DDDD_ ${INIDATE})" "$RESTART/sfx/" "$SFXRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
-	else
-	    PUTFOREIGN "$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})" "$RESTART/sfx/" "$SFXRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
-	    PUTFOREIGN "$SFXPGDIN.gz" "$RESTART/sfx" "$SFXRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
-	fi
+        PUTFOREIGN "$( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})" "$RESTART/sfx/" "$SFXRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
+	PUTFOREIGN "$SFXPGDIN.gz" "$RESTART/sfx" "$SFXRESARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
     fi
     if [ $LOCEREST -eq 1 ] ; then
 	manage_tar_restart "$OCERESGEN" "$OCEREST" "$OCE_PROCN_REGEXP" "$OCE_REBUILD_ON_INSTALL" "$NPROC_OCE" "oce" || err=1
