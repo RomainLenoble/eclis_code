@@ -334,6 +334,7 @@ if [ $LLSM -eq 1 ] ; then
 	SFXPGDIN=${SFXPGDIN:-PGD.fa}
     fi
     LISTINGS+=" $SFXLISTOUT"
+    RUNDIR_FILES_TO_KEEP+=" SFXFRESIN SFXPGDIN"
     [[ $SAVE_LISTING == all || $SAVE_LISTING == *S* ]] && LISTINGS_SAVED+=" $SFXLISTOUT"
     [ $SFXFRESIN = $SFXFRESOUT ] && err=1 && echo "Cannot have the same name for SFXFRESIN and SFXFRESOUT ($SFXFRESIN)"
     SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.P_DDDD_}
@@ -385,6 +386,7 @@ if [ $LATM -eq 1 ] ; then
     ATMLISTOUT=${ATMLISTOUT:-"NODE.001_01 ifs.stat"}
     ATMARCH=${ATMARCH:-$ATMRESARCH}
     LISTINGS+=" $ATMLISTOUT"
+    RUNDIR_FILES_TO_KEEP+=" ATMRESIN"
     [[ $SAVE_LISTING == all || $SAVE_LISTING == *A* ]] && LISTINGS_SAVED+=" $ATMLISTOUT"
 else
     LATMOUT=0
@@ -435,6 +437,7 @@ if [ $LIOXOUT -eq 1 ] ; then
     LIOXRISKY=${LIOXRISKY:-0}  # If set to 1 , incremental files won't be deleted upon model crashes . They may be corrupted
     LIOXPUT=${LIOXPUT:-1}
     LIOXKEEP=${LIOXKEEP:-0}
+    RUNDIR_FILES_TO_KEEP+=" IOXRESIO"
     if [ ${LIOXPUT} -eq 1 ] ; then 
 	    echo " ****** Cleaning incremental files on $ARCHIVE"
 	    python $TOOL/ftp_mkdir.py ${ARCHIVE} $IOXOUTARCH || exit 1
@@ -591,6 +594,7 @@ if [ $LRIV -eq 1 ]; then
     # Names of output listings produced by models
     RIVLISTOUT=${RIVLISTOUT:-TRIP_RUN_LISTING.txt}
     LISTINGS+=" $RIVLISTOUT"
+    RUNDIR_FILES_TO_KEEP+=" RIVRESIN"
     [[ $SAVE_LISTING == all || $SAVE_LISTING == *R* ]] && LISTINGS_SAVED+=" $RIVLISTOUT"
     POSTRIV=${POSTRIV:-$TOOL/post_trip2.sh}
     RIVARCH=${RIVARCH:-$RIVRESARCH}
@@ -669,6 +673,7 @@ if [ $LCPL -eq 1 ] ; then
         else
 	  CPLATMRESGEN=${CPLATMRESGEN:-$EXPID.cpl.atm.P_DDDD_.nc}
 	  CPLATMRESIO=${CPLATMRESIO:-atm.nc}
+          RUNDIR_FILES_TO_KEEP+=" CPLATMRESIO"
         fi
     fi
     if [ $LLSM -eq 1 ] && [ "$SFXEXE" ]  ; then
@@ -679,6 +684,7 @@ if [ $LCPL -eq 1 ] ; then
 	else
 	    CPLLSMRESGEN=${CPLLSMRESGEN:-$EXPID.cpl.lsm.P_DDDD_.nc} ;
 	    CPLLSMRESIO=${CPLLSMRESIO:-lsm.nc} ;
+            RUNDIR_FILES_TO_KEEP+=" CPLLSMRESIO"
 	fi
     fi
     if [ $LOCE -eq 1 ] ; then
@@ -686,6 +692,7 @@ if [ $LCPL -eq 1 ] ; then
         else
 	    CPLOCERESGEN=${CPLOCERESGEN:-$EXPID.cpl.oce.P_DDDD_.nc}
 	    CPLOCERESIO=${CPLOCERESIO:-ocean.nc}
+            RUNDIR_FILES_TO_KEEP+=" CPLOCERESIO"
         fi
     fi
     if [ $LICE -eq 1 ] && [ "$ICEEXE" ] ; then
@@ -694,6 +701,7 @@ if [ $LCPL -eq 1 ] ; then
 	else
 	    CPLICERESIO=${CPLICERESIO:-ice.nc} ;
 	    CPLICERESGEN=${CPLICERESGEN:-$EXPID.cpl.ice.P_DDDD_.nc} ;
+            RUNDIR_FILES_TO_KEEP+=" CPLICERESIO"
 	fi
     fi
     if [ $LRIV -eq 1 ] ; then
@@ -704,6 +712,7 @@ if [ $LCPL -eq 1 ] ; then
         else
 	    CPLRIVRESGEN=${CPLRIVRESGEN:-$EXPID.cpl.trp.P_DDDD_.nc}
 	    CPLRIVRESIO=${CPLRIVRESIO:-trip.nc}
+            RUNDIR_FILES_TO_KEEP+=" CPLRIVRESIO"
         fi
     fi
 fi
@@ -785,6 +794,7 @@ if [ ${do_install_restarts} -eq 1 ] ; then
 #
     rm -rf ${RESTART}
     mkdir -p ${RESTART}
+    
 #
     [ $LCPL == 1 ]    && mkdir -p $RESTART/cpl && rm -f $RESTART/cpl/*
     [ $LATM == 1 ]    && mkdir -p $RESTART/atm && rm -f $RESTART/atm/* 

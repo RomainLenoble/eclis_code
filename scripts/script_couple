@@ -534,11 +534,14 @@ DRSUM=0
 
 if [ $INTERNAL_LOOP -eq 1 -a $RUNDATE -gt $RESDATE ] ; then  # recycle some files (e.g. restarts)
     mkdir tmp
-    for f in ${ATMRESIN} ${SFXFRESIN} ${SFXPGDIN} ${RIVRESIN} \
-      ${NISRESIN} ${IOXRESIO} ${CPLATMRESIO} ${CPLLSMRESIO} ${CPLOCERESIO} \
-      ${CPLICERESIO} ${CPLRIVRESIO} ${CPLNISRESIO} plugins dr2xml*xml ; do
+    for f in ${RUNDIR_FILES_TO_KEEP} ; do
+      eval keepfile=\$$f
         mv -f $f tmp || :
     done
+# those files are not known in an ECliS parameter - keep as is
+    for f in plugins dr2xml*xml ; do
+        mv -f $f tmp || :
+    done    
     rm -fr !tmp ;   mv tmp/* . ;  rmdir tmp
 fi
 
