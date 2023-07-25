@@ -822,8 +822,7 @@ manage_tar_restart () {
     local REST=$2      # name of the actual restart file
     local REGEXP=$3    # regexp for getting the proc number from filename
     local REBUILD_ON_INSTALL=$4 # should we rebuild if components number != proc numbers
-    local NPROC=$5     # proc number
-    local COMP=$6      # name of the model component (oce,ice nis ...)
+    local COMP=$5      # name of the model component (oce,ice nis ...)
     local resg
     restartpat=$(SUBM $RESGEN _DDDD_ ${INIDATE} _NUMPROC '')
     if [[ $REST != *.tar ]] ; then
@@ -841,7 +840,7 @@ manage_tar_restart () {
 	done
 	nbpieces=$(ls $(SUBS $resg _NUMPROC "*") | wc -l)
 	ret=0
-	if [ ${REBUILD_ON_INSTALL:-0} -eq 1 -o $nbpieces -ne $NPROC -a $nbpieces -ne 1 ] ; then
+	if [ ${REBUILD_ON_INSTALL:-0} -eq 1 -a $nbpieces -ne 1 ] ; then
 	    $TOOL/rebuild_nemo_outputs.sh
 	    ret=$?
 	fi
