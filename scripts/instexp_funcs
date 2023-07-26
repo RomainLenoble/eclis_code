@@ -441,7 +441,7 @@ if [ $LCPL -eq 1 ] ;  then
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# Atmospheric coupling 
 	# At install, we had : 
-	#  CPLATMRES=$CPLATMRES
+	#  CPLATMREST=$CPLATMREST
 	CPLATMRESGEN=$CPLATMRESGEN
 	CPLATMRESIO=${CPLATMRESIO}
 	EOF
@@ -490,7 +490,7 @@ if [ $LATM -eq 0 ] ;  then
 	cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# Surface coupling 
 	# At install, we had : 
-	#  CPLLSMRES=$CPLLSMRES
+	#  CPLLSMREST=$CPLLSMREST
 	CPLLSMRESGEN=$CPLLSMRESGEN
 	CPLLSMRESIO=${CPLLSMRESIO}
 	EOF
@@ -534,7 +534,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 if [ $LCPL -eq 1 ] ; then
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# At install, we had : 
-	#  CPLOCERES=$CPLOCERES
+	#  CPLOCEREST=$CPLOCEREST
 	CPLOCERESGEN=$CPLOCERESGEN
 	CPLOCERESIO=${CPLOCERESIO}
 	EOF
@@ -613,7 +613,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 if [ $LCPL -eq 1 ] ; then
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# At install, we had : 
-	#  CPLRIVRES=$CPLRIVRES
+	#  CPLRIVREST=$CPLRIVREST
 	CPLRIVRESGEN=$CPLRIVRESGEN
 	CPLRIVRESIO=${CPLRIVRESIO}
 	EOF
@@ -651,7 +651,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 if [ $LCPL -eq 1 ] ; then
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# At install, we had : 
-	#  CPLICE=$CPLNICERES
+	#  CPLICEREST=$CPLICEREST
 	CPLICERESGEN=$CPLICERESGEN
 	CPLICERESIO=${CPLICERESIO}
 	EOF
@@ -796,59 +796,6 @@ while [ $i -le $(( ${#flags[@]} - 1 )) -a $REP -eq 0 ]; do
     i=$((i + 1))
 done
 echo $REP
-}
-
-delete_redundant_tar ()
-{
-    local COMP=$1
-    local RESGEN=$2
-    local pattern
-    cd $RESTART/$COMP
-    pattern=${RESGEN/_DDDD_/*}
-    #
-    pattern_tar=${pattern/_NUMPROC/}
-    nbtar=$(ls $pattern_tar 2>/dev/null | wc -w)
-    #
-    pattern_pieces=${pattern/_NUMPROC/_*}
-    pattern_pieces=${pattern_pieces/.tar/}
-    nbp=$(ls $pattern_pieces 2>/dev/null | wc -w)
-    [ $nbtar -eq 1 -a $nbp -gt 1 ] && rm $(ls $pattern_tar)
-}
-
-manage_tar_restart () {
-    # auxilliary function : create a restart tar file with right number of well-named components
-    # from file $REST, and put it in directory $RESTART/$COMP
-    local RESGEN=$1    # target name pattern
-    local REST=$2      # name of the actual restart file
-    local REGEXP=$3    # regexp for getting the proc number from filename
-    local REBUILD_ON_INSTALL=$4 # should we rebuild if components number != proc numbers
-    local COMP=$5      # name of the model component (oce,ice nis ...)
-    local resg
-    restartpat=$(SUBM $RESGEN _DDDD_ ${INIDATE} _NUMPROC '')
-    if [[ $REST != *.tar ]] ; then
-	# If restart is not a tar file, tar it (for homogeneity with standard case)
-	( cd $RESTART/$COMP/ ; mv $restartpat ${restartpat/%.tar/} ;
-	    tar -cf ocres.tmp ${restartpat/%.tar/} ; mv -f ocres.tmp $restartpat; )
-    else # Must rename component files according to current experiment. And optionnaly rebuild
-	echo " ****** Renaming $COMP restart pieces "
-	( cd $RESTART/$COMP
-	mkdir -p tartmp ; cd tartmp ;	tar -xf $RESTART/$COMP/$restartpat ;
-	resg=$(SUBM $RESGEN _DDDD_ ${INIDATE})
-	resg=${resg/%.tar/}
-	for file in $(ls) ; do
-	    mv $file $(restart_name $resg NUMPROC $file $REGEXP) ;
-	done
-	nbpieces=$(ls $(SUBS $resg _NUMPROC "*") | wc -l)
-	ret=0
-	if [ ${REBUILD_ON_INSTALL:-0} -eq 1 -a $nbpieces -ne 1 ] ; then
-	    $TOOL/rebuild_nemo_outputs.sh
-	    ret=$?
-	fi
-	rm $RESTART/$COMP/$restartpat ; tar -cf $RESTART/$COMP/$restartpat *
-	mv * .. ; cd .. ; rm -fR tartmp
-	)
-	return $ret
-    fi
 }
 
 check_ldr_settings () {

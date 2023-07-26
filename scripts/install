@@ -26,6 +26,7 @@ TOOL=${TOOL:-$ECLIS/toolbox}
 [ -z $GROUP ] && GROUP=ECLIS
 [ -z $PROJECT ] && PROJECT="default"
 export PROJECT
+set -v
 
 # Non noncompatible keys tested to avoid misunderstanding
 [ -n "$MACH_FORCING" ] && echo "MACH_FORCING is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the forcing have to be taken can now be indicated on the FORXXX entry, using the syntax FORXXX=machine:path_pattern" && err=1 && exit 1
@@ -109,7 +110,7 @@ export INTERNAL_LOOP=${INTERNAL_LOOP:-1}
 [ "$ICEEXE" -o "$ICENAMREF" -o "$ICEREST" -o ${LICEREST:-0} -eq 1 ] && LICE=${LICE:-1}
 [ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ]   && LRIV=${LRIV:-1}
 [ "$IOSEXE" ]     && LIOS=${LIOS:-1}
-[ "$CPLNAMREF"]   && LCPL=${LCPL:-1}
+[ "$CPLNAMREF" ]   && LCPL=${LCPL:-1}
 
 # Set each (non yet set) component flag to false,
 # except LSM and LICE,
@@ -317,27 +318,22 @@ if [ $LLSM -eq 1 ] ; then
 	SFXOUTPATT=${SFXOUTPATT:-"SURFOUT.*.fa ISBA_*.OUT.nc SURF_ATM.*OUT.nc"}
 	SFXLISTOUT=${SFXLISTOUT:-"LISTING_OFFLINE0.txt LISTING_OFFLINE.txt"}
 	# Input and output filenames for Surfex
-	if [[ $SFXREST == *.txt ]] ; then
-	    SFXFRESIN=${SFXFRESIN:-PREP.txt} ; SFXFRESOUT=${SFXFRESOUT:-SURFOUT.txt} ;
-	    SFXPGDIN=${SFXPGDIN:-PGD.txt}
-	else
-	    SFXFRESIN=${SFXFRESIN:-PREP.fa} ; SFXFRESOUT=${SFXFRESOUT:-SURFOUT.fa} ;
-	    SFXPGDIN=${SFXPGDIN:-PGD.fa}
-	fi
+	SFXRESIN=${SFXRESIN:-PREP.fa} ; SFXRESOUT=${SFXRESOUT:-SURFOUT.fa} ;
+	SFXPGDIN=${SFXPGDIN:-PGD.fa}
         # Diagnose special cases without MPI
 	NO_MPI=1
 	( $NM $SFXEXE | grep -q MPI_Send ) && NO_MPI=0
     else
 	SFXLISTOUT=${SFXLISTOUT:-OUTPUT_LISTING}
-	SFXFRESIN=${SFXFRESIN:-SURFIN.fa}
-	SFXFRESOUT=${SFXFRESOUT:-SFX_RESTART.fa}
+	SFXRESIN=${SFXRESIN:-SURFIN.fa}
+	SFXRESOUT=${SFXRESOUT:-SFX_RESTART.fa}
 	SFXPGDIN=${SFXPGDIN:-PGD.fa}
     fi
     LISTINGS+=" $SFXLISTOUT"
-    RUNDIR_FILES_TO_KEEP+=" SFXFRESIN SFXPGDIN"
+    RUNDIR_FILES_TO_KEEP+=" SFXRESIN SFXPGDIN"
     [[ $SAVE_LISTING == all || $SAVE_LISTING == *S* ]] && LISTINGS_SAVED+=" $SFXLISTOUT"
-    [ $SFXFRESIN = $SFXFRESOUT ] && err=1 && echo "Cannot have the same name for SFXFRESIN and SFXFRESOUT ($SFXFRESIN)"
-    SFXFRESGEN=${SFXFRESGEN:-$EXPID.rst.sfx.P_DDDD_}
+    [ $SFXRESIN = $SFXRESOUT ] && err=1 && echo "Cannot have the same name for SFXRESIN and SFXRESOUT ($SFXRESIN)"
+    SFXRESGEN=${SFXRESGEN:-$EXPID.rst.sfx.P_DDDD_}
     [ -z "$DATA_SFX" ] && \
 	    echo "When quoting a PGD, you are supposed to set DATA_SFX to smthing like" \
 	    echo "~decharme/ecoclimap_gmgec/ecoclimap*.bin" && err=1
@@ -664,20 +660,22 @@ if [ $LCPL -eq 1 ] ; then
     CPLLISTOUT=${CPLLISTOUT:-nout*} # Names of coupler outputs
     LISTINGS+=" $CPLLISTOUT"
     [[ $SAVE_LISTING == all || $SAVE_LISTING == *C* ]] && LISTINGS_SAVED+=" $CPLLISTOUT"
-    CPLARCH=${CPLARCH:-$CPLRESARCH}
+    CPLARCH=${CPLARCH:-"$EXPARCHDIR"/cpl}
     # CPLxxxRESGEN= pattern for output restart files names , _DDDD_ is a pattern for date
     # CPLxxxRESIO= Names of restart inputs as expected by models
 
     if [ $LATM -eq 1 ] ; then
-	if [ -z $CPLATMRES ] ; then echo "CPLATMRES variable must be set to a coupler atmospheric restart filename" && err=1
+	if [ -z "$CPLATMRES" -a -z "$CPLATMREST" ] ; then echo "CPLATMREST variable must be set to a coupler atmospheric restart filename" && err=1
         else
 	  CPLATMRESGEN=${CPLATMRESGEN:-$EXPID.cpl.atm.P_DDDD_.nc}
 	  CPLATMRESIO=${CPLATMRESIO:-atm.nc}
           RUNDIR_FILES_TO_KEEP+=" CPLATMRESIO"
+          CPLATMREST=${CPLATMREST:-$CPLATMRES}
+          CPLATMRESARCH=${CPLATMRESARCH:-$CPLRESARCH}
         fi
     fi
     if [ $LLSM -eq 1 ] && [ "$SFXEXE" ]  ; then
-	if [ -z $CPLLSMRES ] ; then
+	if [ -z "$CPLLSMRES" -a -z "$CPLLSMREST" ] ; then
 #	    echo "CPLLSMRES variable must be set to a coupler atmospheric restart filename" && err=1
 	    echo "Assuming that the coupler does not need a restart for LSM"
 	    CPLLSMRESGEN="" ; CPLLSMRESIO=""
@@ -686,26 +684,32 @@ if [ $LCPL -eq 1 ] ; then
 	    CPLLSMRESIO=${CPLLSMRESIO:-lsm.nc} ;
             RUNDIR_FILES_TO_KEEP+=" CPLLSMRESIO"
 	fi
+        CPLLSMREST=${CPLLSMREST:-$CPLLSMRES}
+        CPLLSMRESARCH=${CPLLSMRESARCH:-$CPLRESARCH}
     fi
     if [ $LOCE -eq 1 ] ; then
-	if [ -z $CPLOCERES ] ; then echo "CPLOCERES variable must be set to a coupler ocean restart filename" && err=1
+	if [ -z "$CPLOCERES" -a -z "$CPLOCEREST" ] ; then echo "CPLOCEREST variable must be set to a coupler ocean restart filename" && err=1
         else
 	    CPLOCERESGEN=${CPLOCERESGEN:-$EXPID.cpl.oce.P_DDDD_.nc}
 	    CPLOCERESIO=${CPLOCERESIO:-ocean.nc}
+            CPLOCEREST=${CPLOCEREST:-$CPLOCERES}
             RUNDIR_FILES_TO_KEEP+=" CPLOCERESIO"
+            CPLOCERESARCH=${CPLOCERESARCH:-$CPLRESARCH}
         fi
     fi
     if [ $LICE -eq 1 ] && [ "$ICEEXE" ] ; then
-	if [ -z $CPLICERES ] ; then
-	    echo "CPLICERES variable must be set to a coupler seaice restart filename" && err=1
+	if [ -z "$CPLICERES" -a -z "$CPLICEREST" ] ; then
+	    echo "CPLICEREST variable must be set to a coupler seaice restart filename" && err=1
 	else
 	    CPLICERESIO=${CPLICERESIO:-ice.nc} ;
 	    CPLICERESGEN=${CPLICERESGEN:-$EXPID.cpl.ice.P_DDDD_.nc} ;
             RUNDIR_FILES_TO_KEEP+=" CPLICERESIO"
+            CPLICEREST=${CPLICEREST:-$CPLICERES}
+            CPLICERESARCH=${CPLICERESARCH:-$CPLRESARCH}
 	fi
     fi
     if [ $LRIV -eq 1 ] ; then
-	if [ -z $CPLRIVRES ] ; then
+	if [ -z "$CPLRIVRES"  -a -z "$CPLRIVREST" ] ; then
 #	    echo "CPLRIVRES variable must be set to a coupler river restart filename" && err=1
 	    echo "Assuming that the coupler does not need a restart for the river model"
 	    CPLRIVRESGEN="" ; CPLRIVRESIO=""
@@ -714,6 +718,8 @@ if [ $LCPL -eq 1 ] ; then
 	    CPLRIVRESIO=${CPLRIVRESIO:-trip.nc}
             RUNDIR_FILES_TO_KEEP+=" CPLRIVRESIO"
         fi
+        CPLRIVREST=${CPLRIVREST:-$CPLRIVRES}
+        CPLRIVRESARCH=${CPLRIVRESARCH:-$CPLRESARCH}
     fi
 fi
 
@@ -795,33 +801,107 @@ if [ ${do_install_restarts} -eq 1 ] ; then
     rm -rf ${RESTART}
     mkdir -p ${RESTART}
     
+# definition of usefull generic functions for restart treatment
     install_restart () {
       COMP=$1
       comp="${COMP,,}"
       mkdir -p $RESTART/$comp && rm -f $RESTART/$comp/*
       eval restname=\$${COMP}REST
       eval restnamegen=\$${COMP}RESGEN
-      RECUPRESTART "$restname" "$RESTART/$comp" "$(SUBS $restnamegen _DDDD_ ${INIDATE} _NUMPROC '')" "getrest"
+      # check if restname and restnamegen have the same suffix name, if not this is a mess 
+      # we can only afford the case where the restnamegen has a suffix and not the initial file?
+      restgen=$(SUBS $restnamegen _DDDD_ ${INIDATE} _NUMPROC '')
+      suffixgen="${restnamegen##*.}"
+      suffix="${restname##*.}"
+      # we assume this is a standard file, let's get the file and use restnamegen without the suffix
+      [ "$suffix" != "$suffixgen" ] &&  [ "$suffixgen" == "gz" -o "$suffixgen" == "tar" ] && \
+         [ "$suffix" != "gz" -a  "$suffix" != "tar" ] && restgen=${restgen%%.*}
+      RECUPRESTART "$restname" "$RESTART/$comp" "$restgen" "getrest"
+    }
+
+    manage_tar_restart () {
+      # auxilliary function : create a restart tar file with right number of well-named components
+      # from file $REST, and put it in directory $RESTLOC
+      local RESGEN=$1    # target name pattern
+      local REST=$2      # name of the actual restart file
+      local REGEXP=$3    # regexp for getting the proc number from filename
+      local REBUILD_ON_INSTALL=$4 # should we rebuild if components number != proc numbers
+      local RESTLOC=$5      # name of the model component (oce,ice nis ...)
+      local resg
+      restartpat=$(SUBM $RESGEN _DDDD_ ${INIDATE} _NUMPROC '')
+      suffixgen="${restartpat##*.}"
+      suffix="${REST##*.}"
+      if [ "$suffix" == "tar" ] ; then
+	echo " ****** Renaming $(basename $RESTLOC) restart pieces "
+	( cd $RESTLOC
+	mkdir -p tartmp ; cd tartmp ;	tar -xf $RESTLOC/$restartpat ;
+	resg=$(SUBM $RESGEN _DDDD_ ${INIDATE})
+	resg=${resg/%.tar/}
+	for file in $(ls) ; do
+	    mv $file $(restart_name $resg NUMPROC $file $REGEXP) ;
+	done
+	nbpieces=$(ls $(SUBS $resg _NUMPROC "*") | wc -l)
+	ret=0
+	if [ ${REBUILD_ON_INSTALL:-0} -eq 1 -a $nbpieces -ne 1 ] ; then
+	echo " ****** Rebuilding a full restart from restart pieces "
+	    $TOOL/rebuild_nemo_outputs.sh
+	    ret=$?
+	fi
+	rm $RESTLOC/$restartpat ; tar -cf $RESTLOC/$restartpat *
+	mv * .. ; cd .. ; rm -fR tartmp
+	)
+	return $ret
+      else 
+	# If restart is not a tar file, tar it (for homogeneity with standard case)
+	( cd $RESTLOC/ ; mv $restartpat ${restartpat/%.tar/} ;
+	    tar -cf ocres.tmp ${restartpat/%.tar/} ; mv -f ocres.tmp $restartpat; )
+      fi
+    }
+
+    archive_restart () {
+      COMP=$1
+      comp="${COMP,,}"
+      eval restarch=\$${COMP}RESARCH
+      eval restnamegen=\$${COMP}RESGEN
+      eval restname=\$${COMP}REST        
+      # test if it is a tar restart type
+      # get suffix name :
+      suffixgen="${restnamegen##*.}"
+      if [ "$suffixgen" == "tar" ] ; then
+          eval rebuild=\$${COMP}_REBUILD_ON_INSTALL
+          eval patt=\$${COMP}_PROCN_REGEXP
+          patt=${patt:-$OCE_PROCN_REGEXP}
+	  manage_tar_restart "$restnamegen" "$restname" "$patt" "$rebuild" "$RESTART/$comp"
+      elif [ "$suffixgen" == "gz" ] ; then
+        # only make a zip if the original file is not zipped and restnamegen is a .gz
+        if [ ! "${restname##*.}" == "gz" ] ; then
+           restlocname=$(SUBM $restnamegen _DDDD_ ${INIDATE} .gz '')
+           gzip $RESTART/$comp/$restlocname  
+        fi
+      fi
+     comprest=$( SUBM $restnamegen _DDDD_ ${INIDATE} _NUMPROC '')
+     PUTFOREIGN "$comprest" "$RESTART/$comp" "$restarch" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
     }
 #
     [ $LATM == 1 ]    && LIST_RESTART_COMP+=" ATM"
-    [ $LOCE == 1 ]    && LIST_RESTART_COMP+=" OCE"
-    [ $LICE == 1 ]    && LIST_RESTART_COMP+=" ICE"
+    [ $LOCE == 1 ]    && [ $LOCEREST == 1 ] && LIST_RESTART_COMP+=" OCE"
+    [ $LICE == 1 ]    && [ $LICEREST == 1 ] && LIST_RESTART_COMP+=" ICE"
     [ $LRIV == 1 ]    && LIST_RESTART_COMP+=" RIV"
     if [ $LLSM == 1 ] ; then
        LIST_RESTART_COMP+=" SFX SFXPGD"
        # pass from old style PGD specifications to new generic style
-       SFXPGDRESGEN=${SFXPGDRESGEN:-$SFXPGDIN}
+       SFXPGDRESGEN=${SFXPGDRESGEN:-$SFXPGDIN.gz}
        SFXPGDRESARCH=${SFXPGDRESARCH:-$SFXRESARCH}
        SFXPGDRESIN=${SFXPGDRESIN:-$SFXPGDIN}
        SFXPGDRESOUT=${SFXPGDRESOUT:-""}
+       SFXPGDREST=${SFXPGD:-""}
     fi
     if [ $LCPL == 1 ] ; then
-        [ $LATM -eq 1 ] && [ "$CPLATMRES" ] && LIST_RESTART_COMP+=" CPLATM"
-        [ $LLSM -eq 1 ] && [ "$CPLLSMRES" ] && LIST_RESTART_COMP+=" CPLLSM"
-        [ $LOCE -eq 1 ] && [ "$CPLOCERES" ] && LIST_RESTART_COMP+=" CPLOCE"
-        [ $LICE -eq 1 ] && [ "$CPLICERES" ] && LIST_RESTART_COMP+=" CPLICE"
-        [ $LRIV -eq 1 ] && [ "$CPLRIVRES" ] && LIST_RESTART_COMP+=" CPLRIV"
+        [ $LATM -eq 1 ] && [ "$CPLATMREST" ] && LIST_RESTART_COMP+=" CPLATM"
+        [ $LLSM -eq 1 ] && [ "$CPLLSMREST" ] && LIST_RESTART_COMP+=" CPLLSM"
+        [ $LOCE -eq 1 ] && [ "$CPLOCEREST" ] && LIST_RESTART_COMP+=" CPLOCE"
+        [ $LICE -eq 1 ] && [ "$CPLICEREST" ] && LIST_RESTART_COMP+=" CPLICE"
+        [ $LRIV -eq 1 ] && [ "$CPLRIVREST" ] && LIST_RESTART_COMP+=" CPLRIV"
     fi
 #
 #
@@ -838,42 +918,9 @@ if [ ${do_install_restarts} -eq 1 ] ; then
     err=$?
     [ $err -ne 0 ] && exit 1
 
-    if [ -f  $RESTART/sfx/SFXREST ] ; then
-	( cd $RESTART/sfx/
-	    if [[ $SFXREST != *.gz ]] ; then
-		gzip SFXREST ; mv SFXREST.gz $( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})
-	    else mv SFXREST $( SUBS ${SFXFRESGEN}.gz _DDDD_ ${INIDATE})
-	    fi )
-    fi
-    if [ -f $RESTART/sfx/$SFXPGDIN ] ; then  
-	( cd $RESTART/sfx/
-	    if [ ${SFXPGD/.gz}.gz != $SFXPGD ] ;
-	    then gzip $SFXPGDIN
-	    else mv $SFXPGDIN $SFXPGDIN.gz ; fi )
-    fi
 #
 #    echo " ****** Preparing the copy of restarts to $ARCHIVE (renamed with $EXPID and $INIDATE) "
 #
-    archive_restart () {
-      COMP=$1
-      comp="${COMP,,}"
-      eval restarch=\$${COMP}RESARCH
-      eval restnamegen=\$${COMP}RESGEN
-      # test if it is a tar restart type
-      # get suffix name :
-      suffix=${$restnamegen:$((${#restnamegen}-3)):3} 
-      if [ "$suffix" == "tar" ] ; then
-        eval restname=\$${COMP}REST        
-        eval rebuild=\$${COMP}_REBUILD_ON_INSTALL
-        eval patt=\$${COMP}_PROCN_REGEXP
-        patt = ${patt:-$OCE_PROCN_REGEXP}
-	manage_tar_restart "$restnamegen" "$restname" "$patt" "$rebuild" "$comp" || err=1
-        delete_redundant_tar $comp $restnamegen    # see if it is the right place? can not be integrated in manage_tar_restart?
-      fi
-     comprest=$( SUBS $restnamegen _DDDD_ ${INIDATE} _NUMPROC '')
-     PUTFOREIGN "$comprest" "$RESTART/$comp" "$restarch" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
-    }
-    
     for comp in ${LIST_RESTART_COMP} ; do
        archive_restart $comp
     done
