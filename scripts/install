@@ -26,55 +26,18 @@ TOOL=${TOOL:-$ECLIS/toolbox}
 [ -z $GROUP ] && GROUP=ECLIS
 [ -z $PROJECT ] && PROJECT="default"
 export PROJECT
-set -v
+#set -v
 
 # Non noncompatible keys tested to avoid misunderstanding
 [ -n "$MACH_FORCING" ] && echo "MACH_FORCING is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the forcing have to be taken can now be indicated on the FORXXX entry, using the syntax FORXXX=machine:path_pattern" && err=1 && exit 1
 [ -n "$MACH_RESTART" ] && echo "MACH_RESTART is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the restarts have to be taken can now be indicated on the RESTXXX entry, using the syntax RESTXXX=machine:path_pattern" && err=1 && exit 1
 [ -n "$MACH_NAMELIST" ] && echo "MACH_NAMELIST is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the namelist have to be taken can now be indicated on the NAMXXXREF entry, using the syntax NAMXXX=REFmachine:path_pattern" && err=1 && exit 1
 
-if [ ${LDR:=0} -ne 0 ]; then 
-    [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to a valid experiment's settings file ($DR_EXP_SET)" \
-	&& err=1 && exit 1
-    [ ! -f ${DR_LAB_SET:-foo} ] && echo "Must set DR_LAB_SET to a valid lab and model's settings file ($DR_LAB_SET)" \
-	&& err=1 && exit 1
-    dr2xml_without_params=$(echo $DR2XML | sed -e 's/skip//g' | sed -e 's/include//g' | awk '{print $NF}')
-    dr2xml_without_params=$(eval echo $dr2xml_without_params)
-    #echo $dr2xml_without_params
-    [ ! -x $(echo ${dr2xml_without_params:-foo}|cut -d " " -f 1) ] && \
-	echo "Must set DR2XML to an executable script" && err=1 && exit 1
-    # Here, could change settings using Eclis params : "$DR_MODELID" "DR_EXPERIMENT" "$DR_REALIZATION"
-    # "$DR_INITIALIZATION" "$DR_PHYSICS" "$DR_FORCINGS"
-    LDR_EXPID=${LDR_EXPID:-1}
-    DO_DR2XML=${DO_DR2XML:-1}
-    #PREPARE=~rigoudyg/SAVE/dr2xml/do_prepare.sh
-    eif=$($TOOL/expid_in_filename_from_settings $DR_EXP_SET )
-fi
-LDR_EXPID=${LDR_EXPID:-0}
-if [ ${LDR_EXPID:=0} -ne 1  ] ; then
-    # Ensure that param file has set EXPID (usually from filename suffix)
-    [[ $0 != *param_* ]] && echo -e "$0\nWarn : The installer should be sourced from a 'param_' file">&2
-    [ -z $EXPID ] && echo "You must set EXPID ">&2 && exit 1
-fi
 
-if [ ${LDR_EXPID} -ne 0 ] ; then  # May lead to change EXPID
-    [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to experiment's settings file" && exit 1
-    CMIP6_EXPID=$($TOOL/expid_from_settings $DR_LAB_SET $DR_EXP_SET $LDR_EXPID)
-    ([ $? -ne 0 ] || [ -z $CMIP6_EXPID ]) && echo "Cannot derive CMIP6_EXPID from $DR_EXP_SET" && exit 1
-    if   [ ${LDR_EXPID} -eq 1 -o ${LDR_EXPID} -eq 3 ] ; then EXPID=$CMIP6_EXPID
-    elif [ ${LDR_EXPID} -eq 2 ] ; then EXPID=${CMIP6_EXPID}_${EXPID} ;
-    fi
-fi
-
-[ $LDR -ne 0 ] && check_ldr_settings $DR_EXP_SET $eif
-
-if [[  "$*"  == *-tdr* ]]; then
-   # can use arg -fyear for testing only for year of INIDATE
-   [[  "$*"  == *-fyear* ]] && TDR_MODE=on_expt_and_year
-   . $INSTALLER_DIR/run_dr2xml
-   return 0
-else
-   export CMIP6=${CMIP6:-"/scratch/CMIP6/V2"}
+if [ ${LDR:=0} -ne 0 ] ; then
+  PLUGINS+=" $eclis/plugins/implicit/activate_dr2xml"
+  [[  "$*"  == *-tdr* ]] && export TDR=1
+  [[  "$*"  == *-fyear* ]] && TDR_MODE=on_expt_and_year
 fi
 
 RELDIR=${RELDIR:-$HOME/relances/${GROUP%/}/$EXPID} ; RELDIR=${RELDIR/\/\//\/}
@@ -160,23 +123,6 @@ do_install_restarts=${do_install_restarts:-1}
 [ $ARCHIVE_INIT_RESTART -eq 0 -a $do_install_restarts -eq 0 ] && echo "not possible to use -nrst option when ARCHIVE_INIT_RESTART has been set to 0" && exit 1
 
 
-if [ ${LDR:=0} -ne 0 ]; then
-    if [ "$HOMEDR" ] ; then
-	HDR=$RELDIR/home_data_request.txt
-	cat /dev/null > $HDR
-	for h in $(ls $HOMEDR); do
-	    if [ ! -r $h ] ; then
-		echo "Each entry in HOMEDR must be a readable file for a 'Home Data Request' ; check $h"
-		err=1
-	    else
-		cat $h >> $HDR
-	    fi
-	done
-    fi
-    cp $DR_EXP_SET $RELDIR/dr_experiment_settings.py
-    cp $DR_LAB_SET $RELDIR/dr_laboratory_settings.py
-    chmod u+w $RELDIR/dr_experiment_settings.py $RELDIR/dr_laboratory_settings.py
-fi
 
 
 if [ ${LCOMPAT_64:-0} -eq 1 ] ; then # Ensure compatibility with Eclis versions before 6.4
@@ -330,10 +276,9 @@ if [ $LLSM -eq 1 ] ; then
 	SFXPGDIN=${SFXPGDIN:-PGD.fa}
     fi
     LISTINGS+=" $SFXLISTOUT"
-    RUNDIR_FILES_TO_KEEP+=" SFXRESIN SFXPGDIN"
     [[ $SAVE_LISTING == all || $SAVE_LISTING == *S* ]] && LISTINGS_SAVED+=" $SFXLISTOUT"
     [ $SFXRESIN = $SFXRESOUT ] && err=1 && echo "Cannot have the same name for SFXRESIN and SFXRESOUT ($SFXRESIN)"
-    SFXRESGEN=${SFXRESGEN:-$EXPID.rst.sfx.P_DDDD_}
+    SFXRESGEN=${SFXRESGEN:-$EXPID.rst.sfx.P_DDDD_.gz}
     [ -z "$DATA_SFX" ] && \
 	    echo "When quoting a PGD, you are supposed to set DATA_SFX to smthing like" \
 	    echo "~decharme/ecoclimap_gmgec/ecoclimap*.bin" && err=1
@@ -382,7 +327,6 @@ if [ $LATM -eq 1 ] ; then
     # Names of output listings produced by models
     ATMLISTOUT=${ATMLISTOUT:-"NODE.001_01 ifs.stat"}
     LISTINGS+=" $ATMLISTOUT"
-    RUNDIR_FILES_TO_KEEP+=" ATMRESIN"
     [[ $SAVE_LISTING == all || $SAVE_LISTING == *A* ]] && LISTINGS_SAVED+=" $ATMLISTOUT"
 else
     LATMOUT=0
@@ -428,12 +372,12 @@ if [ $LIOXOUT -eq 1 ] ; then
     IOXOUTARCH="${IOXOUTARCH:-$EXPARCHDIR/iox/output}"
     IOXRESARCH="${IOXRESARCH:-$EXPARCHDIR/iox/restart}"
     IOXRESGEN=$EXPID.rst.ios.P_DDDD_
-    IOXRESIO=xios_registry.bin
+    IOXRESIN=xios_registry.bin
+    IOXRESOUT=$IOXRESIN
     LIOXREST=0
     LIOXRISKY=${LIOXRISKY:-0}  # If set to 1 , incremental files won't be deleted upon model crashes . They may be corrupted
     LIOXPUT=${LIOXPUT:-1}
     LIOXKEEP=${LIOXKEEP:-0}
-    RUNDIR_FILES_TO_KEEP+=" IOXRESIO"
     if [ ${LIOXPUT} -eq 1 ] ; then 
 	    echo " ****** Cleaning incremental files on $ARCHIVE"
 	    python $TOOL/ftp_mkdir.py ${ARCHIVE} $IOXOUTARCH || exit 1
@@ -591,7 +535,6 @@ if [ $LRIV -eq 1 ]; then
     # Names of output listings produced by models
     RIVLISTOUT=${RIVLISTOUT:-TRIP_RUN_LISTING.txt}
     LISTINGS+=" $RIVLISTOUT"
-    RUNDIR_FILES_TO_KEEP+=" RIVRESIN"
     [[ $SAVE_LISTING == all || $SAVE_LISTING == *R* ]] && LISTINGS_SAVED+=" $RIVLISTOUT"
     POSTRIV=${POSTRIV:-$TOOL/post_trip2.sh}
 fi
@@ -662,14 +605,14 @@ if [ $LCPL -eq 1 ] ; then
     LISTINGS+=" $CPLLISTOUT"
     [[ $SAVE_LISTING == all || $SAVE_LISTING == *C* ]] && LISTINGS_SAVED+=" $CPLLISTOUT"
     # CPLxxxRESGEN= pattern for output restart files names , _DDDD_ is a pattern for date
-    # CPLxxxRESIO= Names of restart inputs as expected by models
+    # CPLxxxRESIN= Names of restart inputs as expected by models
 
     if [ $LATM -eq 1 ] ; then
 	if [ -z "$CPLATMRES" -a -z "$CPLATMREST" ] ; then echo "CPLATMREST variable must be set to a coupler atmospheric restart filename" && err=1
         else
 	  CPLATMRESGEN=${CPLATMRESGEN:-$EXPID.cpl.atm.P_DDDD_.nc}
-	  CPLATMRESIO=${CPLATMRESIO:-atm.nc}
-          RUNDIR_FILES_TO_KEEP+=" CPLATMRESIO"
+	  CPLATMRESIN=${${CPLATMRESIN:-$CPLATMRESIO}:-atm.nc}
+	  CPLATMRESOUT=${CPLATMRESOUT:-$CPLATMRESIN}
           CPLATMREST=${CPLATMREST:-$CPLATMRES}
           CPLATMRESARCH=${CPLATMRESARCH:-$CPLRESARCH}
         fi
@@ -681,9 +624,9 @@ if [ $LCPL -eq 1 ] ; then
 	    CPLLSMRESGEN="" ; CPLLSMRESIO=""
 	else
 	    CPLLSMRESGEN=${CPLLSMRESGEN:-$EXPID.cpl.lsm.P_DDDD_.nc} ;
-	    CPLLSMRESIO=${CPLLSMRESIO:-lsm.nc} ;
-            RUNDIR_FILES_TO_KEEP+=" CPLLSMRESIO"
 	fi
+	CPLLSMRESIN=${${CPLLSMRESIN:-$CPLLSMRESIO}:-lsm.nc}
+	CPLLSMRESOUT=${CPLLSMRESOUT:-$CPLLSMRESIN}
         CPLLSMREST=${CPLLSMREST:-$CPLLSMRES}
         CPLLSMRESARCH=${CPLLSMRESARCH:-$CPLRESARCH}
     fi
@@ -691,9 +634,9 @@ if [ $LCPL -eq 1 ] ; then
 	if [ -z "$CPLOCERES" -a -z "$CPLOCEREST" ] ; then echo "CPLOCEREST variable must be set to a coupler ocean restart filename" && err=1
         else
 	    CPLOCERESGEN=${CPLOCERESGEN:-$EXPID.cpl.oce.P_DDDD_.nc}
-	    CPLOCERESIO=${CPLOCERESIO:-ocean.nc}
+            CPLOCERESIN=${${CPLOCERESIN:-$CPLOCERESIO}:-ocean.nc}
+            CPLOCERESOUT=${CPLOCERESOUT:-$CPLOCERESIN}
             CPLOCEREST=${CPLOCEREST:-$CPLOCERES}
-            RUNDIR_FILES_TO_KEEP+=" CPLOCERESIO"
             CPLOCERESARCH=${CPLOCERESARCH:-$CPLRESARCH}
         fi
     fi
@@ -701,9 +644,9 @@ if [ $LCPL -eq 1 ] ; then
 	if [ -z "$CPLICERES" -a -z "$CPLICEREST" ] ; then
 	    echo "CPLICEREST variable must be set to a coupler seaice restart filename" && err=1
 	else
-	    CPLICERESIO=${CPLICERESIO:-ice.nc} ;
+            CPLICERESIN=${${CPLICERESIN:-$CPLICERESIO}:-ice.nc}
+            CPLICERESOUT=${CPLICERESOUT:-$CPLICERESIN}
 	    CPLICERESGEN=${CPLICERESGEN:-$EXPID.cpl.ice.P_DDDD_.nc} ;
-            RUNDIR_FILES_TO_KEEP+=" CPLICERESIO"
             CPLICEREST=${CPLICEREST:-$CPLICERES}
             CPLICERESARCH=${CPLICERESARCH:-$CPLRESARCH}
 	fi
@@ -715,9 +658,9 @@ if [ $LCPL -eq 1 ] ; then
 	    CPLRIVRESGEN="" ; CPLRIVRESIO=""
         else
 	    CPLRIVRESGEN=${CPLRIVRESGEN:-$EXPID.cpl.trp.P_DDDD_.nc}
-	    CPLRIVRESIO=${CPLRIVRESIO:-trip.nc}
-            RUNDIR_FILES_TO_KEEP+=" CPLRIVRESIO"
         fi
+        CPLRIVRESIN=${${CPLRIVRESIN:-$CPLRIVRESIO}:-trip.nc}
+        CPLRIVRESOUT=${CPLRIVRESOUT:-$CPLRIVRESIN}
         CPLRIVREST=${CPLRIVREST:-$CPLRIVRES}
         CPLRIVRESARCH=${CPLRIVRESARCH:-$CPLRESARCH}
     fi
@@ -793,7 +736,32 @@ mkdir -p $RESTART
 putfiles=${FTEXP}/putfiles
 > ${putfiles}
 
-#
+# The next few lines on restarts need to be done before the if other wise LIST_RESTART and other variables are not defined in all cases
+    [ $LATM == 1 ]    && LIST_RESTART_INST+=" ATM"
+    [ $LOCE == 1 ]    && [ $LOCEREST == 1 ] && LIST_RESTART_INST+=" OCE"
+    [ $LICE == 1 ]    && [ $LICEREST == 1 ] && LIST_RESTART_INST+=" ICE"
+    [ $LRIV == 1 ]    && LIST_RESTART_INST+=" RIV"
+    if [ $LLSM == 1 ] ; then
+       LIST_RESTART_INST+=" SFX SFXPGD"
+       # pass from old style PGD specifications to new generic style
+       SFXPGDRESGEN=${SFXPGDRESGEN:-${SFXPGDIN}.gz}
+       SFXPGDRESARCH=${SFXPGDRESARCH:-$SFXRESARCH}
+       SFXPGDRESIN=${SFXPGDRESIN:-$SFXPGDIN}
+       SFXPGDRESOUT=${SFXPGDRESOUT:-""}
+       SFXPGDREST=${SFXPGD:-""}
+    fi
+    if [ $LCPL == 1 ] ; then
+        [ $LATM -eq 1 ] && [ "$CPLATMREST" ] && LIST_RESTART_INST+=" CPLATM"
+        [ $LLSM -eq 1 ] && [ "$CPLLSMREST" ] && LIST_RESTART_INST+=" CPLLSM"
+        [ $LOCE -eq 1 ] && [ "$CPLOCEREST" ] && LIST_RESTART_INST+=" CPLOCE"
+        [ $LICE -eq 1 ] && [ "$CPLICEREST" ] && LIST_RESTART_INST+=" CPLICE"
+        [ $LRIV -eq 1 ] && [ "$CPLRIVREST" ] && LIST_RESTART_INST+=" CPLRIV"
+    fi
+    LIST_RESTART=${LIST_RESTART_INST}
+echo LIST_RESTART=${LIST_RESTART}
+    [ $LOCE == 1 ]    && [ $LOCEREST == 0 ] && LIST_RESTART+=" OCE"
+    [ $LICE == 1 ]    && [ $LICEREST == 0 ] && LIST_RESTART+=" ICE"
+
 if [ ${do_install_restarts} -eq 1 ] ; then
     echo -e " ****** Creating restart directories needed on "
     echo -e " ****** \t$RESTART"
@@ -803,11 +771,10 @@ if [ ${do_install_restarts} -eq 1 ] ; then
     
 # definition of usefull generic functions for restart treatment
     install_restart () {
-      COMP=$1
-      comp="${COMP,,}"
+      comp=$1
       mkdir -p $RESTART/$comp && rm -f $RESTART/$comp/*
-      eval restname=\$${COMP}REST
-      eval restnamegen=\$${COMP}RESGEN
+      eval restname=\$${comp}REST
+      eval restnamegen=\$${comp}RESGEN
       # check if restname and restnamegen have the same suffix name, if not this is a mess 
       # we can only afford the case where the restnamegen has a suffix and not the initial file?
       restgen=$(SUBS $restnamegen _DDDD_ ${INIDATE} _NUMPROC '')
@@ -859,17 +826,16 @@ if [ ${do_install_restarts} -eq 1 ] ; then
     }
 
     archive_restart () {
-      COMP=$1
-      comp="${COMP,,}"
-      eval restarch=\$${COMP}RESARCH
-      eval restnamegen=\$${COMP}RESGEN
-      eval restname=\$${COMP}REST        
+      comp=$1
+      eval restarch=\$${comp}RESARCH
+      eval restnamegen=\$${comp}RESGEN
+      eval restname=\$${comp}REST        
       # test if it is a tar restart type
       # get suffix name :
       suffixgen="${restnamegen##*.}"
       if [ "$suffixgen" == "tar" ] ; then
-          eval rebuild=\$${COMP}_REBUILD_ON_INSTALL
-          eval patt=\$${COMP}_PROCN_REGEXP
+          eval rebuild=\$${comp}_REBUILD_ON_INSTALL
+          eval patt=\$${comp}_PROCN_REGEXP
           patt=${patt:-$OCE_PROCN_REGEXP}
 	  manage_tar_restart "$restnamegen" "$restname" "$patt" "$rebuild" "$RESTART/$comp"
       elif [ "$suffixgen" == "gz" ] ; then
@@ -883,32 +849,12 @@ if [ ${do_install_restarts} -eq 1 ] ; then
      PUTFOREIGN "$comprest" "$RESTART/$comp" "$restarch" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
     }
 #
-    [ $LATM == 1 ]    && LIST_RESTART_COMP+=" ATM"
-    [ $LOCE == 1 ]    && [ $LOCEREST == 1 ] && LIST_RESTART_COMP+=" OCE"
-    [ $LICE == 1 ]    && [ $LICEREST == 1 ] && LIST_RESTART_COMP+=" ICE"
-    [ $LRIV == 1 ]    && LIST_RESTART_COMP+=" RIV"
-    if [ $LLSM == 1 ] ; then
-       LIST_RESTART_COMP+=" SFX SFXPGD"
-       # pass from old style PGD specifications to new generic style
-       SFXPGDRESGEN=${SFXPGDRESGEN:-$SFXPGDIN.gz}
-       SFXPGDRESARCH=${SFXPGDRESARCH:-$SFXRESARCH}
-       SFXPGDRESIN=${SFXPGDRESIN:-$SFXPGDIN}
-       SFXPGDRESOUT=${SFXPGDRESOUT:-""}
-       SFXPGDREST=${SFXPGD:-""}
-    fi
-    if [ $LCPL == 1 ] ; then
-        [ $LATM -eq 1 ] && [ "$CPLATMREST" ] && LIST_RESTART_COMP+=" CPLATM"
-        [ $LLSM -eq 1 ] && [ "$CPLLSMREST" ] && LIST_RESTART_COMP+=" CPLLSM"
-        [ $LOCE -eq 1 ] && [ "$CPLOCEREST" ] && LIST_RESTART_COMP+=" CPLOCE"
-        [ $LICE -eq 1 ] && [ "$CPLICEREST" ] && LIST_RESTART_COMP+=" CPLICE"
-        [ $LRIV -eq 1 ] && [ "$CPLRIVREST" ] && LIST_RESTART_COMP+=" CPLRIV"
-    fi
 #
 #
     echo " ****** Retrieving restarts "
 
 # list restart to retrieve
-    for comp in ${LIST_RESTART_COMP} ; do
+    for comp in ${LIST_RESTART_INST} ; do
        install_restart $comp
     done
 #
@@ -923,7 +869,7 @@ if [ ${do_install_restarts} -eq 1 ] ; then
 #    echo " ****** Preparing the copy of restarts to $ARCHIVE (renamed with $EXPID and $INIDATE) "
 #
 # restart processing and archiving
-    for comp in ${LIST_RESTART_COMP} ; do
+    for comp in ${LIST_RESTART_INST} ; do
        archive_restart $comp
     done
 
@@ -978,16 +924,12 @@ echo " ****** Preparing the copy of namelists and param_$EXPID on archive "
 # IF ATMARCH, etc are not defined, use ATMRESARCH instead
 #
 for namelist in $LIST_NAMELIST ; do
-    COMP=${namelist:0:3}
-    comp="${COMP,,}"
-    eval nam=\${$namelist} comparch=\${$COMP}ARCH
+    comp=${namelist:0:3}
+    comp="${comp,,}"
+    eval nam=\${$namelist} comparch=\${$comp}ARCH
     PUTFOREIGN "$nam" "$RELDIR" "$comparch" "$ARCHIVE" "${putfiles}" "namelist.$comp" "${asyncput_install_dir}"
 done
 #
-if [ ${LDR:=0} -ne 0 ]; then
-    PUTFOREIGN "dr_experiment_settings.py" "$RELDIR" "$EXPARCHDIR" "$ARCHIVE" "${putfiles}" "dr_experiment_settings.py" "${asyncput_install_dir}"
-    PUTFOREIGN "dr_laboratory_settings.py" "$RELDIR" "$EXPARCHDIR" "$ARCHIVE" "${putfiles}" "dr_laboratory_settings.py" "${asyncput_install_dir}"
-fi
 #
 [ ! -z $param_file ] && PUTFOREIGN "$(basename $param_file)" "$(dirname $param_file)" "$PARAMDIRARCH" "$ARCHIVE" "${putfiles}" "param_${EXPID}" "${asyncput_install_dir}"
 #
@@ -1023,10 +965,6 @@ write_postpro_conf_file
 # echo " ****** Sourcing the plugins INSTALL commands "
 #
 [ -f $plugins_dir/INSTALL ] && . $plugins_dir/INSTALL
-if [ $LDR -eq 1 ] ; then
-    R=$(grep "realization_index" $DR_EXP_SET | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
-    #big_brother_cmip6 "$eif" $R
-fi
 #
 # TODO: Check if this is really the condition to be used...
 if [ ${do_install_restarts} -eq 1 -a ${ARCHIVE_INIT_RESTART} -eq 1 ] ; then

@@ -357,24 +357,18 @@
     [[ $1 != *.tar ]] && return # Non-tar file, nothing to do
     typeset pattern=$1
     typeset substring=$2
-    typeset nmax=$3
-    typeset ndigit=${4:-4}
+    typeset ndigit=${3:-4}
     typeset i=0
-    typeset missing=0
     typeset missing_unique=1
     typeset tarfile
 
 #    set +x
-    # check if all component files do exist
-    while [ $i -lt $nmax -a $missing -eq 0 ] ; do 
-	[ ! -s $(SUBM $pattern $substring "_"$(printf "%0${ndigit}d" $((10#$i))) "\.tar\$" "" ) ] && missing=1
-	i=$(( 10#$i + 1 ))
-    done
+    # check if all component files do exist - test suppressed need to know in advance the number of pieces which is difficult to generalize for the seaice if we rely on NPROC8COMP
     # Check also for the case of a single file in the tar file
     [ -s $(SUBM $pattern $substring "" "\.tar\$" "" ) ] && missing_unique=0
 #    set -x
     # Act if needed
-    if [ $missing -eq 1 ] && [ $missing_unique -eq 1 ] ; then 
+    if [ $missing_unique -eq 1 ] ; then 
 	tarfile=$(SUBS $pattern $substring "")
 	[ ! -s $tarfile ] && echo "Issue in RECUPTAR_END : $tarfile missing" >&2 && exit 1
 	(cd $(dirname $tarfile) ; tar xf $(basename $tarfile))
