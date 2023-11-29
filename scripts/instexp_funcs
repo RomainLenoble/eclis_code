@@ -792,6 +792,7 @@ upostpro=${UPOSTPRO}
 pre_upostpro=${PRE_UPOSTPRO}
 QC_is_blocking=${QC_is_blocking}
 concatenation_max_files_at_once=${concatenation_max_files_at_once:-200}
+compressed=${compressed:-False}
 EOF
 }
 
