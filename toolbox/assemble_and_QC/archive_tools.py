@@ -18,23 +18,38 @@ from toolbox.assemble_and_QC.multiprocessing_interface import launch_several_pro
 from toolbox.assemble_and_QC.utilities import glob_re_regexp
 
 
-def add_to_transfer_file(current_file, archive_dir, transfert_file):
+def add_to_transfer(current_file, archive_dir):
     archive_file = os.sep.join([archive_dir, os.path.basename(current_file)])
-    with open(transfert_file, "a") as transfert_fic:
-        transfert_fic.write("{} {}\n".format(current_file, archive_file))
+    return current_file, archive_file
 
 
-def add_content_to_transfer_file(directory, archive_dir, transfert_file, patterns):
+def add_content_to_transfer(current_dir, archive_dir, patterns):
     logger = get_logger()
+    rep = list()
     for pattern in patterns:
         logger.debug("Deal with pattern: %s" % pattern)
-        files_list = glob_re_regexp(pattern=pattern, input_dir=directory)
+        files_list = glob_re_regexp(pattern=pattern, input_dir=current_dir)
         logger.debug("Elements found: %s" % files_list)
         files_list = [f for f in files_list if os.path.isfile(f)]
         logger.debug("Files found: %s" % files_list)
         for f in files_list:
-            logger.debug("Add file to %s to transfer list %s" % (f, transfert_file))
-            add_to_transfer_file(current_file=f, archive_dir=archive_dir, transfert_file=transfert_file)
+            logger.debug("Add file to %s to transfer list" % f)
+            rep.append(add_to_transfer(current_file=f, archive_dir=archive_dir))
+    return rep
+
+
+def update_transfert_file(content, transfer_file):
+    with open(transfer_file, "a") as transfer_fic:
+        transfer_fic.writelines([" ".join(elt) for elt in content])
+
+
+def add_to_transfer_file(current_file, archive_dir, transfert_file):
+    update_transfert_file(content=[add_to_transfer(current_file, archive_dir), ], transfer_file=transfert_file)
+
+
+def add_content_to_transfer_file(directory, archive_dir, transfert_file, patterns):
+    content = add_content_to_transfer(current_dir=directory, archive_dir=archive_dir, patterns=patterns)
+    update_transfert_file(content=content, transfer_file=transfert_file)
 
 
 def move_file_and_add_to_transfer_file(current_file, archive_dir, tmp_dir, transfert_file, copy_method="move"):

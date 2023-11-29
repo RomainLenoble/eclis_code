@@ -794,6 +794,7 @@ QC_is_blocking=${QC_is_blocking}
 LEAP=${LEAP}
 concatenation_max_files_at_once=${concatenation_max_files_at_once:-200}
 compressed=${compressed:-False}
+archive_server_protocol=${archive_server_protocol:-"ftserv"}
 EOF
 }
 
