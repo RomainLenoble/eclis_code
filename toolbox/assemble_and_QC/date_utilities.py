@@ -84,7 +84,7 @@ def find_max_duration(max_size, var, table):
     :param six.string_types max_size: split frequencies file name
     :param six.string_types var: variable to be treated
     :param six.string_types table: table to be treated
-    :return int,six.string_types: max duration and unit
+    :return int or six.string_types: max duration and unit
     """
     logger = get_logger()
     logger.debug("Opening max size file %s" % max_size)
@@ -167,7 +167,7 @@ def is_interval_between_dates_ok(first_date, last_date, interval_type, interval_
 def find_next_correct_date(year, month, day, hour, minute, second):
     """
     Giving year, month, day, hour, minute, second, find out which is the next existing date
-    (if a date does not exists with the specified parameters) by shifting the parameters toward the future.
+    (if a date does not exist with the specified parameters) by shifting the parameters toward the future.
     :param int year: years of the date
     :param int month: months of the date
     :param int day: days of the date

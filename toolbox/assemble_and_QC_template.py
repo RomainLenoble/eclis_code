@@ -37,13 +37,14 @@ import sys
 import glob
 
 #MTOOL include files=mail_env.[this:host]
+#MTOOL include files=node_env.[this:host]
 
 sys.path.append("[this:eclis]")
 
 from toolbox.assemble_and_QC.tools import add_to_transfer_file, add_content_to_transfer_file
 from toolbox.assemble_and_QC.mail_sender import send_mail
 from toolbox.assemble_and_QC.post_processing import perform_post_processing
-from toolbox.assemble_and_QC.archive_get import get_datafiles_from_archive, check_data_on_run_server_and_archive
+from toolbox.assemble_and_QC.archive_get import get_datafiles_from_archive
 from toolbox.assemble_and_QC.transpose import do_transpose
 from toolbox.assemble_and_QC.ncrcat import ncrcat
 from toolbox.assemble_and_QC.archive_put import do_transfer
@@ -306,8 +307,8 @@ if not from_archive and must_ncrcat:
             vtdirs = [d for d in vtdirs if len(d) > 0]
         os.remove(vtdirs_file)
     else:
-        logger.error("Could not find vtdirs: %s" % vtdirs)
-        raise Exception("Could not find vtdirs: %s" % vtdirs)
+        logger.error("Could not find vtdirs: %s" % vtdirs_file)
+        raise Exception("Could not find vtdirs: %s" % vtdirs_file)
 
 ########################################################################################
 # Concatenate the originals files if needed

@@ -1,0 +1,2 @@
+os.environ["ECLIS_PING_NODE"] = "beaufixtransfert7"
+os.environ["ECLIS_PING_NODE_PYTHON"] = "python/2.7.17"
