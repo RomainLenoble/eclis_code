@@ -15,8 +15,8 @@ import uuid
 import six
 
 from toolbox.assemble_and_QC.utilities import glob_re_regexp
-from toolbox.assemble_and_QC.date_utilities import find_max_duration, is_interval_between_dates_ok, \
-    convert_date_to_string, date_formats, find_next_date, check_time_continuity, convert_string_to_date
+from toolbox.assemble_and_QC.date_utilities import Date, find_max_duration, is_interval_between_dates_ok, \
+    check_time_continuity
 from toolbox.assemble_and_QC.mail_sender import send_mail
 from toolbox.assemble_and_QC.multiprocessing_interface import launch_several_processes
 from toolbox.assemble_and_QC.logger import get_logger, change_log_level, change_log_file
@@ -35,7 +35,7 @@ durations_allowed = [["year", 1000], ["year", 500], ["year", 300], ["year", 200]
 
 def ncrcat(input_dirs, output_dir, log, sji=None, split_freqs=None,
            patterns=".*.nc", hdl="21.14100", testing=False, maxproc=None, verbose=False, no_delete=False, mail=None,
-           expid="Unknown", concatenation_max_files_at_once=200):
+           expid="Unknown", concatenation_max_files_at_once=200, leap=True):
     logger = get_logger()
     if verbose:
         change_log_level("debug")
@@ -71,7 +71,7 @@ def ncrcat(input_dirs, output_dir, log, sji=None, split_freqs=None,
             launch_several_processes(func=do_ncrcat_dir, list_values=input_dirs, max_procs=maxproc,
                                      fixed_options=dict(output_dir=output_dir, max_size=split_freqs,
                                                         no_delete=no_delete, testing=testing, hdl=hdl,
-                                                        verbose=verbose, pattern=pattern, log=log,
+                                                        verbose=verbose, pattern=pattern, log=log, leap=leap,
                                                         concatenation_max_files_at_once=concatenation_max_files_at_once)
                                      )
         not_treated_dirs = [d for d in input_dirs if os.path.isdir(d)]
@@ -92,12 +92,12 @@ def ncrcat(input_dirs, output_dir, log, sji=None, split_freqs=None,
     logger.info("----------------------------------------------------------------------------------")
 
 
-def check_files_list(list_sizes, list_begins, list_ends, fixed_size, max_size, log=None, verbose=False):
+def check_files_list(list_sizes, list_begins, list_ends, fixed_size, max_size, interval_type, log=None, verbose=False):
     """
     Check if a list of files would not be too big is concatenate and if it represents time-continuity
     :param list of int list_sizes: list of the size of the files
-    :param list of six.string_types list_begins: list of the begin date of the files
-    :param list of six.string_types list_ends: list of the end date of the files
+    :param list of Date list_begins: list of the begin date of the files
+    :param list of Date list_ends: list of the end date of the files
     :param int fixed_size: fixed size of a file
     :param int max_size: allowed max size for the concatenate file
     :param six.string_types log: log file name
@@ -117,7 +117,7 @@ def check_files_list(list_sizes, list_begins, list_ends, fixed_size, max_size, l
         logger.debug("No... The file would be too big: %d > %d" % (total_size, max_size))
     # Check time continuity
     if test:
-        test = check_time_continuity(begins=list_begins, ends=list_ends)
+        test = check_time_continuity(begins=list_begins, ends=list_ends, interval_type=interval_type)
         logger.debug("Do the files represent time continuity? %s" % test)
     return test, total_size
 
@@ -155,7 +155,7 @@ def find_info_from_input_dir(input_dir):
 
 
 def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100", verbose=False, pattern="*.nc",
-                  no_delete=False, log=None, concatenation_max_files_at_once=200):
+                  no_delete=False, log=None, concatenation_max_files_at_once=200, leap=True):
     """
     Perform ncrcating
     :param six.string_types input_dir: directory in which input files are
@@ -202,6 +202,12 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
         else:
             logger.error("The following file does not match regexp: %s" % a_file)
             raise ValueError("The following file does not match regexp: %s" % a_file)
+    if len(begins[0]) == 4:
+        interval_type = "year"
+    elif len(begins[0]) == 6:
+        interval_type = "month"
+    else:
+        interval_type = "day"
 
     logger.info("The files to be concatenate are (name/size/begin date/end date):")
     for i in range(len(files)):
@@ -214,12 +220,14 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
             logger.debug("Deal with split freqs file %s" % max_size)
             do_ncrcat_dir_by_time(output_dir=output_dir, max_size=max_size, testing=testing, hdl=hdl, verbose=verbose,
                                   var=var, log=subprocess_log, files=files, begins=begins, ends=ends, table=table,
-                                  no_delete=no_delete, concatenation_max_files_at_once=concatenation_max_files_at_once)
+                                  no_delete=no_delete, concatenation_max_files_at_once=concatenation_max_files_at_once,
+                                  leap=leap, interval_type=interval_type)
         else:
             logger.debug("Deal with max size %s" % max_size)
             do_ncrcat_dir_by_size(output_dir=output_dir, max_size=max_size, testing=testing, hdl=hdl, verbose=verbose,
                                   var=var, log=subprocess_log, files=files, sizes=sizes, begins=begins, ends=ends,
-                                  no_delete=no_delete, concatenation_max_files_at_once=concatenation_max_files_at_once)
+                                  no_delete=no_delete, concatenation_max_files_at_once=concatenation_max_files_at_once,
+                                  leap=leap, interval_type=interval_type)
 
     logger = change_log_file(log)
     # Check results
@@ -228,8 +236,8 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
         logger.error("Test of ncrcatdir_by_size.py finished")
         raise Exception("Test of ncrcatdir_by_size.py finished")
     elif len(allfiles) > 0:
-        logger.error("Issue with %s %s %s, see %s" %(var, table, grid, subprocess_log))
-        raise Exception("Issue with %s %s %s, see %s" %(var, table, grid, subprocess_log))
+        logger.error("Issue with %s %s %s, see %s" % (var, table, grid, subprocess_log))
+        raise Exception("Issue with %s %s %s, see %s" % (var, table, grid, subprocess_log))
     else:
         if os.path.exists(subprocess_log):
             try:
@@ -253,8 +261,8 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
         logger.info("processed var/table/grid : %s/%s/%s" % (var, table, grid))
 
 
-def do_ncrcat_dir_by_time(output_dir, max_size, testing, hdl, var, table, files, begins, ends,
-                          no_delete=False, log=None, verbose=False, concatenation_max_files_at_once=200):
+def do_ncrcat_dir_by_time(output_dir, max_size, testing, hdl, var, table, files, begins, ends, interval_type,
+                          no_delete=False, log=None, verbose=False, concatenation_max_files_at_once=200, leap=True):
     """
     Perform ncrcating in case of split frequencies
     :param six.string_types output_dir: directory in which outputs will be produced
@@ -276,18 +284,21 @@ def do_ncrcat_dir_by_time(output_dir, max_size, testing, hdl, var, table, files,
     # Find the correct list of files to concatenate
     i_begin = 0
     i_end = len(files) - 1
+    begins_date = [Date.from_string(elt, leap=leap) for elt in begins]
+    ends_date = [Date.from_string(elt, leap=leap) for elt in ends]
     while (i_begin <= i_end) and (i_begin < len(files)):
         logger.debug("Indexes between %d and %d are treated" % (i_begin, i_end))
         test = False
         while i_begin < i_end and not test:
             logger.debug("Begin and end strings: %s %s" % (begins[i_begin], ends[i_end]))
-            begin = convert_string_to_date(begins[i_begin])
-            end = convert_string_to_date(ends[i_end])
+            begin = begins_date[i_begin]
+            end = ends_date[i_end]
             logger.debug("First and last dates treated %s %s" % (begin, end))
             if is_interval_between_dates_ok(first_date=begin, last_date=end, interval_type=max_duration_type,
                                             interval_duration=max_duration_value, allow_less=True):
                 logger.debug("Interval between dates corresponds")
-                if check_time_continuity(begins=begins[i_begin:i_end + 1], ends=ends[i_begin:i_end + 1]):
+                if check_time_continuity(begins=begins_date[i_begin:i_end + 1], ends=ends_date[i_begin:i_end + 1],
+                                         interval_type=interval_type):
                     test = True
                     logger.debug("Time is continued between files")
                 else:
@@ -316,7 +327,7 @@ def do_ncrcat_dir_by_time(output_dir, max_size, testing, hdl, var, table, files,
 
 
 def do_ncrcat_dir_by_size(output_dir, max_size, testing, hdl, verbose, var, log, files, sizes, begins, ends,
-                          no_delete=False, concatenation_max_files_at_once=200):
+                         interval_type, no_delete=False, concatenation_max_files_at_once=200, leap=True):
     """
     Perform ncrcating in case of max size
     :param six.string_types output_dir: directory in which outputs will be produced
@@ -349,53 +360,47 @@ def do_ncrcat_dir_by_size(output_dir, max_size, testing, hdl, verbose, var, log,
     # Find the correct list of files to concatenate
     i_begin = 0
     i_end = len(files)
+    begins_date = [Date.from_string(elt, leap=leap) for elt in begins]
+    ends_date = [Date.from_string(elt, leap=leap) for elt in ends]
     while (i_begin <= i_end - 1) and (i_begin < len(files)):
         logger.debug("Indexes between %d and %d are treated" % (i_begin, i_end - 1))
         # ----------------------------------
         # Case of complete sequence to check
         # ----------------------------------
         logger.debug("Treat the complete period")
-        (test, total_size) = check_files_list(list_sizes=sizes[i_begin:i_end], list_begins=begins[i_begin:i_end],
-                                              list_ends=ends[i_begin:i_end], fixed_size=fixed_size,
-                                              max_size=max_size, log=log, verbose=verbose)
+        (test, total_size) = \
+            check_files_list(list_sizes=sizes[i_begin:i_end], list_begins=begins_date[i_begin:i_end],
+                             list_ends=ends_date[i_begin:i_end], fixed_size=fixed_size, max_size=max_size, log=log,
+                             verbose=verbose, interval_type=interval_type)
         # ---------------------------------------
         # Case of a part of the sequence to check
         # ---------------------------------------
         if not test:
             logger.debug("Treat part of the complete period")
             i_duration = 0
-            begin_date = begins[i_begin]
+            begin_date = begins_date[i_begin]
             logger.debug("Treat periods beginning on %s" % begin_date)
             # Loop on durations allowed
             while i_duration < len(durations_allowed) and not test:
                 logger.debug("Deal with a period of %s" % durations_allowed[i_duration])
-                next_end_date = find_next_date(date=begin_date, interval_type=durations_allowed[i_duration][0],
-                                               interval_duration=durations_allowed[i_duration][1])
+                next_end_date = \
+                    begin_date.add_interval(**{durations_allowed[i_duration][0]: durations_allowed[i_duration][1]})
                 logger.debug("The end date for this duration is %s" % next_end_date)
-                i_format = 0
                 # Loop on date formats
-                format_found = None
-                while format_found is None and i_format < len(date_formats):
-                    test_format = convert_date_to_string(a_date=next_end_date, format_index=i_format)
-                    logger.debug("Is the format %s in ends dates?" % test_format)
-                    if test_format in ends:
-                        format_found = ends.index(test_format) + 1
-                        logger.debug("Yes at pos %s" % format_found)
-                        if format_found == i_begin:
-                            format_found = None
-                            i_format += 1
-                            logger.debug("Index found is begin file index, discard.")
-                    else:
-                        i_format += 1
-                        logger.debug("No")
-                if format_found:
-                    (test, total_size) = check_files_list(list_sizes=sizes[i_begin:format_found],
-                                                          list_begins=begins[i_begin:format_found],
-                                                          list_ends=ends[i_begin:format_found],
+                if next_end_date in ends_date:
+                    end_date_found = ends_date.index(next_end_date) + 1
+                    logger.debug("Yes at pos %s" % end_date_found)
+                else:
+                    end_date_found = None
+                    logger.debug("No")
+                if end_date_found:
+                    (test, total_size) = check_files_list(list_sizes=sizes[i_begin:end_date_found],
+                                                          list_begins=begins_date[i_begin:end_date_found],
+                                                          list_ends=ends_date[i_begin:end_date_found],
                                                           fixed_size=fixed_size, max_size=max_size,
-                                                          log=log, verbose=verbose)
+                                                          log=log, verbose=verbose, interval_type=interval_type)
                     if test:
-                        i_end = format_found
+                        i_end = end_date_found
                 if not test:
                     i_duration += 1
             if i_duration == len(durations_allowed):

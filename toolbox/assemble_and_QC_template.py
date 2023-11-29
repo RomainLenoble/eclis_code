@@ -147,6 +147,8 @@ upostpro = ${upostpro}  # Script implementing datafiles post-processing
 logger.debug("upostpro: %s" % upostpro)
 pre_upostpro = ${pre_upostpro}  # Script implementing datafiles post-processing before ncrcatting
 logger.debug("pre_upostpro: %s" % pre_upostpro)
+leap = ${LEAP} # Should the simulation take into account leap years?
+logger.debug("leap: %s" % leap)
 
 output_dir = ${output_dir} # Directory on archive where outputs will be put (if not None)
 logger.debug("output_dir: %s" % output_dir)
@@ -367,7 +369,7 @@ if not from_archive and must_ncrcat:
     change_log_file(ncrcat_log)
     ncrcat(input_dirs=vtdirs, output_dir=datadir, log=ncrcat_log, sji=sji, split_freqs=split_freq, patterns=patterns,
            hdl=hdl, testing=testing, maxproc=maxproc, verbose=verbose, mail=mail, expid=expid,
-           concatenation_max_files_at_once=concatenation_max_files_at_once)
+           concatenation_max_files_at_once=concatenation_max_files_at_once, leap=leap)
     change_log_file(default=True)
     add_to_transfer_file(current_file=ncrcat_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
 

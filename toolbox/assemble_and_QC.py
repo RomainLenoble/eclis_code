@@ -24,8 +24,11 @@ import copy
 # Directory in which the Assemble and QC are placed
 here = os.path.dirname(os.path.abspath(__file__))
 # Directory in which ECliS scripts are placed
-ECLIS = os.sep.join([here, ".."])
-ECLIS = os.path.abspath(ECLIS)
+if "ECLIS" in os.environ:
+    ECLIS = os.environ["ECLIS"]
+else:
+    ECLIS = os.sep.join([here, ".."])
+    ECLIS = os.path.abspath(ECLIS)
 
 if not os.path.isdir(ECLIS):
     print("The version of ECLIS scripts used at experiment setup is no more available!")
@@ -203,6 +206,8 @@ ncrcatting_parser.add_argument(dest="split_freq", type=check_none_or_other, defa
 ncrcatting_parser.add_argument(dest="concatenation_max_files_at_once", default=200, type=check_int, hide=True,
                                help="Define the maximum number of files that can be concatenate at once"
                                     " (if more than this, concatenation will be performed in several times.")
+ncrcatting_parser.add_argument(dest="LEAP", default=True, type=check_bool,
+                               help="Is the simulation taking account leap years?")
 
 # Add parameters for post-processing settings
 postpro_parser = parser.add_argument_group(title="Post-processing settings")
