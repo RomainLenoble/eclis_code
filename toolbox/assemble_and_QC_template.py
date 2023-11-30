@@ -41,7 +41,7 @@ import glob
 
 sys.path.append("[this:eclis]")
 
-from toolbox.assemble_and_QC.tools import add_to_transfer_file, add_content_to_transfer_file
+from toolbox.assemble_and_QC.archive_tools import add_to_transfer_file, add_content_to_transfer_file
 from toolbox.assemble_and_QC.mail_sender import send_mail
 from toolbox.assemble_and_QC.post_processing import perform_post_processing
 from toolbox.assemble_and_QC.archive_get import get_datafiles_from_archive
@@ -100,6 +100,8 @@ ftserv_user = ${ftserv_user}  # User to be used on the archive server, if differ
 logger.debug("ftserv_user: %s" % ftserv_user)
 archive_server = ${archive_server}  # Archive server to be used
 logger.debug("archive_server: %s" % archive_server)
+archive_server_protocol = ${archive_server_protocol}  # Protocol to be used to access to archive server
+logger.debug("archive_server_protocol: %s" % archive_server_protocol)
 init_mail = ${RUNMAIL}  # Mail to which info on the run of assemble and QC should be sent
 logger.debug("init_mail: %s" % init_mail)
 
@@ -297,7 +299,7 @@ if os.path.exists(files_to_save):
         do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=ftserv_user,
                     ftarchive=archive_server, expid=expid, step="save originals", log=transfer_1_files_log,
                     verbose=verbose, max_procs=maxproc_ftput, remove_files=not(not from_archive and not must_ncrcat),
-                    compressed=compressed_original)
+                    compressed=compressed_original, protocol_archive_server=archive_server_protocol)
         add_to_transfer_file(current_file=transfer_1_files_log, archive_dir=listings_arch_dir,
                              transfert_file=listings_to_save)
 change_log_file(default=True)
@@ -438,7 +440,7 @@ if os.path.isfile(files_to_save):
         do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=ftserv_user,
                     ftarchive=archive_server, expid=expid, step="save post-processed", log=transfer_2_files_log,
                     verbose=verbose, max_procs=maxproc_ftput, remove_files=can_erase_datadir,
-                    compressed=compressed_final)
+                    compressed=compressed_final, protocol_archive_server=archive_server_protocol)
         add_to_transfer_file(current_file=transfer_2_files_log, archive_dir=listings_arch_dir,
                              transfert_file=listings_to_save)
 change_log_file(default=True)

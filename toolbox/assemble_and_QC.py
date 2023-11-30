@@ -232,6 +232,9 @@ archive_parser.add_argument(dest="ftserv_user", default=current_user, type=check
                             help="User for ftserv")
 archive_parser.add_argument(dest="archive_server", default="hendrix.meteo.fr",
                             help="Name of the archive server")
+archive_parser.add_argument(dest="archive_server_protocol", default="ftserv",
+                            choices=["ftserv", "scp", "rsync", "copy", "move"],
+                            help="Protocol to be used to access to archive server", hide=True)
 archive_parser.add_argument(dest="DONT_SEND", default=False, type=check_bool, hide=True,
                             help="For the rare case one doesn't want to archive post-processed files")
 archive_parser.add_argument(dest="LSAVEORIGINALS", default=True, type=check_bool, hide=True,

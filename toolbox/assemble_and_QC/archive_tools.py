@@ -1,0 +1,244 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+"""
+Functions to deal with archive.
+"""
+from __future__ import unicode_literals, print_function, absolute_import, division
+
+import copy
+import getpass
+import os
+import shutil
+import subprocess
+import sys
+
+from toolbox.assemble_and_QC.logger import get_logger, change_log_level
+from toolbox.assemble_and_QC.mail_sender import send_mail
+from toolbox.assemble_and_QC.multiprocessing_interface import launch_several_processes
+from toolbox.assemble_and_QC.utilities import glob_re_regexp
+
+
+def add_to_transfer_file(current_file, archive_dir, transfert_file):
+    archive_file = os.sep.join([archive_dir, os.path.basename(current_file)])
+    with open(transfert_file, "a") as transfert_fic:
+        transfert_fic.write("{} {}\n".format(current_file, archive_file))
+
+
+def add_content_to_transfer_file(directory, archive_dir, transfert_file, patterns):
+    logger = get_logger()
+    for pattern in patterns:
+        logger.debug("Deal with pattern: %s" % pattern)
+        files_list = glob_re_regexp(pattern=pattern, input_dir=directory)
+        logger.debug("Elements found: %s" % files_list)
+        files_list = [f for f in files_list if os.path.isfile(f)]
+        logger.debug("Files found: %s" % files_list)
+        for f in files_list:
+            logger.debug("Add file to %s to transfer list %s" % (f, transfert_file))
+            add_to_transfer_file(current_file=f, archive_dir=archive_dir, transfert_file=transfert_file)
+
+
+def move_file_and_add_to_transfer_file(current_file, archive_dir, tmp_dir, transfert_file, copy_method="move"):
+    file_basename = os.path.basename(current_file)
+    if copy_method in ["move", ]:
+        shutil.move(current_file, tmp_dir)
+        local_filename = os.sep.join([tmp_dir, file_basename])
+    elif copy_method in ["copy", ]:
+        shutil.copy2(current_file, tmp_dir)
+        local_filename = os.sep.join([tmp_dir, file_basename])
+    else:
+        local_filename = os.path.abspath(current_file)
+    add_to_transfer_file(local_filename, archive_dir, transfert_file)
+
+
+def call_transfer_ftserv(local_file, archive_file, action_command, protocol_user=getpass.getuser(),
+                         archive_server="hendrix.meteo.fr"):
+    logger = get_logger()
+    if action_command in ["put", ] and os.path.getsize(local_file) != 0:
+        if action_command in ["get", "put"]:
+            protocol_command_line = "ft{} -u {} -h {} '{}' '{}'".format(action_command, protocol_user, archive_server,
+                                                                        archive_file, local_file)
+        else:
+            logger.error("Unknown action %s" % action_command)
+            raise ValueError("Unknown action %s" % action_command)
+        logger.debug("{} command launched {}".format(action_command.upper(), protocol_command_line))
+        try:
+            out = subprocess.check_output(protocol_command_line, shell=True)
+            logger.debug(out)
+            # This test should be useless (an error is raised in case of not existing file)
+            if "FT_OK" in str(out):
+                logger.debug("File transfer OK for %s" % local_file)
+            else:
+                logger.debug("File transfer nOK for %s" % local_file)
+                return archive_file, local_file
+        except subprocess.CalledProcessError:
+            logger.debug("File transfer nOK for %s" % local_file)
+            return archive_file, local_file
+    else:
+        logger.warning("File %s is empty, %s transfer skipped" % (action_command.upper(), local_file))
+        return None
+
+
+def call_transfer_ssh(local_file, archive_file, action_command, protocol_user=getpass.getuser(),
+                      archive_server="dummy", protocol_command="scp"):
+    logger = get_logger()
+    if action_command in ["get", ]:
+        protocol_command_line = "{} {}@{}:{} {}".format(protocol_command, protocol_user, archive_server, archive_file,
+                                                        local_file)
+    elif action_command in ["put", ]:
+        protocol_command_line = "{} {} {}@{}:{}".format(protocol_command, local_file, protocol_user, archive_server,
+                                                        archive_file)
+    else:
+        logger.error("Unknown action %s" % action_command)
+        raise ValueError("Unknown action %s" % action_command)
+    logger.debug("{} command launched {}".format(action_command.upper(), protocol_command_line))
+    try:
+        out = subprocess.check_output(protocol_command_line, shell=True)
+        logger.debug(out)
+        # This test should be useless (an error is raised in case of not existing file)
+        logger.debug("File transfer OK for %s" % local_file)
+        return None
+    except subprocess.CalledProcessError:
+        logger.debug("File transfer nOK for %s" % local_file)
+        return archive_file, local_file
+
+
+def call_transfer_copy(local_file, archive_file, action_command, protocol_command="copy"):
+    logger = get_logger()
+    if action_command in ["get", ]:
+        files_order = (archive_file, local_file)
+    elif action_command in ["put", ]:
+        files_order = (local_file, archive_file)
+    else:
+        logger.error("Unknown action %s" % action_command)
+        raise ValueError("Unknown action %s" % action_command)
+    try:
+        if protocol_command in ["copy", ]:
+            shutil.copyfile(*files_order)
+        elif protocol_command in ["move", ]:
+            shutil.move(*files_order)
+        else:
+            logger.error("Unknown protocol %s" % protocol_command)
+            raise ValueError("Unknown protocol %s" % protocol_command)
+        logger.debug("File transfer OK for %s" % local_file)
+        return None
+    except subprocess.CalledProcessError:
+        logger.debug("File transfer nOK for %s" % local_file)
+        return archive_file, local_file
+
+
+def call_transfer(files_transfert, action_command, protocol_user=getpass.getuser(),
+                  archive_user=getpass.getuser(), archive_server="dummy", protocol_command="scp",
+                  remove_files=False):
+    logger = get_logger()
+    archive_file, local_file = files_transfert
+    if archive_file.startswith("~/"):
+        archive_file = archive_file.replace("~/", "~{}/".format(archive_user), 1)
+    if protocol_command in ["ftserv", ]:
+        rep = call_transfer_ftserv(local_file=local_file, archive_file=archive_file, action_command=action_command,
+                                   protocol_user=protocol_user, archive_server=archive_server)
+    elif protocol_command.startswith("ssh") or protocol_command.startswith("rsync"):
+        rep = call_transfer_ssh(local_file=local_file, archive_file=archive_file, action_command=action_command,
+                                protocol_user=protocol_user, archive_server=archive_server,
+                                protocol_command=protocol_command)
+    elif protocol_command in ["copy", "move"]:
+        rep = call_transfer_copy(local_file=local_file, archive_file=archive_file, action_command=action_command,
+                                 protocol_command=protocol_command)
+    else:
+        logger.error("Unknown protocol %s" % protocol_command)
+        raise ValueError("Unknown protocol %s" % protocol_command)
+    if rep is None and remove_files:
+        os.remove(local_file)
+    return rep
+
+
+def change_node(function):
+
+    def changed_function(*args, **kwargs):
+        current_script = os.path.abspath(__file__)
+        eclis_path = os.path.dirname(os.path.dirname(os.path.dirname(current_script)))
+        command = 'ssh {} \'export ECLIS_DEFAULT_SENDER="{}" ECLIS_SMTP="{}" ECLIS_SEND_MAIL="{}" ; ' \
+                  'module load {} > /dev/null 2>&1 ; export PYTHONPATH=$PYTHONPATH:{} ;' \
+                  'python {} {} {}\''.format(target, os.environ.get("ECLIS_DEFAULT_SENDER", ""),
+                                             os.environ.get("ECLIS_SMTP", ""), os.environ.get("ECLIS_SEND_MAIL", ""),
+                                             python_version, eclis_path, current_script,
+                                             " ".join(args),
+                                             " ".join(['--{}="{}"'.format(key, value)
+                                                       for (key, value) in kwargs.items()]))
+        output = subprocess.call(command, shell=True)
+        if output == 1:
+            sys.exit(output)
+
+    logger = get_logger()
+    sys_name = os.uname()[1]
+    if "transfert" not in sys_name and "login" not in sys_name:
+        target = os.environ.get("ECLIS_PING_NODE", None)
+        python_version = os.environ.get("ECLIS_PING_NODE_PYTHON", "python")
+        logger.debug("Get files on target node %s" % target)
+        return changed_function
+    else:
+        logger.debug("Get files on current node %s" % sys_name)
+        return function
+
+
+@change_node
+def do_transfer(files_list, action_command, mail=None, max_trials=5, protocol_user=getpass.getuser(),
+                archive_user=getpass.getuser(), archive_server="hendrix.meteo.fr", protocol_archive_server="ftserv",
+                expid="unknown", step="unknown", verbose=False, max_procs=1, testing=False, compressed=False,
+                remove_files=False):
+    logger = get_logger()
+    if verbose:
+        change_log_level("debug")
+    if mail is not None and len(mail) == 0:
+        mail = None
+    # Read the files to be transferred
+    if os.path.isfile(files_list):
+        with open(files_list) as fic:
+            to_transfer = [line.rstrip("\n").split(" ") for line in fic.readlines()
+                           if len(line.rstrip("\n").strip()) > 0]
+        os.remove(files_list)
+    elif isinstance(files_list, list):
+        to_transfer = copy.deepcopy((files_list))
+    else:
+        to_transfer = list()
+    nb_files = len(to_transfer)
+    # Check that at least one file must be transfered
+    if nb_files > 0:
+        logger.debug("Files to transfer: %s" % to_transfer)
+        if compressed is not False:
+            command_line_tar = " ".join(["tar -cvf", compressed] + to_transfer)
+            subprocess.check_call(command_line_tar, shell=True)
+            if remove_files:
+                for f in to_transfer:
+                    os.remove(f)
+            to_transfer = [compressed, ]
+            logger.debug("Compressed file to be transfered: %s" % compressed)
+
+        trial = 0
+
+        while len(to_transfer) > 0 and trial < max_trials:
+            trial += 1
+            logger.debug("Trial's number %d" % trial)
+            tmp_to_transfer = launch_several_processes(call_transfer, list_values=to_transfer, max_procs=max_procs,
+                                                       fixed_options=dict(protocol_user=protocol_user,
+                                                                          archive_server=archive_server,
+                                                                          remove_files=remove_files,
+                                                                          archive_user=archive_user,
+                                                                          action_command=action_command,
+                                                                          protocol_command=protocol_archive_server))
+            to_transfer = [f for f in tmp_to_transfer if f is not None]
+
+        if len(to_transfer) > 0:
+            msg_content = "After {} transfer trials, transfer failure for the following files {} {}\n{}".format(
+                trial,
+                "from" if action_command in ["get", ] else "to",
+                archive_server,
+                "\n".join([" ".join(files_name) for files_name in to_transfer])
+            )
+            subject = "Experiment {} - {} fail - step {}".format(expid, action_command.upper(), step)
+            send_mail(dest=mail, subject=subject, text=msg_content)
+        else:
+            msg_content = "Transfer successful for {} files [ after {} trial(s) ]".format(nb_files, trial)
+        logger.info(msg_content)
+
+        if len(to_transfer) > 0:
+            sys.exit("Could not %s all files..." % action_command.upper())

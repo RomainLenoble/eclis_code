@@ -13,9 +13,8 @@ import re
 import time
 import getpass
 import argparse
-import sys
 
-from toolbox.assemble_and_QC.mail_sender import send_mail
+from toolbox.assemble_and_QC.archive_tools import do_transfer as do_transfer_inner, call_transfer
 from toolbox.assemble_and_QC.tools import AssembleAndQCError
 from toolbox.assemble_and_QC.multiprocessing_interface import launch_several_processes
 from toolbox.assemble_and_QC.logger import get_logger, change_log_level, change_log_file
@@ -28,6 +27,9 @@ def parse_args():
     parser.add_argument("--archive_user", default=os.environ["USER"], help="Username on the archive server")
     parser.add_argument("--ftuser", default=os.environ["USER"], help="Username for ftserv")
     parser.add_argument("--ftarchive", default="hendrix.meteo.fr", help="Name of the archive server")
+    parser.add_argument("--protocol_archive_server", default="ftserv",
+                        choices=["ftserv", "scp", "rsync", "copy", "move"],
+                        help="Protocol to be used to access to archive server")
     parser.add_argument("--expid", default="unknown", help="Experiment id")
     parser.add_argument("--max_trials", type=int, default=5, help="Max number of trials")
     parser.add_argument("--max_procs", type=int, default=10, help="Max concurrent ftput")
@@ -38,41 +40,17 @@ def parse_args():
     return parser.parse_args()
 
 
-def change_node(function):
-
-    def changed_function(*args, **kwargs):
-        current_script = os.path.abspath(__file__)
-        eclis_path = os.path.dirname(os.path.dirname(os.path.dirname(current_script)))
-        command = 'ssh {} \'export ECLIS_DEFAULT_SENDER="{}" ECLIS_SMTP="{}" ECLIS_SEND_MAIL="{}" ; ' \
-                  'module load {} > /dev/null 2>&1 ; export PYTHONPATH=$PYTHONPATH:{} ;' \
-                  'python {} {} {}\''.format(target, os.environ.get("ECLIS_DEFAULT_SENDER", ""),
-                                             os.environ.get("ECLIS_SMTP", ""), os.environ.get("ECLIS_SEND_MAIL", ""),
-                                             python_version, eclis_path, current_script,
-                                             " ".join(args),
-                                             " ".join(['--{}="{}"'.format(key, value)
-                                                       for (key, value) in kwargs.items()]))
-        output = subprocess.call(command, shell=True)
-        if output == 1:
-            sys.exit(output)
-
-    logger = get_logger()
-    sys_name = os.uname()[1]
-    if "transfert" not in sys_name and "login" not in sys_name:
-        target = os.environ.get("ECLIS_PING_NODE", None)
-        python_version = os.environ.get("ECLIS_PING_NODE_PYTHON", "python")
-    else:
-        target = None
-        python_version = "python"
-    if target is None:
-        logger.debug("Get files on current node %s" % sys_name)
-        return function
-    else:
-        logger.debug("Get files on target node %s" % target)
-        return changed_function
+def do_transfer(files_list, mail=None, max_trials=5, ftuser=getpass.getuser(), archive_user=getpass.getuser(),
+                ftarchive="hendrix.meteo.fr", expid="unknown", step="unknown", verbose=False, max_procs=1,
+                testing=False, protocol_archive_server="ftserv"):
+    return do_transfer_inner(files_list=files_list, action_command="get", mail=mail, max_trials=max_trials,
+                             protocol_user=ftuser, archive_server=ftarchive, archive_user=archive_user, expid=expid,
+                             step=step, verbose=verbose, max_procs=max_procs, testing=testing,
+                             protocol_archive_server=protocol_archive_server)
 
 
 def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, ftuser=getpass.getuser(),
-                               archive_user=getpass.getuser(), patterns=[".*.nc", ],
+                               archive_user=getpass.getuser(), protocol_archive_server="ftserv", patterns=[".*.nc", ],
                                raz_datadir=False, verbose=False, max_trials=5, max_procs=1):
     logger = get_logger()
     if verbose:
@@ -151,8 +129,11 @@ def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, ftuser=getpa
         logger.debug("Trial's number %d" % trial)
         list_of_files_to_get = launch_several_processes(call_transfer, list_values=list_of_files_to_get,
                                                         max_procs=max_procs,
-                                                        fixed_options=dict(ftuser=ftuser, ftarchive=archive_server,
-                                                                           archive_user=archive_user))
+                                                        fixed_options=dict(protocol_user=ftuser,
+                                                                           archive_server=archive_server,
+                                                                           archive_user=archive_user,
+                                                                           action_command="get",
+                                                                           protocol_command=protocol_archive_server))
         list_of_files_to_get = [f for f in list_of_files_to_get if f is not None]
 
     logger.info("Running time (in seconds): %s" % (time.time() - time_init))
@@ -163,75 +144,9 @@ def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, ftuser=getpa
         os.remove(files_to_get)
 
 
-def call_transfer(files_transfert, ftuser=getpass.getuser(), archive_user=getpass.getuser(),
-                  ftarchive="hendrix.meteo.fr"):
-    logger = get_logger()
-    archive_file, local_file = files_transfert
-    if archive_file.startswith("~/"):
-        archive_file = archive_file.replace("~/", "~{}/".format(archive_user), 1)
-    ftput_command = "ftget -u {} -h {} '{}' '{}'".format(ftuser, ftarchive, archive_file, local_file)
-    logger.debug("FTGET command launched %s" % ftput_command)
-    try:
-        out = subprocess.check_output(ftput_command, shell=True)
-        logger.debug(out)
-        # This test should be useless (an error is raised in case of not existing file)
-        if "FT_OK" in str(out):
-            logger.debug("File transfer OK for %s" % local_file)
-        else:
-            logger.debug("File transfer nOK for %s" % local_file)
-            return (archive_file, local_file)
-    except subprocess.CalledProcessError:
-        logger.debug("File transfer nOK for %s" % local_file)
-        return (archive_file, local_file)
-
-
-@change_node
-def do_transfer(files_list, mail=None, max_trials=5, ftuser=getpass.getuser(), archive_user=getpass.getuser(),
-                ftarchive="hendrix.meteo.fr", expid="unknown", step="unknown", verbose=False, max_procs=1,
-                testing=False):
-    logger = get_logger()
-    if verbose:
-        change_log_level("debug")
-    if mail is not None and len(mail) == 0:
-        mail = None
-    # Read the files to be transferred
-    if os.path.isfile(files_list):
-        with open(files_list) as fic:
-            to_transfer = [line.rstrip("\n").split(" ") for line in fic.readlines()
-                           if len(line.rstrip("\n").strip()) > 0]
-        os.remove(files_list)
-    else:
-        to_transfer = list()
-    nb_files = len(to_transfer)
-
-    if nb_files > 0:
-        logger.debug("Files to transfer: %s" % to_transfer)
-
-        trial = 0
-
-        while len(to_transfer) > 0 and trial < max_trials:
-            trial += 1
-            logger.debug("Trial's number %d" % trial)
-            tmp_to_transfer = launch_several_processes(call_transfer, list_values=to_transfer, max_procs=max_procs,
-                                                       fixed_options=dict(ftuser=ftuser, ftarchive=ftarchive,
-                                                                          archive_user=archive_user))
-            to_transfer = [f for f in tmp_to_transfer if f is not None]
-
-        if len(to_transfer) > 0:
-            msg_content = "After {} transfer trials, transfer failure for the following files from {}\n".format(trial, ftarchive) + \
-                          "\n".join([" ".join(files_name) for files_name in to_transfer])
-            subject = "Experiment {} - ftget fail - step {}".format(expid, step)
-            send_mail(dest=mail, subject=subject, text=msg_content)
-        else:
-            msg_content = "Transfer successful for {} files [ after {} trial(s) ]".format(nb_files, trial)
-        logger.info(msg_content)
-
-        if len(to_transfer) > 0:
-            sys.exit("Could not get all files...")
-
-
 def check_data_on_run_server_and_archive(input_dir, backup_input_dir, archive_server, ftuser=getpass.getuser(),
-                                         archive_user=getpass.getuser(), max_trials=5, max_procs=1):
+                                         archive_user=getpass.getuser(), max_trials=5, max_procs=1,
+                                         protocol_archive_server="ftserv"):
     logger = get_logger()
     # Check files on current server
     os.chdir(input_dir)
@@ -259,8 +174,11 @@ def check_data_on_run_server_and_archive(input_dir, backup_input_dir, archive_se
         trial += 1
         logger.debug("Trial's number %d" % trial)
         list_dirs_not_get = launch_several_processes(call_transfer, list_values=list_dirs_to_get, max_procs=max_procs,
-                                                     fixed_options=dict(ftuser=ftuser, ftarchive=archive_server,
-                                                                        archive_user=archive_user))
+                                                     fixed_options=dict(protocol_user=ftuser,
+                                                                        archive_server=archive_server,
+                                                                        archive_user=archive_user,
+                                                                        action_command="get",
+                                                                        protocol_command=protocol_archive_server))
         list_dirs_not_get = [f for f in list_dirs_not_get if f is not None]
         list_dirs_get = [f[1] for f in list_dirs_to_get if f not in list_dirs_not_get]
         for f in list_dirs_get:
