@@ -225,7 +225,7 @@ def find_experiment_from_relanrc(expid, user):
         content = f.readlines()
     reg = re.compile("{}=(?P<path>.*)".format(expid))
     content = [reg.match(elt).groupdict()["path"] for elt in content if reg.match(elt) is not None]
-    if len(content) ==0:
+    if len(content) == 0:
         raise ValueError("Could not find expid %s in relanrc for user %s. Provide GROUP of the expid to find it" % (expid, user))
     elif len(content) > 1:
         raise ValueError("Found several values for expid %s of user %s. Error" % (expid, user))
