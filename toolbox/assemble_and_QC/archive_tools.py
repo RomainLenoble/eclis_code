@@ -11,6 +11,7 @@ import os
 import shutil
 import subprocess
 import sys
+import six
 
 from toolbox.assemble_and_QC.logger import get_logger, change_log_level
 from toolbox.assemble_and_QC.mail_sender import send_mail
@@ -40,7 +41,7 @@ def add_content_to_transfer(current_dir, archive_dir, patterns):
 
 def update_transfert_file(content, transfer_file):
     with open(transfer_file, "a") as transfer_fic:
-        transfer_fic.writelines([" ".join(elt) for elt in content])
+        transfer_fic.write(os.linesep.join([" ".join(elt) for elt in content]))
 
 
 def add_to_transfer_file(current_file, archive_dir, transfert_file):
@@ -69,9 +70,12 @@ def call_transfer_ftserv(local_file, archive_file, action_command, protocol_user
                          archive_server="hendrix.meteo.fr"):
     logger = get_logger()
     if action_command in ["put", ] and os.path.getsize(local_file) != 0:
-        if action_command in ["get", "put"]:
+        if action_command in ["get", ]:
             protocol_command_line = "ft{} -u {} -h {} '{}' '{}'".format(action_command, protocol_user, archive_server,
                                                                         archive_file, local_file)
+        elif action_command in ["put", ]:
+            protocol_command_line = "ft{} -u {} -h {} '{}' '{}'".format(action_command, protocol_user, archive_server,
+                                                                        local_file, archive_file)
         else:
             logger.error("Unknown action %s" % action_command)
             raise ValueError("Unknown action %s" % action_command)
@@ -145,7 +149,13 @@ def call_transfer(files_transfert, action_command, protocol_user=getpass.getuser
                   archive_user=getpass.getuser(), archive_server="dummy", protocol_command="scp",
                   remove_files=False):
     logger = get_logger()
-    archive_file, local_file = files_transfert
+    if action_command in ["get", ]:
+        archive_file, local_file = files_transfert
+    elif action_command in ["put", ]:
+        local_file, archive_file = files_transfert
+    else:
+        logger.error("Unknown action %s" % action_command)
+        raise ValueError("Unknown action %s" % action_command)
     if archive_file.startswith("~/"):
         archive_file = archive_file.replace("~/", "~{}/".format(archive_user), 1)
     if protocol_command in ["ftserv", ]:
@@ -206,13 +216,13 @@ def do_transfer(files_list, action_command, mail=None, max_trials=5, protocol_us
     if mail is not None and len(mail) == 0:
         mail = None
     # Read the files to be transferred
-    if os.path.isfile(files_list):
+    if isinstance(files_list, six.string_types) and os.path.isfile(files_list):
         with open(files_list) as fic:
-            to_transfer = [line.rstrip("\n").split(" ") for line in fic.readlines()
-                           if len(line.rstrip("\n").strip()) > 0]
+            to_transfer = [line.rstrip(os.linesep).split(" ") for line in fic.readlines()
+                           if len(line.rstrip(os.linesep).strip()) > 0]
         os.remove(files_list)
     elif isinstance(files_list, list):
-        to_transfer = copy.deepcopy((files_list))
+        to_transfer = copy.deepcopy(files_list)
     else:
         to_transfer = list()
     nb_files = len(to_transfer)
@@ -220,13 +230,16 @@ def do_transfer(files_list, action_command, mail=None, max_trials=5, protocol_us
     if nb_files > 0:
         logger.debug("Files to transfer: %s" % to_transfer)
         if compressed is not False:
-            command_line_tar = " ".join(["tar -cvf", compressed] + to_transfer)
+            target_dir = os.path.dirname(to_transfer[0][1])
+            source_dir = os.path.dirname(to_transfer[0][0])
+            compressed_filepath = os.sep.join([source_dir, compressed])
+            command_line_tar = " ".join(["tar -cvf", compressed_filepath] + to_transfer)
             subprocess.check_call(command_line_tar, shell=True)
             if remove_files:
                 for f in to_transfer:
                     os.remove(f)
-            to_transfer = [compressed, ]
-            logger.debug("Compressed file to be transfered: %s" % compressed)
+            to_transfer = [(compressed_filepath, os.sep.join([target_dir, compressed])), ]
+            logger.debug("Compressed files to transfer: %s" % to_transfer)
 
         trial = 0
 

@@ -9,8 +9,10 @@ Functions to put data on the archive server
 from __future__ import unicode_literals, print_function, absolute_import, division
 
 import argparse
+import json
 import os
 import getpass
+import sys
 
 from toolbox.assemble_and_QC.archive_tools import do_transfer as do_transfer_inner
 from toolbox.assemble_and_QC.logger import change_log_file
@@ -19,7 +21,7 @@ from toolbox.assemble_and_QC.parser_utilities import check_bool, check_none_or_o
 
 def parse_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument("files_list", help="File containing the list of files to be transfered")
+    parser.add_argument("files_list", type=json.loads, help="File containing the list of files to be transfered")
     parser.add_argument("--archive_user", default=os.environ["USER"], help="Username on the archive server")
     parser.add_argument("--ftuser", default=os.environ["USER"], help="Username for ftserv")
     parser.add_argument("--ftarchive", default="hendrix.meteo.fr", help="Name of the archive server")

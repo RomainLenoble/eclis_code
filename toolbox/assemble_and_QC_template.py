@@ -36,6 +36,8 @@ import shutil
 import sys
 import glob
 
+import six
+
 #MTOOL include files=mail_env.[this:host]
 #MTOOL include files=node_env.[this:host]
 
@@ -188,9 +190,12 @@ QC_is_blocking = ${QC_is_blocking}  # Should the quality control check be blocki
 logger.debug("QC_is_blocking: %s" % QC_is_blocking)
 
 compressed = ${compressed} # Should the final outputs be compressed before being sent to archive server
-if compressed:
+if compressed is True:
     compressed_final = "_".join([expid, "final", "outputs.tar"])
     compressed_original = "_".join([expid, "original", "outputs.tar"])
+elif isinstance(compressed, six.string_types) and len(compressed) > 0:
+    compressed_final = "_".join(["final", compressed])
+    compressed_original = "_".join(["original", compressed])
 else:
     compressed_final = False
     compressed_original = False
