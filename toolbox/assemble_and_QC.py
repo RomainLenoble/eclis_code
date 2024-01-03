@@ -67,7 +67,7 @@ parser = CustomedDictArgumentParser(allow_print_help=False)
 parser.add_argument("--EXPID", required=True,
                     help="Id of the experiment")
 parser.add_argument("--GROUP",
-                    help="Group of the experiment (if not specified, use .relanrc, possible only for own experiment)")
+                    help="Group of the experiment (if not specified, use .relanrc)")
 parser.add_argument("--conf_file",
                     help="Configuration file")
 parser.add_argument("--user", default=os.environ.get("user", current_user),

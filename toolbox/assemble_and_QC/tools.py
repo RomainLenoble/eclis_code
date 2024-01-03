@@ -139,27 +139,20 @@ def find_conf_file(filename):
             match_elt = match_regexp.match(elt)
             if match_elt:
                 list_numbers.append(int(match_elt.groupdict()["nb"]))
-        list_numbers = sorted(list_numbers)
-        files_found = filename + ".%s" % (list_numbers[-1])
-        next_file = filename + ".%s" % (list_numbers[-1] + 1)
+        files_found = filename + ".%s" % max(list_numbers)
+        next_file = filename + ".%s" % (max(list_numbers) + 1)
     return files_found, next_file
 
 
-def find_default_conf_values(conf_file, source_conf_file, keys_from_source_conf_file):
+def find_default_conf_values(conf_file, keys_not_from_conf_file):
     if conf_file is not None and os.path.isfile(conf_file):
         conf_dict, comments = read_conf_file(conf_file)
     else:
         conf_dict = dict()
         comments = list()
-    if source_conf_file is not None and source_conf_file != conf_file and os.path.isfile(source_conf_file):
-        source_conf_dict, _ = read_conf_file(source_conf_file)
-    else:
-        source_conf_dict = dict()
     rep_dict = dict()
-    for key in set(list(conf_dict) + list(source_conf_dict)):
-        if key in keys_from_source_conf_file and key in source_conf_dict:
-            rep_dict[key] = copy.deepcopy(source_conf_dict[key])
-        elif key in conf_dict:
+    for key in set(list(conf_dict)):
+        if key not in keys_not_from_conf_file and key in conf_dict:
             rep_dict[key] = copy.deepcopy(conf_dict[key])
     return rep_dict, comments
 

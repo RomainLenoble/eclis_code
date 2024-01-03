@@ -53,19 +53,6 @@ def add_content_to_transfer_file(directory, archive_dir, transfert_file, pattern
     update_transfert_file(content=content, transfer_file=transfert_file)
 
 
-def move_file_and_add_to_transfer_file(current_file, archive_dir, tmp_dir, transfert_file, copy_method="move"):
-    file_basename = os.path.basename(current_file)
-    if copy_method in ["move", ]:
-        shutil.move(current_file, tmp_dir)
-        local_filename = os.sep.join([tmp_dir, file_basename])
-    elif copy_method in ["copy", ]:
-        shutil.copy2(current_file, tmp_dir)
-        local_filename = os.sep.join([tmp_dir, file_basename])
-    else:
-        local_filename = os.path.abspath(current_file)
-    add_to_transfer_file(local_filename, archive_dir, transfert_file)
-
-
 def call_transfer_ftserv(local_file, archive_file, action_command, protocol_user=getpass.getuser(),
                          archive_server="hendrix.meteo.fr"):
     logger = get_logger()
@@ -135,6 +122,8 @@ def call_transfer_copy(local_file, archive_file, action_command, protocol_comman
             shutil.copyfile(*files_order)
         elif protocol_command in ["move", ]:
             shutil.move(*files_order)
+        elif protocol_command in ["link", ]:
+            os.symlink(*files_order)
         else:
             logger.error("Unknown protocol %s" % protocol_command)
             raise ValueError("Unknown protocol %s" % protocol_command)
@@ -165,7 +154,7 @@ def call_transfer(files_transfert, action_command, protocol_user=getpass.getuser
         rep = call_transfer_ssh(local_file=local_file, archive_file=archive_file, action_command=action_command,
                                 protocol_user=protocol_user, archive_server=archive_server,
                                 protocol_command=protocol_command)
-    elif protocol_command in ["copy", "move"]:
+    elif protocol_command in ["copy", "move", "link"]:
         rep = call_transfer_copy(local_file=local_file, archive_file=archive_file, action_command=action_command,
                                  protocol_command=protocol_command)
     else:
@@ -210,6 +199,7 @@ def do_transfer(files_list, action_command, mail=None, max_trials=5, protocol_us
                 archive_user=getpass.getuser(), archive_server="hendrix.meteo.fr", protocol_archive_server="ftserv",
                 expid="unknown", step="unknown", verbose=False, max_procs=1, testing=False, compressed=False,
                 remove_files=False):
+    # TODO : utiliser les listes de fichiers plutôt que des fichiers unitaires pour le transfert
     logger = get_logger()
     if verbose:
         change_log_level("debug")
@@ -226,7 +216,7 @@ def do_transfer(files_list, action_command, mail=None, max_trials=5, protocol_us
     else:
         to_transfer = list()
     nb_files = len(to_transfer)
-    # Check that at least one file must be transfered
+    # Check that at least one file must be transferred
     if nb_files > 0:
         logger.debug("Files to transfer: %s" % to_transfer)
         if compressed is not False:

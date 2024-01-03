@@ -12,7 +12,6 @@ import argparse
 import json
 import os
 import getpass
-import sys
 
 from toolbox.assemble_and_QC.archive_tools import do_transfer as do_transfer_inner
 from toolbox.assemble_and_QC.logger import change_log_file

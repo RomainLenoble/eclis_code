@@ -106,6 +106,8 @@ instexp_process_plugins () {
     plugins_dir=$RELDIR/plugins ; rm -fR $plugins_dir ; mkdir -p $plugins_dir
     prefix="PLUGIN_"
     sections="PREINSTALL INSTALL FETCH FETCH_LOOP FETCH_LOOP1 FETCH_LOOP2 FETCH_END COMPUTE_EARLY_INIT COMPUTE_INIT COMPUTE_BEFORE COMPUTE_BEFORE_NO_INTERNAL_LOOP COMPUTE_AFTER COMPUTE_AFTER_LATE COMPUTE_END PUT_LOOP_EARLY PUT_LOOP PUT "
+    prefix_postpro="PLUGIN_POSTPRO_"
+    sections_postpro="PRE_INSTALL INSTALL POST_INSTALL INIT GET PUT1 PRE_CONCATENATE CONCATENATE POST_CONCATENATE QC PUT2 "
 
     for section in $sections ; do cat /dev/null > $plugins_dir/$section ; done
 
@@ -161,7 +163,7 @@ instexp_process_plugins () {
 	if [ "$commands" ] ; then
 	    PLUGINS_POSTPRO_EXPANDED=$PLUGINS_POSTPRO_EXPANDED" "$commands
             # Splitting the command file sections
-	    awk -v outdir=$plugins_dir -v sections="$sections" -v filen=$file -v prefix=$prefix '
+	    awk -v outdir=$plugins_dir -v sections="${sections_postpro}" -v filen=$file -v prefix=${prefix_postpro} '
              { if (match($0,"^ *\\[ *"prefix"([^ ]*) *\\].*",a) != 0)
                  { section=a[1]; inheader=1 ;
                    if (match(sections,".*\\y"section"\\y.*")==0)
@@ -181,6 +183,16 @@ instexp_process_plugins () {
 	    echo -e "\n#Commands from ${section}_ADD"  >> $plugins_dir/$section && \
 	    echo -e $val >> $plugins_dir/$section
     done
+
+    postpro_tmp_plugin=$plugins_dir/param_tmp_plugin
+    for section in ${sections_postpro} ; do
+	eval val=\$${section}_ADD
+	[ "$val" ] && \
+	    echo -e "\n#Commands from ${section}_ADD"  >> ${postpro_tmp_plugin} && \
+	    echo -e "\n[ ${prefix_postpro}${section} ]\n" >> ${postpro_tmp_plugin} && \
+	    echo -e $val >> ${postpro_tmp_plugin}
+    done
+  [ -s ${postpro_tmp_plugin} ] && PLUGINS_POSTPRO_EXPANDED="${PLUGINS_POSTPRO_EXPANDED} ${postpro_tmp_plugin}"
 
     #
     echo "PLUGINS=\"$PLUGINS_EXPANDED\"" >> ${RELDIR}/${EXPID}.conf
