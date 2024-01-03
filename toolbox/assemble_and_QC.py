@@ -194,13 +194,7 @@ ncrcatting_parser.add_argument(dest="must_ncrcat", default=True, type=check_bool
                                help="Should data be assembled from subdirs before any other task?")
 ncrcatting_parser.add_argument(dest="carry_on_ncrcat", default=False, type=check_bool,
                                help="Should a begun ncr-catting be carried on?")
-if current_server.startswith("beaufix") or current_server.startswith("prolix"):
-    default_split_freq = "/scratch/CMIP6/V2/data/dr2xml/tl127/splitfreqs.dat"
-elif current_server.startswith("belenos") or current_server.startswith("taranis"):
-    default_split_freq = "/scratch/climat/CMIP6/data/dr2xml/tl127/splitfreqs.dat"
-else:
-    default_split_freq = "4000"
-ncrcatting_parser.add_argument(dest="split_freq", type=check_none_or_other, default=default_split_freq,
+ncrcatting_parser.add_argument(dest="split_freq", type=check_none_or_other, default="4000",
                                help="Either a file telling which split duration per (variable,table) "
                                     "or a MAXSIZE (Mbytes)")
 ncrcatting_parser.add_argument(dest="concatenation_max_files_at_once", default=200, type=check_int, hide=True,
