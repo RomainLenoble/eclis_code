@@ -438,8 +438,8 @@ if [ $LOCE -eq 1 ] ; then
     OCERESGEN=${OCERESGEN:-$EXPID.rst.oce.P_DDDD__NUMPROC.nc.tar}
     # Names of restart inputs as expected by models
     OCERESIN=${OCERESIN:-restart_NUMPROC.nc}
-    # Names of output restart as printed by models
-    OCERESOUT=${OCERESOUT:-${EXPID}__DDDD__restart_NUMPROC.nc}
+    # Names of output restart as printed by models NNNN means nstep rather than actual date
+    OCERESOUT=${OCERESOUT:-${EXPID}__NNNN__restart_NUMPROC.nc}
     [ $OCERESIN = $OCERESOUT ] && err=1 && echo "Cannot have the same name for OCERESIN and OCERESOUT ($OCERESIN)"
     # Regexp for extracting the processor number from a restart filename
     OCE_PROCN_REGEXP=".*_([0-9]{4}).nc"

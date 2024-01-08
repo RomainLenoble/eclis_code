@@ -670,12 +670,16 @@ DRSUM=0
   #--------------------------------------------------------------
   # Some management of restarts
   #--------------------------------------------------------------
+  cat /dev/null > ftputres.${RUNDATE}
   # mv output restarts to ftexp
+  # AAA in this section, there are things that are not general to be adapted later
   for comp in ${LIST_RESTART} ; do
     # Rename output restarts to generic names 
     # - at this stage (COMP)RES can have been defined through a specific plugin, otherwise transform basically (COMP)RESOUT for the date
     eval resout=\$${comp}RESOUT
     resdef=$( SUBS ${resout}  _DDDD_ ${NEXTRUNDATE} )
+    eval nstep=\${NSTEP_${comp}}
+    resdef=$( SUBS ${resdef}  _NNNN_ $(printf "%08d" $nstep) )
     eval res=\$${comp}RES
     res=${res:-${resdef}}
     # mv and note in archiving list 
@@ -693,7 +697,6 @@ DRSUM=0
         TOPUT mv  ${res} $RESTART/$comp $resarch ftputres.${RUNDATE} ${resgen}
     fi
   done
-  cat /dev/null > ftputres.${RUNDATE}
   # Only save on cougar one out of $SAVE_PER restart files
   if [ $((10#${NEXTMONTH}%SAVE_PER)) -eq 1 -o $SAVE_PER -eq 1 -o ${AT_END} -eq 1 ] ; then
     cat ftputres.${RUNDATE} >> $FTEXP/ftputres.${RESDATE}
