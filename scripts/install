@@ -33,9 +33,12 @@ export PROJECT
 [ -n "$MACH_RESTART" ] && echo "MACH_RESTART is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the restarts have to be taken can now be indicated on the RESTXXX entry, using the syntax RESTXXX=machine:path_pattern" && err=1 && exit 1
 [ -n "$MACH_NAMELIST" ] && echo "MACH_NAMELIST is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the namelist have to be taken can now be indicated on the NAMXXXREF entry, using the syntax NAMXXX=REFmachine:path_pattern" && err=1 && exit 1
 
-
 if [ ${LDR:=0} -ne 0 ] ; then
-  PLUGINS+=" $eclis/plugins/implicit/activate_dr2xml"
+  if [ -s ${IMPLICIT_PLUGINS_DIR}/activate_dr2xml ] ; then
+     PLUGINS+="$IMPLICIT_PLUGINS_DIR/activate_dr2xml"
+  else
+     PLUGINS+=" $eclis/plugins/implicit/activate_dr2xml"
+  fi
   [[  "$*"  == *-tdr* ]] && export TDR=1
   [[  "$*"  == *-fyear* ]] && TDR_MODE=on_expt_and_year
 fi
@@ -67,7 +70,7 @@ export INTERNAL_LOOP=${INTERNAL_LOOP:-1}
 
 # Diagnose active components from binaries/namelists/restarts/nprocs which are set
 # (but allowing user's explicit setting through Lxxx flags)
-[ "$ATMEXE" -o "$ATMNAMREF" -o "$ATMREST" ]   && LATM=${LATM:-1}
+[ "$ATMEXE" -o "$ATMNAMREF" -o "$ATMREST" ]   && LATM=${LATM:-1} 
 [ "$SFXEXE" -o "$SFXNAMREF" -o "$SFXREST" ]   && LLSM=${LLSM:-1}  # But Surfex may be embedded in Arpege
 [ "$OCEEXE" -o "$OCENAMREF" -o "$OCEREST" -o ${LOCEREST:-0} -eq 1 ] && LOCE=${LOCE:-1}
 [ "$ICEEXE" -o "$ICENAMREF" -o "$ICEREST" -o ${LICEREST:-0} -eq 1 ] && LICE=${LICE:-1}
@@ -89,9 +92,22 @@ LRIV=${LRIV:-0}; LCPL=${LCPL:-0}
 if [ $LATM -eq 1 ] ; then # Should analyze its namelist now
     # Default atmospheric binary does include the Land Surface Model
     LLSM=${LLSM:-1};
+    if [ -s ${IMPLICIT_PLUGINS_DIR}/latm ] ; then
+       PLUGINS+=" $IMPLICIT_PLUGINS_DIR/latm"
+    else
+       PLUGINS+=" $eclis/plugins/implicit/latm"
+    fi
 else
     # Default run without atmosphere does not include Land Surface Model
     LLSM=${LLSM:-0}
+fi
+
+if [ $LLSM -eq 1 ] ; then
+    if [ -s ${IMPLICIT_PLUGINS_DIR}/llsm ] ; then
+       PLUGINS+=" $IMPLICIT_PLUGINS_DIR/llsm"
+    else
+       PLUGINS+=" $eclis/plugins/implicit/llsm"
+    fi
 fi
 
 # More default configuration
@@ -115,7 +131,6 @@ LSFXIOS=${LSFXIOS:-0}
 # Does Arpege explicitly activate Xios on its own ? For upward compaitbility, default to sfx value
 LATMIOS=${LATMIOS:-$LSFXIOS}
 
-
 instexp_prolog script_couple $*
 
 ARCHIVE_INIT_RESTART=${ARCHIVE_INIT_RESTART:-1}
@@ -136,6 +151,7 @@ NO_MPI=0 # Default case is to use MPI
 for field in SST SIC SIT SSS ; do
     eval var=FOR$field ; eval val=\$$var ;  [ $val ] && PLUGINS+=" "${field}_forcing
 done
+
 [ -n "$FORATM" ] &&  PLUGINS+=" lsm_forcing"
 [ -n "$OCEFORCINGS" ] && PLUGINS+=" oce_forcing"
 #
@@ -143,19 +159,8 @@ done
 echo " ******  Activated plugins list : "$PLUGINS
 echo " "
 instexp_process_plugins
+
 . $TOOL/run_functions.sh
-
-# List of all forcing features used in UPDCLIARP (default) can be modified by a adding keys in LIST_FORUPDARP
-# and providing the FORXXX_MNAME feature
-LIST_FORUPDARP_DEF="BCA ORA SDA SSA SUL VOL OZO"
-FORBCA_MNAME=aero_bc
-FORORA_MNAME=aero_or
-FORSDA_MNAME=aero_sd
-FORSSA_MNAME=aero_ss
-FORSUL_MNAME=aero_su
-FORVOL_MNAME=aero_vo
-FOROZO_MNAME=Const.Clim.O3
-
 
 ###########################################################
 # Checking that necessary variables are defined and scripts are executables
@@ -181,7 +186,8 @@ FTGETOPT=" -u $ARCHIVE_USER"
 export ARCHIVE=${ARCHIVE:-hendrix.meteo.fr}
 
 WRK=$TMPDIR/eclis.$$ ; mkdir -p $WRK
-( cd $WRK
+#( cd $WRK
+cd $WRK
 #
 #
 # Default namelists filenames (as expected by models)
@@ -290,55 +296,6 @@ else
     LSFXOUT=0
     LSFXSPINOUT=0
     LSFXIOS=0
-fi
-
-if [ $LATM -eq 1 ] ; then
-    [ -z $NPROC_ARP ] && echo "Must set NPROC_ARP" && err=1
-    NNP=${NNP:-24}
-    [ $LATMIOS -eq 1 ] && LATMOUT=0
-    LATMOUT=${LATMOUT:-1}
-    [ -z $ATMNAMREF ] && echo "ATMNAMREF variable must be set to the atmospheric model namelist filename" && err=1
-    [ -z ATMARCH     ] && [ "$EXPARCHDIR" ] && ATMARCH="$EXPARCHDIR"/atm
-    [ -z $ATMRESARCH ] && [ "$EXPARCHDIR" ] && ATMRESARCH="$EXPARCHDIR"/atm/restart
-    [ -z $ATMRESARCH ] && echo "ATMRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && err=1
-    if [ $LATMIOS -eq 0 ] ; then
-	[ -z $ATMOUTARCH ] && [ "$EXPARCHDIR" ] && ATMOUTARCH="$EXPARCHDIR"/atm/output
-	[ -z $ATMOUTARCH ] && [ $LATMOUT -eq 1 ] && err=1 && \
-	    echo "When atmospheric raw outputs are requested (LATMOUT=1) ATMOUTARCH variable must " && \
-	    echo "be set to a relative directory which will host the atmospheric model diagnostics"
-    fi
-    [ -z $ATMEXE ] || [ ! -x $ATMEXE ]&& echo "ATMEXE variable ($ATMEXE) must be set to an executable atmospheric model program"  && err=1
-    if [ "$UPDCLIARP" ] ; then
-	[ ! -x $UPDCLIARP ] && \
-	    echo "UPDCLIARP variable ($UPDCLIARP) must be set to a valid executable for updating forcings" && err=1
-    fi
-    [ -z $ATMREST ] && echo "ATMREST variable must be set to an atmospheric restart filename" && err=1
-    #DATRES=${DATRES:-$TOOL/datres}
-    [ ! -x ${DATRES:-none} ] && echo "DATRES must provide an executable binary for updating date in Arpege restart"&& err=1
-    UPDNAMARP=${UPDNAMARP:-$TOOL/update_namarp.sh}
-    [ ! -x "$UPDNAMARP" ] && echo "UPDNAMARP script $UPDNAMARP must be executable" && err=1
-    # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
-    ATMRESGEN=${ATMRESGEN:-$EXPID.rst.atm.P_DDDD_}
-    # Names of restart inputs as expected by models
-    ATMRESIN=${ATMRESIN:-ICMSH0123INIT}
-    # Names of output restart as printed by models
-    ATMRESOUT=${ATMRESOUT:-ICMSH0123+_DDDD_}
-    [ $ATMRESIN = $ATMRESOUT ] && err=1 && echo "Cannot have the same name for ATMRESIN and ATMRESOUT ($ATMRESIN)"
-    # Names of output listings produced by models
-    ATMLISTOUT=${ATMLISTOUT:-"NODE.001_01 ifs.stat"}
-    LISTINGS+=" $ATMLISTOUT"
-    [[ $SAVE_LISTING == all || $SAVE_LISTING == *A* ]] && LISTINGS_SAVED+=" $ATMLISTOUT"
-else
-    LATMOUT=0
-fi
-
-
-if [ $LATM -eq 1 ]; then
-   export $(grep "N1POS="  $RELDIR/$ATMNAM | sed -e "s/,//" -e "s/ //") bidon=bidon
-   if [ ${N1POS:-none} = AUTO ]; then
-       LATMOUT=$(( 1 - LATMIOS ))
-       sed -i -e "s/N1POS=.*AUTO.*/N1POS=$LATMOUT,/" $RELDIR/$ATMNAM
-   fi
 fi
 
 if [ $LIOS -eq 1 ] ; then
@@ -611,7 +568,7 @@ if [ $LCPL -eq 1 ] ; then
 	if [ -z "$CPLATMRES" -a -z "$CPLATMREST" ] ; then echo "CPLATMREST variable must be set to a coupler atmospheric restart filename" && err=1
         else
 	  CPLATMRESGEN=${CPLATMRESGEN:-$EXPID.cpl.atm.P_DDDD_.nc}
-	  CPLATMRESIN=${${CPLATMRESIN:-$CPLATMRESIO}:-atm.nc}
+	  CPLATMRESIN=${CPLATMRESIN:-${CPLATMRESIO:-atm.nc}}
 	  CPLATMRESOUT=${CPLATMRESOUT:-$CPLATMRESIN}
           CPLATMREST=${CPLATMREST:-$CPLATMRES}
           CPLATMRESARCH=${CPLATMRESARCH:-$CPLRESARCH}
@@ -625,16 +582,17 @@ if [ $LCPL -eq 1 ] ; then
 	else
 	    CPLLSMRESGEN=${CPLLSMRESGEN:-$EXPID.cpl.lsm.P_DDDD_.nc} ;
 	fi
-	CPLLSMRESIN=${${CPLLSMRESIN:-$CPLLSMRESIO}:-lsm.nc}
+	CPLLSMRESIN=${CPLLSMRESIN:-${CPLLSMRESIO:-lsm.nc}}
 	CPLLSMRESOUT=${CPLLSMRESOUT:-$CPLLSMRESIN}
         CPLLSMREST=${CPLLSMREST:-$CPLLSMRES}
         CPLLSMRESARCH=${CPLLSMRESARCH:-$CPLRESARCH}
     fi
     if [ $LOCE -eq 1 ] ; then
-	if [ -z "$CPLOCERES" -a -z "$CPLOCEREST" ] ; then echo "CPLOCEREST variable must be set to a coupler ocean restart filename" && err=1
+	if [ -z "$CPLOCERES" -a -z "$CPLOCEREST" ] ; then 
+            echo "CPLOCEREST variable must be set to a coupler ocean restart filename" && err=1
         else
 	    CPLOCERESGEN=${CPLOCERESGEN:-$EXPID.cpl.oce.P_DDDD_.nc}
-            CPLOCERESIN=${${CPLOCERESIN:-$CPLOCERESIO}:-ocean.nc}
+            CPLOCERESIN=${CPLOCERESIN:-${CPLOCERESIO:-ocean.nc}}
             CPLOCERESOUT=${CPLOCERESOUT:-$CPLOCERESIN}
             CPLOCEREST=${CPLOCEREST:-$CPLOCERES}
             CPLOCERESARCH=${CPLOCERESARCH:-$CPLRESARCH}
@@ -644,7 +602,7 @@ if [ $LCPL -eq 1 ] ; then
 	if [ -z "$CPLICERES" -a -z "$CPLICEREST" ] ; then
 	    echo "CPLICEREST variable must be set to a coupler seaice restart filename" && err=1
 	else
-            CPLICERESIN=${${CPLICERESIN:-$CPLICERESIO}:-ice.nc}
+            CPLICERESIN=${CPLICERESIN:-${CPLICERESIO:-ice.nc}}
             CPLICERESOUT=${CPLICERESOUT:-$CPLICERESIN}
 	    CPLICERESGEN=${CPLICERESGEN:-$EXPID.cpl.ice.P_DDDD_.nc} ;
             CPLICEREST=${CPLICEREST:-$CPLICERES}
@@ -659,7 +617,7 @@ if [ $LCPL -eq 1 ] ; then
         else
 	    CPLRIVRESGEN=${CPLRIVRESGEN:-$EXPID.cpl.trp.P_DDDD_.nc}
         fi
-        CPLRIVRESIN=${${CPLRIVRESIN:-$CPLRIVRESIO}:-trip.nc}
+        CPLRIVRESIN=${CPLRIVRESIN:-${CPLRIVRESIO:-trip.nc}}
         CPLRIVRESOUT=${CPLRIVRESOUT:-$CPLRIVRESIN}
         CPLRIVREST=${CPLRIVREST:-$CPLRIVRES}
         CPLRIVRESARCH=${CPLRIVRESARCH:-$CPLRESARCH}
@@ -715,18 +673,6 @@ if [ $LOCE -eq 1 ] ; then
 fi
 [ $LCPL -eq 1 ] && change_var_in_namelist $RELDIR/$CPLNAM JOBNAME $EXPID oasis
 
-
-
-if [ $LATM -eq 1 ] ; then
-    # Check consistency between ATM namelist and LLSM
-    #
-    LMSE=0
-    grep "LMSE=" $RELDIR/$ATMNAM | sed -e "s/,/ #/" -e "s/= */=/" >cc2
-    . ./cc2 ; rm cc2
-    if [[ ( "$LMSE" == ".TRUE." || "$LMSE" == ".T." ) && LLSM -eq 0 ]] ; then
-	echo "Your atmospheric model namelist assume you run Surfex - Please provide a namelist (SFXNAMREF)" && exit 1
-    else LMSE=1 ; fi
-fi
 #
 rm -rf ${FORCING_DIR}
 mkdir -p ${FORCING_DIR}
@@ -875,30 +821,6 @@ if [ ${do_install_restarts} -eq 1 ] ; then
 
 else echo " ****** WARN : Skipping restarts install " ; fi
 #
-if [ $LATM -eq 1 -a ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-${GEOM:-none}} ] ; then
-    #
-    echo " ****** Retrieving and checking forcing files for $INIDATE (including size)"
-    #
-    > ftfor
-    RECUPFORCING "$BCOND" "${FORCING_DIR}/BCOND" "${INIDATE:0:4}" "${INIDATE:4:2}" "$YEAR_BCD" "ftfor"
-    for FOR in BCA ORA SDA SSA SUL VOL GHG OZO ; do
-        eval file_pattern=\${FOR$FOR} scen=\${YEAR_$FOR}
-        RECUPFORCING "$file_pattern" "${FORCING_DIR}/$FOR" "${INIDATE:0:4}" "${INIDATE:4:2}" "$scen" "ftfor"
-    done
-    EFGETNEW ftfor
-    check_forcing_file BCOND $BCOND $YEAR_BCD $INIDATE ${GEOMH:-$GEOM} "${FORCING_DIR}/BCOND/" >> $$.diag ; err=$(( err + $? ))
-    for FOR in BCA ORA SDA SSA SUL VOL GHG ; do  # OZO not checked : too many configs
-	eval for_patt=\${FOR${FOR}} 
-        if [ ! -z "$for_patt" ] ; then
-          eval scen=\${YEAR_$FOR} local_dir=${FORCING_DIR}/$FOR
-	  if [ ! -z "$file_pattern" ] ; then
-	    check_forcing_file "$FOR" $for_patt "$scen" $INIDATE ${GEOMH:-$GEOM} ${local_dir} >> $$.diag
-	    err=$(( $err + $? ))
-	  fi
-        fi
-    done
-    # Atmospheric forcing (for SFX or Nemo) not checked, because it is on cougar -> more complex
-fi
 
 #set -x
 #
@@ -933,22 +855,7 @@ done
 #
 [ ! -z $param_file ] && PUTFOREIGN "$(basename $param_file)" "$(dirname $param_file)" "$PARAMDIRARCH" "$ARCHIVE" "${putfiles}" "param_${EXPID}" "${asyncput_install_dir}"
 #
-# Cleaning of the forcing list for UPDCLIARP 
-#   remove in LIST_FORUPDARP all forcings for which we do not have the FORXXX key given
 #
-LIST_FORUPDARP_INSTALL=""
-for elt in ${LIST_FORUPDARP_DEF} ; do
-  forcage=\$FOR$elt ; eval forcage=$forcage
-  filename=\$FOR${elt}_MNAME ; eval filename=$filename
-  year=\$YEAR_${elt} ; eval year=$year
-  if [ "$forcage" ] ; then
-     LIST_FORUPDARP+=" $elt"
-     LIST_FORUPDARP_INSTALL+=" $elt"
-     # check that the key FORNAM_MNAME (ie the model file name associated to this forcing is known)
-     [ -z "$filename" ] && echo "FOR${elt}_MNAME should be provided (name of the file where UPDCLIARP read the $elt forcing)" && exit 1
-     [ -z "$year" ] && echo "YEAR_${elt} should be provided (calendar for the evolution of $elt forcing)" && exit 1
-  fi
-done
 #
 echo " ****** Writing experiment configuration file ${EXPID}.conf "
 #
@@ -973,8 +880,8 @@ if [ ${do_install_restarts} -eq 1 -a ${ARCHIVE_INIT_RESTART} -eq 1 ] ; then
 else echo "WARNING : actually skipped" ; fi
 
 instexp_epilog $*
-return $ret
-)
+#return $ret
+#)
 rep=$?
 rm -fR $WRK
 return $rep

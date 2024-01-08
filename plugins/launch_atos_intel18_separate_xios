@@ -45,15 +45,7 @@ mpi_listord () {
           inode=$(( $inode + 1 ))
           [ $inode -ge ${NODE_OTHER} ] && inode=0
        done  >> machinefile
-    done <<-EOMN
-           ./nis     ${6:-0}
-           ./arpege  ${1:-0} 
-           ./oasis   ${7:-0}
-           ./surfex  ${2:-0}
-           ./ocean   ${3:-0}
-           ./gelato  ${4:-0}
-           ./trip    ${5:-0} 
-EOMN
+    done < "$1"
     echo $args
 }
 

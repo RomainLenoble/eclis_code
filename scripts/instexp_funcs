@@ -399,58 +399,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 #################################################################################################
 
-write_conf_file_atm () {
 
-cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-
-	# Atmosphere model parameters
-	# At install, we had :  
-	#   ATMNAMREF=$ATMNAMREF
-	#   ATMREST=$ATMREST
-	GEOM=$GEOM
-	ATMEXE=$ATMEXE
-	UPDCLIARP=$UPDCLIARP
-	DATRES=$DATRES
-	ATMNAM=$ATMNAM
-	UPDNAMARP=$UPDNAMARP
-	ATMRESGEN=$ATMRESGEN
-	YEAR_BCD=${YEAR_BCD:-no}
-	YEAR_GHG=${YEAR_GHG:-no}
-	BCOND=$BCOND
-	FORGHG=$FORGHG
-	LATMIOS=$LATMIOS
-	ATMOUTARCH="${ATMOUTARCH}"
-	ATMRESARCH="${ATMRESARCH}"
-	ATMRESIN=${ATMRESIN}
-	ATMRESOUT=${ATMRESOUT}
-	ATMLISTOUT="${ATMLISTOUT}"
-	LATMOUT=$LATMOUT
-	NHH=${NHH:-6}
-	LTHROW_RESTARTS=${LTHROW_RESTARTS:-0}
-        LIST_FORUPDARP="${LIST_FORUPDARP}"
-	EOF
-for elt in ${LIST_FORUPDARP_INSTALL} ; do # for the others, we do not know at this stage how they are defined 
-  forcage=\$FOR$elt ; eval forcage=$forcage
-  filename=\$FOR${elt}_MNAME ; eval filename=$filename
-  year=\$YEAR_${elt} ; eval year=$year
-cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-        FOR${elt}=$forcage
-        FOR${elt}_MNAME=$filename
-        YEAR_${elt}=$year
-	EOF
-done
-
-if [ $LCPL -eq 1 ] ;  then
-cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	# Atmospheric coupling 
-	# At install, we had : 
-	#  CPLATMREST=$CPLATMREST
-	CPLATMRESGEN=$CPLATMRESGEN
-	CPLATMRESOUT=${CPLATMRESOUT}
-	CPLATMRESIN=${CPLATMRESIN}
-	EOF
-fi
-}
 #################################################################################################
 
 write_conf_file_lsm () {
@@ -588,6 +537,16 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	CPLLISTOUT="${CPLLISTOUT}"
 	SAVE_CPL_FILES=${SAVE_CPL_FILES:-0}
 	EOF
+if [ $LATM -eq 1 ] ;  then
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	# Atmospheric coupling 
+	# At install, we had : 
+	#  CPLATMREST=$CPLATMREST
+	CPLATMRESGEN=$CPLATMRESGEN
+	CPLATMRESOUT=${CPLATMRESOUT}
+	CPLATMRESIN=${CPLATMRESIN}
+	EOF
+fi
 }
 
 
