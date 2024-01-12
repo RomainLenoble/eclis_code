@@ -385,6 +385,7 @@ def do_ncrcat_dir_by_size(output_dir, max_size, testing, hdl, verbose, var, log,
                 logger.debug("Deal with a period of %s" % durations_allowed[i_duration])
                 next_end_date = \
                     begin_date.add_interval(**{durations_allowed[i_duration][0]: durations_allowed[i_duration][1]})
+                next_end_date = next_end_date.add_interval(**{interval_type: -1})
                 logger.debug("The end date for this duration is %s" % next_end_date)
                 # Loop on date formats
                 if next_end_date in ends_date:

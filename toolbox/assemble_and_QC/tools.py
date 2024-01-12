@@ -144,16 +144,22 @@ def find_conf_file(filename):
     return files_found, next_file
 
 
-def find_default_conf_values(conf_file, keys_not_from_conf_file):
+def find_default_conf_values(conf_file, source_conf_file=None, keys_from_conf_file=list()):
     if conf_file is not None and os.path.isfile(conf_file):
         conf_dict, comments = read_conf_file(conf_file)
     else:
         conf_dict = dict()
         comments = list()
+    if source_conf_file is not None and os.path.isfile(source_conf_file):
+        source_conf_dict, source_comments = read_conf_file(source_conf_file)
+    else:
+        source_conf_dict = dict()
+        source_comments = list()
     rep_dict = dict()
+    for key in set(list(source_conf_dict)) & set(keys_from_conf_file):
+        rep_dict[key] = copy.deepcopy(source_conf_dict[key])
     for key in set(list(conf_dict)):
-        if key not in keys_not_from_conf_file and key in conf_dict:
-            rep_dict[key] = copy.deepcopy(conf_dict[key])
+        rep_dict[key] = copy.deepcopy(conf_dict[key])
     return rep_dict, comments
 
 

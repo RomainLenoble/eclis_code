@@ -199,6 +199,8 @@ def do_transpose(input_dir, output_dir, log, carry_on=False, raz=True, on_fly=Fa
         dirs = sorted(dirs)
         logger.debug("Directories matching date found in the current directory:")
         logger.debug(dirs)
+    else:
+        dirs = list()
 
     # Initialize transpose_last_date or the dates interval
     transpose_last_date_file = os.path.sep.join([output_dir, "transpose_last_date"])
