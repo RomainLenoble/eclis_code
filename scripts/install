@@ -703,8 +703,9 @@ putfiles=${FTEXP}/putfiles
         [ $LICE -eq 1 ] && [ "$CPLICEREST" ] && LIST_RESTART_INST+=" CPLICE"
         [ $LRIV -eq 1 ] && [ "$CPLRIVREST" ] && LIST_RESTART_INST+=" CPLRIV"
     fi
-    LIST_RESTART=${LIST_RESTART_INST}
+    LIST_RESTART+=${LIST_RESTART_INST}
 echo LIST_RESTART=${LIST_RESTART}
+echo LIST_RESTART_INST=${LIST_RESTART_INST}
     [ $LOCE == 1 ]    && [ $LOCEREST == 0 ] && LIST_RESTART+=" OCE"
     [ $LICE == 1 ]    && [ $LICEREST == 0 ] && LIST_RESTART+=" ICE"
 
