@@ -30,6 +30,31 @@
     [ $INIDATE = $ENDDATE ] && NDAY=1
     [ $LCPL -eq 1 ] && $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YYEFF $MONTH $DAY $NDAY $FRCPL "$TOTAL_PROC_ARP" "$TOTAL_PROC_LSM" "$TOTAL_PROC_OCE" "$TOTAL_PROC_ICE" "$TOTAL_PROC_RIV" "$TOTAL_PROC_NIS" "$TOTAL_PROC_IOS" "$LSFXCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
 
+    # Namelists modifs    ##### AV need to be cleaned/re-thought, how to deal with spin-up?
+    LSFXSPINUP=0
+    [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && LSFXSPINUP=1
+    if [ $LSFXSPINUP -eq 1 ] ; then
+      SFXSPINSTEPOUT=86400.
+      sed -e "s/XTSTEP_OUTPUT.*=.*,/XTSTEP_OUTPUT  = ${SFXSPINSTEPOUT} ,/" $SFXNAM > sfxnam.tmp
+    else
+      sed -e "s/XTSTEP_OUTPUT.*=.*,/XTSTEP_OUTPUT  = ${SFXSTEPOUT} ,/" $SFXNAM > sfxnam.tmp
+    fi
+    mv sfxnam.tmp $SFXNAM
+    # Must change offline sfx restart date to forcing date (for spin-up cases)
+    ln -sf $SFXRESIN Restart
+    echo $YYEFF $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa
+
+    # need to think if the following lines should be included here or in another plugins?
+    if [ $LRIV -eq 1 ] ; then
+       if [ $RIVRESIN = TRIP_PREP.nc ] ; then
+         ln -s TRIP_PREP.nc ${RIVRESOUT}
+         $HOM_TOOL/trip_change_date.sh $YYEFF $MONTH $DAY $HOUR $RIVRESOUT > run_stdout 2>run_stderr
+         cat run_stdout > [DIRREL]/last_stdo_datres_riv.lst
+         cat run_stderr >> [DIRREL]/last_stdo_datres_riv.lst
+         rm ${RIVRESOUT}
+       fi
+    fi
+
 
 [ PLUGIN_PUT_LOOP ]
   # Clean forcing files

@@ -557,32 +557,7 @@ DRSUM=0
   #
   # Atm monthly boundary conditions are updated with a
   #    special executable file
-  #
-  if [ $LATM -eq 0 -a $LLSM -eq 1 ] ; then
-  # Namelists modifs    ##### AV need to be cleaned -> goes to an external plugin by component?
-     LSFXSPINUP=0
-     [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && LSFXSPINUP=1
-     if [ $LSFXSPINUP -eq 1 ] ; then
-      SFXSPINSTEPOUT=86400.
-      sed -e "s/XTSTEP_OUTPUT.*=.*,/XTSTEP_OUTPUT  = ${SFXSPINSTEPOUT} ,/" $SFXNAM > sfxnam.tmp
-     else
-      sed -e "s/XTSTEP_OUTPUT.*=.*,/XTSTEP_OUTPUT  = ${SFXSTEPOUT} ,/" $SFXNAM > sfxnam.tmp
-     fi
-    mv sfxnam.tmp $SFXNAM
-    # Must change offline sfx restart date to forcing date (for spin-up cases)
-    ln -sf $SFXRESIN Restart
-    echo $YYEFF $MONTH $DAY $HOUR | $HOM_TOOL/change_date_sfx_fa
-  fi
-  if [ $LATM -eq 0 -a $LRIV -eq 1 ] ; then
-     if [ $RIVRESIN = TRIP_PREP.nc ] ; then
-       ln -s TRIP_PREP.nc ${RIVRESOUT}
-       $HOM_TOOL/trip_change_date.sh $YEAR $MONTH $DAY $HOUR $RIVRESOUT > run_stdout 2>run_stderr
-       cat run_stdout > [DIRREL]/last_stdo_datres_riv.lst
-       cat run_stderr >> [DIRREL]/last_stdo_datres_riv.lst
-       rm ${RIVRESOUT}
-     fi
-  fi
-  #
+  #### AV lines to be cleaned????
   if [ $LLSM -eq 1 -a ! -z "$UPDCLISFX" ] ; then
        do_forcing_fields check $INTERNAL_LOOP SST SIC SIT SSS WG || ERROR
        echo $YEAR $MONTH $DAY $HOUR > datres_sfx.txt
