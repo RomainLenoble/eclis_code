@@ -129,7 +129,7 @@ module load szip/2.1.1  zlib/1.2.11
 
 export GRIB_SAMPLES_PATH=/opt/softs/libraries/ICC_2018.5.274/grib_api-1.26/share/grib_api/ifs_samples/grib1
 export GRIB_DEFINITION_PATH=/opt/softs/libraries/ICC_2018.5.274/grib_api-1.26/share/grib_api/definitions
-
+export SLURM_CPU_BIND=none  #fix necessary after belenos upgrage 03/2024
 
 set -vx
 
