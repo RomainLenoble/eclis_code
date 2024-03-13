@@ -368,6 +368,8 @@ trap ERROR 1 2 3 4 5 6 7 8 10 12 13 15 30
 touch [this:depot]/step.[this:number].begin
 #
 
+JENDDATEFF_RUN=$RESDATE # in case the crash is during the first launch
+
 # For efficient I/O, choose node-local file system ${TMP_LOC} if no more than one node used
 # Next include may define TMP_LOC, if necessary, and may define RUNDIR (as $WORKDIR of $FTDIR)
 #MTOOL include files=arch.tmploc.[this:cpunodes]
