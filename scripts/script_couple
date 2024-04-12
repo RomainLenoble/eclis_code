@@ -484,11 +484,11 @@ DRSUM=0
       if [ "${resgen##.}" == 'tar' ] ; then # loop on restarts
         regexp=\$${comp}_PROCN_REGEXP
         for f in $($LS $RESTART/$comp/$(SUBM ${resgen} _DDDD_ $RUNDATE _NUMPROC "*" "\.tar\$" "")) ; do
-           CPRST $f $(restart_name $resin NUMPROC $f "$regexp")
+           $CPRST $f $(restart_name $resin NUMPROC $f "$regexp")
         done
       else
         restart=$( SUBS ${resgen} _DDDD_ ${RESDATE})
-        CPRST $RESTART/$comp/$restart $resin
+        $CPRST $RESTART/$comp/$restart $resin
       fi
     fi
   done
