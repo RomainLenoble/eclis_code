@@ -49,7 +49,7 @@
    archive_server=$3
    file_get=$4
    case ${archive_server} in
-       local|`uname -n`) echo "Could not find the file ${file_archive} on the current server" ; export err=1 ;;
+       local|`uname -n`|${HPC_NAME}) echo "Could not find the file ${file_archive} on the current server" ; export err=1 ;;
        $ARCHIVE|hendrix|hendrix.meteo.fr) echo ${file_archive} ${file_local} >> ${file_get} ;;
        login0|login|nemo1|nemo2) scp "${archive_server}:${file_archive}" ${file_local} ;;
        *) ${RCP:-rcp} "${archive_server}:${file_archive}" ${file_local} ;;
@@ -78,14 +78,14 @@
       [ ! -d ${tmp_dir} ] && mkdir -p ${tmp_dir}
       tmp_file_local=${tmp_dir}/${file_local_basename}
       case ${archive_server} in
-         local|`uname -n`) cp ${tmp_file_local} ${file_archive} ;;
+         local|`uname -n`|${HPC_NAME}) cp ${tmp_file_local} ${file_archive} ;;
          $ARCHIVE|cougar|hendrix|hendrix.meteo.fr) cp ${file_local} ${tmp_file_local} ; echo "${tmp_file_local} ${file_archive}" >> ${file_get} ;;
          login0|login|nemo1|nemo2) scp ${tmp_file_local} "${archive_server}:${file_archive}" ;;
          *) ${RCP:-rcp} ${file_local} "${archive_server}:${file_archive}" ;;
       esac
    else
       case ${archive_server} in
-         local|`uname -n`) cp ${file_local} ${file_archive} ;;
+         local|`uname -n`|${HPC_NAME}) cp ${file_local} ${file_archive} ;;
          $ARCHIVE|cougar|hendrix|hendrix.meteo.fr) echo "${file_local} ${file_archive}" >> ${file_get} ;;
          login0|login|nemo1|nemo2) scp ${file_local} "${archive_server}:${file_archive}" ;;
          *) ${RCP:-rcp} ${file_local} "${archive_server}:${file_archive}" ;;
@@ -97,62 +97,47 @@
 # -- To retrieve non local files from $ARCHIVE
 #  Test before if the file is not already on the local file system
 #  Also test if it exists as an un-compressed file (i.e. discarding .gz at end of filename)
-#
-  RECUPALT () {
-# ===== RECUPALT basename source_dir altsource_dir target_dir command_file archive_server [new_basename]
-   file_archive=$1
-   path_archive=$2
-   path_ref_dir=${3:-"/foo"}
-   path_local=$4
-   file_get=$5
-   archive_server=$6
-   filenew=${7:-${file_archive}}
-   action=${8:-"ln -sf"}
+#  By default file name is not changed between archive and local directory
+  RECUP () {
+   filename=$1
+   local_path=$2
+   file_cmd_ftserv=$3
+   target_file=${4:-"_unchanged_"}
+   action=${5:-"ln -sf"}
    action_alt="cp -f"
 
-   path_local=$(echo ${path_local} | sed s/'^\~\/'/"\~${USER}\/"/g)
-   path_ref_dir=$(echo ${path_ref_dir} | sed s/'^\~\/'/"\~${USER}\/"/g)
-   real_cache=true
-   [[ $path_ref_dir == $path_local ]] && real_cache=false
-
-   path_local_filenew=$(eval realpath -m ${path_local}/$filenew)
-   path_ref_dir_filenew=$(eval realpath -m ${path_ref_dir}/$filenew)
-   path_ref_dir_filearch=$(eval realpath -m ${path_ref_dir}/${file_archive})
-   path_archive_filearch=$(eval realpath -m ${path_archive}/${file_archive}) #ca fait l'hypothese que archive peut etre local?
-
-   if [[ ! -s "${path_local_filenew}" && ! -s "${path_local_filenew/.gz/}" ]] ; then
-     if [[ -s "${path_ref_dir_filenew}" ]] ; then
-       ${action} "${path_ref_dir_filenew}" "${path_local_filenew}" || ${action_alt} "${path_ref_dir_filenew}" "${path_local_filenew}"
-     else
-       if [[ -s "${path_ref_dir_filenew/.gz/}" ]] ; then
-         ${action} "${path_ref_dir_filenew/.gz/}" "${path_local_filenew/.gz/}" || ${action_alt} "${path_ref_dir_filenew/.gz/}" "${path_local_filenew/.gz/}"
-       else
-         if [[ -s "${path_ref_dir_filearch}" ]] ; then
-           ${action} "${path_ref_dir_filearch}" "${path_local_filenew}" || ${action_alt} "${path_ref_dir_filearch}" "${path_local_filenew}"
-         else
-           if [[ -s "${path_ref_dir_filearch/.gz/}" ]] ; then
-             ${action} "${path_ref_dir_filearch/.gz/}" "${path_local_filenew/.gz/}" || ${action_alt} "${path_ref_dir_filearch/.gz/}" "${path_local_filenew/.gz/}"
-           else
-# teste d'abord si archive server est l'archive distante, si c'est le cas, prepare un get du fichier 
-#     sinon, on peut arriver a ce que le fichier soit trouve sur la machine locale meme si l'utilisateur a specifie une machine distante = source d'erreurs
-             if [[ "$ARCHIVE" == "${archive_server}"* ]] ; then
-                # a des fins de documenttation, si on va chercher sur la machine distante et que l'utilisateur a indique un "vrai" cache 
-                # on met un message pour que l'utilisateur sache que le fichier a du etre repris sur la machine distante
-                [ $real_cache == true ] && echo "$path_ref_dir_filenew and/or $path_ref_dir_filearch" 
-                GETFOREIGN "${path_archive}/${file_archive}" "${path_local_filenew}" "${archive_server}" "${file_get}"
-             else
-               if [[ -s "${path_archive_filearch}" ]] ; then
-                 ${action} "${path_archive_filearch}" "${path_local_filenew}" || ${action_alt} "${path_archive_filearch}" "${path_local_filenew}"
-               else
-                 if [[ -s "${path_archive_filearch/.gz/}" ]] ; then
-                   ${action} "${path_archive_filearch/.gz/}" "${path_local_filenew/.gz/}" || ${action_alt} "${path_archive_filearch/.gz/}" "${path_local_filenew/.gz/}"
-                 fi
-               fi
-             fi
-           fi
+   archive_server=${filename%%:*}
+   [[ "$archive_server" == ${filename} ]] && archive_server=${HPC_NAME}
+   fname=${filename#*:}
+   path_on_archive=$(dirname $fname)
+   archive_filename=$(basename $fname)
+   [[ "${target_file}"  == _unchanged_ ]] && target_file=${archive_filename}
+   
+   
+   path_target_file=$(eval realpath -m ${local_path}/${target_file})
+   # teste d'abord si le fichier n'est pas déjà present
+   if [[ ! -s "${path_target_file}" && ! -s "${path_target_file/.gz/}" ]] ; then
+      # si non present et que la source est sur le systeme d'archivage, le récupere sur l'archivage
+      if [[ "${archive_server}" == ${ARCHIVE} ]] ; then
+         GETFOREIGN "${path_on_archive}/${archive_filename}" "${path_target_file}" "${ARCHIVE}" "${file_cmd_ftserv}"
+      # sinon en fait un lien de son répertoire d'origine (zippé ou non zippé) qui est en local
+      else
+         path_origin_local=$fname
+         # teste s'il est présent avec le nom entier ou sans compression sur le répertoire "d'archive" (qui est local)
+         if [[ ! -s "${path_origin_local}" && ! -s "${path_origin_local/.gz/}" ]] ; then
+            # il n'y est pas on renvoie dnonc un message clair et une erreur
+            if [[  "${path_origin_local}" == ${path_origin_local/.gz/} ]] ; then
+               echo "Could not find ${path_origin_local} on ${HPC_NAME}" 
+            else
+               echo "Could not find ${path_origin_local} nor "${path_origin_local/.gz/}" on ${HPC_NAME}" 
+            fi
+            exit 0  # error code to be adapted
+         else  # it is on the local machine, make a link or a copy
+            # if not present in compressed form then take the uncompressed form 
+            [[ -s "${path_origin_local}" ]] &&  path_origin_local=${path_origin_local/.gz/}
+            ${action} "${path_origin_local}" "${path_target_file}" || ${action_alt} "${path_origin_local}" "${path_target_file}"
          fi
-       fi
-     fi
+      fi
    fi
 }
 # ===============================================================
@@ -169,7 +154,7 @@
 
 # ===============================================================
   RECUPFORCING () {
-#   forcing name syntax : FNAME=${FCACHE}?${FMACHINE}:${FDIRNAME}/$FFILENAME_PATT
+#   forcing name syntax : FNAME=${FMACHINE}:${FDIRNAME}/$FFILENAME_PATT
 #          in this syntax only ${FDIRNAME}/$FFILENAME_PATT is mandatory
 #          by default FMACHINE is the local machine and ${FCACHE} is not searched for
 # ======
@@ -179,31 +164,11 @@
    ACTUAL_MONTH=$4
    FYEAR=$5
    file_get=$6
-   real_cache=true
    if [[ ! -z "$FNAME" ]] ; then
-       FCACHE=${FNAME%%"?"*}
-       if [ "$FNAME" == "$FCACHE" ] ; then
-          FCACHE=${FORFTEXP}
-          real_cache=false
-       fi
-       FOLLOW=${FNAME#*"?"}
-       FMACHINE=${FOLLOW%%:*}
-       [ "$FMACHINE" == "${FOLLOW}" ] && FMACHINE=$(uname -n) # par defaut les forcages sont sur la machine locale
-       FPATH=${FOLLOW#*:}
-       FDIRNAME=$(dirname $FPATH)
-       FFILENAME_PATT=$(basename $FPATH)
-       FFILENAME=$( FORCING "${FFILENAME_PATT}" "${ACTUAL_YEAR}" "${ACTUAL_MONTH}" "${FYEAR}" )
+       FNAME_PATT=${FNAME#*"?"}
+       TARGETFILE=$( FORCING "${FNAME_PATT}" "${ACTUAL_YEAR}" "${ACTUAL_MONTH}" "${FYEAR}" )
        mkdir -p ${FORFTEXP} || echo "Warning can not write on $FORFTEXP"
-       if [ $real_cache == true ] ; then
-          [ -f ${file_get} ] && lcount=$(wc -l  ${file_get} | awk '{print $1}' ) || lcount=0
-       fi
-       RECUPALT "$FFILENAME" "$FDIRNAME" "$FCACHE" "$FORFTEXP" "${file_get}" $FMACHINE
-       if [ $real_cache == true ] ; then
-          [ -f ${file_get} ] && lcount_after=$(wc -l  ${file_get} | awk '{print $1}' ) || lcount_after=0
-          if [ ${lcount_after} -gt ${lcount} ] ; then
-                  echo "$FFILENAME not available on $FCACHE, it has been retrieved from $FMACHINE:$FDIRNAME\n"
-          fi
-       fi
+       RECUP "$TARGETFILE" "$FORFTEXP" "${file_get}" 
    fi
    }
 # ===============================================================
@@ -217,12 +182,7 @@
    NAMELIST_DIRNAME=$3
    file_get=$4
    if [[ ! -z "$NNAME" ]] ; then
-      NMACHINE=${NNAME%%:*}
-      [ "$NMACHINE" == "${NNAME}" ] && NMACHINE=$(uname -n) # par defaut les forcages sont sur la machine locale
-      NPATH=${NNAME#*:}
-      NDIRNAME=$(dirname $NPATH)
-      NFILENAME=$(basename $NPATH)
-      RECUPALT "$NFILENAME" "$NDIRNAME" "$NAMELIST_DIRNAME" "${NAMELIST_DIRNAME}" "${file_get}" "${NMACHINE}" "$NAMELIST_MODEL_FILENAME" "cp"
+      RECUP "$NNAME" "$NAMELIST_DIRNAME" "${file_get}" "$NAMELIST_MODEL_FILENAME" "cp"
       if [[ -s "$NAMELIST_DIRNAME/$NAMELIST_MODEL_FILENAME" ]] ; then
         chmod u+w $NAMELIST_DIRNAME/$NAMELIST_MODEL_FILENAME
       fi
@@ -243,47 +203,15 @@
    substring=${5:-"_NUMPROC"}
    nmax=${6:-"_1"}
    ndigit=${7:-4}
-   real_cache=True
    if [[ ! -z "$RNAME" ]] ; then
-       RCACHE=${RNAME%%"?"*}
-       FOLLOW=${RNAME#*"?"}
-       RMACHINE=${FOLLOW%%:*}
-       [ "$RMACHINE" == "${FOLLOW}" ] && RMACHINE=$(uname -n) # par defaut les restarts sont sur la machine locale
-       RPATH=${FOLLOW#*:}
-       RDIRNAME=$(dirname $RPATH)
-       RFILENAME=$(basename $RPATH)
-       if [ "$RNAME" == "$RCACHE" ] ; then
-          real_cache=False
-          RCACHE=$RFTDIR 
-       fi
-       mkdir -p $RFTDIR || echo "Warning can not write on $RFTDIR"
-       if [ $real_cache == "True" ] ; then
-          [ -f ${file_get} ] && lcount=$(wc -l  ${file_get} | awk '{print $1}' ) || lcount=0
-       fi
+       RFILENAME=${RNAME#*"?"}
        if [[ $1 != *.tar ]] ; then
-          RECUPALT "${RFILENAME}" "$RDIRNAME" "${RCACHE}" "${RFTDIR}" "${file_get}" "${RMACHINE}" "$RESTART_MODEL_NAME" "cp"
+          RECUP "${RFILENAME}" "${RFTDIR}" "${file_get}" "$RESTART_MODEL_NAME" "cp"
        else
-          RECUPALTTAR "${RFILENAME}" "$RDIRNAME" "${RCACHE}" "${RFTDIR}" "${file_get}" "${RMACHINE}" "$RESTART_MODEL_NAME" "cp" "${substring}" "${nmax}" "${ndigit}"
-       fi
-       if [ $real_cache == "True" ] ; then
-          [ -f ${file_get} ] && lcount_after=$(wc -l  ${file_get} | awk '{print $1}' ) || lcount_after=0
-          if [ ${lcount_after} -gt ${lcount} ] ; then
-                  echo "$RFILENAME not available on $RCACHE, it has been retrieved from $RMACHINE:$RDIRNAME\n"
-          fi
+          RECUPTAR "${RFILENAME}" "${RFTDIR}" "${file_get}" "${substring}" "${nmax}" "$RESTART_MODEL_NAME" "cp" "${ndigit}"
        fi
    fi
   }
-# ===============================================================
-# --  As TOPUT but indicate directly the complete path of the archive file
-#
-  RECUPD () {
-# ======
-   filearch=$1
-   dirarch=$( dirname $filearch )
-   filenamearch=$( basename $filearch )
-   RECUPALT "$filenamearch" "$dirarch" "" "$2" "$3" "$ARCHIVE" "$4" "cp -f"
-   }
-#
 # ===============================================================
 # -- To retrieve tar files from $ARCHIVE, that could already exist locally
 # as un-tared or tar. Assume that component file names include a substring (arg#5)
@@ -295,37 +223,42 @@
 # - Also handle the case of tar file with a single sub-file (which does not show arg5 string )
 # - Does not un-tar by itself (see RECUPTAR_END)
 #
-  RECUPALTTAR () {
+  RECUPTAR () {
 # ===== RECUPTAR basename target_dir source_dir command_file pattern nmax [ ndigits ]
-   file_archive=$1
-   path_archive=$2
-   path_ref_dir=$3
-   path_local=$4
-   file_get=$5
-   archive_server=$6
-   filenew=${7:-${file_archive}}
-   action=${8:-"ln -sf"}
-   substring=${9}
-   nmax=${10/_/}
-   ndigit=${11:-4}
-   if [[ $1 != *.tar ]] ; then # Non-tar file, standard case
-       RECUPALT ${file_archive} ${path_archive} ${path_ref_dir} ${path_local} ${file_get} ${archive_server} ${file_new} ${action}
+   filename=$1
+   local_path=$2
+   file_cmd_ftserv=$3
+   substring=${4}
+   nmax=${5/_/}
+   target_file=${6:-"_unchanged_"}
+   action=${7:-"ln -sf"}
+   ndigit=${7:-4}
+
+   if [[ ${filename} != *.tar ]] ; then # Non-tar file, standard case
+       RECUP ${filename} ${local_path} ${file_get} ${file_new} ${action}
    else
-       tar_file_archive=$(SUBS ${file_archive} ${substring} "")
+       # repetition du debut de RECUP
+       if [[ "${target_file}"  == _unchanged_ ]] ; then
+         fname=${filename#*:}
+         path_on_archive=$(dirname $fname)
+         archive_filename=$(basename $fname)
+         target_file=${archive_filename}
+       fi
+       origin_tarfile=$(SUBS ${filename} ${substring} "")
+       target_tarfile=$(SUBS ${target_file} ${substring} "")
        typeset i=0
        typeset missing=0
        typeset missing_unique=1
-       typeset tarfile=$(SUBS ${filenew} ${substring} "")
-       if [ ! -s $targetdir/$tarfile ] ; then
+       if [ ! -s ${target_tarfile} ] ; then
 	   # check if all component files do exist
 	   while [ $i -lt $nmax -a $missing -eq 0 ] ; do
-	       [ ! -s ${path_local}/$(SUBM $(basename ${file_archive}) $substring "_"$(printf "%0${ndigit}d" $((10#$i))) "\.tar\$" "" ) ] && \
+	       [ ! -s ${local_path}/$(SUBM $(basename ${target_tarfile}) $substring "_"$(printf "%0${ndigit}d" $((10#$i))) "\.tar\$" "" ) ] && \
 		   missing=1
 	       i=$(( 10#$i + 1 ))
 	   done
 	   # Check also for the case of a single file in the tar file
-	   [ -s ${path_local}/$(SUBM $(basename ${file_archive}) $substring "" "\.tar\$" "" ) ] && missing_unique=0
-	   [ $missing -eq 1 ] && [ $missing_unique -eq 1 ] && RECUPALT "${tar_file_archive}" "${path_archive}" "${path_ref_dir}" "${path_local}" "${file_get}" "${archive_server}" "${tarfile}" "${action}"
+	   [ -s ${local_path}/$(SUBM $(basename ${origin_tarfile}) $substring "" "\.tar\$" "" ) ] && missing_unique=0
+	   [ $missing -eq 1 ] && [ $missing_unique -eq 1 ] && RECUP ${filename} ${local_path} ${file_get} ${file_new} ${action}
        fi
    fi
    return 0
@@ -342,11 +275,6 @@
 # - Also handle the case of tar file with a single sub-file (which does not show arg5 string )
 # - Does not un-tar by itself (see RECUPTAR_END)
 #
-  RECUPTAR () {
-# ===== RECUPTAR basename target_dir source_dir command_file pattern nmax [ ndigits ]
-   RECUPALTTAR "$1" "$3" "" "$2" "$4" "$ARCHIVE" "" "cp -f" "$5" "$6" "$7"
-   return $?
-  }
 # ===============================================================
 #  After using RECUPTAR, untar the tar file designated by PATTERN 
 #  iff component files are not already available

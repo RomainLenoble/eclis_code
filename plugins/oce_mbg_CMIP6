@@ -198,7 +198,7 @@ EFPUT_async "putall" "$ARCHIVE" "$ARCHIVE_USER" "False" # pas completement optim
 if [ $LOFF -eq 0 ]; then
   if [ $LMBGREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
     mkdir -p $RESTART/mbg
-    RECUPTAR $(SUBS ${MBGRESGEN} _DDDD_ ${RESDATE}) $RESTART/mbg ${MBGRESARCH} ftres _NUMPROC _$NPROC_OCE
+    RECUPTAR hendrix:${MBGRESARCH}/$(SUBS ${MBGRESGEN} _DDDD_ ${RESDATE}) $RESTART/mbg ftres _NUMPROC _$NPROC_OCE
   fi
 fi
 ###################################################
@@ -208,7 +208,7 @@ if [ $LOFF -eq 0 ]; then
   if [ $LMBGREST -eq 1 -o $RESDATE -gt $INIDATE ] ; then
     # extract pieces of restart from tar file if needed
     mkdir -p $RESTART/mbg        # additional safety
-    RECUPTAR_END $RESTART/mbg/$(SUBS ${MBGRESGEN} _DDDD_ ${RESDATE} )  _NUMPROC $NPROC_OCE
+    RECUPTAR_END $RESTART/mbg/$(SUBS ${MBGRESGEN} _DDDD_ ${RESDATE} ) _NUMPROC $NPROC_OCE
   fi
 fi
 ###################################################

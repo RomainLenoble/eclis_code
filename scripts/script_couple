@@ -510,6 +510,7 @@ DRSUM=0
   #
   # Data and exe files -linking datafiles each month is due to house-keeping above
   #
+  [ $LIOS -eq 1 ] && [ $NPROC_IOS -ne 0 ] && ln -sf ${IOSEXE} ionemo && echo "./ionemo $NPROC_IOS">> $RUNDIR/list_exec.txt
   [ $LLSM -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
   [ $LLSM -eq 1 ] && [ "$SFXEXE" ] && ln -sf ${SFXEXE} surfex && echo "./surfex $NPROC_LSM ">> $RUNDIR/list_exec.txt
   [ $LOCE -eq 1 ] && ln -sf $DATA_OCE/* . && ln -sf ${OCEEXE} ocean && echo "./ocean $NPROC_OCE">> $RUNDIR/list_exec.txt
@@ -522,8 +523,7 @@ DRSUM=0
      done
   fi
   [ "$CPLEXE"   ] && ln -sf ${CPLEXE} oasis
-  [ $LIOS -eq 1 ] && [ $NPROC_IOS -ne 0 ] && ln -sf ${IOSEXE} ionemo && echo "./ionemo $NPROC_IOS">> $RUNDIR/list_exec.txt
-  [ $LIOS -eq 1 ] && [ "$(ls -A ${DATA_IOS_WEIGHTS} 2> /dev/null)" == "" ] && ln -sf $DATA_IOS_WEIGHTS/* . # second test avoid linkig an empty directory
+  [ $LIOS -eq 1 ] && [ ! "$(ls -A ${DATA_IOS_WEIGHTS} 2> /dev/null)" == "" ] && ln -sf $DATA_IOS_WEIGHTS/* . # second test avoid linkig an empty directory
   for f in $OTHER_FILES ; do
       if [ -f [DIRREL]/$f ] ; then
          rm -f $f

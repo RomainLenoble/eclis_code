@@ -137,7 +137,7 @@ instexp_process_plugins () {
 	    PLUGINS_POSTPRO="$PLUGINS_POSTPRO $commands"
 	  else
 	    PLUGINS_EXPANDED=$PLUGINS_EXPANDED" "$commands
-            # Splitting the command file sections
+            # Splitting the command file sections -- Utile? --
 	    awk -v outdir=$plugins_dir -v sections="$sections" -v filen=$file -v prefix=$prefix '
              { if (match($0,"^ *\\[ *"prefix"([^ ]*) *\\].*",a) != 0)
                  { section=a[1]; inheader=1 ;

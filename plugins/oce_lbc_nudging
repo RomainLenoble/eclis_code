@@ -175,7 +175,7 @@ EOF
 	  eval NAME=\$OCE_NUDLBC_${VAR}GEN
 	  V=$(SUBM $NAME YYY1 $y YYY2 $SUFFIX MM $MONTH)
 	  if [[ ! "$OCE_NUDLBC_G_FETCHED" == *$V* ]] ; then 
-	      RECUPD $V ${FTOCE_NUDLBC} ftres
+	      RECUP $V ${FTOCE_NUDLBC} ftres
 	      OCE_NUDLBC_G_FETCHED=$OCE_NUDLBC_G_FETCHED" "$V
 	  fi
       done
