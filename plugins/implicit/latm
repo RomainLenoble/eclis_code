@@ -1,9 +1,10 @@
 [ PLUGIN_PREINSTALL ]
   # Atmospheric param variable check
     [ -z $NPROC_ARP ] && echo "Must set NPROC_ARP" && err=1
-    NNP=${NNP:-24}
-    [ $LATMIOS -eq 1 ] && LATMOUT=0
-    LATMOUT=${LATMOUT:-1}
+    # on ne presuppose pas que LATMOUT exclut l'utilisation XIOS
+    LATMOUT=${LATMOUT:-0} 
+    LATMIOS=${LATMIOS:-1} 
+    [ $LATMIOS -eq 1 ] && LIOS=1
     [ -z $ATMNAMREF ] && echo "ATMNAMREF variable must be set to the atmospheric model namelist filename" && err=1
     [ -z ATMARCH     ] && [ "$EXPARCHDIR" ] && ATMARCH="$EXPARCHDIR"/atm
     [ -z $ATMRESARCH ] && [ "$EXPARCHDIR" ] && ATMRESARCH="$EXPARCHDIR"/atm/restart
@@ -20,8 +21,8 @@
 	    echo "UPDCLIARP variable ($UPDCLIARP) must be set to a valid executable for updating forcings" && err=1
     fi
     [ -z $ATMREST ] && echo "ATMREST variable must be set to an atmospheric restart filename" && err=1
-    #DATRES=${DATRES:-$TOOL/datres}
     [ ! -x ${DATRES:-none} ] && echo "DATRES must provide an executable binary for updating date in Arpege restart"&& err=1
+    ATMNAM=${ATMNAM:-fort.4}    
     UPDNAMARP=${UPDNAMARP:-$TOOL/update_namarp.sh}
     [ ! -x "$UPDNAMARP" ] && echo "UPDNAMARP script $UPDNAMARP must be executable" && err=1
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
@@ -45,50 +46,11 @@
     FORVOL_MNAME=aero_vo
     FOROZO_MNAME=Const.Clim.O3
 
-
-# Define write_conf_file_atm function
-write_conf_file_atm () {
-
-cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-
-	# Atmosphere model parameters
-	# At install, we had :  
-	#   ATMNAMREF=$ATMNAMREF
-	#   ATMREST=$ATMREST
-	GEOM=$GEOM
-	ATMEXE=$ATMEXE
-	UPDCLIARP=$UPDCLIARP
-	DATRES=$DATRES
-	ATMNAM=$ATMNAM
-	UPDNAMARP=$UPDNAMARP
-	ATMRESGEN=$ATMRESGEN
-	YEAR_BCD=${YEAR_BCD:-no}
-	YEAR_GHG=${YEAR_GHG:-no}
-	BCOND=$BCOND
-	FORGHG=$FORGHG
-	LATMIOS=$LATMIOS
-	ATMOUTARCH="${ATMOUTARCH}"
-	ATMRESARCH="${ATMRESARCH}"
-	ATMRESIN=${ATMRESIN}
-	ATMRESOUT=${ATMRESOUT}
-	ATMLISTOUT="${ATMLISTOUT}"
-	LATMOUT=$LATMOUT
-	NHH=${NHH:-6}
-	LTHROW_RESTARTS=${LTHROW_RESTARTS:-0}
-        LIST_FORUPDARP="${LIST_FORUPDARP}"
-	EOF
-for elt in ${LIST_FORUPDARP_INSTALL} ; do # for the others, we do not know at this stage how they are defined 
-  forcage=\$FOR$elt ; eval forcage=$forcage
-  filename=\$FOR${elt}_MNAME ; eval filename=$filename
-  year=\$YEAR_${elt} ; eval year=$year
-cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-        FOR${elt}=$forcage
-        FOR${elt}_MNAME=$filename
-        YEAR_${elt}=$year
-	EOF
-done
-}
-
+    NPROCS=$(( ${NPROCS:-0} + NPROC_ARP ))
+ 
+   LIST_NAMELIST+=" ATMNAM" 
+   LIST_RESTART_INST+=" ATM"
+    
 [ PLUGIN_INSTALL ]
 
    export $(grep "N1POS="  $RELDIR/$ATMNAM | sed -e "s/,//" -e "s/ //") bidon=bidon
@@ -139,8 +101,48 @@ done
 	  fi
         fi
     done
-    # Atmospheric forcing (for SFX or Nemo) not checked, because it is on cougar -> more complex
    fi
+
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+
+	# Atmosphere model parameters
+	# At install, we had :  
+	#   ATMNAMREF=$ATMNAMREF
+	#   ATMREST=$ATMREST
+	GEOM=$GEOM
+	ATMEXE=$ATMEXE
+	UPDCLIARP=$UPDCLIARP
+	DATRES=$DATRES
+	ATMNAM=$ATMNAM
+	UPDNAMARP=$UPDNAMARP
+	ATMRESGEN=$ATMRESGEN
+	YEAR_BCD=${YEAR_BCD:-no}
+	YEAR_GHG=${YEAR_GHG:-no}
+	BCOND=$BCOND
+	FORGHG=$FORGHG
+	LATMIOS=$LATMIOS
+	ATMOUTARCH="${ATMOUTARCH}"
+	ATMRESARCH="${ATMRESARCH}"
+	ATMRESIN=${ATMRESIN}
+	ATMRESOUT=${ATMRESOUT}
+	ATMLISTOUT="${ATMLISTOUT}"
+	LATMOUT=$LATMOUT
+	NHH=${NHH:-6}
+	LTHROW_RESTARTS=${LTHROW_RESTARTS:-0}
+        LIST_FORUPDARP="${LIST_FORUPDARP}"
+        NPROC_ARP=$NPROC_ARP
+	EOF
+
+for elt in ${LIST_FORUPDARP_INSTALL} ; do # for the others, we do not know at this stage how they are defined 
+  forcage=\$FOR$elt ; eval forcage=$forcage
+  filename=\$FOR${elt}_MNAME ; eval filename=$filename
+  year=\$YEAR_${elt} ; eval year=$year
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+        FOR${elt}=$forcage
+        FOR${elt}_MNAME=$filename
+        YEAR_${elt}=$year
+	EOF
+done
 
 
 
@@ -159,17 +161,20 @@ done
     # Change the date of the atmospheric and surface restart according to RESDATE
     # Only for the first launch. Done on $RESTART
     Restart=${RESTART}/ATM/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE})
-    ${DATRES} $RESYEAR $RESMONTH $RESDAY $RESHOUR $Restart > stdo_datres.lst 2>&1 \
-    || { echo ERROR ; cat stdo_datres.lst ; $LS -l ; ERROR;  }
-
+    if [ $RESDATE -eq $INIDATE ] ; then
+      ${DATRES} $RESYEAR $RESMONTH $RESDAY $RESHOUR $Restart > stdo_datres.lst 2>&1 \
+      || { echo ERROR ; cat stdo_datres.lst ; $LS -l ; ERROR;  }
+    fi
 
 
 [ PLUGIN_COMPUTE_BEFORE ]
-   # update namelist according to actual date
-   export SFXSTEPOUT
+
+   FTATMOUT=${FTEXP}/tardir.${YYMMDATE}
+   rm -fR $FTATMOUT
+   YYEFF=$(YEAR_EFF $YEAR $YEAR_GHG)
    # at this stage the nameliste is read and NSTEP_ATM (among others) is defined and used later to get the last restart name
    $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY \
-            $TOTAL_PROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL "$NHH" $LSFXIOS $LATMIOS || ERROR
+            $NPROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL "$NHH" $LSFXIOS $LATMIOS || ERROR
    . ./defvars
 
    # forcing treatment
@@ -188,20 +193,20 @@ done
        PATT="${FORCING_DIR}/BCOND/"$(FILE_PATT $BCOND) && cp $( FORCING "${PATT}" $YEAR $MONTH $YEAR_BCD ) Const.Clim
        link_aerosols_ozone $YEAR $MONTH
        $UPDCLIARP > stdo_updcliarp.lst 2>&1 || \
-       { cp stdo_updcliarp.lst [DIRREL]/last_stdo_updcliarp.lst  ; $LS -l ; ERROR ;  }
-       cp stdo_updcliarp.lst [DIRREL]/last_stdo_updcliarp.lst
+       { cp stdo_updcliarp.lst $RELDIR/last_stdo_updcliarp.lst  ; $LS -l ; ERROR ;  }
+       cp stdo_updcliarp.lst $RELDIR/last_stdo_updcliarp.lst
     else
        PATT="${FORCING_DIR}/BCOND/"$(FILE_PATT $BCOND) && cp $( FORCING "${PATT}" $RESYEAR $RESMONTH $YEAR_BCD ) Const.Clim
 #MTOOL include files=cnrm-cm.loop_begin
           link_aerosols_ozone $YEAR $MONTH
           $UPDCLIARP > stdo_updcliarp.${YEAR}${MONTH}.lst 2>&1 || \
-          { cp stdo_updcliarp.${YEAR}${MONTH}.lst [DIRREL]/last_stdo_updcliarp.lst  ; $LS -l ; ERROR ;  }
+          { cp stdo_updcliarp.${YEAR}${MONTH}.lst $RELDIR/last_stdo_updcliarp.lst  ; $LS -l ; ERROR ;  }
           echo '\n $YEAR $MONTH' >> stdo_updcliarp.lst
           cat stdo_updcliarp.${YEAR}${MONTH}.lst >> stdo_updcliarp.lst
           cp ${ATMRESIN} AEROZO.${YEAR}${MONTH}
 #MTOOL include files=cnrm-cm.loop_end
 #MTOOL include files=cnrm-cm.loop_begin.0     # only really called in case of internal_loop=0
-       cp stdo_updcliarp.lst [DIRREL]/last_stdo_updcliarp.lst
+       cp stdo_updcliarp.lst $RELDIR/last_stdo_updcliarp.lst
     fi
 
     # link executable
@@ -227,6 +232,18 @@ done
       REDATE ICMSH0123+IECH $FTRES/$ATMRESGEN $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT -1
     fi
 
+[ PLUGIN_COMPUTE_AFTER_LATE ]
+    if [ $LATMOUT -eq 1 ] ; then
+       mkdir -p $FTATMOUT
+       cp ${ATMNAM} $FTATMOUT/NAM${EXPID}${YYMMDATE}
+       cp ${ATMNAM} $DIR_LISTING/$RESDATE/NAMATM.${EXPID}.${YYMMDATE}
+       REDATE "PF0123*+IECH" ${FTATMOUT}/"PL"${EXPID}_DDDD_ $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
+       rm -f PF0123*+$(printf "${IECH_FORMAT:-'%04d'}" 0)
+    else
+       rm -f PF0123*+*
+    fi
+
+
 [ PLUGIN_PUT_LOOP_EARLY ]
 
   if [ $SAVE_RESTART_PER = "m15" ] ; then
@@ -241,5 +258,19 @@ done
     cd ..
     TOPUT noop RE${EXPID}${YEAR}${MONTH}.tar "" $ATMRESARCH ${FTPUTOUT}
     TO_ERASE=$TO_ERASE" "RE${EXPID}${YEAR}${MONTH}.tar
+  fi
+
+[ PLUGIN_PUT_LOOP ]
+  # Create Arpege POST from PL and namelist, using tar
+  if [ $LATMOUT -eq 1 ] ; then
+    if [ -d ${FTEXP}/tardir.$YYMMDATE ] ; then
+      cd ${FTEXP}/tardir.$YYMMDATE
+      rm -f POST$EXPID$YYMMDATE
+      tar -cf POST$EXPID$YYMMDATE ${CM_TAR_OPTIONS_OUTPUT} *
+      TOPUT noop POST$EXPID$YYMMDATE "" ${ATMOUTARCH} ${FTPUTOUT}
+      TO_ERASE=$TO_ERASE" "$(pwd)
+    else
+      OUT_PBS=$OUT_PBS" Arpege"
+    fi
   fi
 

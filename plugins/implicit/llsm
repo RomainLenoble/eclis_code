@@ -1,0 +1,219 @@
+[ PLUGIN_PREINSTALL ]
+
+    LIST_NAMELIST+=" SFXNAM"
+    [ "$SFXEXE" ] && [ -z $NPROC_LSM ] && echo "NPROC_LSM must be set" && err=1
+    NPROCS=$(( ${NPROCS:-0} + NPROC_LSM ))
+    LSFXIOS=${LSFXIOS:-1}
+    [ $LSFXIOS -eq 1 ] && LIOS=1
+    sfxnamdef=EXSEG1.nam
+    [ $LATM -eq 0 ] && sfxnamdef=OPTIONS.nam
+    SFXNAM=${SFXNAM:-$sfxnamdef}
+    LSFXOUT=${LSFXOUT:-0}
+    LSFXSPINOUT=${LSFXSPINOUT:-1}
+    [ -z $SFXREST ] && \
+	echo "SFXREST variable must be set to the radix of a Surfex restart files" && err=1
+    [ -z $SFXARCH ] && [ "$EXPARCHDIR" ] && SFXARCH="$EXPARCHDIR"/sfx
+    [ -z $SFXRESARCH ] && [ "$EXPARCHDIR" ] && SFXRESARCH="$EXPARCHDIR"/sfx/restart
+    [ -z $SFXRESARCH ] && \
+	echo "SFXRESARCH variable must be set to a relative directory which will host the surface model restart files" && err=1
+    [ $LSFXOUT -eq 1 ] && [ -z $SFXOUTARCH ] && [ "$EXPARCHDIR" ] && SFXOUTARCH="$EXPARCHDIR"/sfx/output
+    [ -z $SFXEXE ] && [ ! -x $SFXEXE ] && echo "SFXEXE variable ($SFXEXE) must be set to an executable LSM model program when NPROC_LSM > 0"  && err=1
+    [ $LSFXOUT -eq 1 -a -z "$SFXOUTARCH" ] && \
+	echo "SFXOUTARCH variable must be set to a relative directory which will host the surface model diagnostics" && err=1
+    # Pattern for Surfex diagnostics output files
+    SFXOUTTAR=${SFXOUTTAR:-1} # Should we tar together the set of Surfex outputs for one month ? (in a file named SFXPOST...)
+    [ $UPDNAMLSM ] && [ ! -x $UPDNAMLSM ] && echo "UPDNAMLSM script $UPDNAMLSM must be executable" && err=1
+    [ ! -x ${DATSFXRES:-none} ] && echo "DATSFXRES must provide an executable binary for updating date in Surfex restart"&& err=1
+    if [ "$UPDCLISFX" ] ; then
+	[ ! -x $UPDCLISFX ] && \
+	    echo "UPDCLISFX variable ($UPDCLISFX) must be set to a valid executable for updating forcings" && err=1
+    fi
+    if [ $LATM -eq 0 ] ; then
+	[ -z $SFXEXE ] || [ ! -x $SFXEXE ]&& echo "SFXEXE variable ($SFXEXE) must be set to an executable Surfex offline binary"  && err=1
+	if [ -z "$SFXSTEPOUT" -a $LSFXIOS -eq 0 ] ;then
+	    if [ "$HH" ] ; then SFXSTEPOUT=$(( HH * 3600 ))
+	    else err=1 && echo "Must specify SXFSTEPOUT or HH " ; fi
+	fi
+	SFXOUTPATT=${SFXOUTPATT:-"SURFOUT.*.fa ISBA_*.OUT.nc SURF_ATM.*OUT.nc"}
+	SFXLISTOUT=${SFXLISTOUT:-"LISTING_OFFLINE0.txt LISTING_OFFLINE.txt"}
+	# Input and output filenames for Surfex
+	SFXRESIN=${SFXRESIN:-PREP.fa} ; SFXRESOUT=${SFXRESOUT:-SURFOUT.fa} ;
+	SFXPGDIN=${SFXPGDIN:-PGD.fa}
+        # Diagnose special cases without MPI
+	NO_MPI=1
+	( $NM $SFXEXE | grep -q MPI_Send ) && NO_MPI=0
+    else
+	SFXLISTOUT=${SFXLISTOUT:-OUTPUT_LISTING}
+	SFXRESIN=${SFXRESIN:-SURFIN.fa}
+	SFXRESOUT=${SFXRESOUT:-SFX_RESTART.fa}
+	SFXPGDIN=${SFXPGDIN:-PGD.fa}
+    fi
+    LISTINGS+=" $SFXLISTOUT"
+    [[ $SAVE_LISTING == all || $SAVE_LISTING == *S* ]] && LISTINGS_SAVED+=" $SFXLISTOUT"
+    [ $SFXRESIN = $SFXRESOUT ] && err=1 && echo "Cannot have the same name for SFXRESIN and SFXRESOUT ($SFXRESIN)"
+    SFXRESGEN=${SFXRESGEN:-$EXPID.rst.sfx.P_DDDD_.gz}
+    [ -z "$DATA_SFX" ] && \
+	    echo "When quoting a PGD, you are supposed to set DATA_SFX to smthing like" \
+	    echo "~decharme/ecoclimap_gmgec/ecoclimap*.bin" && err=1
+    [ -z "$SFXPGD" ] && SFXPGD=$(dirname $SFXREST)/$SFXPGDIN.gz
+    [ $POSTSFX ] && [ ! -x $POSTSFX ] && \
+	echo "Issue with POSTSFX (=$POSTSFX) : not executable " && err=1
+    # Update Arpege Namelist if XIOS is used and N1POS=AUTO
+    LIST_RESTART_INST+=" SFX SFXPGD"
+    # pass from old style PGD specifications to new generic style
+    SFXPGDRESGEN=${SFXPGDRESGEN:-${SFXPGDIN}.gz}
+    SFXPGDRESARCH=${SFXPGDRESARCH:-$SFXRESARCH}
+    SFXPGDRESIN=${SFXPGDRESIN:-$SFXPGDIN}
+    SFXPGDRESOUT=${SFXPGDRESOUT:-""}
+    SFXPGDREST=${SFXPGD:-""}
+
+
+[ PLUGIN_INSTALL ]
+
+    if [ $LSFXIOS -eq 1 ] ;
+    then
+	sed -r -i -e "s/CTIMESERIES_FILETYPE = '......'/CTIMESERIES_FILETYPE = 'XIOS  '/g" \
+  	          -e "/LALLOW_ADD_DIM/d" \
+  	          -e "/&NAM_IO_SURF_ARO/a        LALLOW_ADD_DIM=T," \
+  	          -e "/&NAM_IO_OFFLINE/a        LALLOW_ADD_DIM=T," \
+	    $RELDIR/$SFXNAM
+    else
+	FT=$(grep "^ *CTIMESERIES_FILETYPE" $RELDIR/$SFXNAM |  tail -n 1 | \
+		    sed -r -e "s/.*= *'([^']*)'.*/\1/" | sed -r -e "s/ *//g")
+	    [ "$FT" == "XIOS" ] && LSFXIOS=1
+    fi
+
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+
+	# Land surface model parameters
+	# At install, we had : 
+	#  SFXNAMREF=$SFXNAMREF
+	#  SFXREST=$SFXREST
+	#  SFXPGD=$SFXPGD
+	UPDNAMLSM=$UPDNAMLSM
+	UPDCLISFX=$UPDCLISFX
+	DATSFXRES=$DATSFXRES
+	SFXOUTARCH='${SFXOUTARCH}'
+	SFXOUTPATT="${SFXOUTPATT}"
+        SFXOUTFAPATT=${SFXOUTFAPATT:-SFX+IECH.fa} # specific case when surfex output are delt with in ARPEGE
+	SFXOUTTAR=${SFXOUTTAR}
+	SFXLISTOUT="${SFXLISTOUT}"
+	LSFXIOS=$LSFXIOS
+	LSFXOUT=$LSFXOUT
+	LSFXSPINOUT=$LSFXSPINOUT
+	INIDATESFX=$INIDATESFX
+	DATA_SFX=$DATA_SFX
+	LSFXCPL=${LSFXCPL:-1}
+	POSTSFX=$POSTSFX
+	SFXSTEPOUT=$SFXSTEPOUT
+        NPROC_LSM=$NPROC_LSM
+	EOF
+if [ $LATM -eq 0 ] ;  then
+    cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	# Next lines for offline mode
+	SFXEXE=$SFXEXE
+	EOF
+fi
+
+
+[ PLUGIN_COMPUTE_INIT ]
+if [ $RESDATE -eq $INIDATE ] ; then
+     Restart=${RESTART}/SFX/$( SUBS $SFXRESGEN _DDDD_ ${RESDATE})
+     Restart=${Restart/.gz/}
+     ${DATSFXRES} $RESYEAR $RESMONTH $RESDAY $RESHOUR $Restart > stdo_datres_sfx.lst 2>&1
+     if [ $? -ne 0 ] ; then
+        echo ERROR ; cat stdo_datres_sfx.lst ; $LS -l ; ERROR
+     fi
+     cp stdo_datres_sfx.lst $RELDIR/last_stdo_datres_sfx.lst
+fi
+
+[ PLUGIN_COMPUTE_BEFORE ]
+  FTSFXOUT=${FTEXP}/sfxdir.${YYMMDATE}
+  rm -fR $FTSFXOUT
+  ln -sf ${DATA_SFX} .
+  [ "$SFXEXE" ] && ln -sf ${SFXEXE} surfex && echo "./surfex $NPROC_LSM ">> $RUNDIR/list_exec.txt
+  # update namelist according to actual date 
+  export SFXSTEPOUT
+  [ "$UPDNAMLSM" ] && $UPDNAMLSM ${SFXNAM} $YEAR $MONTH $DAY $NDAY
+   #
+  # Atm monthly boundary conditions are updated with a
+  #    special executable file
+  #### AV lines to be cleaned????
+  if [ ! -z "$UPDCLISFX" ] ; then
+       do_forcing_fields check $INTERNAL_LOOP SST SIC SIT SSS WG || ERROR
+       echo $YEAR $MONTH $DAY $HOUR > datres_sfx.txt
+       $UPDCLISFX > stdo_updclisfx.lst 2>&1 || \
+        { echo ERROR ; cp stdo_updclisfx.lst $RELDIR/last_stdo_updclisfx.lst  ; $LS -l ; ERROR ;  }
+       cp stdo_updclisfx.lst $RELDIR/last_stdo_updclisfx.lst
+       do_forcing_fields erase $INTERNAL_LOOP SST SIC SIT SSS WG
+  fi
+
+
+[ PLUGIN_COMPUTE_AFTER ]
+
+[ PLUGIN_COMPUTE_AFTER_LATE ]
+  # plutot que de definir IECH_FORMAT dans le fichier param, on apprend de la forme des fichiers produits
+  SFXRES=$( SUBS ${SFXRESOUT} _DDDD_ $(printf "${IECH_FORMAT}" ${NSTEP_ATM}) )
+  mv -f ${SFXRESIN} ${SFXRESIN}.init
+  cp ${SFXRES} ${SFXRESIN}
+
+  #
+  # Rename and mv surfex output files and namelist
+  #
+     cp ${SFXNAM} $DIR_LISTING/$RESDATE/NAMSFX.${EXPID}.${YYMMDATE}
+     LSFXSPINSAVE=1
+     [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && \
+         LSFXSPINSAVE=0 && touch ${FTEXP}/nosfxdiagspin.${YYMMDATE}
+     if [ $LSFXOUT -eq 1 -a $LSFXSPINSAVE -eq 1 ] ; then
+         mkdir -p $FTSFXOUT
+         cp ${SFXNAM} $FTSFXOUT/NAMSFX${EXPID}${YYMMDATE}
+           # Rename and mv SURFEX output files
+           if [ $LATM -eq 1 -a -z "$SFXOUTPATT" ] ; then
+              REDATE ${SFXOUTFAPATT}  ${FTSFXOUT}/"SFX"${EXPID}_DDDD_.fa $NFRSFXHIS $NSTOP \
+               $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
+           else
+              for f in $($LS $SFXOUTPATT 2>/dev/null) ; do
+                # Make sure there is a date in file names (except if $WRITE_RESTART -eq 1 or POSTSFX != '')
+                if [[ $f == *${YYMMDATE}* ]] || [ $WRITE_RESTART -eq 1 ] || [ $POSTSFX ];
+                then mv $f $FTSFXOUT/
+                else mv $f $FTSFXOUT/${f/.nc/.${YYMMDATE}.nc} ; fi
+              done
+          fi
+     else
+      if [ $LSFXIOS -eq 0 ] ; then
+        # Discard Sfx outputs if not wished (either generally or only in spinup phase)
+        if [ $LATM -eq 1 ] ; then rm ${SFXOUTFAPATT/IECH/*}
+        else for f in $($LS $SFXOUTPATT 2>/dev/null) ; do rm $f; done; fi
+      fi
+     fi
+  #
+
+
+[ PLUGIN_PUT_LOOP ]
+  if [ $LSFXOUT -eq 1 ] ; then
+    if [ -d ${FTEXP}/sfxdir.${YYMMDATE} ] ; then
+       cd ${FTEXP}/sfxdir.${YYMMDATE}
+       if [ "$POSTSFX" ] ; then
+          time outfiles=$($POSTSFX $EXPID $YEAR $MONTH "$SFXOUTPATT")
+          [ -f $(basename $POSTSFX).out ] && cat $(basename $POSTSFX).out || :
+          #[ -z $outfiles ] && echo ERROR && ERROR
+          for f in $outfiles  ; do
+             TOPUT noop $f "" ${SFXOUTARCH} ${FTPUTOUT} ;
+          done
+       else
+          if [ $SFXOUTTAR -eq 1 ] ; then
+             rm -f SFXPOST$EXPID$YYMMDATE
+             tar -cf SFXPOST$EXPID$YYMMDATE ${CM_TAR_OPTIONS_OUTPUT} *
+             TOPUT noop SFXPOST$EXPID$YYMMDATE "" ${SFXOUTARCH} ${FTPUTOUT}
+          else
+             for f in $($LS)  ; do TOPUT noop $f "" ${SFXOUTARCH} ${FTPUTOUT} ; done
+          fi
+       fi
+       TO_ERASE=$TO_ERASE" "$(pwd)
+    elif [ -f ${FTEXP}/nosfxdiagspin.${RUNDATE} ] ; then
+       TO_ERASE=$TO_ERASE" "${FTEXP}/nosfxdiagspin.${YYMMDATE}
+    else
+       OUT_PBS=$OUT_PBS" Surfex"
+    fi
+  fi
+

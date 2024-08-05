@@ -26,18 +26,8 @@ cat >$JOB <<EOJ1
 #MTOOL set jobtag=[this:jobname]
 #MTOOL set qos=${QOS:-normal}
 
-# Number of procs per node and number of nodes, if needed by job manager (slurm don't)
-#MTOOL set nn=${NN:-2}
-#MTOOL set nproc_arp=${NPROC_ARP:-0}
-#MTOOL set nproc_lsm=${NPROC_LSM:-0}
-#MTOOL set nproc_oce=${NPROC_OCE:-0}
-#MTOOL set nproc_ice=${NPROC_ICE:-0}
-#MTOOL set nproc_riv=${NPROC_RIV:-0}
-#MTOOL set nproc_nis=${NPROC_NIS:-0}
-#MTOOL set nproc_cpl=${NPROC_CPL:-0}
-#MTOOL set nproc_ios=${NPROC_IOS:-0}
-# Total number of physical procs (among nodes)
-#MTOOL set nprocs=$(( NPROC_ARP + NPROC_LSM + NPROC_OCE + NPROC_ICE + NPROC_RIV + NPROC_IOS + NPROC_NIS + NPROC_CPL + NPROC_DUMMY ))
+# Total number of physical procs (among nodes) - this is the necessary part!
+#MTOOL set nprocs=$NPROCS
 #MTOOL set ntasks_per_core=1
 #MTOOL set ntasks_per_node=not_used_yet_in_coupled_mode
 #MTOOL set nthreads_per_task=${ARPEGE_THREADS_PER_TASK:-1}
@@ -88,14 +78,6 @@ set -evx
 EXPID=[MNEMO]
 #
 # Number of procs (or procs per node on NEC) used by components
-NPROC_ARP=[this:nproc_arp]
-NPROC_LSM=[this:nproc_lsm]
-NPROC_OCE=[this:nproc_oce]
-NPROC_ICE=[this:nproc_ice]
-NPROC_RIV=[this:nproc_riv]
-NPROC_NIS=[this:nproc_nis]
-NPROC_CPL=[this:nproc_cpl]
-NPROC_IOS=[this:nproc_ios]
 #
 #- Date for the beginning of this run (each run consists of a loop on NMONTH)
 RESDATE=[DATE]
@@ -103,12 +85,13 @@ RESDATE=[DATE]
 ENDDATE=[DATF]
 #
 INTERNAL_LOOP=[this:internal_loop]
+NPROCS=[this:nprocs]
 #
 set +vx
 #
 # Functions used to simplify the script :
 #  RECUP, TOPUT, EFPUT, EFGET, RENUMBER and YEAR_EFF, FORCING, NBDAY_MONTH
-. $HOM_TOOL/run_functions.sh
+. $TOOL/run_functions.sh
 # cnrm-cm.date needs run_functions to be sources before
 set -vx
 #MTOOL include files=cnrm-cm.date
@@ -170,49 +153,8 @@ for comp in ${LIST_RESTART} ; do
     fi
 done
 
-if [ $LIOXOUT -eq 1 ] ; then
-  mkdir -p $IOXDIR
-  rm -fR ${IOXDIR}.$RESDATE
-  if [ ${LIOXSAFE:-0} -ne 1 ] ; then
-     # Incremental mode
-     # Get backup-ed Xios incremental files if needed (i.e. no file available locally)
-     # and relevant (i.e. last backup date >= RESDATE)
-     #
-     nbioxfiles=$(ls $IOXDIR/*nc | wc -w)
-     #if [ $nbioxfiles -eq 0 -a $RESDATE -gt $INIDATE ] ; then
-     if [ $nbioxfiles -eq 0 -o $RERUN -eq 1 ] ; then
-       last_backup_nexdate=$(tail -n 1 [DIRREL]/iox_backups)
-       last_backup_nexdate=${last_backup_nexdate:-"???"}
-       if [ $last_backup_nexdate -ge $RESDATE -o $RERUN -eq 1 ] ; then
-         python $HOM_TOOL/giftc.py $RESDATE $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix.meteo.fr} 1 [DIRREL]/iox_index 1 $NMONTH
-         if [ $? -ne 0 ] ; then
-             ERROR_SUBJECT=" $EXPID : Getting incremental files to complete crash or to rerun"
-             ERROR_TEXT=" Experiment $EXPID has invoked giftc.py for $RESDATE. It crashed. See job output "
-             ERROR
-         fi
-       else
-         if [ $RESDATE -gt $INIDATE ] ; then
-            ERROR_SUBJECT=" $EXPID must be resumed using brelan"
-            ERROR_TEXT="
-              Experiment $EXPID was relaunched at $RESDATE and there is no
-              incremental result file on $IOXDIR
-              Last backup is dated $last_backup_nexdate, which is before the date to process ($RESDATE)
-              Please type the following to resume processing :
-                  \$ECLIS/scripts/brelan
-             "
-            ERROR
-         fi
-       fi
-     else
-       echo "No need for getting backup incremental files"
-     fi
-    # Incremental mode - end
-  fi
-
-fi
 
 mkdir -p ${FORCING_DIR} ;
-cd $FTEXP
 
 #MTOOL include files=FETCH_INIT
 
@@ -375,30 +317,9 @@ JENDDATEFF_RUN=$RESDATE # in case the crash is during the first launch
 #MTOOL include files=arch.tmploc.[this:cpunodes]
 rm -f [DIRREL]/rundir
 
-#if [ ${KEEPTMP} -ne 0 ] ; then
-    mkdir -p $RUNDIR ; cd / ; rm -fR $RUNDIR/* ; cd $RUNDIR
-#elif [ ${NN:-2} -le 1 ]; then
-#    cd ${TMP_LOC?} #Exits if TMP_LOC is not set
-#else
-#    MYTMP=${TMPDIR?}/$EXPID #Exits if TMPDIR is not set
-#    mkdir -p $MYTMP ;     cd $MYTMP
-#fi
+mkdir -p $RUNDIR ; cd / ; rm -fR $RUNDIR/* ; cd $RUNDIR
 (cd [DIRREL] ; ln -sf $RUNDIR rundir)
 mkdir -p plugins
-#
-#
-TOTAL_PROC_ARP=$(( $(echo $NPROC_ARP|sed -e s/","/"+"/g) ))
-TOTAL_PROC_LSM=$(( $(echo $NPROC_LSM|sed -e s/","/"+"/g) ))
-TOTAL_PROC_OCE=$(( $(echo $NPROC_OCE|sed -e s/","/"+"/g) ))
-TOTAL_PROC_ICE=$(( $(echo $NPROC_ICE|sed -e s/","/"+"/g) ))
-TOTAL_PROC_RIV=$(( $(echo $NPROC_RIV|sed -e s/","/"+"/g) ))
-TOTAL_PROC_NIS=$(( $(echo $NPROC_NIS|sed -e s/","/"+"/g) ))
-TOTAL_PROC_CPL=$(( $(echo $NPROC_CPL|sed -e s/","/"+"/g) ))
-TOTAL_PROC_IOS=$(( $(echo $NPROC_IOS|sed -e s/","/"+"/g) ))
-if [ $LCPL -eq 1 ] ; then
-  export OASIS3=yes
-  export MPIEXPORT=$MPIEXPORT",OASIS3" # For NEC MPI !
-fi
 #
 #
 # if SAVE_RESTART_PER = 'all' then restarts are saved every 6h
@@ -415,37 +336,9 @@ fi
 mkdir -p $DIR_LISTING/$RESDATE
 #
 # Restarts update    ##### AV need to be cleaned -> goes to an external plugin by component?
-if [ $RESDATE -eq $INIDATE ] ; then
-   rm -f $FTEXP/a_postpro_is_pending
-   if [ $LLSM -eq 1 ] ; then
-     Restart=${RESTART}/SFX/$( SUBS $SFXRESGEN _DDDD_ ${RESDATE})
-     ${DATSFXRES} $RESYEAR $RESMONTH $RESDAY $RESHOUR $Restart > stdo_datres_sfx.lst 2>&1
-     if [ $? -ne 0 ] ; then
-        echo ERROR ; cat stdo_datres_sfx.lst ; $LS -l ; ERROR
-     fi
-     cp stdo_datres_sfx.lst [DIRREL]/last_stdo_datres_sfx.lst
-   fi
-   if [ $LRIV -eq 1 ] ; then
-     if [ $RIVRESIN = TRIP_PREP.nc ] ; then
-       $CPRST ${RESTART}/RIV/$( SUBS $RIVRESGEN _DDDD_ ${RESDATE}) ${RIVRESOUT}
-       $HOM_TOOL/trip_change_date.sh $RESYEAR $RESMONTH $RESDAY $RESHOUR $RIVRESOUT > run_stdout 2>run_stderr
-       cat run_stdout > [DIRREL]/last_stdo_datres_riv.lst
-       cat run_stderr >> [DIRREL]/last_stdo_datres_riv.lst
-       mv ${RIVRESOUT} ${RESTART}/riv/$( SUBS $RIVRESGEN _DDDD_ ${RESDATE})
-     fi
-   fi
-fi
+[ $RESDATE -eq $INIDATE ] && rm -f $FTEXP/a_postpro_is_pending
 
 
-IOXOUTDIR=$IOXDIR
-# In LIOXSAFE mode, the xios output dir is specific to the job
-if [ $LIOXOUT -eq 1 ] ; then
-  if [ ${LIOXSAFE:-0} -eq 1 ] ; then
-    IOXOUTDIR=${IOXKEEPDIR}/${RESDATE}
-    mkdir -p $IOXOUTDIR
-    rm -f $IOXOUTDIR/*
-  fi
-fi
 
 #MTOOL include files=COMPUTE_INIT
 cd $RUNDIR #in case the plugin made a 'cd'
@@ -461,18 +354,6 @@ DRSUM=0
 #
 #MTOOL include files=cnrm-cm.loop_begin.[this:internal_loop]
 
-#if [ $INTERNAL_LOOP -eq 1 -a $RUNDATE -gt $RESDATE ] ; then  # recycle some files (e.g. restarts)
-#    mkdir tmp
-#   for f in ${RUNDIR_FILES_TO_KEEP} ; do
-#      eval keepfile=\$$f
-#        mv -f $f tmp || :
-#    done
-# those files are not known in an ECliS parameter - keep as is
-#    for f in plugins dr2xml*xml ; do
-#        mv -f $f tmp || :
-#    done    
-#    rm -fr !tmp ;   mv tmp/* . ;  rmdir tmp
-#fi
   rm -fr *
 
   # get all restarts
@@ -488,6 +369,8 @@ DRSUM=0
         done
       else
         restart=$( SUBS ${resgen} _DDDD_ ${RESDATE})
+        # in case it is a gzip file
+        restart=${restart/.gz/}
         $CPRST $RESTART/$comp/$restart $resin
       fi
     fi
@@ -500,74 +383,11 @@ DRSUM=0
     cp [DIRREL]/$nam .
   done
 
-  # Cleaning output dirs    ##### AV need to be cleaned according to output new flow
-  FTATMOUT=${FTEXP}/tardir.${YYMMDATE} ; FTSFXOUT=${FTEXP}/sfxdir.${YYMMDATE}
-  FTRES=${FTEXP}/resdir.${YYMMDATE}    ; FTRIVOUT=${FTEXP}/rivdir.${YYMMDATE}
-  FTICEOUT=${FTEXP}/icedir.${YYMMDATE} ;  FTOCEOUT=${FTEXP}/ocedir.${YYMMDATE}
-  rm -fR $FTSFXOUT $FTRES $FTATMOUT $FTICEOUT $FTOCEOUT $FTRIVOUT $FTIOSOUT
-  [ $LIOSOUT -eq 1 ] && mkdir -p $FTIOSOUT
-  [ $LIOXOUT -eq 1 ] && mkdir -p $IOXDIR
   #
-  # Data and exe files -linking datafiles each month is due to house-keeping above
-  #
-  [ $LIOS -eq 1 ] && [ $NPROC_IOS -ne 0 ] && ln -sf ${IOSEXE} ionemo && echo "./ionemo $NPROC_IOS">> $RUNDIR/list_exec.txt
-  [ $LLSM -eq 1 ] && eval DSFX="$DATA_SFX" && ln -sf $DSFX .
-  [ $LLSM -eq 1 ] && [ "$SFXEXE" ] && ln -sf ${SFXEXE} surfex && echo "./surfex $NPROC_LSM ">> $RUNDIR/list_exec.txt
-  [ $LOCE -eq 1 ] && ln -sf $DATA_OCE/* . && ln -sf ${OCEEXE} ocean && echo "./ocean $NPROC_OCE">> $RUNDIR/list_exec.txt
-  [ $LICE -eq 1 ] && [ "$DATA_ICE" ] && ln -sf $DATA_ICE/* .
-  [ $LICE -eq 1 ] && [ "$ICEEXE" ] && ln -sf $ICEEXE gelato && echo "./gelato $NPROC_ICE">> $RUNDIR/list_exec.txt
-  [ $LRIV -eq 1 ] && ln -sf $DATA_RIV/* . &&   ln -sf ${RIVEXE} trip && echo "./trip $NPROC_RIV">> $RUNDIR/list_exec.txt
-  if [ "$DATA_CPL" ] ; then 
-     for CPATT in $DATA_CPL_PATT ; do 
-     ln -sf $DATA_CPL/$CPATT .
-     done
-  fi
-  [ "$CPLEXE"   ] && ln -sf ${CPLEXE} oasis
-  [ $LIOS -eq 1 ] && [ ! "$(ls -A ${DATA_IOS_WEIGHTS} 2> /dev/null)" == "" ] && ln -sf $DATA_IOS_WEIGHTS/* . # second test avoid linkig an empty directory
-  for f in $OTHER_FILES ; do
-      if [ -f [DIRREL]/$f ] ; then
-         rm -f $f
-         if [[ $f == *xml ]] ; then
-           sed -e "s%@IOXDIR@%$IOXOUTDIR\/%g" -e "s/@EXPID@/$EXPID/g" [DIRREL]/$f > $f
-         else ln -sf [DIRREL]/$f . ; fi
-         cp $f [DIRREL]/last_$f
-      fi
-  done
-
-  # Namelists modifs    ##### AV need to be cleaned -> goes to an external plugin by component?
-  [ "$IOSNAM" ] && $HOM_TOOL/update_namios.sh ${IOSNAM} $TOTAL_PROC_IOS $LCPL ${LOCEIOS} ${LSFXIOS:-0} ${LRIVIOS:-0} ${LNISIOS:-0} ${LATMIOS:-0}
-  OPA_RESTART=".true."
-  [ $RUNDATE -eq $INIDATE -a ${LOCEREST:-1} -eq 0 ] && OPA_RESTART=".false."
-  ICE_RESTART=".true."
-  [ $RUNDATE -eq $INIDATE -a ${LICEREST:-1} -eq 0 ] && ICE_RESTART=".false."
-  #
-  # Adaptation of all namelists
-  #
-  YYEFF=$( YEAR_EFF $YEAR $YEAR_GHG )
-  [ $LLSM -eq 1 ] && [ "$UPDNAMLSM" ] && $UPDNAMLSM ${SFXNAM} $YEAR $MONTH $DAY $NDAY
-  [ $LOCE -eq 1 ] && \
-       $UPDNAMOCE ${OCENAM} $YEAR $MONTH $DAY $NDAY $OPA_RESTART defvars $TOTAL_PROC_OCE $FRQOCE &&\
-       . ./defvars && rm ./defvars
-  [ $LICE -eq 1 ] && [ "$UPDNAMICE" ] && $UPDNAMICE ${ICENAM} $YEAR $MONTH $DAY $NDAY $ICE_RESTART
-  [ $LRIV -eq 1 ] && [ "$UPDNAMRIV" ] && $UPDNAMRIV ${RIVNAM} $YEAR $MONTH $DAY $NDAY
-     [ -f ./defvars ] && . ./defvars
-  [ $LCPL -eq 1 ] && $HOM_TOOL/update_namcpl.sh ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "$TOTAL_PROC_ARP" "$TOTAL_PROC_LSM" "$TOTAL_PROC_OCE" "$TOTAL_PROC_ICE" "$TOTAL_PROC_RIV" "$TOTAL_PROC_NIS" "$TOTAL_PROC_IOS" "$LSFXCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
   
 #MTOOL include files=COMPUTE_BEFORE
   cd $RUNDIR #in case the plugin made a 'cd'
 
-  #
-  # Atm monthly boundary conditions are updated with a
-  #    special executable file
-  #### AV lines to be cleaned????
-  if [ $LLSM -eq 1 -a ! -z "$UPDCLISFX" ] ; then
-       do_forcing_fields check $INTERNAL_LOOP SST SIC SIT SSS WG || ERROR
-       echo $YEAR $MONTH $DAY $HOUR > datres_sfx.txt
-       $UPDCLISFX > stdo_updclisfx.lst 2>&1 || \
-        { echo ERROR ; cp stdo_updclisfx.lst [DIRREL]/last_stdo_updclisfx.lst  ; $LS -l ; ERROR ;  }
-       cp stdo_updclisfx.lst [DIRREL]/last_stdo_updclisfx.lst
-       do_forcing_fields erase $INTERNAL_LOOP SST SIC SIT SSS WG
-  fi
 #
   #
   #--------------------------------------------------------------------
@@ -586,15 +406,6 @@ DRSUM=0
   MODELSUM=$(( 10#$MODELSUM + 10#$MODELEND - 10#$MODELBEGIN ))
   if   [ $rep -ne 0 ] ; then
     FAULT="unknown"
-    if [ $LICE -eq 1 ] && [ -f "$ICELISTOUT" ] ; then
-       grep -q STOP $ICELISTOUT && FAULT+="see first Icemodel output last_$ICELISTOUT" && ERROR
-    # Surfex in Arpege may have called sfx_abort
-    fi
-    if [ "$ATMEXE" ] && [ $LLSM -eq 1 ] ; then
-       atmlistout1=$(echo $ATMLISTOUT | cut -d " " -f 1)
-      [ -f  $atmlistout1 ] && grep -q "abort by abor1_sfx" $atmlistout1 && \
-         FAULT+="Sfx pb - see bottom of last_$ATMLISTOUT" && ERROR
-    fi
     if [ $LIOS -eq 1 ] ;then
       set +x
       ioserrfiles=$(ls $IOSERRPATT 2>/dev/null) ; ioserr=0 ; tocopy=""
@@ -616,8 +427,6 @@ DRSUM=0
      FAULT+="No SFX output restart (e.g. SURFOUT) - see first SURFEX output last_$SFXLISTOUT" &&\
      ERROR
   # Nemo may end up with 0 status while its output reports an error
-  [ $LOCE -eq 1 ] && grep -q "E R R O R" ocean.output && \
-     FAULT+="see first NEMO output last_$OCELISTOUT" && ERROR
   echo """
   =====================================================================
           Model(s) execution successful
@@ -625,24 +434,11 @@ DRSUM=0
   \n\n"""
   launch=2
   $LS -l
-  [ $LIOXOUT -eq 1 ] && $LS -l $IOXDIR
   collect $YYMMDATE
 #MTOOL include files=COMPUTE_AFTER
   cd $RUNDIR #in case the plugin made a 'cd'
   set -e
   #
-  if [ $RUNDATE -eq $INIDATE ] && [ $LCPL -eq 1 ] && [ $SAVE_CPL_FILES -eq 1 ] && [ -w $DATA_CPL ] ; then
-     # Copy all rmp files which are not links : they were generated by the Oasis run
-     for rmp in $(ls rmp*.nc) ; do [ ! -h $rmp ] && cp $rmp ${DATA_CPL}  ; done
-  fi
-  if [ $RUNDATE -eq $INIDATE ] && [ $LIOS -eq 1 ] && [ $SAVE_IOS_FILES -eq 1 ] ; then
-     if [ -w "$DATA_IOS_WEIGHTS" ] ; then
-        # Copy all weight files which are not links : they were generated by the Xios run
-        for w in $(ls xios_interpolation_weight*.nc) ; do [ ! -h $w ] && cp $w ${DATA_IOS_WEIGHTS}  ; done
-     else
-        echo "Cannot save XIOS weights , DATA_IOS_WEIGHTS is not writeable ($DATA_IOS_WEIGHTS)"
-     fi
-  fi
   #
   #--------------------------------------------------------------
   # Some management of restarts
@@ -679,118 +475,7 @@ DRSUM=0
     cat ftputres.${RUNDATE} >> $FTEXP/ftputres.${RESDATE}
   fi
 
-  # plutot que de definir IECH_FORMAT dans le fichier param, on apprend de la forme des fichiers produits
-  if [ $LLSM -eq 1 ] ; then
-    SFXRES=$( SUBS ${SFXRESOUT} _DDDD_ $(printf "${IECH_FORMAT}" ${NSTEP_ATM}) )
-    mv -f ${SFXRESIN} ${SFXRESIN}.init
-    cp ${SFXRES} ${SFXRESIN}
-  fi
-  [ $LRIV -eq 1 ] && RIVRES=${RIVRESOUT} && cp ${RIVRES} ${RIVRESIN}
   #
-  #-------------------------------------------------------------------------
-  # move or copy output diagnostic files to FTEXP and prepare directives
-  # for saving them on ARCHIVE machine
-  #--------------------------------------------------------------------------
-  # Rename and mv arpege output files and arpege namelist
-  #
-  if [ $LATM -eq 1 ] ; then
-    if [ $LATMOUT -eq 1 ] ; then
-       mkdir -p $FTATMOUT
-       cp ${ATMNAM} $FTATMOUT/NAM${EXPID}${YYMMDATE}
-       cp ${ATMNAM} $DIR_LISTING/$RESDATE/NAMATM.${EXPID}.${YYMMDATE}
-       REDATE "PF0123*+IECH" ${FTATMOUT}/"PL"${EXPID}_DDDD_ $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
-       rm -f PF0123*+$(printf "${IECH_FORMAT:-'%04d'}" 0)
-    else
-       rm -f PF0123*+*
-    fi
-  fi
-  #
-
-  #
-  # Rename and mv surfex output files and namelist
-  #
-  if [ $LLSM -eq 1 ] ; then
-     cp ${SFXNAM} $DIR_LISTING/$RESDATE/NAMSFX.${EXPID}.${YYMMDATE}
-     LSFXSPINSAVE=1
-     [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && \
-         LSFXSPINSAVE=0 && touch ${FTEXP}/nosfxdiagspin.${YYMMDATE}
-     if [ $LSFXOUT -eq 1 -a $LSFXSPINSAVE -eq 1 ] ; then
-         mkdir -p $FTSFXOUT
-         cp ${SFXNAM} $FTSFXOUT/NAMSFX${EXPID}${YYMMDATE}
-         [ $LATM -eq 1 ] && cp ${ATMNAM} $FTSFXOUT/NAM${EXPID}${YYMMDATE} || :
-           # Rename and mv SURFEX output files
-           if [ $LATM -eq 1 -a -z "$SFXOUTPATT" ] ; then
-              REDATE ${SFXOUTFAPATT}  ${FTSFXOUT}/"SFX"${EXPID}_DDDD_.fa $NFRSFXHIS $NSTOP \
-               $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
-           else
-              for f in $($LS $SFXOUTPATT 2>/dev/null) ; do
-                # Make sure there is a date in file names (except if $WRITE_RESTART -eq 1 or POSTSFX != '')
-                if [[ $f == *${YYMMDATE}* ]] || [ $WRITE_RESTART -eq 1 ] || [ $POSTSFX ];
-                then mv $f $FTSFXOUT/
-                else mv $f $FTSFXOUT/${f/.nc/.${YYMMDATE}.nc} ; fi
-              done
-          fi
-     else
-      if [ $LSFXIOS -eq 0 ] ; then
-        # Discard Sfx outputs if not wished (either generally or only in spinup phase)
-        if [ $LATM -eq 1 ] ; then rm ${SFXOUTFAPATT/IECH/*}
-        else for f in $($LS $SFXOUTPATT 2>/dev/null) ; do rm $f; done; fi
-      fi
-     fi
-  fi
-  #
-  # Rename and mv XIOS output files and namelist (non-incremental case)
-  #
-  if [ $LIOSOUT -eq 1 ] ; then
-    [ $LIOS -eq 1 ] && cp ${IOSNAM} $FTIOSOUT/NAM${EXPID}${YYMMDATE}
-    if [ ! -z "$IOSOUTPATT" ] ; then
-      mv $(ls $IOSOUTPATT) $FTIOSOUT || { FAULT="No XIOS output file matching $IOSOUTPATT" ; ERROR ; }
-    fi
-  fi
-  #
-  #
-  # mv sea-ice diagnostics files
-  #
-  [ $LICE -eq 1 ] && cp ${ICENAM} $DIR_LISTING/$RESDATE/NAMICE.${EXPID}.${YYMMDATE}
-
-  if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then
-    mkdir -p $FTICEOUT
-    # Next case apply only to Gelato (w/o IOS). LIM output go with Nemo outputs (except restart)
-    for file in $($LS 2d* 0d* 2>/dev/null); do
-      TOPUT mv $file $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RESDATE} ${file}_$RUNDATE
-    done
-    # Next case apply only to Gelato (with IOS). LIM output go with Nemo outputs (except restart)
-    for file in $($LS $EXPID*gelato*.nc 2>/dev/null); do mv $file $FTICEOUT/; done
-  fi
-  #
-  # mv ocean diagnostics files
-  #
-  [ $LOCE -eq 1 ] && cp ${OCENAM} $DIR_LISTING/$RESDATE/NAMOCE.${EXPID}.${YYMMDATE}
-  if [ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] ; then
-    mkdir -p $FTOCEOUT
-    for file in $($LS ${EXPID}_*_${RUNDATE}_$( date -d "${NEXTRUNDATE} -1day"  '+%Y%m%d' )_*) ; do mv $file $FTOCEOUT/; done
-  fi
-  #
-  # mv trip diagnostics files after monthly average
-  [ $LRIV -eq 1 ] && cp ${RIVNAM} $DIR_LISTING/$RESDATE/NAMRIV.${EXPID}.${YYMMDATE}
-  if [ $LRIV -eq 1 ] ; then
-     LRIVSPINSAVE=1
-     [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && LRIVSPINSAVE=0
-     if [ $LRIVOUT -eq 1 ] && [ $LRIVIOS -eq 0 ] ; then
-        if [ $LRIVSPINSAVE -eq 1 ] ; then
-           mkdir -p $FTRIVOUT
-           rivoutfiles=$( $POSTRIV $EXPID $YYMMDATE $( date -d "$NEXTRUNDATE -1day"  '+%Y%m%d' ) )
-           if [ "$rivoutfiles" ] ; then for rivoutfile in $rivoutfiles ; do
-              TOPUT mv $rivoutfile $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RUNDATE}
-           done; fi
-        else
-          touch ${FTEXP}/norivdiagspin.${YYMMDATE}
-          rm TRIP_DIAG_*.nc
-        fi
-     else
-        if [ $LRIVIOS -eq 0 ] ; then rm TRIP_DIAG_*.nc ; fi
-     fi
-  fi
   #
 #MTOOL include files=COMPUTE_AFTER_LATE
   # End of loop on NMONTH
@@ -800,65 +485,6 @@ JENDDATEFF_RUN=$JENDDATEFF
 launch=3
 CPBEGIN=$(date +%s)
 # Copy or move Xios incremental files to another dir (for transfer during step 3)
-if [ $LIOXOUT -eq 1 ]; then
-  if [ $exec_error -eq 0 ] ; then
-    if [ ${LIOXSAFE:-0} -eq 0 ] ; then
-
-       mkdir -p ${IOXDIR}.$RESDATE
-       LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) # defined in run_functions.sh
-       [ $AT_END -eq 1 ] && LBACKUP_TS=1
-       # Check if ENDDATE has been changed during job run
-       DATF=$(grep ^DATF [DIRREL]/${EXPID}_his | head -n 1 | awk '{print $2}')
-       [ ${DATF:-999999} -lt ${JENDDATEFF} ] && LBACKUP_TS=1
-       (time $POSTIOX $NEXTRUNDATE $IOXDIR [DIRREL]/iox_index ${IOXDIR}.$RESDATE $LBACKUP_TS $AT_END $LDR $RUNDIR) || \
-           { ERROR_CAUSE="in POSTIOX : $POSTIOX" ; ERROR ; }
-       cp [DIRREL]/iox_index $DIR_LISTING/$RESDATE/iox_index.${RESDATE}
-
-       if [ "$NCTIME" ]  ; then
-           out_nctime=[DIRREL]/last_nctime.out
-           if [ "$NCTIME_EXCLUDED_FILES" != "" ] ; then
-                time nctime_option="axis --on-fly" eval $NCTIME ${IOXDIR} $NCTIME_EXCLUDED_FILES >${out_nctime}_uncomplete 2>&1 || \
-                { ERROR_CAUSE="in nctime - see ${out_nctime}_uncomplete" ; ERROR ; }
-           else
-                time nctime_option="axis --on-fly" eval $NCTIME ${IOXDIR} >${out_nctime}_uncomplete 2>&1 || \
-                { ERROR_CAUSE="in nctime - see ${out_nctime}_uncomplete" ; ERROR ; }
-           fi
-       fi
-       dir_to_check=${IOXDIR}.$RESDATE
-
-    else
-       dir_to_check=$IOXOUTDIR
-    fi
-
-    nb_past_backups=$(cat [DIRREL]/iox_backups | wc -l)
-    # Run PrePARE for first backup # (used to be also for last job of the simulation )
-    if [ "$PREPARE" ] && [ ${LBACKUP_TS:-0} -eq 1 -a $nb_past_backups -eq 1 ] ; then
-        out_prepare=[DIRREL]/last_prepare.out
-        if [ "$PREPARE_EXCLUDED_FILES" != "" ] ; then
-          time $PREPARE $dir_to_check $PREPARE_EXCLUDED_FILES  >$out_prepare 2>&1 || \
-          { ERROR_CAUSE="in PrePARE - see $out_prepare" ; ERROR ; }
-        else
-          time $PREPARE $dir_to_check  >$out_prepare 2>&1 || \
-          { ERROR_CAUSE="in PrePARE - see $out_prepare" ; ERROR ; }
-        fi
-    fi
-    # QC systematically using nctime
-    if [ "$NCTIME" ]  ; then
-        out_nctime=[DIRREL]/last_nctime.out
-        if [ "$NCTIME_EXCLUDED_FILES" != "" ] ; then
-          time nctime_option="axis" eval $NCTIME $dir_to_check $NCTIME_EXCLUDED_FILES >${out_nctime}_complete 2>&1 || \
-          { ERROR_CAUSE="in nctime - see ${out_nctime}_complete" ; ERROR ; }
-        else
-          time nctime_option="axis" eval $NCTIME $dir_to_check >${out_nctime}_complete 2>&1 || \
-          { ERROR_CAUSE="in nctime - see ${out_nctime}_complete" ; ERROR ; }
-        fi
-    fi
-  fi
-  # Create a dummy file in IOXDIR, in case all data files are complete and have been moved for archiving
-  # or in case of run error (because the model may have generated no file)
-  # If it disappears, this will mean that system housekeeping may have also deleted uncomplete files
-  touch $IOXOUTDIR/dummy.nc
-fi
 CPEND=$(date +%s)
 
 
@@ -999,35 +625,10 @@ if [ $ARCHIVING = DURING ] ; then
 fi     # case [ $ARCHIVING = DURING ]
 #
 
-# Save output dir for River
-if [ $LRIV -eq 1 ] && [ $LRIVOUT -eq 1 ] && [ -f ${FTEXP}/ftputriv.${RESDATE} ] ; then
-  EFPUT ftputriv.${RESDATE} "" "" "$FTPUT"
-fi
-
 #
 # Save restart files : need some re-work on ftput directives and related files (tar, zip...)
 #
-> ftputres2
-while read from to ; do
-  if [ $LLSM -eq 1 ] && [[ $from = */sfx/* ]] ; then
-    from=${from/.gz} ; to=${to/.gz}
-    if [ ! -f ${from}.gz ] ; then
-      # Must compress Surfex restarts, but keep also an uncompressed version,
-      # because next run may be already expecting it
-      gzip -f --fast < $from > ${from}.gz ;
-    fi
-    echo ${from}.gz ${to}.gz
-  #
-  elif [[ $from = *_NUMPROC* ]] ; then
-    # Must tar restart files which, like oce or ice restart, may be in pieces
-    TAR_RES=$(SUBM $from _NUMPROC '' )".tar" # Discard _NUMPROC in forming local tar filename
-    (cd $(dirname $from)
-      tar -cf $TAR_RES ${CM_TAR_OPTIONS} $($LS $(SUBM $(basename $from) _NUMPROC '*' )))
-    echo $TAR_RES $(SUBM $to _NUMPROC '')".tar" # Discard _NUMPROC in archive tar filename
-  #
-  else echo $from $to ; fi
-done < ftputres.${RESDATE} > ftputres2
-mv ftputres2 ftputres.${RESDATE}
+
 #
 OUT_PBS=""
 FTPUTOUT=${FTEXP}/ftputout.${RESDATE}
@@ -1040,108 +641,6 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
 #MTOOL include files=cnrm-cm.loop_begin.[this:internal_loop]
 #MTOOL include files=PUT_LOOP_EARLY
   #
-  # Create Arpege POST from PL and namelist, using tar
-  if [ $LATM -eq 1 ] && [ $LATMOUT -eq 1 ] ; then
-    if [ -d ${FTEXP}/tardir.$YYMMDATE ] ; then
-      cd ${FTEXP}/tardir.$YYMMDATE
-      rm -f POST$EXPID$YYMMDATE
-      tar -cf POST$EXPID$YYMMDATE ${CM_TAR_OPTIONS_OUTPUT} *
-      TOPUT noop POST$EXPID$YYMMDATE "" ${ATMOUTARCH} ${FTPUTOUT}
-      TO_ERASE=$TO_ERASE" "$(pwd)
-    else
-      OUT_PBS=$OUT_PBS" Arpege"
-    fi
-  fi
-  if [ $LLSM -eq 1 ] && [ $LSFXOUT -eq 1 ] ; then
-    if [ -d ${FTEXP}/sfxdir.${YYMMDATE} ] ; then
-       cd ${FTEXP}/sfxdir.${YYMMDATE}
-       if [ "$POSTSFX" ] ; then
-          time outfiles=$($POSTSFX $EXPID $YEAR $MONTH "$SFXOUTPATT")
-          [ -f $(basename $POSTSFX).out ] && cat $(basename $POSTSFX).out || :
-          #[ -z $outfiles ] && echo ERROR && ERROR
-          for f in $outfiles  ; do
-             TOPUT noop $f "" ${SFXOUTARCH} ${FTPUTOUT} ;
-          done
-       else
-          if [ $SFXOUTTAR -eq 1 ] ; then
-             rm -f SFXPOST$EXPID$YYMMDATE
-             tar -cf SFXPOST$EXPID$YYMMDATE ${CM_TAR_OPTIONS_OUTPUT} *
-             TOPUT noop SFXPOST$EXPID$YYMMDATE "" ${SFXOUTARCH} ${FTPUTOUT}
-          else
-             for f in $($LS)  ; do TOPUT noop $f "" ${SFXOUTARCH} ${FTPUTOUT} ; done
-          fi
-       fi
-       TO_ERASE=$TO_ERASE" "$(pwd)
-    elif [ -f ${FTEXP}/nosfxdiagspin.${RUNDATE} ] ; then
-       TO_ERASE=$TO_ERASE" "${FTEXP}/nosfxdiagspin.${YYMMDATE}
-    else
-       OUT_PBS=$OUT_PBS" Surfex"
-    fi
-  fi
-  #
-  FTIOSOUT=${FTEXP}/$IOSDIR.${YYMMDATE}
-  if [ $LIOSOUT -eq 1 ] && [ "$POSTIOS" ] ; then
-      time $POSTIOS $EXPID $YEAR $MONTH "$IOSOUTPATT" ${FTIOSOUT} \
-           $AT_END $FTEXP/postsave.$RUNDATE $FTEXP/posterase.$RUNDATE \
-           "$MACH_ANALYSIS" "$DIR_ANALYSIS" | tee > postout.$RUNDATE 2>&1
-      OKX=$?
-      if [ $OKX -ne 0 ] ; then
-           #cat postout.$RUNDATE ;
-           OUT_PBS=$OUT_PBS" Xios"
-      else
-         [ -f posterase.$RUNDATE ] && TO_ERASE="$TO_ERASE $(cat posterase.$RUNDATE)"
-         for f in $(cat postsave.$RUNDATE)  ; do
-            TOPUT noop $f "" ${IOSOUTARCH} ${FTPUTOUT}
-         done
-      fi
-  fi
-  #
-  # Save ocean/gelato diagnostics files
-  #
-  #EFPUT ftputoce
-  # make a tar with ocean files
-  if [ $LOCE -eq 1 ] && [ $LOCEOUT -eq 1 ] ; then
-    if [ -d ${FTEXP}/ocedir.$YYMMDATE ] ; then
-      cd ${FTEXP}/ocedir.$YYMMDATE
-      # Rebuild the outputs if necessary
-      export REBUILD CM_TAR_OPTIONS
-      outfiles=$($POSTOCE $EXPID $YEAR $MONTH $DATA_OCE)
-      [ -f $(basename $POSTOCE).out ] && cat $(basename $POSTOCE).out || :
-      for oceoutfile in $outfiles ; do
-        [ -f $oceoutfile ] && TOPUT noop $oceoutfile "" ${OCEOUTARCH} ${FTPUTOUT}
-      done
-      TO_ERASE=$TO_ERASE" "$(pwd)
-    else
-      OUT_PBS=$OUT_PBS" Nemo"
-    fi
-  fi
-  if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then
-     if [ -d ${FTEXP}/icedir.$YYMMDATE ] ; then
-        cd ${FTEXP}/icedir.$YYMMDATE
-        if $($LS $EXPID*gelato*.nc >/dev/null 2>&1 ); then
-           # Rebuild the outputs if necessary
-           export REBUILD
-           $HOM_TOOL/rebuild_nemo_outputs.sh
-           rm -f ICE$EXPID$YYMMDATE
-           tar -cf ICE$EXPID$YYMMDATE ${CM_TAR_OPTIONS} $EXPID*gelato*.nc
-           TOPUT noop ICE$EXPID$YYMMDATE "" ${ICEOUTARCH} $FTEXP/ftputice.${RESDATE}
-        fi
-        TO_ERASE=$TO_ERASE" "$(pwd)
-     else
-        OUT_PBS=$OUT_PBS" SeaIce"
-     fi
-  fi
-  if [ $LRIV -eq 1 ] && [ $LRIVOUT -eq 1 ] && [ $LRIVIOS -eq 0 ] ; then
-      if [ -d ${FTEXP}/rivdir.$YYMMDATE ] ; then
-        TO_ERASE=$TO_ERASE" "$(cd ${FTEXP}/rivdir.$YYMMDATE ; pwd)
-      elif [ -f ${FTEXP}/norivdiagspin.${YYMMDATE} ] ; then
-        TO_ERASE=$TO_ERASE" "${FTEXP}/norivdiagspin.${YYMMDATE}
-      else
-        OUT_PBS=$OUT_PBS" Trip"
-      fi
-  fi
-  cd ${FTEXP?}
-  #
 #MTOOL include files=PUT_LOOP
   #
   #
@@ -1149,69 +648,20 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
      CRASHED=1
      OUT_PBS_DATE=$RUNDATE
   fi
-cd $FTEXP
 #MTOOL include files=cnrm-cm.loop_end.[this:internal_loop]
 #MTOOL include files=PUT
-
-# Backup Xios incremental outputs (with a check by PrePARE if applicable)
-if [ $LIOXOUT -eq 1 ] ; then
-  if [ ${LIOXSAFE:-0} -ne 1 ] ; then
-    if [ $JENDDATEFF_RUN ] ; then
-      if [ $exec_error -eq 0 ] ; then
-        if [ -d ${IOXDIR}.$RESDATE ] ; then
-          #
-          if [ ${LIOXPUT:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then
-            time python $HOM_TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix.meteo.fr} 1 $RERUN || ERROR
-            python $HOM_TOOL/clean_index.py [DIRREL]/iox_index
-            LBACKUP_TS=$(LIOXSAVE $INIDATE $RUNDATE $NMONTH $IOXSAVEPER)
-            [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $JENDDATEFF_RUN >> [DIRREL]/iox_backups
-          fi
-          if [ $LIOXKEEP -eq 1 ] ; then
-             cfiles=${IOXDIR}.$RESDATE/complete_files
-             if [ -s $cfiles ] ; then
-               while read file ; do mv ${IOXDIR}.$RESDATE/$file $IOXKEEPDIR ; done < $cfiles
-            fi
-          fi
-          rm -fR ${IOXDIR?}.$RESDATE
-        fi
-      else
-        # When using incremental XIos outputs, cannot tell from outputs that a crashed run is OK for outputs
-        OUT_PBS=" Crashed run with incremental Xios outputs"
-      fi
-    else
-      echo "Cannot save Xios incremental outputs if JENDDATEFF_RUN is not known (usually : in a step 3 relaunch)"
-      echo "But this will be done in a later run (or by manual launch of a dedicated script)"
-    fi
-  #else
-  #  # Backup non incremental files to archive in order to avoid issues during post-processing
-  #  cd $IOXKEEPDIR
-  #  rm -f ftputioxout.${RUNDATE}
-  #  echo "$IOXKEEPDIR/$RUNDATE.tar $IOXOUTARCH/../tmp_output/$RUNDATE.tar" > ftputioxout.${RUNDATE}
-  #  tar -cvf $RUNDATE.tar $RUNDATE
-  #  EFPUT ftputioxout.${RUNDATE} yes "" "$FTPUT"
-  #  rm -f ftputioxout.${RUNDATE}
-  #  cd $FTEXP
-  fi
-fi
 
 
 cd $FTEXP
 EFPUT ftputres.${RESDATE} no "" "$FTPUT"
 EFPUT ${FTPUTOUT} no "" "$FTPUT"
-if [ $LICE -eq 1 ] && [ $LICEOUT -eq 1 ] ; then
-  EFPUT ftputice.${RESDATE} no "" "$FTPUT"
-fi
 
 # We may allow to keep outputs beyond first run by commenting out next line
 [ $KEEPFT -eq 1 ] && [ $RESDATE -gt $INIDATE ] && KEEPFT=0
 
-# When using only XIOS incremental outputs, run errors may go undetected by output processing ->
-[ $exec_error -ne 0 ] && [ -z "$OUT_PBS" ] && [ $LIOXOUT -eq 1 ] && OUT_PBS="?? "
-
 # Cleaning all output dirs if archiving OK and if not requested to keep it
 if [ -z "$OUT_PBS" ] ; then
    if [ $KEEPFT -eq 0 -a ! -z "$TO_ERASE" ] ; then rm -fR $TO_ERASE ; fi
-   [ $AT_END -eq 1 ] && [ $KEEPFT -eq 0 ] && [ $LIOXOUT -eq 1 ] && [ ${LIOXPUT:-1} -eq 1 ] && rm -fR $IOXDIR
 elif [ $exec_error -eq 0 ] ; then
   ERROR_TEXT="This occurred for the run starting at $RESDATE and for model(s) : $OUT_PBS.
   You can use 'brelan' for resuming, once issue is solved "
@@ -1262,24 +712,6 @@ fi
 
 if [ $JENDDATEFF_RUN -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
   echo "Congratulations " > filemssg.txt
-  if [ $LIOXOUT -eq 1 ] ; then
-  if [ $LIOXKEEP -eq 1 ] ; then # not defined if LIOXOUT eq 0 -> need to keep the former case to avoid confusion
-     if [ "$NCTIME$PREPARE$PNQC$UPOSTPRO" ] || [ ${LIOXSAFE:-0} -eq 1 ]  ; then
-         DONT_SEND=0 ; [ ${LIOXPUT:-1} -eq 1 ] && [ $LIOXSAFE -eq 0 ] && DONT_SEND=1
-         export NCTIME=$NCTIME
-         [ ${setx:-0} -eq 1 ] && verbose="--verbose" || verbose=""
-         python ${HOM_TOOL}/assemble_and_QC.py --must_ncrcat="${LIOXSAFE:-0}" --DONT_SEND="${DONT_SEND}" \
-                                               --carry_on_ncrcat="0" --EXPID="$EXPID" --GROUP="$GROUP" \
-                                               --OUTPUTLOG="[DIRREL]/listings/assemble_and_QC.out.$$" \
-                                               ${verbose} --RELDIR="[DIRREL]" \
-                                               --conf_file="[DIRREL]/${EXPID}.postpro" \
-                                               > [DIRREL]/listings/assemble_and_QC.out.%A 2>&1
-         echo -e "\nFinal assembly and QC has been launched, you will get a mail." >> filemssg.txt
-         echo -e "If you don't, see [DIRREL]/listings/assemble_and_QC.out.$$ and *.out\n" >> filemssg.txt
-         #echo -e "\nAlso, intermediate results can be seen in $(pwd)/pnqcout*.txt" >> filemssg.txt
-     fi
-  fi
-  fi
   mail -s "Experiment $EXPID is finished (at DATFC=$( date -d "${JENDDATEFF_RUN} - 1 day" '+%Y%m%d' )" $RUNMAIL < filemssg.txt
 fi
 

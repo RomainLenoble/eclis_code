@@ -1,0 +1,125 @@
+[ PLUGIN_PREINSTALL ]
+
+    LIST_NAMELIST+=" RIVNAM"
+    LIST_RESTART_INST+=" RIV"
+    RIVNAM=${RIVNAM:-TRIP_OPTIONS.nam}
+    LRIVIOS=${LRIVIOS:-1} 
+    if [ $LRIVIOS -eq 1 ] ; then
+	LRIVOUT=0
+	[ $LIOXOUT -eq 1 ] && RIVOUTARCH=""
+    fi
+    NPROC_RIV=${NPROC_RIV:-1}
+    NPROCS=$(( ${NPROCS:-0} + NPROC_RIV ))
+    LRIVOUT=${LRIVOUT:-1}
+    [ $LRIVIOS -eq 1 ] && LRIVOUT=0
+    [ -z $RIVNAMREF ] && echo "RIVNAMREF variable must be set to the river routing model namelist filename" && err=1
+    [ -z $RIVARCH ] && [ "$EXPARCHDIR" ] && RIVARCH="$EXPARCHDIR"/riv
+    [ -z $RIVRESARCH ] && [ "$EXPARCHDIR" ] && RIVRESARCH="$EXPARCHDIR"/riv/restart
+    [ -z $RIVRESARCH ] && echo "RIVRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && err=1
+    [ $LRIVOUT -eq 1 ] && [ -z $RIVOUTARCH ] && [ "$EXPARCHDIR" ] && RIVOUTARCH="$EXPARCHDIR"/riv/output
+    [ -z $RIVOUTARCH ] && [ $LRIVOUT -eq 1 ] && echo "RIVOUTARCH variable must be set to a relative directory which will host the river model diagnostics" && err=1
+    [ -z $DATA_RIV ] && echo "DATA_RIV variable must be set the river model data directory "  && err=1
+    [ -z $RIVREST ] && echo "RIVREST variable must be set to a river model restart filename" && err=1
+    # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
+    RIVRESGEN=${RIVRESGEN:-$EXPID.rst.trp.P_DDDD_.nc}
+
+    # Names of restart inputs as expected by models
+    RIVRESIN=${RIVRESIN:-TRIP_PREP.nc}
+    # Names of output restart as printed by models
+    RIVRESOUT=${RIVRESOUT:-TRIP_RESTART.nc}
+    [ $RIVRESIN = $RIVRESOUT ] && err=1 && echo "Cannot have the same name for RIVRESIN and RIVRESOUT ($RIVRESIN)"
+    # Names of output listings produced by models
+    RIVLISTOUT=${RIVLISTOUT:-TRIP_RUN_LISTING.txt}
+    LISTINGS+=" $RIVLISTOUT"
+    [[ $SAVE_LISTING == all || $SAVE_LISTING == *R* ]] && LISTINGS_SAVED+=" $RIVLISTOUT"
+    POSTRIV=${POSTRIV:-$TOOL/post_trip2.sh}
+
+
+
+[ PLUGIN_INSTALL ]
+
+    if [ $LRIVIOS -eq 1 ]
+    then
+	sed -r -i -e 's/LXIOS= *AUTO* */LXIOS=T/g'  $RELDIR/$RIVNAM
+    else
+	grep -q -i "lxios *= *\.*t" $RELDIR/$RIVNAM  && LRIVIOS=1
+    fi
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+
+	# River model parameters
+	RIVEXE=$RIVEXE
+	# At install, we had : 
+	#  RIVNAMREF=$RIVNAMREF
+	#  RIVREST=$RIVREST
+	UPDNAMRIV=$UPDNAMRIV
+	DATA_RIV=$DATA_RIV
+	RIVOUTARCH="${RIVOUTARCH}"
+	RIVLISTOUT="${RIVLISTOUT}"
+	LRIVIOS=$LRIVIOS
+	LRIVOUT=$LRIVOUT
+	POSTRIV=$POSTRIV
+        NPROC_RIV=$NPROC_RIV
+	RIVFORCINGS=$RIVFORCINGS
+	EOF
+
+[ PLUGIN_COMPUTE_INIT ]
+   if [ $RESDATE -eq $INIDATE ] ; then
+      if [ $RIVRESIN = TRIP_PREP.nc ] ; then
+       $CPRST ${RESTART}/RIV/$( SUBS $RIVRESGEN _DDDD_ ${RESDATE}) ${RIVRESOUT}
+       $TOOL/trip_change_date.sh $RESYEAR $RESMONTH $RESDAY $RESHOUR $RIVRESOUT > run_stdout 2>run_stderr
+       cat run_stdout > $RELDIR/last_stdo_datres_riv.lst
+       cat run_stderr >> $RELDIR/last_stdo_datres_riv.lst
+       mv ${RIVRESOUT} ${RESTART}/RIV/$( SUBS $RIVRESGEN _DDDD_ ${RESDATE})
+      fi
+   fi
+
+
+[ PLUGIN_COMPUTE_BEFORE ]
+   FTRIVOUT=${FTEXP}/rivdir.${YYMMDATE}
+   rm -fR $FTRIVOUT
+   ln -sf $DATA_RIV/* . &&   ln -sf ${RIVEXE} trip && echo "./trip $NPROC_RIV">> $RUNDIR/list_exec.txt
+   [ "$UPDNAMRIV" ] && $UPDNAMRIV ${RIVNAM} $YEAR $MONTH $DAY $NDAY
+
+
+[ PLUGIN_COMPUTE_AFTER_LATE ]
+
+   cp ${RIVNAM} $DIR_LISTING/$RESDATE/NAMRIV.${EXPID}.${YYMMDATE}
+
+   # mv trip diagnostics files after monthly average
+   if [ $LRIV -eq 1 ] ; then
+      LRIVSPINSAVE=1
+      [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && LRIVSPINSAVE=0
+      if [ $LRIVOUT -eq 1 ] && [ $LRIVIOS -eq 0 ] ; then
+         if [ $LRIVSPINSAVE -eq 1 ] ; then
+            mkdir -p $FTRIVOUT
+            rivoutfiles=$( $POSTRIV $EXPID $YYMMDATE $( date -d "$NEXTRUNDATE -1day"  '+%Y%m%d' ) )
+            if [ "$rivoutfiles" ] ; then for rivoutfile in $rivoutfiles ; do
+               TOPUT mv $rivoutfile $FTRIVOUT ${RIVOUTARCH} ${FTEXP}/ftputriv.${RUNDATE}
+            done; fi
+         else
+            touch ${FTEXP}/norivdiagspin.${YYMMDATE}
+            rm TRIP_DIAG_*.nc
+         fi
+      else
+         [ $LRIVIOS -eq 0 ] && rm TRIP_DIAG_*.nc
+      fi
+   fi
+
+[ PLUGIN_PUT_INIT ]
+   # Save output dir for River
+   if [ $LRIVOUT -eq 1 ] && [ -f ${FTEXP}/ftputriv.${RESDATE} ] ; then
+      EFPUT ${FTEXP}/ftputriv.${RESDATE} "" "" "$FTPUT"
+   fi
+
+
+[ PLUGIN_PUT_LOOP ]
+   if [ $LRIVOUT -eq 1 ] && [ $LRIVIOS -eq 0 ] ; then
+      if [ -d ${FTEXP}/rivdir.$YYMMDATE ] ; then
+        TO_ERASE=$TO_ERASE" "$(cd ${FTEXP}/rivdir.$YYMMDATE ; pwd)
+      elif [ -f ${FTEXP}/norivdiagspin.${YYMMDATE} ] ; then
+        TO_ERASE=$TO_ERASE" "${FTEXP}/norivdiagspin.${YYMMDATE}
+      else
+        OUT_PBS=$OUT_PBS" Trip"
+      fi
+   fi
+
