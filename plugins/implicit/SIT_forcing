@@ -20,12 +20,12 @@ You will basically only have to add in your ECLIS param_ file :
 "
 
 #################################################################################
-[ PLUGIN_INSTALL ] 
+[ PLUGIN_PREINSTALL ] 
 
 [ -z $FORSIT ] && echo "When using sit_forcing plugin, must provide SIT forcing filenames pattern (in FORSIT)" && err=1 
+
+[ PLUGIN_INSTALL ] 
 YEAR_SIT=${YEAR_SIT:-$YEAR_SST}
-
-
 cat <<EOF >> $RELEXP/$EXPID.conf
 
 # Variables used by plugin sit_forcing
@@ -35,63 +35,24 @@ EOF
 
 
 #################################################################################
-[ PLUGIN_FETCH_LOOP ]
-  if [ ${INTERNAL_LOOP} -eq 1 ] ; then
-    RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$PREVYEAR" "$PREVMONTH" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
-    RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$YEARP1" "$MONTHP1" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
-    RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$YEARP2" "$MONTHP2" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
-    RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$YEAR" "$MONTH" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
-  fi
-
 [ PLUGIN_FETCH ]
-  if [ ${INTERNAL_LOOP} -eq 0 ] ; then
-#MTOOL include files=cnrm-cm.date
-    # change JENDDATE to force a loop over 12 months, to be removed when SURFEX will read through XIOS
-    # its effect will be removed by the last call to cnrm-cm.date
-    JENDDATE=$( date -d "$RESDATE + 12month"  '+%Y%m%d' )
-    ENDDATE_1=$JENDDATE
-    i=0
-#MTOOL include files=cnrm-cm.loop_begin
-     RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT/" "$PREVYEAR" "$PREVMONTH" "${YEAR_SIT}" "ftfor"
-#MTOOL include files=cnrm-cm.loop_end
-     RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT/" "$YEAR" "$MONTH" "${YEAR_SIT}" "ftfor"
-     RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT/" "$YEARP1" "$MONTHP1" "${YEAR_SIT}" "ftfor"
-#MTOOL include files=cnrm-cm.date
-  fi
+#MTOOL include files=cnrm-cm.outloop_begin
+    RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$PREVYEAR" "$PREVMONTH" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
+#MTOOL include files=cnrm-cm.inloop_begin.12
+    RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$INYEAR" "$INMONTH" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
+#MTOOL include files=cnrm-cm.inloop_end
+    RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$INYEARP1" "$INMONTHP1" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
+    RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$INYEARP2" "$INMONTHP2" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
+#MTOOL include files=cnrm-cm.outloop_end
 
 
 [ PLUGIN_COMPUTE_BEFORE ]
   # Prepare SIT forcing files for updsst
   PATT="${FORCING_DIR}/SIT/"$(FILE_PATT $FORSIT)
-  if [ ${INTERNAL_LOOP} -eq 1 ] ; then
-#  OLD CASE
-    ln -sf $( FORCING "${PATT}" $PREVYEAR $PREVMONTH $YEAR_SIT ) SIT_PREC
-    ln -sf $( FORCING "${PATT}" $YEAR     $MONTH     $YEAR_SIT ) SIT
-    ln -sf $( FORCING "${PATT}" $YEARP1   $MONTHP1   $YEAR_SIT ) SIT_SUIV
-    ln -sf $( FORCING "${PATT}" $YEARP2   $MONTHP2   $YEAR_SIT ) SIT_SUIV2
-# NEW CASE
-    ln -sf $( FORCING "${PATT}" $PREVYEAR $PREVMONTH $YEAR_SIT ) SIT_00
-    ln -sf $( FORCING "${PATT}" $YEAR     $MONTH     $YEAR_SIT ) SIT_01
-    ln -sf $( FORCING "${PATT}" $YEARP1   $MONTHP1   $YEAR_SIT ) SIT_02
-    ln -sf $( FORCING "${PATT}" $YEARP2   $MONTHP2   $YEAR_SIT ) SIT_03
-# need to read 14 files in updclisfx but not used in the model
-    i=4
-    while [ $i -le 14 ] ; do
-      ln -sf $( FORCING "${PATT}" $YEARP2   $MONTHP2   $YEAR_SIT ) SIT_$( printf "%02d" $i )
-      i=$(( i + 1 ))
-    done
-  else
-#MTOOL include files=cnrm-cm.date
-    # change JENDDATE to force a loop over 12 months, to be removed when S
-    # its effect will be removed by the last call to cnrm-cm.dat
-    JENDDATE=$( date -d "$RESDATE + 12month"  '+%Y%m%d' )
-    ENDDATE_1=$JENDDATE
-    i=0
-#MTOOL include files=cnrm-cm.loop_begin
-    ln -sf $( FORCING "${PATT}" $PREVYEAR $PREVMONTH $YEAR_SIT ) SIT_$( printf "%02d" $i )
-    i=$(( i + 1 ))
-#MTOOL include files=cnrm-cm.loop_end
-    ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SIT ) SIT_$( printf "%02d" $i )
-    ln -sf $( FORCING "${PATT}" $YEARP1   $MONTHP1   $YEAR_SIT ) SIT_$( printf "%02d" $(( i+1 )) )
-  fi
-#MTOOL include files=cnrm-cm.date
+  i=0
+  ln -sf $( FORCING "${PATT}" $PREVYEAR $PREVMONTH $YEAR_SIT ) SIT_$( printf "%02d" $i )
+#MTOOL include files=cnrm-cm.inloop_begin.12
+  i=$(( i + 1 ))
+  ln -sf $( FORCING "${PATT}" $INYEAR $INMONTH $YEAR_SIT ) SIT_$( printf "%02d" $i )
+#MTOOL include files=cnrm-cm.inloop_end
+  ln -sf $( FORCING "${PATT}" $INYEARP1   $INMONTHP1   $YEAR_SIT ) SIT_$( printf "%02d" $(( i+1 )) )

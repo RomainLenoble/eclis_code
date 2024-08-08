@@ -312,7 +312,7 @@ fi
 # Ensures some cleaning consistently with the main scripts
 #-------------------------------------------------------------------------
 if [ $LOFF -eq 0 ]; then
-  if [ $INTERNAL_LOOP -eq 1 -a ${AT_END} -eq 0 -a $((10#${NEXTMONTH}%SAVE_PER)) -ne 1 -a $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -eq 0 ]
+  if [ $RUNDATE -lt $JENDDATE -a $((10#${NEXTMONTH}%SAVE_PER)) -ne 1 -a $SAVE_PER -ne 1 -a $RESTARTS_BUFFER_LENGTH -eq 0 ]
   then
     rm -f $RESTART/mbg/$(SUBM ${MBGRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "*" "\.tar\$" "" ) && \
     rm -f $RESTART/mbg/$(SUBM ${MBGRESGEN}  _DDDD_ ${YEAR}${MONTH}${DAY} _NUMPROC "")

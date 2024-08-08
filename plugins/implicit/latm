@@ -30,7 +30,7 @@
     # Names of restart inputs as expected by models
     ATMRESIN=${ATMRESIN:-ICMSH0123INIT}
     # Names of output restart as printed by models
-    ATMRESOUT=${ATMRESOUT:-ICMSH0123+_DDDD_}
+    ATMRESOUT=${ATMRESOUT:-ICMSH0123+_NNNN_}
     [ $ATMRESIN = $ATMRESOUT ] && err=1 && echo "Cannot have the same name for ATMRESIN and ATMRESOUT ($ATMRESIN)"
     # Names of output listings produced by models
     ATMLISTOUT=${ATMLISTOUT:-"NODE.001_01 ifs.stat"}
@@ -150,9 +150,9 @@ done
   for elt in ${LIST_FORUPDARP} ; do
       forcage=\$FOR$elt ; eval forcage=$forcage
       foryear=\$YEAR_${elt} ; eval foryear=$foryear
-      RECUPFORCING "$forcage" "$FORCING_DIR/${elt}" "$YEAR" "$MONTH" $foryear "ftfor"
+      RECUPFORCING "$forcage" "$FORCING_DIR/${elt}" "$INYEAR" "$INMONTH" $foryear "ftfor"
   done
-  RECUPFORCING "$BCOND" "$FORCING_DIR/BCOND" "$YEAR" "$MONTH" "${YEAR_BCD}" "ftfor"
+  RECUPFORCING "$BCOND" "$FORCING_DIR/BCOND" "$INYEAR" "$INMONTH" "${YEAR_BCD}" "ftfor"
 
 
 
@@ -189,25 +189,15 @@ done
        done
    }
 
-   if [ $INTERNAL_LOOP -eq 1 ] ; then
-       PATT="${FORCING_DIR}/BCOND/"$(FILE_PATT $BCOND) && cp $( FORCING "${PATT}" $YEAR $MONTH $YEAR_BCD ) Const.Clim
-       link_aerosols_ozone $YEAR $MONTH
-       $UPDCLIARP > stdo_updcliarp.lst 2>&1 || \
-       { cp stdo_updcliarp.lst $RELDIR/last_stdo_updcliarp.lst  ; $LS -l ; ERROR ;  }
-       cp stdo_updcliarp.lst $RELDIR/last_stdo_updcliarp.lst
-    else
-       PATT="${FORCING_DIR}/BCOND/"$(FILE_PATT $BCOND) && cp $( FORCING "${PATT}" $RESYEAR $RESMONTH $YEAR_BCD ) Const.Clim
-#MTOOL include files=cnrm-cm.loop_begin
-          link_aerosols_ozone $YEAR $MONTH
-          $UPDCLIARP > stdo_updcliarp.${YEAR}${MONTH}.lst 2>&1 || \
-          { cp stdo_updcliarp.${YEAR}${MONTH}.lst $RELDIR/last_stdo_updcliarp.lst  ; $LS -l ; ERROR ;  }
-          echo '\n $YEAR $MONTH' >> stdo_updcliarp.lst
-          cat stdo_updcliarp.${YEAR}${MONTH}.lst >> stdo_updcliarp.lst
-          cp ${ATMRESIN} AEROZO.${YEAR}${MONTH}
-#MTOOL include files=cnrm-cm.loop_end
-#MTOOL include files=cnrm-cm.loop_begin.0     # only really called in case of internal_loop=0
-       cp stdo_updcliarp.lst $RELDIR/last_stdo_updcliarp.lst
-    fi
+    PATT="${FORCING_DIR}/BCOND/"$(FILE_PATT $BCOND) && cp $( FORCING "${PATT}" $YEAR $MONTH $YEAR_BCD ) Const.Clim
+#MTOOL include files=cnrm-cm.inloop_begin
+    link_aerosols_ozone $INYEAR $INMONTH
+    $UPDCLIARP > stdo_updcliarp.${INYEAR}${INMONTH}.lst 2>&1 || \
+         { cp stdo_updcliarp.${INYEAR}${INMONTH}.lst [DIRREL]/last_stdo_updcliarp.lst  ; $LS -l ; ERROR ;  }
+    echo '\n $INYEAR $INMONTH' >> stdo_updcliarp.lst
+    cat stdo_updcliarp.${INYEAR}${INMONTH}.lst >> stdo_updcliarp.lst
+    cp ${ATMRESIN} AEROZO.${INYEAR}${INMONTH}
+#MTOOL include files=cnrm-cm.inloop_end
 
     # link executable
     ln -sf ${ATMEXE} arpege
@@ -216,14 +206,6 @@ done
 
 
 [ PLUGIN_COMPUTE_AFTER ]
-    # The output restart name is not standard according to general rules
-    # need to define ATMRES to provide an adequate default to the generic script 
-    NB_CHAR_WITHOUT_ECH=$(echo ${ATMRESOUT/_DDDD_/} | wc -m )
-    NB_CHAR_REAL=$(ls ${ATMRESOUT/_DDDD_/*[0-9]} |tail -1 | wc -m )
-    NB_DIGIT_RESTART=$(( $NB_CHAR_REAL - $NB_CHAR_WITHOUT_ECH ))
-    IECH_FORMAT="%0${NB_DIGIT_RESTART}d"
-    ATMRES=$( SUBS ${ATMRESOUT} _DDDD_ $(printf "${IECH_FORMAT}" ${NSTEP_ATM}) )
-
     # If all Arpege restart need to be saved, rename and save. Must copy in it some fields from
     # Surfex diagnostic files, if Surfex is ran and an executable (ASCEXE) is provided for that
     # Must include also the intput restart (-> arg13 to REDATE set to -1)
@@ -249,7 +231,7 @@ done
   if [ $SAVE_RESTART_PER = "m15" ] ; then
     cd ${FTEXP}/resdir.$YYMMDATE
       TOPUT noop $(SUBS $ATMRESGEN _DDDD_ $(printf "${IECH_FORMAT}" ${YEAR}${MONTH}15${HOUR}00 ) ) ""  \
-        $ATMRESARCH ${FTPUTOUT} $(SUBS $ATMRESGEN _DDDD_ $(printf "${IECH_FORMAT}" ${YEAR}${MONTH}15 ) ) )
+        $ATMRESARCH ${FTPUTOUT} $(SUBS $ATMRESGEN _DDDD_ $(printf "${IECH_FORMAT}" ${YEAR}${MONTH}15 ) )
    fi
   if [ $SAVE_RESTART_PER = "all" -a ${LTHROW_RESTARTS:-0} -eq 0 ] ; then
     cd ${FTEXP}/resdir.$YYMMDATE

@@ -1,0 +1,30 @@
+INRUNDATE=$RUNDATE
+INJENDDATE=$( date -d "$RUNDATE + 1year"  '+%Y%m%d' )
+
+INNMONTH=0
+while [ $INRUNDATE -lt $INJENDDATE -a $CRASHED -eq 0 ] ; do
+  INYEAR=$(  date -d "$INRUNDATE" "+%Y" )
+  INMONTH=$( date -d "$INRUNDATE" "+%m" )
+  INDAY=$(   date -d "$INRUNDATE" "+%d" )
+  INHOUR=$(  date -d "$INRUNDATE" "+%H" )
+  INMIN=$(   date -d "$INRUNDATE" "+%M" )
+  INYYMMDATE=${INYEAR}${INMONTH}
+  INNMONTH=$(( INNMONTH + 1 )) # count the number of months in the internal loop
+  
+  # NEXTRUNDATE is the initial date for the next run ex 19800101
+  # DATEF is the day before 19791231
+  NEXTINRUNDATE=$(  date -d "${INYEAR}${INMONTH}01 + 1month" '+%Y%m%d' )
+  NEXTINYEAR=$(  date -d "$NEXTINRUNDATE" '+%Y' )
+  NEXTINMONTH=$( date -d "$NEXTINRUNDATE" '+%m' )
+  NEXTINDAY=$(   date -d "$NEXTINRUNDATE" '+%d' )
+  # 
+  INPREVMONTH=$( date -d "${INYEAR}${INMONTH}01 - 1month" '+%m' )   
+  INPREVYEAR=$(  date -d "${INYEAR}${INMONTH}01 - 1month" '+%Y' )
+  # MONTHP1 is the next month , YEARP1 is its year. Values will differ
+  # from NEXTMONTH and NEXTYEAR at job end , if the job does not cover a full month ! 
+  INMONTHP1=$( date -d "${INYEAR}${INMONTH}01 + 1month" '+%m' )
+  INYEARP1=$(  date -d "${INYEAR}${INMONTH}01 + 1month" '+%Y' )
+  INMONTHP2=$( date -d "${INYEAR}${INMONTH}01 + 2month" '+%m' )
+  INYEARP2=$(  date -d "${INYEAR}${INMONTH}01 + 2month" '+%Y' )
+
+  INNDAY=$( NBDAY_MONTH $INYEAR $INMONTH $INDAY $LEAP)

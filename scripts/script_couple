@@ -38,6 +38,7 @@ cat >$JOB <<EOJ1
 #MTOOL set elaps_warn=$((ELAPS-2))
 #MTOOL set memfront=${MEMFRONT}
 #MTOOL set mem=${MEM}
+#MTOOL set nmonth_job=${NMONTH_JOB}
 # Specifying stack size is possible at IDRIS
 #MTOOL set stack=${STACK:-0.5gb}
 #MTOOL set queue=${QUEUE:-noqueue}
@@ -45,7 +46,6 @@ cat >$JOB <<EOJ1
 #MTOOL set other_account=${OTHER_ACCOUNT}
 #MTOOL set fequeue=${FEQUEUE:-ft}
 #MTOOL set skipstep1=${LSKIP_STEP1:-0}
-#MTOOL set internal_loop=${INTERNAL_LOOP:-1}
 # On some systems, on may wish to activate the Simultaneous Multi Threading or Hyperthreading (with "yes") :
 #MTOOL set smt=${HYPERTHREADING:-no}
 #MTOOL set archive_method=${ARCHIVE_METHOD:-ftput}
@@ -84,8 +84,8 @@ RESDATE=[DATE]
 # Last date to process in the whole experiment
 ENDDATE=[DATF]
 #
-INTERNAL_LOOP=[this:internal_loop]
 NPROCS=[this:nprocs]
+NMONTH_JOB=[this:nmonth_job]
 #
 set +vx
 #
@@ -161,10 +161,11 @@ mkdir -p ${FORCING_DIR} ;
 #
 # Three loops on months for plugins and to get forcing files
 #
-#MTOOL include files=cnrm-cm.loop_begin
+#MTOOL include files=cnrm-cm.outloop_begin
+#MTOOL include files=cnrm-cm.inloop_begin
 #MTOOL include files=FETCH_LOOP1,FETCH_LOOP
-
-#MTOOL include files=cnrm-cm.loop_end
+#MTOOL include files=cnrm-cm.inloop_end
+#MTOOL include files=cnrm-cm.outloop_end
 
 #MTOOL include files=FETCH
 cd $FTEXP
@@ -180,15 +181,17 @@ for comp in ${LIST_RESTART} ; do
       eval resgen=\$${comp}RESGEN
       restart=$( SUBS ${resgen} _DDDD_ ${RESDATE})
       cd $RESTART/$comp
-      [ "${resgen##*.}" == 'gz' ]  && gunzip $restart
-      [ "${resgen##*.}" == 'tar' ] && RECUPTAR_END $RESTART/$comp/$restart _NUMPROC
+      [ "${resgen##*.}" == "gz" ] && [ -s $restart ]  && gunzip $restart  # it happens that the restart is already unzipped 2nd test avoid a pb in this case
+      [ "${resgen##*.}" == "tar" ] && RECUPTAR_END $RESTART/$comp/$restart _NUMPROC
     fi
 done
 cd $FTEXP
 
-#MTOOL include files=cnrm-cm.loop_begin
+#MTOOL include files=cnrm-cm.outloop_begin
+#MTOOL include files=cnrm-cm.inloop_begin
 #MTOOL include files=FETCH_LOOP2
-#MTOOL include files=cnrm-cm.loop_end
+#MTOOL include files=cnrm-cm.inloop_end
+#MTOOL include files=cnrm-cm.outloop_end
 #MTOOL include files=FETCH_END
 
 
@@ -350,17 +353,18 @@ MODELSUM=0
 DRSUM=0
 
 #
-# LOOP on NMONTH
+# outer LOOP on COMPUTE_LENGTH time step
 #
-#MTOOL include files=cnrm-cm.loop_begin.[this:internal_loop]
+#MTOOL include files=cnrm-cm.outloop_begin
 
   rm -fr *
 
   # get all restarts
   for comp in ${LIST_RESTART} ; do
     # check if this restart is known for the start date
+    getrest=1
     [ $RESDATE -eq $INIDATE ] && [ "${LIST_RESTART_INST/$comp/}" == "${LIST_RESTART_INST}" ] && getrest=0
-    if [ ${getrest:-1} -eq 1 ] ; then
+    if [ ${getrest} -eq 1 ] ; then
       eval resgen=\$${comp}RESGEN resin=\$${comp}RESIN 
       if [ "${resgen##.}" == 'tar' ] ; then # loop on restarts
         regexp=\$${comp}_PROCN_REGEXP
@@ -450,36 +454,46 @@ DRSUM=0
     # Rename output restarts to generic names 
     # - at this stage (COMP)RES can have been defined through a specific plugin, otherwise transform basically (COMP)RESOUT for the date
     eval resout=\$${comp}RESOUT
-    resdef=$( SUBS ${resout}  _DDDD_ ${NEXTRUNDATE} )
-    eval nstep=\${NSTEP_${comp}}
-    resdef=$( SUBS ${resdef}  _NNNN_ $(printf "%08d" $nstep) )
-    eval res=\$${comp}RES
-    res=${res:-${resdef}}
-    # mv and note in archiving list 
-    eval resarch=\$${comp}RESARCH resgen=\$${comp}RESGEN
-    resname=$( SUBS ${resgen} _DDDD_ ${NEXTRUNDATE})
-    if [ "${resgen##*.}" == 'tar' ] ; then # loop on restarts
-        eval regexp=\$${comp}_PROCN_REGEXP resg=$(SUBM $resgen _DDDD_ ${NEXTRUNDATE} "\.tar\$" '')
+    if [ ! -z "$resout" ] ; then
+      eval resarch=\$${comp}RESARCH resgen=\$${comp}RESGEN
+      resoutname=$resout
+      resname=${resgen}
+      # test if _DDDD_ is present in resoutdef 
+      [ ! "${resoutname/_DDDD_/}" == "${resoutname}" ] && resoutname=$( SUBS ${resoutname}  _DDDD_ ${NEXTRUNDATE} )
+      [ ! "${resname/_DDDD_/}" == "${resname}" ] &&  resname=$( SUBS ${resname} _DDDD_ ${NEXTRUNDATE})
+      # test if _NNNN_ is present in resoutdef 
+      if [ ! "${resoutname/_NNNN_/}" == "${resoutname}" ]; then
+        eval nstep=\${NSTEP_${comp}}
+        NB_CHAR_WITHOUT_ECH=$(echo ${resoutname/_NNNN_/} | wc -m )
+        NB_CHAR_REAL=$(ls ${resoutname/_NNNN_/*[0-9]} |tail -1 | wc -m )
+        NB_DIGIT_RESTART=$(( $NB_CHAR_REAL - $NB_CHAR_WITHOUT_ECH ))
+        IECH_FORMAT="%0${NB_DIGIT_RESTART}d"
+        resoutname=$( SUBS ${resoutname}  _NNNN_ $(printf "${IECH_FORMAT}" $nstep) )
+      fi
+      eval res=\$${comp}RES
+      res=${res:-${resoutname}}
+      # mv and note in archiving list 
+      if [ "${resgen##*.}" == 'tar' ] ; then # loop on restarts
+        eval regexp=\$${comp}_PROCN_REGEXP resname=$(SUBM $resgen _DDDD_ ${NEXTRUNDATE} "\.tar\$" '')
         for f in $($LS $(SUBM $res _NUMPROC '_[0-9]*' )) ; do
-           mv $f $(restart_name $RESTART/$comp/$resg NUMPROC $f $regexp)
+           mv $f $(restart_name $RESTART/$comp/$resname NUMPROC $f $regexp)
         done
-        TOPUT noop $RESTART/$comp/${resg} "" $resarch ftputres.${RUNDATE}
-    elif [ "${resgen##*.}" == 'gz' ] ; then
-        TOPUT mv  ${res} $RESTART/$comp $resarch ftputres.${RUNDATE} ${resgen/.gz/}
-    else
-        TOPUT mv  ${res} $RESTART/$comp $resarch ftputres.${RUNDATE} ${resgen}
+        TOPUT noop $RESTART/$comp/${resname} "" $resarch ftputres.${RUNDATE}
+      else
+        TOPUT mv ${res} $RESTART/$comp $resarch ftputres.${RUNDATE} ${resname/.gz/}
+      fi
     fi
   done
   # Only save on cougar one out of $SAVE_PER restart files
-  if [ $((10#${NEXTMONTH}%SAVE_PER)) -eq 1 -o $SAVE_PER -eq 1 -o ${AT_END} -eq 1 ] ; then
+  if [ $((10#${NEXTMONTH}%SAVE_PER)) -eq 1 -o $SAVE_PER -eq 1 -o $NEXTRUNDATE -eq $ENDDATE_1 ] ; then
     cat ftputres.${RUNDATE} >> $FTEXP/ftputres.${RESDATE}
   fi
 
   #
   #
 #MTOOL include files=COMPUTE_AFTER_LATE
-  # End of loop on NMONTH
-#MTOOL include files=cnrm-cm.loop_end.[this:internal_loop]
+  # End of outer loop
+#MTOOL include files=cnrm-cm.outloop_end
 JENDDATEFF_RUN=$JENDDATEFF
 
 launch=3
@@ -631,14 +645,14 @@ fi     # case [ $ARCHIVING = DURING ]
 
 #
 OUT_PBS=""
-FTPUTOUT=${FTEXP}/ftputout.${RESDATE}
-cat /dev/null > ${FTPUTOUT}
+cat /dev/null > ftputout.${RESDATE}
 #
 TO_ERASE="" # List of directories which were correctly archived and can be erased
 #MTOOL include files=PUT_INIT
 
 
-#MTOOL include files=cnrm-cm.loop_begin.[this:internal_loop]
+#MTOOL include files=cnrm-cm.outloop_begin
+#MTOOL include files=cnrm-cm.inloop_begin
 #MTOOL include files=PUT_LOOP_EARLY
   #
 #MTOOL include files=PUT_LOOP
@@ -646,15 +660,16 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
   #
   if [ "$OUT_PBS" ] ; then
      CRASHED=1
-     OUT_PBS_DATE=$RUNDATE
+     OUT_PBS_DATE=$INRUNDATE
   fi
-#MTOOL include files=cnrm-cm.loop_end.[this:internal_loop]
+#MTOOL include files=cnrm-cm.inloop_end
+#MTOOL include files=cnrm-cm.outloop_end
 #MTOOL include files=PUT
 
 
 cd $FTEXP
 EFPUT ftputres.${RESDATE} no "" "$FTPUT"
-EFPUT ${FTPUTOUT} no "" "$FTPUT"
+EFPUT ftputout.${RESDATE} no "" "$FTPUT"
 
 # We may allow to keep outputs beyond first run by commenting out next line
 [ $KEEPFT -eq 1 ] && [ $RESDATE -gt $INIDATE ] && KEEPFT=0

@@ -75,7 +75,6 @@
         CPLRIVRESARCH=${CPLRIVRESARCH:-$CPLRESARCH}
     fi
     . $TOOL/run_functions.sh # not very clean but the following function is defined there
-    change_var_in_namelist $RELDIR/$CPLNAM JOBNAME $EXPID oasis # function stored in run_functions.sh
     [ $LATM -eq 1 ] && [ "$CPLATMREST" ] && LIST_RESTART_INST+=" CPLATM"
     [ $LLSM -eq 1 ] && [ "$CPLLSMREST" ] && LIST_RESTART_INST+=" CPLLSM"
     [ $LOCE -eq 1 ] && [ "$CPLOCEREST" ] && LIST_RESTART_INST+=" CPLOCE"
@@ -84,6 +83,7 @@
 
 [ PLUGIN_INSTALL ]
 
+    change_var_in_namelist $RELDIR/$CPLNAM JOBNAME $EXPID oasis # function stored in run_functions.sh
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# Coupler parameters

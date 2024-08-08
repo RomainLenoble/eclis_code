@@ -3,7 +3,7 @@ ENDMONTH=$( printf "%02d" $(( ${ENDDATE} % 10000 / 100)) )
 ENDDAY=$( printf "%02d" $(( ${ENDDATE} % 100 )) )
 #
 ENDDATE_1=$( date -d "${ENDDATE} + 1day" '+%Y%m%d' )
-JENDDATE=$( date -d "$RESDATE + ${NMONTH}month"  '+%Y%m%d' )
+JENDDATE=$( date -d "$RESDATE + ${NMONTH_JOB}month"  '+%Y%m%d' )
 [ $JENDDATE -gt ${ENDDATE_1} ] && JENDDATE=${ENDDATE_1}
 #
 # change relan defaults? indicate hours and minutes?

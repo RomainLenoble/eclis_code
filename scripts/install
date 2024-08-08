@@ -32,6 +32,18 @@ export PROJECT
 [ -n "$MACH_FORCING" ] && echo "MACH_FORCING is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the forcing have to be taken can now be indicated on the FORXXX entry, using the syntax FORXXX=machine:path_pattern" && err=1 && exit 1
 [ -n "$MACH_RESTART" ] && echo "MACH_RESTART is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the restarts have to be taken can now be indicated on the RESTXXX entry, using the syntax RESTXXX=machine:path_pattern" && err=1 && exit 1
 [ -n "$MACH_NAMELIST" ] && echo "MACH_NAMELIST is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the namelist have to be taken can now be indicated on the NAMXXXREF entry, using the syntax NAMXXX=REFmachine:path_pattern" && err=1 && exit 1
+# 
+# INTERNAL_LOOP is removed but for compatibility
+if [ -z "${INTERNAL_LOOP}" ] ; then
+  [ -z "${NMONTH_MODEL}" ] && echo "INTERNAL_LOOP specification is incompatible with NMONTH_MODEL specification, INTERNAL_LOOP is deprecated, it should be removed" && err=1 && exit 1
+  [ ${INTERNAL_LOOP} -eq 1 ] && NMONTH_MODEL=1
+  [ ${INTERNAL_LOOP} -eq 0 ] && NMONTH_MODEL=$NMONTH && NMONTH_JOB=$NMONTH
+fi
+NMONTH_MODEL=${NMONTH_MODEL:-1}
+NMONTH_JOB=${NMONTH_JOB:-1}
+[ -z "$NMONTH" ]  && NMONTH_JOB=$NMONTH
+[ $(( ${NMONTH_JOB} % ${NMONTH_MODEL} )) -ne 0 ] && echo "NMONTH_JOB (total number of job length) should be a multiple of NMONTH_MODEL (number of month for each model run)" && err=1 && exit 1
+
 
 if [ ${LDR:=0} -ne 0 ] ; then
   if [ -s ${IMPLICIT_PLUGINS_DIR}/activate_dr2xml ] ; then
@@ -65,7 +77,6 @@ rm -f ${asyncput_install_dir}/*
 
 RUNDIR=${RUNDIR:-$TMPDIR/eclis/${GROUP}/${EXPID}}/rundirs
 [[  "$*"  == *-ln* ]] && rm -f relance_${EXPID} && ln -sf $RELDIR relance_${EXPID}
-export INTERNAL_LOOP=${INTERNAL_LOOP:-1}
 
 
 # Diagnose active components from binaries/namelists/restarts/nprocs which are set
@@ -252,8 +263,8 @@ putfiles=${FTEXP}/putfiles
 > ${putfiles}
 
 LIST_RESTART+=${LIST_RESTART_INST}
-echo LIST_RESTART=${LIST_RESTART}
-echo LIST_RESTART_INST=${LIST_RESTART_INST}
+#echo LIST_RESTART=${LIST_RESTART}
+#echo LIST_RESTART_INST=${LIST_RESTART_INST}
 
 [ -z "$LIST_RESTART_INST" ]  && do_install_restarts=0
 if [ ${do_install_restarts} -eq 1 ] ; then

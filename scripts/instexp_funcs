@@ -105,7 +105,7 @@ instexp_process_plugins () {
     #
     plugins_dir=$RELDIR/plugins ; rm -fR $plugins_dir ; mkdir -p $plugins_dir
     prefix="PLUGIN_"
-    sections="PREINSTALL INSTALL INSTALL_BEFORE_GET FETCH_INIT FETCH FETCH_LOOP FETCH_LOOP1 FETCH_LOOP2 FETCH_END COMPUTE_EARLY_INIT COMPUTE_INIT COMPUTE_BEFORE COMPUTE_BEFORE_NO_INTERNAL_LOOP COMPUTE_AFTER COMPUTE_AFTER_LATE COMPUTE_END PUT_LOOP_INIT PUT_LOOP_EARLY PUT_LOOP PUT_INIT PUT "
+    sections="PREINSTALL INSTALL INSTALL_BEFORE_GET FETCH_INIT FETCH FETCH_LOOP FETCH_LOOP1 FETCH_LOOP2 FETCH_END COMPUTE_EARLY_INIT COMPUTE_INIT COMPUTE_BEFORE COMPUTE_AFTER COMPUTE_AFTER_LATE COMPUTE_END PUT_LOOP_INIT PUT_LOOP_EARLY PUT_LOOP PUT_INIT PUT "
     postpro_sections="POSTPRO_INSTALL POSTPRO_INIT POSTPRO_POST_INSTALL POSTPRO_GET POSTPRO_POST_CONCATENATE"
 
     for section in $sections ; do cat /dev/null > $plugins_dir/$section ; done
@@ -241,8 +241,7 @@ function create_his_file () {
     add_param $hisfile ELAPSFRONT ${ELAPSFRONT:-05:00:00} "Elapsed time requested for scalar steps"
     add_param $hisfile MEM       ${MEM:-240Gb} "Memory requested for vector/parallel steps"
     add_param $hisfile ELAPS     ${ELAPS:-04:00:00} "Elapsed time requested for vector/parallel steps"
-    add_param $hisfile NMONTH    ${NMONTH:-12} "Max number of months processed per job"
-    add_param $hisfile INTERNAL_LOOP ${INTERNAL_LOOP} "internal loop on month or unique model run for NMONTH"
+    add_param $hisfile NMONTH_JOB  ${NMONTH_JOB:-12} "Max number of months processed per job"
     add_param $hisfile QOS       ${QOS:-normal} "QoS for for slurm"
     add_param $hisfile ELAPS_AQC  ${ELAPS_AQC:-01:00:00} "Elapsed time requested for assemble and quality control"
     add_param $hisfile ELAPSFRONT_AQC    ${ELAPSFRONT_AQC:-05:00:00} "Elapsed time requested for assemble and quality control"
@@ -298,6 +297,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	RUNMAIL=$RUNMAIL
 	INIDATE=$INIDATE
 	INITIME=${INITIME:-0}
+	NMONTH_MODEL=${NMONTH_MODEL:-1}
 	LEAP=${LEAP:-1}
 	SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
 	LISTINGS="$LISTINGS"

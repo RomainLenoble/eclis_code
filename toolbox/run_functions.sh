@@ -16,32 +16,6 @@
 #
 
 
-# ===============================================================
-# -- To retrieve non local files from $ARCHIVE
-#  Test before if the file is not already on the local file system
-#  Also test if it exists as an un-compressed file (i.e. discarding .gz at end of filename)
-#
-  RECUP () {
-# ===== RECUP basename target_dir source_dir command_file [new_basename]
-   if [ $# -gt 4 ] ; then
-     filenew=$5
-   else
-     filenew=$1
-   fi
-   file_archive=$1
-   path_local=$2
-   path_archive=$3
-   file_get=$4
-   path_local=$(echo ${path_local} | sed s/'^\~\/'/"\~${USER}\/"/g)
-
-   if [ ! -s ${path_local}/$filenew -a ! -s ${path_local}/${filenew/.gz/} ] ; then
-     mkdir -p $(dirname ${path_local}/$filenew)
-     echo ${path_archive}/${file_archive} ${path_local}/$filenew >> ${file_get}
-   fi ; 
-}
-# ===============================================================
-# -- To retrieve non local files from $ARCHIVE
-#
   GETFOREIGN () {
 # ===== GETFOREIGN basename source_dir altsource_dir target_dir command_file [new_basename]
    file_archive=$1
@@ -1181,8 +1155,7 @@ fi
 # -- Either check that Surfex forcing files do exist or erase them
 do_forcing_fields () {
 # =============
-action=$1
-internal_loop=$2 ; shift
+action=$1  ; shift
 fields=$* # e.g. SST, SSS ...
 for field in $fields
 do
@@ -1192,15 +1165,11 @@ do
 	files=""
 	# Build input files 4-plet and test existence
         files=""
-        if [ $internal_loop -eq 1 ] ; then
-             files="${field}_PREC ${field} ${field}_SUIV  ${field}_SUIV2"
-        else
-          i=0
-          while [ $i -lt 14 ] ; do
+        i=0
+        while [ $i -lt $(( $nmonths + 2 )) ] ; do
             files=$files" "${field}_$( printf "%02d" $i)
             i=$(( i + 1 ))
-          done
-        fi
+        done
 	for f in $files ; do 
 	    if [ $action = check ] ; then 
 		if [ ! -f $f ] ; then 

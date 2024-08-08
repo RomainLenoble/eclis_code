@@ -20,7 +20,7 @@ You will basically only have to add in your ECLIS param_ file :
 "
 
 #################################################################################
-[ PLUGIN_INSTALL ]
+[ PLUGIN_PREINSTALL ]
 
 if [ $LATM -eq 1 -a $LCPL -eq 0 ] ; then
    [ -z $FORSST ] && echo "In forced mode, must provide SST forcing filenames pattern using FORSST" && err=1 
@@ -28,6 +28,7 @@ if [ $LATM -eq 1 -a $LCPL -eq 0 ] ; then
 fi
 [ -z $FORSST ] && echo "When using sst_forcing plugin, must provide SST forcing filenames pattern (in FORSST)" && err=1 
 
+[ PLUGIN_INSTALL ]
 cat <<EOF >> $RELEXP/$EXPID.conf
 
 # Variables used by plugin sst_forcing_plugin
@@ -37,65 +38,32 @@ EOF
 [ -z $FORSST ] && echo "dans plugin SST FORSST should be set"
 
 
-[ PLUGIN_FETCH_LOOP ]
-  if [ ${INTERNAL_LOOP} -eq 1 ] ; then
+# a cause de la restriction sur les 12 mois necessaires de toute façon a updclisfx 
+# on ne fait pas dans FETCH_LOOP ou la syntaxe aurait ete super simple ie les 4 liges suivante
+# RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$INPREVYEAR" "$INPREVMONTH" "${YEAR_SST}" "ftfor"
+# RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$INYEARP1" "$INMONTHP1" "${YEAR_SST}" "ftfor"
+# RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$INYEARP2" "$INMONTHP2" "${YEAR_SST}" "ftfor"
+# RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$INYEAR" "$INMONTH" "${YEAR_SST}" "ftfor"
+# on ecrit une boucle ad-hoc sur 12 mois!
+[ PLUGIN_FETCH ] # a cause de la restriction dur les 12 mois necessaires de toute façon a updclisfx
+    
+#MTOOL include files=cnrm-cm.outloop_begin
     RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$PREVYEAR" "$PREVMONTH" "${YEAR_SST}" "ftfor"
-    RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$YEARP1" "$MONTHP1" "${YEAR_SST}" "ftfor"
-    RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$YEARP2" "$MONTHP2" "${YEAR_SST}" "ftfor"
-    RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$YEAR" "$MONTH" "${YEAR_SST}" "ftfor"
-  fi
-
-[ PLUGIN_FETCH ]
-  if [ ${INTERNAL_LOOP} -eq 0 ] ; then
-#MTOOL include files=cnrm-cm.date
-    # change JENDDATE to force a loop over 12 months, to be removed when SURFEX will read through XIOS
-    # its effect will be removed by the last call to cnrm-cm.date
-    JENDDATE=$( date -d "$RESDATE + 12month"  '+%Y%m%d' )
-    ENDDATE_1=$JENDDATE
-    i=0
-#MTOOL include files=cnrm-cm.loop_begin
-     RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$PREVYEAR" "$PREVMONTH" "${YEAR_SST}" "ftfor"
-#MTOOL include files=cnrm-cm.loop_end
-     RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$YEAR" "$MONTH" "${YEAR_SST}" "ftfor"
-     RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$YEARP1" "$MONTHP1" "${YEAR_SST}" "ftfor"
-#MTOOL include files=cnrm-cm.date
-  fi
+#MTOOL include files=cnrm-cm.inloop_begin.12
+    RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$INYEAR" "$INMONTH" "${YEAR_SST}" "ftfor"
+#MTOOL include files=cnrm-cm.inloop_end
+    RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$INYEARP1" "$INMONTHP1" "${YEAR_SST}" "ftfor"
+    RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$INYEARP2" "$INMONTHP2" "${YEAR_SST}" "ftfor"
+#MTOOL include files=cnrm-cm.outloop_end
 
 
 [ PLUGIN_COMPUTE_BEFORE ]
   # Prepare SST forcing files for updcli
   PATT="${FORCING_DIR}/SST/"$(FILE_PATT $FORSST)
-  if [ ${INTERNAL_LOOP} -eq 1 ] ; then
-# 2 noms possibles attendus pas updclisfx, selon la version d'ARPEGE -> on link les 2 et comme ca c'est independant
-# car SST_SUIV, SST_PREC a supprimer a terme
-#  OLD CASE
-    ln -sf $( FORCING "${PATT}" $PREVYEAR $PREVMONTH $YEAR_SST ) SST_PREC
-    ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SST )         SST
-    ln -sf $( FORCING "${PATT}" $YEARP1   $MONTHP1   $YEAR_SST ) SST_SUIV
-    ln -sf $( FORCING "${PATT}" $YEARP2   $MONTHP2   $YEAR_SST ) SST_SUIV2
-# NEW CASE
-    ln -sf $( FORCING "${PATT}" $PREVYEAR $PREVMONTH $YEAR_SST ) SST_00
-    ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SST )         SST_01
-    ln -sf $( FORCING "${PATT}" $YEARP1   $MONTHP1   $YEAR_SST ) SST_02
-    ln -sf $( FORCING "${PATT}" $YEARP2   $MONTHP2   $YEAR_SST ) SST_03
-# need to read 14 files in updclisfx but not used in the model
-    i=4
-    while [ $i -le 14 ] ; do 
-      ln -sf $( FORCING "${PATT}" $YEARP2   $MONTHP2   $YEAR_SST ) SST_$( printf "%02d" $i )
-      i=$(( i + 1 ))
-    done
-  else
-#MTOOL include files=cnrm-cm.date
-    # change JENDDATE to force a loop over 12 months, to be removed when SURFEX will read through XIOS
-    # its effect will be removed by the last call to cnrm-cm.date
-    JENDDATE=$( date -d "$RESDATE + 12month"  '+%Y%m%d' )
-    ENDDATE_1=$JENDDATE
-    i=0
-#MTOOL include files=cnrm-cm.loop_begin
-    ln -sf $( FORCING "${PATT}" $PREVYEAR $PREVMONTH $YEAR_SST ) SST_$( printf "%02d" $i )
-    i=$(( i + 1 ))
-#MTOOL include files=cnrm-cm.loop_end
-    ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SST ) SST_$( printf "%02d" $i )
-    ln -sf $( FORCING "${PATT}" $YEARP1   $MONTHP1   $YEAR_SST ) SST_$( printf "%02d" $(( i+1 )) )
-  fi
-#MTOOL include files=cnrm-cm.date
+  i=0
+  ln -sf $( FORCING "$PATT" $PREVYEAR $PREVMONTH $YEAR_SST ) SST_$( printf "%02d" $i )
+#MTOOL include files=cnrm-cm.inloop_begin.12
+  i=$(( i + 1 ))
+  ln -sf $( FORCING "$PATT" $INYEAR $INMONTH $YEAR_SST ) SST_$( printf "%02d" $i )
+#MTOOL include files=cnrm-cm.inloop_end
+  ln -sf $( FORCING "$PATT" $INYEARP1   $INMONTHP1   $YEAR_SST ) SST_$( printf "%02d" $(( i+1 )) )

@@ -20,12 +20,12 @@ You will basically only have to add in your ECLIS param_ file :
 "
 
 #################################################################################
-[ PLUGIN_INSTALL ] 
+[ PLUGIN_PREINSTALL ]
 
 [ -z $FORSSS ] && echo "When using sss_forcing plugin, must provide SSS forcing filenames pattern (in FORSSS)" && err=1 
+
+[ PLUGIN_INSTALL ] 
 YEAR_SSS=${YEAR_SSS:-$YEAR_SST}
-
-
 cat <<EOF >> $RELEXP/$EXPID.conf
 
 # Variables used by plugin sss_forcing_plugin
@@ -35,60 +35,22 @@ EOF
 
 
 #################################################################################
-[ PLUGIN_FETCH_LOOP ]
-  if [ ${INTERNAL_LOOP} -eq 1 ] ; then
-    RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS" "$PREVYEAR" "$PREVMONTH" "${YEAR_SSS:-$YEAR_SST}" "ftfor"
-    RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS" "$YEARP1" "$MONTHP1" "${YEAR_SSS:-$YEAR_SST}" "ftfor"
-    RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS" "$YEARP2" "$MONTHP2" "${YEAR_SSS:-$YEAR_SST}" "ftfor"
-    RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS" "$YEAR" "$MONTH" "${YEAR_SSS:-$YEAR_SST}" "ftfor"
-  fi
-
 [ PLUGIN_FETCH ]
-  if [ ${INTERNAL_LOOP} -eq 0 ] ; then
-#MTOOL include files=cnrm-cm.date
-    JENDDATE=$( date -d "$RESDATE + 12month"  '+%Y%m%d' )
-    ENDDATE_1=$JENDDATE
-    i=0
-#MTOOL include files=cnrm-cm.loop_begin
-     RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS/" "$PREVYEAR" "$PREVMONTH" "${YEAR_SSS}" "ftfor"
-#MTOOL include files=cnrm-cm.loop_end
-     RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS/" "$YEAR" "$MONTH" "${YEAR_SSS}" "ftfor"
-     RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS/" "$YEARP1" "$MONTHP1" "${YEAR_SSS}" "ftfor"
-#MTOOL include files=cnrm-cm.date
-  fi
-
+#MTOOL include files=cnrm-cm.outloop_begin
+    RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS" "$PREVYEAR" "$PREVMONTH" "${YEAR_SSS:-$YEAR_SST}" "ftfor"
+#MTOOL include files=cnrm-cm.inloop_begin.12
+    RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS" "$INYEAR" "$INMONTH" "${YEAR_SSS:-$YEAR_SST}" "ftfor"
+#MTOOL include files=cnrm-cm.inloop_end
+    RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS" "$INYEARP1" "$INMONTHP1" "${YEAR_SSS:-$YEAR_SST}" "ftfor"
+    RECUPFORCING "$FORSSS" "${FORCING_DIR}/SSS" "$INYEARP2" "$INMONTHP2" "${YEAR_SSS:-$YEAR_SST}" "ftfor"
+#MTOOL include files=cnrm-cm.outloop_end
 
 [ PLUGIN_COMPUTE_BEFORE ]
   PATT="${FORCING_DIR}/SSS/"$(FILE_PATT $FORSSS)
-  # Prepare SSS forcing files for updsst
-  if [ ${INTERNAL_LOOP} -eq 1 ] ; then
-#  OLD CASE
-    ln -sf $( FORCING "${PATT}" $PREVYEAR $PREVMONTH $YEAR_SSS ) SSS_PREC
-    ln -sf $( FORCING "${PATT}" $YEAR     $MONTH     $YEAR_SSS ) SSS
-    ln -sf $( FORCING "${PATT}" $YEARP1   $MONTHP1   $YEAR_SSS ) SSS_SUIV
-    ln -sf $( FORCING "${PATT}" $YEARP2   $MONTHP2   $YEAR_SSS ) SSS_SUIV2
-# NEW CASE
-    ln -sf $( FORCING "${PATT}" $PREVYEAR $PREVMONTH $YEAR_SSS ) SSS_00
-    ln -sf $( FORCING "${PATT}" $YEAR     $MONTH     $YEAR_SSS ) SSS_01
-    ln -sf $( FORCING "${PATT}" $YEARP1   $MONTHP1   $YEAR_SSS ) SSS_02
-    ln -sf $( FORCING "${PATT}" $YEARP2   $MONTHP2   $YEAR_SSS ) SSS_03
-# need to read 14 files in updclisfx but not used in the model
-    i=4
-    while [ $i -le 14 ] ; do
-      ln -sf $( FORCING "${PATT}" $YEARP2   $MONTHP2   $YEAR_SSS ) SSS_$( printf "%02d" $i )
-      i=$(( i + 1 ))
-    done
-  else
-#MTOOL include files=cnrm-cm.date
-    # change JENDDATE to force a loop over 12 months, to be removed when S
-    # its effect will be removed by the last call to cnrm-cm.dat
-    JENDDATE=$( date -d "$RESDATE + 12month"  '+%Y%m%d' )
-    ENDDATE_1=$JENDDATE
-    i=0
-#MTOOL include files=cnrm-cm.loop_begin
-    ln -sf $( FORCING "${PATT}" $PREVYEAR     $PREVMONTH     $YEAR_SSS ) SSS_$( printf "%02d" $i )
-    i=$(( i + 1 ))
-#MTOOL include files=cnrm-cm.loop_end
-    ln -sf $( FORCING "${PATT}" $YEAR $MONTH $YEAR_SSS ) SSS_$( printf "%02d" $i )
-    ln -sf $( FORCING "${PATT}" $YEARP1   $MONTHP1   $YEAR_SSS ) SSS_$( printf "%02d" $(( i+1 )) )
-  fi#MTOOL include files=cnrm-cm.date
+  i=0
+  ln -sf $( FORCING "${PATT}" $PREVYEAR     $PREVMONTH     $YEAR_SSS ) SSS_$( printf "%02d" $i )
+#MTOOL include files=cnrm-cm.inloop_begin.12
+  i=$(( i + 1 ))
+  ln -sf $( FORCING "${PATT}" $INYEAR $INMONTH $YEAR_SSS ) SSS_$( printf "%02d" $i )
+#MTOOL include files=cnrm-cm.inloop_end
+  ln -sf $( FORCING "${PATT}" $INYEARP1   $INMONTHP1   $YEAR_SSS ) SSS_$( printf "%02d" $(( i+1 )) )

@@ -1,5 +1,4 @@
 RUNDATE=$RESDATE
-AT_END=0
 CRASHED=0
 # Need to test AT_END in case the model has crashed before JENDDATE to stop the loop before?
 while [ $RUNDATE -lt $JENDDATE -a $CRASHED -eq 0 ] ; do
@@ -12,12 +11,11 @@ while [ $RUNDATE -lt $JENDDATE -a $CRASHED -eq 0 ] ; do
   
   # NEXTRUNDATE is the initial date for the next run ex 19800101
   # DATEF is the day before 19791231
-  NEXTRUNDATE=$(  date -d "${YEAR}${MONTH}01 + 1month" '+%Y%m%d' )
+  NEXTRUNDATE=$(  date -d "${YEAR}${MONTH}01 + ${NMONTH_MODEL}month" '+%Y%m%d' )
   [ ${NEXTRUNDATE} -gt ${ENDDATE_1} ] && NEXTRUNDATE=${ENDDATE_1}
   NEXTYEAR=$(  date -d "$NEXTRUNDATE" '+%Y' )
   NEXTMONTH=$( date -d "$NEXTRUNDATE" '+%m' )
   NEXTDAY=$(   date -d "$NEXTRUNDATE" '+%d' )
-  [ $NEXTRUNDATE -eq ${ENDDATE_1} ] && AT_END=1
   # 
   PREVMONTH=$( date -d "${YEAR}${MONTH}01 - 1month" '+%m' )   
   PREVYEAR=$(  date -d "${YEAR}${MONTH}01 - 1month" '+%Y' )
@@ -27,9 +25,8 @@ while [ $RUNDATE -lt $JENDDATE -a $CRASHED -eq 0 ] ; do
   YEARP1=$(  date -d "${YEAR}${MONTH}01 + 1month" '+%Y' )
   MONTHP2=$( date -d "${YEAR}${MONTH}01 + 2month" '+%m' )
   YEARP2=$(  date -d "${YEAR}${MONTH}01 + 2month" '+%Y' )
-
-  if [ $AT_END -eq 0 ] ; then
-     NDAY=$( NBDAY_MONTH $YEAR $MONTH $DAY $LEAP)
-  else
-     NDAY=$((10#$ENDDAY - 10#$DAY + 1))
+  NDAY=$(( ($(date -d "$NEXTRUNDATE" +%s) - $(date -d "$RUNDATE" +%s)) / 86400 ))
+  if [ $LEAP -eq 0 ] ; then
+    NLEAP=$(nb_leap $RUNDATE $NEXTRUNDATE )
+    NDAY=$(( NDAY - NLEAP ))
   fi

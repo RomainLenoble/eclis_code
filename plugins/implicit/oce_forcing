@@ -119,13 +119,9 @@ EOF
      eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} for=\$FOR${forname}
      if [ "$forgen" ] ; then 
        [ $LINTERP_FORCING -eq 1  ] && ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $PREVYEAR $PREVMONTH) 
-       if [ ${INTERNAL_LOOP} -eq 1 ] ; then
-         ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $YEAR $MONTH)
-       else 
-#MTOOL include files=cnrm-cm.loop_begin
-         ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $YEAR $MONTH) 
-#MTOOL include files=cnrm-cm.loop_end
-       fi
+#MTOOL include files=cnrm-cm.inloop_begin
+         ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $INYEAR $INMONTH) 
+#MTOOL include files=cnrm-cm.inloop_end
        [ $LINTERP_FORCING -eq 1  ] && ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $YEARP1   $MONTHP1  ) 
      fi
   done

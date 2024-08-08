@@ -53,15 +53,10 @@ fi
 # Prepare CO2ANTH forcing files for updwgt
 if [ ${YEAR_CO2ANTH} != "no" ]
 then
-    if [ $INTERNAL_LOOP -eq 1 ] ; then
-        ln -sf $( FORCING "${FORCING_DIR}/CO2/"$(FILE_PATT $FORCO2ANTH) $YEAR $MONTH ${YEAR_CO2ANTH:-$YEAR_SST} ) CO2
+#MTOOL include files=cnrm-cm.inloop_begin
+        ln -sf $( FORCING "${FORCING_DIR}/CO2/"$(FILE_PATT $FORCO2ANTH) $INYEAR     $INMONTH     ${YEAR_CO2ANTH:-$YEAR_SST} ) CO2
         ! readlink -e CO2 && ERROR
-    else
-#MTOOL include files=cnrm-cm.loop_begin
-        ln -sf $( FORCING ${FORCO2ANTH_LOC} $YEAR     $MONTH     ${YEAR_CO2ANTH:-$YEAR_SST} ) CO2
-        ! readlink -e CO2 && ERROR
-#MTOOL include files=cnrm-cm.loop_end
-    fi
+#MTOOL include files=cnrm-cm.inloop_end
 fi
 ##
 ##

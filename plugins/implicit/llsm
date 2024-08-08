@@ -117,7 +117,7 @@ fi
 
 
 [ PLUGIN_COMPUTE_INIT ]
-if [ $RESDATE -eq $INIDATE ] ; then
+  if [ $RESDATE -eq $INIDATE ] ; then
      Restart=${RESTART}/SFX/$( SUBS $SFXRESGEN _DDDD_ ${RESDATE})
      Restart=${Restart/.gz/}
      ${DATSFXRES} $RESYEAR $RESMONTH $RESDAY $RESHOUR $Restart > stdo_datres_sfx.lst 2>&1
@@ -125,7 +125,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
         echo ERROR ; cat stdo_datres_sfx.lst ; $LS -l ; ERROR
      fi
      cp stdo_datres_sfx.lst $RELDIR/last_stdo_datres_sfx.lst
-fi
+  fi
 
 [ PLUGIN_COMPUTE_BEFORE ]
   FTSFXOUT=${FTEXP}/sfxdir.${YYMMDATE}
@@ -140,22 +140,19 @@ fi
   #    special executable file
   #### AV lines to be cleaned????
   if [ ! -z "$UPDCLISFX" ] ; then
-       do_forcing_fields check $INTERNAL_LOOP SST SIC SIT SSS WG || ERROR
+       do_forcing_fields check ${INNMONTH} SST SIC SIT SSS WG || ERROR
        echo $YEAR $MONTH $DAY $HOUR > datres_sfx.txt
        $UPDCLISFX > stdo_updclisfx.lst 2>&1 || \
         { echo ERROR ; cp stdo_updclisfx.lst $RELDIR/last_stdo_updclisfx.lst  ; $LS -l ; ERROR ;  }
        cp stdo_updclisfx.lst $RELDIR/last_stdo_updclisfx.lst
-       do_forcing_fields erase $INTERNAL_LOOP SST SIC SIT SSS WG
+       do_forcing_fields erase ${INNMONTH} SST SIC SIT SSS WG
   fi
 
 
 [ PLUGIN_COMPUTE_AFTER ]
 
 [ PLUGIN_COMPUTE_AFTER_LATE ]
-  # plutot que de definir IECH_FORMAT dans le fichier param, on apprend de la forme des fichiers produits
-  SFXRES=$( SUBS ${SFXRESOUT} _DDDD_ $(printf "${IECH_FORMAT}" ${NSTEP_ATM}) )
   mv -f ${SFXRESIN} ${SFXRESIN}.init
-  cp ${SFXRES} ${SFXRESIN}
 
   #
   # Rename and mv surfex output files and namelist
