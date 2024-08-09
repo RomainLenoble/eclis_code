@@ -179,10 +179,10 @@
    ndigit=${7:-4}
    if [[ ! -z "$RNAME" ]] ; then
        RFILENAME=${RNAME#*"?"}
-       if [[ $1 != *.tar ]] ; then
-          RECUP "${RFILENAME}" "${RFTDIR}" "${file_get}" "$RESTART_MODEL_NAME" "cp"
-       else
+       if [ "${1##*.}" == "tar" ] ; then
           RECUPTAR "${RFILENAME}" "${RFTDIR}" "${file_get}" "${substring}" "${nmax}" "$RESTART_MODEL_NAME" "cp" "${ndigit}"
+       else
+          RECUP "${RFILENAME}" "${RFTDIR}" "${file_get}" "$RESTART_MODEL_NAME" "cp"
        fi
    fi
   }
@@ -206,10 +206,12 @@
    nmax=${5/_/}
    target_file=${6:-"_unchanged_"}
    action=${7:-"ln -sf"}
-   ndigit=${7:-4}
+   ndigit=${8:-4}
 
-   if [[ ${filename} != *.tar ]] ; then # Non-tar file, standard case
-       RECUP ${filename} ${local_path} ${file_get} ${file_new} ${action}
+   
+
+   if [ "${filename##*.}" != "tar" ] ; then # Non-tar file, standard case
+       RECUP ${filename} ${local_path} ${file_cmd_ftserv} ${target_file} ${action}
    else
        # repetition du debut de RECUP
        if [[ "${target_file}"  == _unchanged_ ]] ; then
@@ -220,11 +222,13 @@
        fi
        origin_tarfile=$(SUBS ${filename} ${substring} "")
        target_tarfile=$(SUBS ${target_file} ${substring} "")
+       echo "target_filename"${target_tarfile}
        typeset i=0
-       typeset missing=0
+       typeset missing=1
        typeset missing_unique=1
        if [ ! -s ${target_tarfile} ] ; then
 	   # check if all component files do exist
+           missing=0
 	   while [ $i -lt $nmax -a $missing -eq 0 ] ; do
 	       [ ! -s ${local_path}/$(SUBM $(basename ${target_tarfile}) $substring "_"$(printf "%0${ndigit}d" $((10#$i))) "\.tar\$" "" ) ] && \
 		   missing=1
@@ -232,7 +236,9 @@
 	   done
 	   # Check also for the case of a single file in the tar file
 	   [ -s ${local_path}/$(SUBM $(basename ${origin_tarfile}) $substring "" "\.tar\$" "" ) ] && missing_unique=0
-	   [ $missing -eq 1 ] && [ $missing_unique -eq 1 ] && RECUP ${filename} ${local_path} ${file_get} ${file_new} ${action}
+       fi
+       if [ $missing_unique -eq 0 ] || [ $missing -eq 1 ] ; then
+          RECUP ${origin_tarfile} ${local_path} ${file_cmd_ftserv} ${target_tarfile} ${action}
        fi
    fi
    return 0

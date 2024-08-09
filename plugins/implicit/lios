@@ -79,9 +79,10 @@
                 echo "you may shunt this test by setting LIOXRISKY to 1 "&& err=1
               fi
           fi
-	  if [ $(( IOXSAVEPER % NMONTH )) -ne 0 ] ; then
-	     echo "Note : when IOXSAVEPER ($IOXSAVEPER)is not a multiple of NMONTH ($NMONTH), you may end up with headaches when restarting a simulation"
-	  fi
+          # les lignes usivantes ne passent pas, trop tot?
+	  #if [ $(( IOXSAVEPER % ${NMONTH_JOB} )) -ne 0 ] ; then
+	  #   echo "Note : when IOXSAVEPER ($IOXSAVEPER)is not a multiple of NMONTH_JOB ($NMONTH_JOB), you may end up with headaches when restarting a simulation"
+	  #fi 
        fi
        rm -f $RELDIR/iox_backups
        echo "00000000" > $RELDIR/iox_backups
@@ -199,7 +200,7 @@ fi
          if [[ $f == *xml ]] ; then
            sed -e "s%@IOXDIR@%$IOXOUTDIR\/%g" -e "s/@EXPID@/$EXPID/g" $forig > $f
          else ln -sf $forig . ; fi
-         cp $f last_$f
+         cp $f $RELDIR/last_$f
       fi
   done
   [ $NPROC_IOS -ne 0 ] && ln -sf ${IOSEXE} ionemo && echo "./ionemo $NPROC_IOS">> $RUNDIR/list_exec.txt

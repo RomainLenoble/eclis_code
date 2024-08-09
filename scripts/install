@@ -28,21 +28,22 @@ TOOL=${TOOL:-$ECLIS/toolbox}
 export PROJECT
 #set -v
 
+
 # Non noncompatible keys tested to avoid misunderstanding
 [ -n "$MACH_FORCING" ] && echo "MACH_FORCING is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the forcing have to be taken can now be indicated on the FORXXX entry, using the syntax FORXXX=machine:path_pattern" && err=1 && exit 1
 [ -n "$MACH_RESTART" ] && echo "MACH_RESTART is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the restarts have to be taken can now be indicated on the RESTXXX entry, using the syntax RESTXXX=machine:path_pattern" && err=1 && exit 1
 [ -n "$MACH_NAMELIST" ] && echo "MACH_NAMELIST is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the namelist have to be taken can now be indicated on the NAMXXXREF entry, using the syntax NAMXXX=REFmachine:path_pattern" && err=1 && exit 1
 # 
 # INTERNAL_LOOP is removed but for compatibility
-if [ -z "${INTERNAL_LOOP}" ] ; then
-  [ -z "${NMONTH_MODEL}" ] && echo "INTERNAL_LOOP specification is incompatible with NMONTH_MODEL specification, INTERNAL_LOOP is deprecated, it should be removed" && err=1 && exit 1
+if [ ! -z "${INTERNAL_LOOP}" ] ; then
+  [ ! -z "${NMONTH_MODEL}" ] && echo "INTERNAL_LOOP specification is incompatible with NMONTH_MODEL specification, INTERNAL_LOOP is deprecated, it should be removed" && err=1 && exit 1
   [ ${INTERNAL_LOOP} -eq 1 ] && NMONTH_MODEL=1
   [ ${INTERNAL_LOOP} -eq 0 ] && NMONTH_MODEL=$NMONTH && NMONTH_JOB=$NMONTH
 fi
 NMONTH_MODEL=${NMONTH_MODEL:-1}
-NMONTH_JOB=${NMONTH_JOB:-1}
-[ -z "$NMONTH" ]  && NMONTH_JOB=$NMONTH
-[ $(( ${NMONTH_JOB} % ${NMONTH_MODEL} )) -ne 0 ] && echo "NMONTH_JOB (total number of job length) should be a multiple of NMONTH_MODEL (number of month for each model run)" && err=1 && exit 1
+NMONTH_JOB=${NMONTH_JOB:-$NMONTH_MODEL}
+[ ! -z "$NMONTH" ]  && NMONTH_JOB=$NMONTH
+[ ${NMONTH_JOB} -gt ${NMONTH_MODEL} ] && [ $(( ${NMONTH_JOB} % ${NMONTH_MODEL} )) -ne 0 ] && echo "NMONTH_JOB (total number of job length) should be a multiple of NMONTH_MODEL (number of month for each model run)" && err=1 && exit 1
 
 
 if [ ${LDR:=0} -ne 0 ] ; then
@@ -104,14 +105,13 @@ LRIV=${LRIV:-0}; LCPL=${LCPL:-0}
 # Do not run SeaIce model alone, except if requested
 [ $LOCE -eq 0 ] && LICE=${LICE:-0}
 
-
 if [ $LATM -eq 1 ] ; then # Should analyze its namelist now
     # Default atmospheric binary does include the Land Surface Model
     LLSM=${LLSM:-1};
     if [ -s ${IMPLICIT_PLUGINS_DIR}/latm ] ; then
-       PLUGINS+=" $IMPLICIT_PLUGINS_DIR/latm"
+       PLUGINSIMP+=" $IMPLICIT_PLUGINS_DIR/latm"
     else
-       PLUGINS+=" implicit/latm"
+       PLUGINSIMP+=" implicit/latm"
     fi
 else
     # Default run without atmosphere does not include Land Surface Model
@@ -120,46 +120,46 @@ fi
 
 if [ $LLSM -eq 1 ] ; then
     if [ -s ${IMPLICIT_PLUGINS_DIR}/llsm ] ; then
-       PLUGINS+=" $IMPLICIT_PLUGINS_DIR/llsm"
+       PLUGINSIMP+=" $IMPLICIT_PLUGINS_DIR/llsm"
     else
-       PLUGINS+=" implicit/llsm"
+       PLUGINSIMP+=" implicit/llsm"
     fi
 fi
 if [ $LOCE -eq 1 ] ; then
     if [ -s ${IMPLICIT_PLUGINS_DIR}/loce ] ; then
-       PLUGINS+=" $IMPLICIT_PLUGINS_DIR/loce"
+       PLUGINSIMP+=" $IMPLICIT_PLUGINS_DIR/loce"
     else
-       PLUGINS+=" implicit/loce"
+       PLUGINSIMP+=" implicit/loce"
     fi
 fi
 if [ $LICE -eq 1 ] ; then
     if [ -s ${IMPLICIT_PLUGINS_DIR}/lice ] ; then
-       PLUGINS+=" $IMPLICIT_PLUGINS_DIR/lice"
+       PLUGINSIMP+=" $IMPLICIT_PLUGINS_DIR/lice"
     else
-       PLUGINS+=" implicit/lice"
+       PLUGINSIMP+=" implicit/lice"
     fi
 fi
 if [ $LRIV -eq 1 ] ; then
     if [ -s ${IMPLICIT_PLUGINS_DIR}/lriv ] ; then
-       PLUGINS+=" $IMPLICIT_PLUGINS_DIR/lriv"
+       PLUGINSIMP+=" $IMPLICIT_PLUGINS_DIR/lriv"
     else
-       PLUGINS+=" implicit/lriv"
+       PLUGINSIMP+=" implicit/lriv"
     fi
 fi
 if [ $LCPL -eq 1 ] ; then
     if [ -s ${IMPLICIT_PLUGINS_DIR}/lriv ] ; then
-       PLUGINS+=" $IMPLICIT_PLUGINS_DIR/lcpl"
+       PLUGINSIMP+=" $IMPLICIT_PLUGINS_DIR/lcpl"
     else
-       PLUGINS+=" implicit/lcpl"
+       PLUGINSIMP+=" implicit/lcpl"
     fi
 fi
 #
 LIOS=${LIOS:-1} 
 if [ $LIOS -eq 1 ] ; then
     if [ -s ${IMPLICIT_PLUGINS_DIR}/lriv ] ; then
-       PLUGINS+=" $IMPLICIT_PLUGINS_DIR/lios"
+       PLUGINSIMP+=" $IMPLICIT_PLUGINS_DIR/lios"
     else
-       PLUGINS+=" implicit/lios"
+       PLUGINSIMP+=" implicit/lios"
     fi
 fi
 
@@ -174,13 +174,14 @@ do_install_restarts=${do_install_restarts:-1}
 #    that is why it is set before the others
 # the dependency should not be necessary anymore once these forcing are read directly by SURFEX through XIOS
 for field in SST SIC SIT SSS ; do
-    eval var=FOR$field ; eval val=\$$var ;  [ $val ] && PLUGINS="implicit/"${field}"_forcing "$PLUGINS
+    eval var=FOR$field ; eval val=\$$var ;  [ $val ] && PLUGINSIMP="implicit/"${field}"_forcing "$PLUGINSIMP
 done
 
-[ -n "$FORATM" ] &&  PLUGINS+=" implicit/lsm_forcing"
-[ -n "$OCEFORCINGS" ] && PLUGINS+=" implicit/oce_forcing"
+[ -n "$FORATM" ] &&  PLUGINSIMP+=" implicit/lsm_forcing"
+[ -n "$OCEFORCINGS" ] && PLUGINSIMP+=" implicit/oce_forcing"
 #
 #
+PLUGINS=$PLUGINSIMP" "$PLUGINS # Put user defined plugons after implicit so that user define plugins can user implicit plugins variables
 echo " ******  Activated plugins list : ******"
 for plug in $PLUGINS ; do echo "    "$plug ; done
 echo " "
@@ -263,8 +264,8 @@ putfiles=${FTEXP}/putfiles
 > ${putfiles}
 
 LIST_RESTART+=${LIST_RESTART_INST}
-#echo LIST_RESTART=${LIST_RESTART}
-#echo LIST_RESTART_INST=${LIST_RESTART_INST}
+echo LIST_RESTART=${LIST_RESTART}
+echo LIST_RESTART_INST=${LIST_RESTART_INST}
 
 [ -z "$LIST_RESTART_INST" ]  && do_install_restarts=0
 if [ ${do_install_restarts} -eq 1 ] ; then
@@ -287,7 +288,7 @@ if [ ${do_install_restarts} -eq 1 ] ; then
       suffix="${restname##*.}"
       # we assume this is a standard file, let's get the file and use restnamegen without the suffix
       [ "$suffix" != "$suffixgen" ] &&  [ "$suffixgen" == "gz" -o "$suffixgen" == "tar" ] && \
-         [ "$suffix" != "gz" -a  "$suffix" != "tar" ] && restgen=${restgen%%.*}
+         [ "$suffix" != "gz" -a  "$suffix" != "tar" ] && restgen=${restgen%.*}
       RECUPRESTART "$restname" "$RESTART/$comp" "$restgen" "getrest"
     }
 
@@ -371,7 +372,7 @@ if [ ${do_install_restarts} -eq 1 ] ; then
     [ $err -ne 0 ] && exit 1
 
 #
-#    echo " ****** Preparing the copy of restarts to $ARCHIVE (renamed with $EXPID and $INIDATE) "
+    echo " ****** Preparing the copy of restarts to $ARCHIVE (renamed with $EXPID and $INIDATE) "
 #
 # restart processing and archiving
     for comp in ${LIST_RESTART_INST} ; do

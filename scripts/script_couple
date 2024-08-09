@@ -144,8 +144,7 @@ mkdir -p $RESTART ;
 cd $RESTART ;
 for comp in ${LIST_RESTART} ; do
     # check if this restart is known at install stage for the start date
-    [ $RESDATE -eq $INIDATE ] && [ "${LIST_RESTART_INST/$comp/}" == "${LIST_RESTART_INST}" ] && getrest=0
-    if [ ${getrest:-1} -eq 1 ] ; then
+    if [ $RESDATE -ne $INIDATE ] || echo "${LIST_RESTART_INST}" |grep -qw  $comp ; then
       eval resarch=\$${comp}RESARCH resgen=\$${comp}RESGEN nproc=\${NPROC_${comp}}
       RECUPRESTART "${ARCHIVE}:${resarch}/$( SUBS ${resgen} _DDDD_ ${RESDATE} )" "${RESTART}/$comp" "$( SUBS ${resgen} _DDDD_ ${RESDATE} )" "ftres" "_NUMPROC" "_$nproc"
     else
@@ -176,8 +175,7 @@ EFGET ftfor
 #
 for comp in ${LIST_RESTART} ; do
     # check if this restart is known at install stage for the start date
-    [ $RESDATE -eq $INIDATE ] && [ "${LIST_RESTART_INST/$comp/}" == "${LIST_RESTART_INST}" ] && getrest=0
-    if [ ${getrest:-1} -eq 1 ] ; then
+    if [ $RESDATE -ne $INIDATE ] || echo "${LIST_RESTART_INST}" |grep -qw  $comp ; then
       eval resgen=\$${comp}RESGEN
       restart=$( SUBS ${resgen} _DDDD_ ${RESDATE})
       cd $RESTART/$comp
@@ -362,17 +360,15 @@ DRSUM=0
   # get all restarts
   for comp in ${LIST_RESTART} ; do
     # check if this restart is known for the start date
-    getrest=1
-    [ $RESDATE -eq $INIDATE ] && [ "${LIST_RESTART_INST/$comp/}" == "${LIST_RESTART_INST}" ] && getrest=0
-    if [ ${getrest} -eq 1 ] ; then
+    if [ $RUNDATE -ne $INIDATE ] || echo "${LIST_RESTART_INST}" |grep -qw  $comp ; then
       eval resgen=\$${comp}RESGEN resin=\$${comp}RESIN 
-      if [ "${resgen##.}" == 'tar' ] ; then # loop on restarts
-        regexp=\$${comp}_PROCN_REGEXP
+      if [ "${resgen##*.}" == "tar" ] ; then # loop on restarts
+        eval regexp=\$${comp}_PROCN_REGEXP
         for f in $($LS $RESTART/$comp/$(SUBM ${resgen} _DDDD_ $RUNDATE _NUMPROC "*" "\.tar\$" "")) ; do
-           $CPRST $f $(restart_name $resin NUMPROC $f "$regexp")
+           $CPRST $f $(restart_name $resin NUMPROC $f $regexp )
         done
       else
-        restart=$( SUBS ${resgen} _DDDD_ ${RESDATE})
+        restart=$( SUBS ${resgen} _DDDD_ ${RUNDATE})
         # in case it is a gzip file
         restart=${restart/.gz/}
         $CPRST $RESTART/$comp/$restart $resin
@@ -464,8 +460,15 @@ DRSUM=0
       # test if _NNNN_ is present in resoutdef 
       if [ ! "${resoutname/_NNNN_/}" == "${resoutname}" ]; then
         eval nstep=\${NSTEP_${comp}}
-        NB_CHAR_WITHOUT_ECH=$(echo ${resoutname/_NNNN_/} | wc -m )
-        NB_CHAR_REAL=$(ls ${resoutname/_NNNN_/*[0-9]} |tail -1 | wc -m )
+        resoutnametest=$resoutname
+        if [ ! "${resoutname/NUMPROC/}" == "${resoutname}" ]  ; then
+           # Complex case, when both NNNN and NUMPROC are present in the restart file name
+           f0=$($LS $(SUBM $resoutnametest _NUMPROC '_[0-9]*' _NNNN_ '[0-9]*') |head -1)
+           eval regexp=\$${comp}_PROCN_REGEXP
+           resoutnametest=$(restart_name $resoutname NUMPROC $f0 $regexp)
+        fi
+        NB_CHAR_WITHOUT_ECH=$(echo ${resoutnametest/_NNNN_/} | wc -m )
+        NB_CHAR_REAL=$(ls ${resoutnametest/_NNNN_/*[0-9]} |tail -1 | wc -m )
         NB_DIGIT_RESTART=$(( $NB_CHAR_REAL - $NB_CHAR_WITHOUT_ECH ))
         IECH_FORMAT="%0${NB_DIGIT_RESTART}d"
         resoutname=$( SUBS ${resoutname}  _NNNN_ $(printf "${IECH_FORMAT}" $nstep) )
@@ -473,7 +476,7 @@ DRSUM=0
       eval res=\$${comp}RES
       res=${res:-${resoutname}}
       # mv and note in archiving list 
-      if [ "${resgen##*.}" == 'tar' ] ; then # loop on restarts
+      if [ "${resgen##*.}" == "tar" ] ; then # loop on restarts
         eval regexp=\$${comp}_PROCN_REGEXP resname=$(SUBM $resgen _DDDD_ ${NEXTRUNDATE} "\.tar\$" '')
         for f in $($LS $(SUBM $res _NUMPROC '_[0-9]*' )) ; do
            mv $f $(restart_name $RESTART/$comp/$resname NUMPROC $f $regexp)

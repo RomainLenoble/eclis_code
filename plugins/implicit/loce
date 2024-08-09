@@ -1,6 +1,5 @@
 [ PLUGIN_PREINSTALL ]
     [ -z $NPROC_OCE ] && echo "Must set NPROC_OCE" && err=1
-    LOCEREST=${LOCEREST:-1}
     LOCEIOS=${LOCEIOS:-1}
     [ $LOCEIOS -eq 1 ] && LIOS=1
     LOCEOUT=${LOCEOUT:-0}
@@ -54,7 +53,7 @@
 
     NPROCS=$(( ${NPROCS:-0} + NPROC_OCE ))
     LIST_NAMELIST+=" OCENAM"
-    if [ $LOCEREST == 1 ] ; then
+    if [ ! -z $OCEREST ] ; then
        LIST_RESTART_INST+=" OCE" # automatically inform LIST_RESTART
     else
        LIST_RESTART+=" OCE"
@@ -69,7 +68,6 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# At install, we had : 
 	#  OCENAMREF=$OCENAMREF
 	#  OCEREST=$OCEREST
-	LOCEREST=$LOCEREST
 	UPDNAMOCE=$UPDNAMOCE
 	FRQOCE=$FRQOCE
 	DATA_OCE=$DATA_OCE
@@ -78,14 +76,13 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	OCELISTOUT="${OCELISTOUT}"
 	LOCEOUT=$LOCEOUT
 	LOCEIOS=$LOCEIOS
-	LEAP=$LEAP
 	REBUILD=$REBUILD
 	NPROC_OCE=$NPROC_OCE
 	EOF
 
     change_var_in_namelist $RELDIR/$OCENAM cexper \"$EXPID\" nemo
     change_var_in_namelist $RELDIR/$OCENAM cn_exp \"$EXPID\" nemo
-    LEAP=$(grep "^ *nn_leapy" $RELDIR/$OCENAM |  sed -r -e 's/.*= *(.).*/\1/')
+    LEAP=$(grep "^ *nn_leapy" $RELDIR/$OCENAM |  sed -r -e 's/.*= *(.).*/\1/') # variable set in conf via the common install
 
 
 
@@ -94,8 +91,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
    rm -fR $FTOCEOUT 
    ln -sf $DATA_OCE/* . && ln -sf ${OCEEXE} ocean && echo "./ocean $NPROC_OCE">> $RUNDIR/list_exec.txt
    # to be cleaned?
-   OPA_RESTART=".true."
-   [ $RUNDATE -eq $INIDATE -a ${LOCEREST:-1} -eq 0 ] && OPA_RESTART=".false."
+   OPA_RESTART=".false."
+   [ $RUNDATE -ne $INIDATE ] || echo ${LIST_RESTART_INST}|grep -qw OCE && OPA_RESTART=".true."
    $UPDNAMOCE ${OCENAM} $YEAR $MONTH $DAY $NDAY $OPA_RESTART defvars $NPROC_OCE $FRQOCE &&\
        . ./defvars && rm ./defvars
 

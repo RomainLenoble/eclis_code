@@ -162,8 +162,10 @@ done
     # Only for the first launch. Done on $RESTART
     Restart=${RESTART}/ATM/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE})
     if [ $RESDATE -eq $INIDATE ] ; then
-      ${DATRES} $RESYEAR $RESMONTH $RESDAY $RESHOUR $Restart > stdo_datres.lst 2>&1 \
+      ln -s $Restart restart_atm_tmp #make a link, to avoid a too long string for fa read
+      ${DATRES} $RESYEAR $RESMONTH $RESDAY $RESHOUR restart_atm_tmp > stdo_datres.lst 2>&1 \
       || { echo ERROR ; cat stdo_datres.lst ; $LS -l ; ERROR;  }
+      rm -f restart_atm_tmp
     fi
 
 
@@ -179,13 +181,13 @@ done
 
    # forcing treatment
   link_aerosols_ozone () {
-       YEAR=$1
-       MONTH=$2
+       LYEAR=$1
+       LMONTH=$2
        for elt in ${LIST_FORUPDARP} ; do
           forcage=\$FOR$elt ; eval forcage=$forcage
           filename=\$FOR${elt}_MNAME ; eval filename=$filename
           foryear=\$YEAR_${elt} ; eval foryear=$foryear
-          PATT="${FORCING_DIR}/$elt/"$(FILE_PATT $forcage) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $foryear ) $filename
+          PATT="${FORCING_DIR}/$elt/"$(FILE_PATT $forcage) && ln -sf $( FORCING "${PATT}" $LYEAR $LMONTH $foryear ) $filename
        done
    }
 
@@ -193,8 +195,8 @@ done
 #MTOOL include files=cnrm-cm.inloop_begin
     link_aerosols_ozone $INYEAR $INMONTH
     $UPDCLIARP > stdo_updcliarp.${INYEAR}${INMONTH}.lst 2>&1 || \
-         { cp stdo_updcliarp.${INYEAR}${INMONTH}.lst [DIRREL]/last_stdo_updcliarp.lst  ; $LS -l ; ERROR ;  }
-    echo '\n $INYEAR $INMONTH' >> stdo_updcliarp.lst
+         { cp stdo_updcliarp.${INYEAR}${INMONTH}.lst $RELDIR/last_stdo_updcliarp.lst  ; $LS -l ; ERROR ;  }
+    echo "\n $INYEAR $INMONTH" >> stdo_updcliarp.lst
     cat stdo_updcliarp.${INYEAR}${INMONTH}.lst >> stdo_updcliarp.lst
     cp ${ATMRESIN} AEROZO.${INYEAR}${INMONTH}
 #MTOOL include files=cnrm-cm.inloop_end

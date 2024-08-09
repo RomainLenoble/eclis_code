@@ -120,10 +120,12 @@ fi
   if [ $RESDATE -eq $INIDATE ] ; then
      Restart=${RESTART}/SFX/$( SUBS $SFXRESGEN _DDDD_ ${RESDATE})
      Restart=${Restart/.gz/}
-     ${DATSFXRES} $RESYEAR $RESMONTH $RESDAY $RESHOUR $Restart > stdo_datres_sfx.lst 2>&1
+     ln -s $Restart restart_sfx_tmp #make a link, to avoid a too long string for fa read 
+     ${DATSFXRES} $RESYEAR $RESMONTH $RESDAY $RESHOUR restart_sfx_tmp > stdo_datres_sfx.lst 2>&1
      if [ $? -ne 0 ] ; then
         echo ERROR ; cat stdo_datres_sfx.lst ; $LS -l ; ERROR
      fi
+     rm -f restart_sfx_tmp
      cp stdo_datres_sfx.lst $RELDIR/last_stdo_datres_sfx.lst
   fi
 
@@ -145,7 +147,7 @@ fi
        $UPDCLISFX > stdo_updclisfx.lst 2>&1 || \
         { echo ERROR ; cp stdo_updclisfx.lst $RELDIR/last_stdo_updclisfx.lst  ; $LS -l ; ERROR ;  }
        cp stdo_updclisfx.lst $RELDIR/last_stdo_updclisfx.lst
-       do_forcing_fields erase ${INNMONTH} SST SIC SIT SSS WG
+       #do_forcing_fields erase ${INNMONTH} SST SIC SIT SSS WG # why do we want to erase?
   fi
 
 
