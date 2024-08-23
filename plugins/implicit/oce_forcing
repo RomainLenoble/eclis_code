@@ -106,7 +106,7 @@ EOF
 	if [ $forgen  ] ; then echo FOR${forname}GEN=$forgen 
 	else echo "FOR${forname}GEN must be set" >&2 && err=1 ; fi
 	
-	eval fortar=\$FOR${forname}TAR ; [ -n $fortar  ] && echo FOR${forname}TAR=$fortar
+	eval fortar=\$FOR${forname}TAR ; [ -n "$fortar"  ] && echo FOR${forname}TAR=$fortar
 	
     done >> ${RELDIR}/${EXPID}.conf
 

@@ -90,7 +90,7 @@
    
    path_target_file=$(eval realpath -m ${local_path}/${target_file})
    # teste d'abord si le fichier n'est pas déjà present
-   if [[ ! -s "${path_target_file}" && ! -s "${path_target_file/.gz/}" ]] ; then
+   if [ ! -s "${path_target_file}" -a ! -s "${path_target_file/.gz/}" ] ; then
       # si non present et que la source est sur le systeme d'archivage, le récupere sur l'archivage
       if [[ "${archive_server}" == ${ARCHIVE} ]] ; then
          GETFOREIGN "${path_on_archive}/${archive_filename}" "${path_target_file}" "${ARCHIVE}" "${file_cmd_ftserv}"
@@ -98,7 +98,7 @@
       else
          path_origin_local=$fname
          # teste s'il est présent avec le nom entier ou sans compression sur le répertoire "d'archive" (qui est local)
-         if [[ ! -s "${path_origin_local}" && ! -s "${path_origin_local/.gz/}" ]] ; then
+         if [ ! -s "${path_origin_local}" -a ! -s "${path_origin_local/.gz/}" ] ; then
             # il n'y est pas on renvoie dnonc un message clair et une erreur
             if [[  "${path_origin_local}" == ${path_origin_local/.gz/} ]] ; then
                echo "Could not find ${path_origin_local} on ${HPC_NAME}" 
@@ -108,7 +108,7 @@
             exit 0  # error code to be adapted
          else  # it is on the local machine, make a link or a copy
             # if not present in compressed form then take the uncompressed form 
-            [[ -s "${path_origin_local}" ]] &&  path_origin_local=${path_origin_local/.gz/}
+            [ ! -s "${path_origin_local}" ] &&  path_origin_local=${path_origin_local/.gz/}
             ${action} "${path_origin_local}" "${path_target_file}" || ${action_alt} "${path_origin_local}" "${path_target_file}"
          fi
       fi
@@ -222,7 +222,6 @@
        fi
        origin_tarfile=$(SUBS ${filename} ${substring} "")
        target_tarfile=$(SUBS ${target_file} ${substring} "")
-       echo "target_filename"${target_tarfile}
        typeset i=0
        typeset missing=1
        typeset missing_unique=1
@@ -1033,6 +1032,7 @@ printf "%04d%02d%02d\n" $YYYY $((10#$MM)) $((10#$DD))
 }
 
 check_forcing_file () {
+# function not called anymore, too dependent on resolution specifications
 # Checks that for FILE_PATTERN arg2, and DATE_SCENARIO arg3, a forcing file exists for DATE
 # arg4 (YYYYMM or YYYYMMDD), and is compatible with GEOMetry
 # arg5. Returns 0 if OK. Otherwise, returns 1 and print a message 

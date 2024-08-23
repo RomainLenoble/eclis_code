@@ -53,7 +53,7 @@
 
     NPROCS=$(( ${NPROCS:-0} + NPROC_OCE ))
     LIST_NAMELIST+=" OCENAM"
-    if [ ! -z $OCEREST ] ; then
+    if [ -n "$OCEREST" ] ; then
        LIST_RESTART_INST+=" OCE" # automatically inform LIST_RESTART
     else
        LIST_RESTART+=" OCE"
