@@ -141,12 +141,11 @@ if [ [this:skipstep1] -eq 0 ] ; then
 
 rm -f ftres ftfor ${FTEXP}/ftput*.${RESDATE}
 mkdir -p $RESTART ;
-cd $RESTART ;
 for comp in ${LIST_RESTART} ; do
     # check if this restart is known at install stage for the start date
     if [ $RESDATE -ne $INIDATE ] || echo "${LIST_RESTART_INST}" |grep -qw  $comp ; then
       eval resarch=\$${comp}RESARCH resgen=\$${comp}RESGEN nproc=\${NPROC_${comp}}
-      RECUPRESTART "${ARCHIVE}:${resarch}/$( SUBS ${resgen} _DDDD_ ${RESDATE} )" "${RESTART}/$comp" "$( SUBS ${resgen} _DDDD_ ${RESDATE} )" "ftres" "_NUMPROC" "_$nproc"
+      RECUPRESTART "${ARCHIVE}:${resarch}/$( SUBS ${resgen} _DDDD_ ${RESDATE} )" "${RESTART}/$comp" "$( SUBS ${resgen} _DDDD_ ${RESDATE} )" "$FTEXP/ftres" "_NUMPROC" "_$nproc"
     else
       mkdir -p ${RESTART}/$comp # necessary to store output restarts
     fi
@@ -247,7 +246,7 @@ function ERROR {
  exec_error=1
  [ $launch -ge 1 ] && exec_error=$launch
 
- $LS -l  ;  [ $LIOXOUT -eq 1 ] && $LS -l $IOXDIR
+ $LS -l  ;  [ ${LIOXOUT:-0} -eq 1 ] && $LS -l $IOXDIR
  if [ $launch -eq 2 ]  ; then
    echo """
    Execution error after running model(s) for $RUNDATE : $FAULT
@@ -266,7 +265,7 @@ function ERROR {
    Once issue is fixed , use : brelan $EXPID
 
    """>filemssg.txt
-   if [ $LIOXOUT -eq 1 -a ${LIOXRISKY:-0} -eq 0 ] ; then  # Must delete incremental files which may be corrupted
+   if [ ${LIOXOUT:-0} -eq 1 -a ${LIOXRISKY:-0} -eq 0 ] ; then  # Must delete incremental files which may be corrupted
       rm -f $IOXOUTDIR/*
       echo """
       Warn !!! : Because the model crashed (and you didn't set LIOXRISKY to 1), your XIOS incremental outputs
@@ -297,10 +296,7 @@ function ERROR {
   mkdir -p $(dirname $ALTRUNDIR)
   ln -sf $MTOOL_STEP_DEPOT steps
   cd [DIRREL] ; mv $RUNDIR $ALTRUNDIR ; ln -sf $ALTRUNDIR . ; ln -sf $ALTRUNDIR rundir ;
-  # [ $exec_error -eq 1 ] && [ LIOXOUT -eq 1 ] && mv $IOXDIR $ALTRUNDIR
-#  if [ $LIOXOUT -eq 1 ] ; then JENDDATEFF=$(  date -d "$RESDATE - 1day" '+%Y%m%d' )  #because all months have to be re-run
-#  else JENDDATEFF=$(  date -d "$RUNDATE - 1day" '+%Y%m%d' ) ; fi
-  if [ $LIOXOUT -eq 1 ] ; then JENDDATEFF=$RESDATE  #because all months have to be re-run
+  if [ ${LIOXOUT:-0} -eq 1 ] ; then JENDDATEFF=$RESDATE  #because all months have to be re-run
   else JENDDATEFF=$RUNDATE ; fi
 #MTOOL include files=epilog.clean.step
 #MTOOL broadcast id=[next:id] vars=exec_error,JENDDATEFF_RUN,launch

@@ -1,0 +1,207 @@
+# -*- mode: shell-script -*-
+# First version : S.Senesi - April-August 2012
+# Second version : M.Michou - dec 2012 - fix issue with 
+# date convention in GRE and GRED naming scheme
+#
+# Modification : juillet 2017 - to deal with LBC tarfile starting at 06tu and not 00TU.
+
+"This file is the set of commands that have to be included by CNRM-CM
+in a forced or coupled experiment job in order to provide lateral
+boundary conditions to a limited area run of Arpege, or to provide
+atmosphere nudging data for a global run. In the first case, nudging
+by the same data is also possible, depending on the Aladin namelist
+
+You tell CNRM-CM to use it by adding the path for the current file to
+variable PLUGINS (in the experiment 'param_' file). It will dispatch
+these commands at various stages of the run. See CNRM-CM doc for
+details
+
+The parameters are (they are mandatory except stated otherwise) :
+
+ATM_NUDLBC_DATA_DIR : directory on archive machine holding LBC/nudging data
+ATM_NUDLBC_GRE : filename pattern for tar files holding one month of LBC/nudging
+                 data, in ATM_NUDLBC_DATA_DIR; can include _DDDD_ for year+month 
+                 (see below)
+ATM_NUDLBC_GRED : same for a file holding data for ~ first day of next month, 
+                 when applicable (not mandatory). In file name, 
+                   * use _DDDD_ if file named as month M holds data for 1st of  M 
+                   * use _DDDN_ if it holds data for 1st day of M+1 
+ATM_NUDLBC_INDEX : script for computation of tar file name from YEAR, MONTH 
+                and ATM_NUDLBC_GRE[D]. If missing, $YEAR$MONTH is substituted  
+                for _DDDD_ in ATM_NUDLBC_GRE[D]
+ATM_NUDLBC_LS : string for listing files after un-taring; used to list it 
+                when renaming it; example : '${GEOM}*LBC*'
+ATM_NUDLBC_GEN : prefix expected by Aladin/Arpege for LBC/Nudging data. If  
+                missing, no renaming occurs (the files should already bear the 
+                correct name  w.r.t. your namelist). Otherwise, files are 
+                numbered using this prefix. Nevertheless, if the prefix includes
+                YYYYMMDDHH, it is changed to the date, assuming a 6h hours  
+                interval between files
+ATM_NUDLBC_SIZE : if tar files are not tar files but 'cat files', this parameter 
+                is mandatory and gives the chunk size. Leave empty for tar files
+ATM_NUDLBC_MASK : mask for the nudging file (on GFS), if applicable (not 
+                mandatory, even in nudging case - but depends on your namelist)
+ATM_NUDLBC_SKIP_RECUP : Optional - for repetitive debug  : will skip getting LBC 
+                from archive machine if set to 1 (OK provided a previous trial  
+                already got them)
+
+Hereafter, 4 examples of parameters settings : one for global nudging
+with ERAI, another for global with ARpege Nudging, one for LBC for
+Aladin the EAC way, and one as for the regional coupled model. They
+are derived from real cases, with specific namelists
+
+This plugin was tested in global case (by Martine M.)
+
+"
+###################################################
+[ PARAM_EXAMPLE_REGIONAL ]
+ATM_NUDLBC_EXPE=ERAI # Introducing an auxilliary variable
+ATM_NUDLBC_DATA_DIR="~mrga589/ibm/ifs/restart/${ATM_NUDLBC_EXPE}"
+ATM_NUDLBC_GRE=GRE${GEOM}${ATM_NUDLBC_EXPE}_DDDD_
+ATM_NUDLBC_GRED=GRED${GEOM}${ATM_NUDLBC_EXPE}_DDDD_
+ATM_NUDLBC_GEN=ELSCF0123ALBC
+ATM_NUDLBC_SIZE=3883008 
+
+# ATM_NUDLBC_LS=         tar file not used -> use split and decide on temp names
+# ATM_NUDLBC_INDEX=      use _DDDD_ in tar filename pattern
+# ATM_NUDLBC_MASK=       no nudging, for this example
+
+###################################################
+[ PARAM_EXAMPLE_ALADIN ]
+ATM_LBC_EXPE=HISTr86hLev # Introducing an auxilliary variable
+ATM_NUDLBC_DATA_DIR="~mrga589/nec/ifs/restart/CORDEX/${ATM_LBC_EXPE}"
+ATM_NUDLBC_GRE=RE${GEOM}${ATM_LBC_EXPE}_DDDD_.tar
+ATM_NUDLBC_LS="${GEOM}${ATM_LBC_EXPE}LBC*"
+ATM_NUDLBC_GEN=ELSCF0123ALBC
+
+# ATM_NUDLBC_GRED=      no need
+# ATM_NUDLBC_INDEX=     no script, _DDDD_ will be replaced by ${YEAR}${MONTH}
+# ATM_NUDLBC_SIZE=      no need, tar files are used
+# ATM_NUDLBC_MASK=      not relevant for pure LBC without nudging
+
+###################################################
+[ PARAM_EXAMPLE_GLOBAL_ERAI ]
+ATM_NUDLBC_DATA_DIR="~mrgu556/ERAI/nudge_${GEOM}/"
+ATM_NUDLBC_GRE=GRE${GEOM}ERAINNN
+ATM_NUDLBC_GRED=GRED${GEOM}ERAINNN
+ATM_NUDLBC_INDEX=${HOM_TOOL}/indice_ERAI.sh
+ATM_NUDLBC_MASK=~mrgu556/param/ATLNUD/masks/masque_nudging_nud_tl127l31r_1NS_ATLO_sp3
+
+# ATM_NUDLBC_LS=          no need , because no renaming
+# ATM_NUDLBC_GEN=         no need - files bear names  like REX${YYYYMMDDHH}
+# ATM_NUDLBC_SIZE=        no need - they use tar files
+
+###################################################
+[ PARAM_EXAMPLE_GLOBAL_ARP ]
+ATM_NUDLBC_EXPE=HISTr86hLev # Introducing an auxilliary variable
+ATM_NUDLBC_DATA_DIR="~deque/nec/ifs/restart/EUROCORDEX"
+ATM_NUDLBC_GRE=RE{GEOM}${ATM_NUDLBC_EXPE}_DDDD_.tar
+ATM_NUDLBC_MASK=~deque/clim/mask.ENS12.${GEOM}.ieee
+ATM_NUDLBC_LS="${GEOM}${ATM_NUDLBC_EXPE}LBC*"
+ATM_NUDLBC_GEN=RXYYYYMMDDHH
+
+# ATM_NUDLBC_SIZE=        no need - they use tar files
+
+###################################################
+[ PLUGIN_INSTALL ]
+
+[ -z $ATM_NUDLBC_DATA_DIR ]   && \
+    echo "ATM_NUDLBC_DATA_DIR must be set to a nudging files directory" && err=1
+[ -z $ATM_NUDLBC_GRE ] && \
+    echo "ATM_NUDLBC_GRE variable must be set to a filename pattern " && err=1
+[ ! -z $ATM_NUDLBC_INDEX ]  && [ ! -x $ATM_NUDLBC_INDEX ]  && \
+    echo "if set, ATM_NUDLBC_INDEX must be an executable script (not the case for $ATM_NUDLBC_INDEX)" && err=1
+[ ! -z $ATM_NUDLBC_MASK ] && [ ! -f $ATM_NUDLBC_MASK ] && \
+    echo "if set, ATM_NUDLBC_MASK must be set to an existing nudging mask file (not the case for $ATM_NUDLBC_MASK)" \
+    && err=1
+[ ! -z $ATM_NUDLBC_GEN ] && [ -z $ATM_NUDLBC_LS ] && \
+    echo "If ATM_NUDLBC_GEN is set, ATM_NUDLBC_LS must be set too"  && err=1
+
+cat >> $RELEXP/$EXPID.conf <<-EOF
+
+	# Atmospheric nudging variables set by atm_lbc_nudging
+	ATM_NUDLBC_DATA_DIR="$ATM_NUDLBC_DATA_DIR"
+	ATM_NUDLBC_GRE=$ATM_NUDLBC_GRE
+	ATM_NUDLBC_GRED=$ATM_NUDLBC_GRED
+	ATM_NUDLBC_INDEX=$ATM_NUDLBC_INDEX
+	ATM_NUDLBC_LS=$ATM_NUDLBC_LS
+	ATM_NUDLBC_GEN=$ATM_NUDLBC_GEN
+	ATM_NUDLBC_SIZE=$ATM_NUDLBC_SIZE
+	ATM_NUDLBC_MASK=${ATM_NUDLBC_MASK:-no}
+	ATM_NUDLBC_SKIP_RECUP=${ATM_NUDLBC_SKIP_RECUP:-0}
+	ATM_NUDLBC_REF_DIR=${ATM_NUDLBC_REF_DIR}
+	ATM_NUDLBC_MACH=${ATM_NUDLBC_MACH:-"hendrix"}
+	EOF
+
+###################################################
+[ PLUGIN_FETCH_LOOP1 ]
+
+    # fetch nudging dataset
+    rm -rf $FTEXP/atm_nudlbc${INYEAR}${INMONTH}
+    mkdir -p $FTEXP/atm_nudlbc${INYEAR}${INMONTH}
+    if [ -z $ATM_NUDLBC_INDEX ] ; then 
+	GRE=${ATM_NUDLBC_GRE/_DDDD_/${INYEAR}${INMONTH}}
+    else
+	GRE=$( $ATM_NUDLBC_INDEX $INYEAR $INMONTH $ATM_NUDLBC_GRE )
+    fi
+    if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then
+    RECUP "${ATM_NUDLBC_MACH}":"${ATM_NUDLBC_DATA_DIR}"/"${GRE}" "$FTEXP/atm_nudlbc${YEAR}${MONTH}" "$FTEXP/ftres" "_unchanged_" "cp -f"
+    fi
+    if [ ! -z "$ATM_NUDLBC_GRED" ] ; then 
+       if [ -z $ATM_NUDLBC_INDEX ] ; then 
+	   GRED=${ATM_NUDLBC_GRED/_DDDN_/${INYEAR}${INMONTH}}
+	   GRED=${GRED/_DDDD_/${NEXTINYEAR}${NEXTINMONTH}}
+       else
+	   GRED=$( $ATM_NUDLBC_INDEX $INYEAR $INMONTH $ATM_NUDLBC_GRED )
+       fi
+       RECUP "${ATM_NUDLBC_MACH}":"${ATM_NUDLBC_DATA_DIR}"/"${GRED}" "$FTEXP/atm_nudlbc${INYEAR}${INMONTH}" "$FTEXP/ftres" "_unchanged_" "cp -f"
+    fi
+
+
+###################################################
+[ PLUGIN_FETCH_LOOP2 ]
+
+ if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then 
+    cd $FTEXP/atm_nudlbc${INYEAR}${INMONTH}
+    # de-tar nudging dataset
+    stamp=0
+    ii=0
+    lbcdate=${INYEAR}${INMONTH}0100
+    for LBCTARFILE in $GRE $GRED ; do
+	if [ -f $LBCTARFILE ] ; then 
+	    if [ -z $ATM_NUDLBC_SIZE ] ; then tar xvf $LBCTARFILE 
+	    else split -b $ATM_NUDLBC_SIZE $LBCTARFILE RRa; fi
+	    /bin/rm $LBCTARFILE  
+	    if [ ! -z $ATM_NUDLBC_GEN ] ; then 
+		for i in $(ls $ATM_NUDLBC_LS); do 
+		    if [[  $ATM_NUDLBC_GEN == *YYYYMMDDHH* ]] ; then 
+			  mv $i ${ATM_NUDLBC_GEN/YYYYMMDDHH/$lbcdate}
+			  lbcdate=$(${HOM_TOOL}/calend5s.pl $lbcdate 6)
+		      else
+			  # In that case, allow for selecting files from
+			  # the start day, and rename files accordingly
+			  if [ ${ii} -ge $(( (DAY-1) * 4)) ] ; then
+			  # if [ ${i:${#i}-3} -ge $(( (DAY-1) * 4)) ] ; then
+  			    mv $i $ATM_NUDLBC_GEN$(printf "%03d" $stamp) 
+			    stamp=$((stamp+1))
+			  fi
+		    fi
+		    ii=$((ii+1))
+		done
+	    fi
+	fi
+    done
+ fi
+
+###################################################
+[ PLUGIN_COMPUTE_BEFORE ]
+
+   [ $ATM_NUDLBC_MASK != 'no' ] && ln -sf $ATM_NUDLBC_MASK masque_nudging
+   ln -sf ${FTEXP}/atm_nudlbc${YEAR}${MONTH}/${ATM_NUDLBC_GEN/YYYYMMDDHH/*}* .
+
+###################################################
+[ PLUGIN_COMPUTE_AFTER ]
+
+ if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then 
+   rm -fR ${FTEXP}/atm_nudlbc${YEAR}${MONTH}
+ fi

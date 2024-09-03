@@ -1,0 +1,268 @@
+# -*- mode: shell-script -*-
+# First version : S.Senesi - April-August 2012
+
+"This file is the set of commands that have to be included by CNRM-CM
+in a forced or coupled experiment job in order to post-process Arpege
+outputs the way EAC does it for Arpege global runs and Cordex runs. 
+
+You tell CNRM-CM to do so simply by adding the path for the current
+file to variable PLUGINS (in the experiment 'param_' file). This will
+dispatch these commands to various stages of the run. See CNRM-CM doc
+for details
+
+From that point, you just have to set a few parameters in your CM
+param_ file. Comment for parameters meaning stand in the first few
+lines of [ PLUGIN_INSTALL ]. It is much wiser to change parameter
+values in your 'param_' file than generate a modified copy of the
+present file. If you must repeat that for a number of experiment,
+consider the solution of sourcing a fixed file that sets these values,
+from your param_ file
+
+This plugin modifies the standard behaviour of CNRM-CM forced mode on
+one point : unless asked for, there will be no raw outputs for Arpege
+nor Surfex (but only post-processed ones)
+
+For the post-processing steps, a dedicated working directory is used,
+which value is PATHDIR=$WORKDIR/POST/$EXPID/POST(see further below)
+
+It is possible to de-activate one of the 4 post-processing by setting
+the output directory (e.g. PATHM) to value 'no'
+
+Further : 'yearly' output files are created for each december month
+and when the simulation reaches its end. Hence, they can cover an
+incomplete year 
+"
+#################################################################################
+[ PLUGIN_PREINSTALL ]  
+
+LATMOUT=${LATMOUT:-0} # Do not produce Arpege raw outputs unless explicitly requested 
+LSFXOUT=${LSFXOUT:-0} # Do not produce Surfex raw outputs unless explicitly requested 
+PARAMDIRACH=params # Store param_ file in directory params of archive machine
+
+#################################################################################
+[ PLUGIN_INSTALL ] 
+
+# Setting postpro params to default values if not already set by the
+# 'param_' file. Here defaults values come in two sets : those fine
+# for global runs and traditional postprocessing binaries and those
+# relevant to CORDEX
+
+# Assume that PostG and postE does not truncate EXPID
+EID=$EXPID # Long EXPID in that case. 
+# Post-processing step (inhours)
+NHH=${NHH:-1}
+#-List of fields to post-process
+LISTPPATM=${LISTPPATM:-/scratch/climat/APPS/regional_tools/postald_conf/TRACCS/pp_CNRM_AROME46_atm_ref}
+LISTPPSFX=${LISTPPSFX:-/scratch/climat/APPS/regional_tools/postald_conf/TRACCS/pp_CNRM_AROME46_sfx_ref}
+
+eval val=\$LISTPPATM
+echo "LISTPPATM=$val" >> $RELEXP/$EXPID.conf
+eval val=\$LISTPPSFX
+echo "LISTPPSFX=$val" >> $RELEXP/$EXPID.conf
+
+# Mask for local series (sub-domain 'F')
+MSKF=${MSKF:-/scratch/climat/APPS/regional_tools/postpro/EUCP/auxi/france_0}
+
+eval val=\$MSKF
+echo "MSKF=$val" >> $RELEXP/$EXPID.conf
+# Script to save binaries data
+PUTPOSTFILES=~caillaudc/AROME46/ALPX3/ref_test/script/putpostfile_aro_serie.proto # A mettre sous scratch 
+PUTPOSTFILEM=~caillaudc/AROME46/ALPX3/ref_test/script/putpostfile_aro_PLM.proto # A mettre sous scratch
+eval val=\$LISTPPATM
+echo "LISTPPATM=$val" >> $RELEXP/$EXPID.conf
+# Files to be used by POSTALD 
+INCPROTO=/scratch/climat/APPS/regional_tools/postald_conf/TRACCS/postald_incl_arome_${GEOM}_HIST_proto  # A mettre sous scratch
+INCPROTOM=/scratch/climat/APPS/regional_tools/postald_conf/TRACCS/postald_incl_arome_${GEOM}_HIST_PLM_proto  # A MODIFIER 
+
+eval val=\$INCPROTO
+echo "INCPROTO=$val" >> $RELEXP/$EXPID.conf
+eval val=\$INCPROTOM
+echo "INCPROTOM=$val" >> $RELEXP/$EXPID.conf
+#--ATTGLO : global attributes for POSTALD, depending on the domain and the simulation (metadatas of the NetCDF files)
+ATTGLO=/scratch/climat/APPS/regional_tools/postald_conf/TRACCS/postald_attglob_${GEOM}_HIST_proto  # A mettre sous scratch  
+
+eval val=\$ATTGLO
+echo "ATTGLO=$val" >> $RELEXP/$EXPID.conf
+
+# Updating NFRPOS, NFRCORM and NFRRAZ in Arpege Namelist using NHH
+TSTEP=$(get_timestep arpege $RELEXP/$ATMNAM)
+NFRPOS=$(( NHH * 3600 / TSTEP ))
+change_var_in_namelist $RELEXP/$ATMNAM NFRPOS  $NFRPOS arpege
+[ $LLSM -eq 1 ] && change_var_in_namelist $RELEXP/$ATMNAM NFRSFXHIS $NFRPOS arpege
+# xxx EAC/reg apply mass correction once per day . EAC/glob once per NFRPOS 
+NFRCORM=$(( 86400 / TSTEP ))
+change_var_in_namelist $RELEXP/$ATMNAM NFRCORM $NFRCORM arpege
+change_var_in_namelist $RELEXP/$ATMNAM NFRRAZ  $NFRPOS  arpege
+
+
+
+#################################################################################
+[ PLUGIN_FETCH ]
+
+
+
+#################################################################################
+[ PLUGIN_COMPUTE_INIT ]
+
+# Post-processing binaries 
+postM=${postM:-/scratch/climat/CEDRE/bin/atm/arome_cy46t1.04/postM_arome} 
+postF=${postF:-/scratch/climat/CEDRE/bin/atm/arome_cy46t1.04/postF_arome} ;
+postG=${postG:-/scratch/climat/CEDRE/bin/atm/arome_cy46t1.04/postG_arome}
+postE=${postE:-/scratch/climat/CEDRE/bin/atm/arome_cy46t1.04/postE_arome} ;
+postSM=${postSM:-/scratch/climat/CEDRE/bin/atm/arome_cy46t1.04/postSM_arome_valmq} 
+postSF=${postSF:-/scratch/climat/CEDRE/bin/atm/arome_cy46t1.04/postSF_arome_valmq} ;
+postSG=${postSG:-/scratch/climat/CEDRE/bin/atm/arome_cy46t1.04/postSG_arome}
+postSE=${postSE:-/scratch/climat/CEDRE/bin/atm/arome_cy46t1.04/postSE_arome} ; 
+
+# All parameters that could be set stand before this line
+#---------------------------------------------------------
+# Verifying that input files and binaries do exist
+for file in $MSKF $LISTPPATM $LISTPPSFX ; do
+    [ ! -f $file ] && err=1 && echo "File $file does not exist" >> $$.diag
+done
+for file in $postF $postE $postG $postM $postSF $postSE $postSG $postSM ; do
+    [ ! -x $file ] && err=1 && echo "Issue with binary $file (not executable)" >> $$.diag
+done
+
+# Setting environment variables for post-pro binaries (NFO,NFM,NFT,
+# NFC,NFG,NFE,NFF) from analysis of the list of fields to process
+NPTE=11
+NLONE=`grep NIMAX $ININAMSFX | sed -e 's/NIMAX=//' -e 's/,//' `
+NLATE=`grep NJMAX $ININAMSFX | sed -e 's/NJMAX=//' -e 's/,//' `
+NPT=$(( NLONE * NLATE )) # nb of points for C+I 
+NLONE=$(( NLONE + NPTE ))
+NLATE=$(( NLATE + NPTE ))
+# Number of grid points for sub-domain 'E'
+NPE=$NPT
+
+# Number of grid points in the local series
+NPF=$( cat $MSKF | wc -l )
+
+
+# Creating transient directories and letting ftput step know about it
+PATHCO=$GROUP/$EXPID/sorties # 'plugins' is not cleaned by CM
+PATHDIR=$WORKDIR/POST/$EXPID/$YEAR # 'plugins' is not cleaned by CM
+PATHMM=$PATHDIR/MM
+PATHHH=$PATHDIR/${NHH}H
+PATHDD=$PATHDIR/DD
+for d in $PATHMM $PATHHH $PATHDD  ; do mkdir -p $d ; done
+#MTOOL broadcast id=ftput vars=PATHCO,PATHDIR,PATHMM,PATHHH,PATHDD
+#
+
+
+#################################################################################
+[ PLUGIN_COMPUTE_BEFORE ]
+
+# Linking binaries for post-processing
+cp $MSKF local_domain ; 
+cp $postM postM ; 
+cp $postG postG ; 
+cp $postE postE ; 
+cp $postF postF
+cp $postSM postSM ; 
+cp $postSG postSG ; 
+cp $postSE postSE ; 
+cp $postSF postSF
+#
+# Script for counting various things from LISTPP
+compteur=${compteur:-/scratch/climat/APPS/regional_tools/scripts/compte_champs.pl}
+cp $compteur compteur
+
+#################################################################################
+[ PLUGIN_COMPUTE_AFTER ]
+
+    # 
+    export KMP_AFFINITY=
+    export KMP_BLOCKTIME=
+    export KMP_STACKSIZE=4G
+    export KMP_MONITOR_STACKSIZE=4G
+
+    pwd
+    
+    # Applying each post-processing binary to Arpege outputs for one month
+    cp $LISTPPATM fort.40
+    cat fort.40 | ./compteur   >bidon
+    . ./bidon
+    /bin/rm bidon
+
+    # Renaming Arpege outputs for postM 
+    rm PF0123000+0000  ; XFIC=0 
+    for f in PF0123000+* ; do
+	XFIC=$((XFIC+1)); CFIC=$( printf %06i $XFIC) ; ln -sf $f F$CFIC ; 
+    done
+
+	echo $NFO $NFM $XFIC $NPT $NHH .FALSE.| ./postM || ERROR
+	echo "$NFO $NFT $NFC $XFIC $NPT $NPE $NPF $NHH" | ./postF || ERROR
+	rm F000???  FICF
+	echo "$NFO $NFG $XFIC $NPT $NHH $YEAR $MONTH $EXPID" | ./postG || ERROR
+	rm FICG
+        echo "$NFO $NFE $XFIC $NPE $NHH $YEAR $MONTH $EXPID" | ./postE  
+        /bin/rm FICE
+
+    cp $LISTPPSFX fort.40
+    cat fort.40 | ./compteur   >bidon
+    . ./bidon
+    /bin/rm bidon
+    
+    # Renaming Surfex outputs for postSM 
+    rm ICMSH0123+0000.sfx  ; XFIC=0 
+    for f in ICMSH0123+*.sfx ; do
+         XFIC=$((XFIC+1)); CFIC=$( printf %06i $XFIC) ; ln -sf $f S$CFIC
+    done
+       echo $NFO $NFM $XFIC $NPT $NPTE $NLONE $NLATE $NHH .TRUE. | ./postSM
+       mv FICM $PATHMM/PL${EXPID}.M$YEAR$MONTH                          # contient les champs ATMO et SFX
+       echo "$NFO $NFT $NFC $XFIC $NPT $NPE $NPF $NPTE $NLONE $NLATE $NHH" | ./postSF
+       /bin/rm S000??? FICF
+       echo "$NFO $NFG $XFIC $NPT $NHH $YEAR $MM $EXPID" | ./postSG
+       /bin/rm FICG
+       echo "$NFO $NFE $XFIC $NPE $NHH $YEAR $MM $EXPID" | ./postSE
+       /bin/rm FICE
+
+    # Time series
+    # Temporarily files are moved to $WORKDIR       
+    for CFLD in $(ls G_*$EXPID$YEAR$MONTH) ; do 
+        fname=`echo $CFLD | awk -FG_ '{print $2}'` ; mv $CFLD $PATHHH/$fname ; done 
+    for CFLD in $(ls E_*$EXPID$YEAR$MONTH) ; do
+	fname=`echo $CFLD | awk -FE_ '{print $2}'` ; mv $CFLD $PATHDD/$fname ; done 
+
+
+    
+
+#################################################################################
+[ PLUGIN_PUT_LOOP ]
+
+    if [ $PATHM != no ] ; then 
+	cd $PATHMM
+        # Archiving monthly means in PL format 
+	dataout=PL${EXPID}.M$YEAR$MONTH
+	if [ -s $dataout ] ; then 
+	    $FTPUT $dataout $PATHM/$dataout
+	    rm $dataout
+	else OUT_PBS=$OUT_PBS" PL" ; fi
+    fi 
+    
+    tar_put_rm () { # A function for a repetitive task
+	pattern=$1 ; pathout=$2
+	tar cvf $pattern.tar $pattern??
+	rm $pattern??
+	$FTPUT $pattern.tar $pathout/$pattern.tar
+	rm $pattern.tar
+    }
+
+    # If we have reached december, or job end, the series are gathered
+    # in yearly files and archived. Processing one year in multiple
+    # jobs should work
+    if [ $MONTH -eq 12 ] ;  then 
+       cd $PATHHH
+       for CFLD in `ls *${EXPID}${YEAR}01 |awk -F${EXPID} '{print $1}' |uniq ` ; do
+           tar_put_rm $CFLD$EXPID$YEAR $PATHHH ; done
+        cd $PATHDD
+        for CFLD in `ls *${EXPID}${YEAR}01 |awk -F${EXPID} '{print $1}' |uniq ` ; do
+           tar_put_rm $CFLD$EXPID$YEAR $PATHDD ; done
+    fi
+
+#################################################################################
+[ PLUGIN_PUT ]
+
+# If job is finished, cleanup post-pro workdir
+[ $AT_END -eq 1 ] && echo " to de done ---- rm -fR $PATHDIR"

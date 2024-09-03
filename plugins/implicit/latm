@@ -23,8 +23,8 @@
     [ -z $ATMREST ] && echo "ATMREST variable must be set to an atmospheric restart filename" && err=1
     [ ! -x ${DATRES:-none} ] && echo "DATRES must provide an executable binary for updating date in Arpege restart"&& err=1
     ATMNAM=${ATMNAM:-fort.4}    
-    UPDNAMARP=${UPDNAMARP:-$TOOL/update_namarp.sh}
-    [ ! -x "$UPDNAMARP" ] && echo "UPDNAMARP script $UPDNAMARP must be executable" && err=1
+    UPDNAMARP=${UPDNAMARP:-${TOOL}/update_namarp.sh}    
+    [ "$UPDNAMARP" ] && [ ! -x "$UPDNAMARP" ] && echo "UPDNAMARP script $UPDNAMARP must be executable" && err=1
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
     ATMRESGEN=${ATMRESGEN:-$EXPID.rst.atm.P_DDDD_}
     # Names of restart inputs as expected by models
@@ -79,28 +79,29 @@
       fi
    done
 
-   if [ ${LCHECKFOR:-1} -ne 0 -a ! -z ${GEOMH:-${GEOM:-none}} ] ; then
+   if [ ${LCHECKFOR:-1} -ne 0 ] ; then
+    # just try to retrieve, no check afterwards
     #
-    echo " ****** Retrieving and checking forcing files for $INIDATE (including size)"
+    echo " ****** Retrieving forcing files for $INIDATE (for check purpose, not necessary, can be disactivated by setting LCHECKFOR=0)"
     #
     > ftfor
     RECUPFORCING "$BCOND" "${FORCING_DIR}/BCOND" "${INIDATE:0:4}" "${INIDATE:4:2}" "$YEAR_BCD" "ftfor"
-    for FOR in BCA ORA SDA SSA SUL VOL GHG OZO ; do
+    for FOR in $LIST_FORUPDARP_INSTALL ; do
         eval file_pattern=\${FOR$FOR} scen=\${YEAR_$FOR}
         RECUPFORCING "$file_pattern" "${FORCING_DIR}/$FOR" "${INIDATE:0:4}" "${INIDATE:4:2}" "$scen" "ftfor"
     done
     EFGETNEW ftfor
-    check_forcing_file BCOND $BCOND $YEAR_BCD $INIDATE ${GEOMH:-$GEOM} "${FORCING_DIR}/BCOND/" >> $$.diag ; err=$(( err + $? ))
-    for FOR in BCA ORA SDA SSA SUL VOL GHG ; do  # OZO not checked : too many configs
-	eval for_patt=\${FOR${FOR}} 
-        if [ ! -z "$for_patt" ] ; then
-          eval scen=\${YEAR_$FOR} local_dir=${FORCING_DIR}/$FOR
-	  if [ ! -z "$file_pattern" ] ; then
-	    check_forcing_file "$FOR" $for_patt "$scen" $INIDATE ${GEOMH:-$GEOM} ${local_dir} >> $$.diag
-	    err=$(( $err + $? ))
-	  fi
-        fi
-    done
+    #check_forcing_file BCOND $BCOND $YEAR_BCD $INIDATE ${GEOMH:-$GEOM} "${FORCING_DIR}/BCOND/" >> $$.diag ; err=$(( err + $? ))
+    #for FOR in BCA ORA SDA SSA SUL VOL GHG ; do  # OZO not checked : too many configs
+    #	eval for_patt=\${FOR${FOR}} 
+    #        if [ ! -z "$for_patt" ] ; then
+    #          eval scen=\${YEAR_$FOR} local_dir=${FORCING_DIR}/$FOR
+    #	  if [ ! -z "$file_pattern" ] ; then
+    #	    check_forcing_file "$FOR" $for_patt "$scen" $INIDATE ${GEOMH:-$GEOM} ${local_dir} >> $$.diag
+    #	    err=$(( $err + $? ))
+    #	  fi
+    #        fi
+    #    done
    fi
 
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
@@ -173,11 +174,14 @@ done
 
    FTATMOUT=${FTEXP}/tardir.${YYMMDATE}
    rm -fR $FTATMOUT
-   YYEFF=$(YEAR_EFF $YEAR $YEAR_GHG)
-   # at this stage the nameliste is read and NSTEP_ATM (among others) is defined and used later to get the last restart name
-   $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY \
+
+   if [ -n "$UPDNAMARP" ] ; then  
+     YYEFF=$(YEAR_EFF $YEAR $YEAR_GHG)
+     # at this stage the nameliste is read and NSTEP_ATM (among others) is defined and used later to get the last restart name
+     $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY \
             $NPROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL "$NHH" $LSFXIOS $LATMIOS || ERROR
-   . ./defvars
+     . ./defvars
+   fi
 
    # forcing treatment
   link_aerosols_ozone () {

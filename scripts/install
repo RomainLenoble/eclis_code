@@ -179,6 +179,7 @@ done
 
 [ -n "$FORATM" ] &&  PLUGINSIMP+=" implicit/lsm_forcing"
 [ -n "$OCEFORCINGS" ] && PLUGINSIMP+=" implicit/oce_forcing"
+[ -n "$UPDCLISFXARO" ] || [ -n "$DATSFXRESARO" ] || [ -n "$UPDNAMARO" ] && PLUGINSIMP+=" implicit/larome"
 #
 #
 PLUGINS=$PLUGINSIMP" "$PLUGINS # Put user defined plugons after implicit so that user define plugins can user implicit plugins variables
@@ -410,7 +411,7 @@ write_postpro_conf_file
 if [ ${do_install_restarts} -eq 1 -a ${ARCHIVE_INIT_RESTART} -eq 1 ] ; then
     echo " ****** Copy files on archive $ARCHIVE (USER:$ARCHIVE_USER, and renamed with $EXPID and $INIDATE)"
     EFPUT_async "${putfiles}" "$ARCHIVE" "$ARCHIVE_USER" "False"
-else echo "WARNING : actually skipped" ; fi
+else echo "WARNING : Restart file retrieving actually skipped" ; fi
 
 instexp_epilog $*
 #return $ret

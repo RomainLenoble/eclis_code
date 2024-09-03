@@ -23,11 +23,9 @@
     # Pattern for Surfex diagnostics output files
     SFXOUTTAR=${SFXOUTTAR:-1} # Should we tar together the set of Surfex outputs for one month ? (in a file named SFXPOST...)
     [ $UPDNAMLSM ] && [ ! -x $UPDNAMLSM ] && echo "UPDNAMLSM script $UPDNAMLSM must be executable" && err=1
-    [ ! -x ${DATSFXRES:-none} ] && echo "DATSFXRES must provide an executable binary for updating date in Surfex restart"&& err=1
-    if [ "$UPDCLISFX" ] ; then
-	[ ! -x $UPDCLISFX ] && \
+    [ $DATSFXRES ] && [ ! -x ${DATSFXRES} ] && echo "DATSFXRES must provide an executable binary for updating date in Surfex restart"&& err=1
+    [ "$UPDCLISFX" ] && [ ! -x $UPDCLISFX ] && \
 	    echo "UPDCLISFX variable ($UPDCLISFX) must be set to a valid executable for updating forcings" && err=1
-    fi
     if [ $LATM -eq 0 ] ; then
 	[ -z $SFXEXE ] || [ ! -x $SFXEXE ]&& echo "SFXEXE variable ($SFXEXE) must be set to an executable Surfex offline binary"  && err=1
 	if [ -z "$SFXSTEPOUT" -a $LSFXIOS -eq 0 ] ;then
@@ -117,7 +115,7 @@ fi
 
 
 [ PLUGIN_COMPUTE_INIT ]
-  if [ $RESDATE -eq $INIDATE ] ; then
+  if [ $RESDATE -eq $INIDATE -a -n "$DATSFXRES" ] ; then
      Restart=${RESTART}/SFX/$( SUBS $SFXRESGEN _DDDD_ ${RESDATE})
      Restart=${Restart/.gz/}
      ln -s $Restart restart_sfx_tmp #make a link, to avoid a too long string for fa read 
@@ -141,7 +139,7 @@ fi
   # Atm monthly boundary conditions are updated with a
   #    special executable file
   #### AV lines to be cleaned????
-  if [ ! -z "$UPDCLISFX" ] ; then
+  if [ -n "$UPDCLISFX" ] ; then
        do_forcing_fields check ${INNMONTH} SST SIC SIT SSS WG || ERROR
        echo $YEAR $MONTH $DAY $HOUR > datres_sfx.txt
        $UPDCLISFX > stdo_updclisfx.lst 2>&1 || \
