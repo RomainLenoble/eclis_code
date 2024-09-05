@@ -232,7 +232,7 @@ done
     fi
 
 
-[ PLUGIN_PUT_LOOP_EARLY ]
+[ PLUGIN_PUT_LOOP ]
 
   if [ $SAVE_RESTART_PER = "m15" ] ; then
     cd ${FTEXP}/resdir.$YYMMDATE
@@ -248,7 +248,6 @@ done
     TO_ERASE=$TO_ERASE" "RE${EXPID}${YEAR}${MONTH}.tar
   fi
 
-[ PLUGIN_PUT_LOOP ]
   # Create Arpege POST from PL and namelist, using tar
   if [ $LATMOUT -eq 1 ] ; then
     if [ -d ${FTEXP}/tardir.$YYMMDATE ] ; then
