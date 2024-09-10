@@ -325,7 +325,7 @@
    fi
    if [ $1 != noop ] ; then 
        # Either move or copy the file to $ftdir
-       $1 $2 $3/$filenew
+       $1 ${2/.gz/} $3/${filenew/.gz/} # remove the gz extention, zip will be done later
        echo $3/$filenew $4/$filenew >> $5 ; 
    else
        # Do not move nor copy (applies to files already on ftdir)

@@ -62,7 +62,6 @@ NMONTH=$NMONTH
 NEXTEXP=${NEXTEXP:-no}
 # for upward compatibility :
 ARCHIVING=${ARCHIVING:-BEFORE}
-RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12}
 RERUN=${RERUN:-0}
 REAL_END_DATE=$REAL_END_DATE
 EOJ1
@@ -472,14 +471,16 @@ DRSUM=0
       eval res=\$${comp}RES
       res=${res:-${resoutname}}
       # mv and note in archiving list 
+      # here we write in ftputres the final name excepted with the extension tar or gz -> to inform step03 that a 
+      #     file treatment is necessary
       if [ "${resgen##*.}" == "tar" ] ; then # loop on restarts
-        eval regexp=\$${comp}_PROCN_REGEXP resname=$(SUBM $resgen _DDDD_ ${NEXTRUNDATE} "\.tar\$" '')
+        eval regexp=\$${comp}_PROCN_REGEXP resnametmp=$(SUBM $resgen _DDDD_ ${NEXTRUNDATE} "\.tar\$" '')
         for f in $($LS $(SUBM $res _NUMPROC '_[0-9]*' )) ; do
-           mv $f $(restart_name $RESTART/$comp/$resname NUMPROC $f $regexp)
+           mv $f $(restart_name $RESTART/$comp/$resnametmp NUMPROC $f $regexp)
         done
         TOPUT noop $RESTART/$comp/${resname} "" $resarch ftputres.${RUNDATE}
       else
-        TOPUT mv ${res} $RESTART/$comp $resarch ftputres.${RUNDATE} ${resname/.gz/}
+        TOPUT mv ${res} $RESTART/$comp $resarch ftputres.${RUNDATE} $resname
       fi
     fi
   done
@@ -665,6 +666,26 @@ TO_ERASE="" # List of directories which were correctly archived and can be erase
 
 
 cd $FTEXP
+# Need to work on restart file if it is a tar or a gz
+> ftputres2
+while read from to ; do
+# the premier test est a repenser
+  if [ "${to##*.}" == "gz" ] ; then
+    gzip -f --fast < ${from/.gz/} > ${from} ;
+    echo ${from} ${to}
+  #
+  elif [ "${to##*.}" == "tar" ] ; then
+    # Must tar restart files which, like oce or ice restart, may be in pieces
+    TAR_RES=$(SUBM $from _NUMPROC '' ) # Discard _NUMPROC in forming local tar filename
+    (cd $(dirname $from)
+      tar -cf $TAR_RES ${CM_TAR_OPTIONS} $($LS $(SUBM $(basename ${from/.tar/}) _NUMPROC '*' )))
+    echo $TAR_RES $(SUBM $to _NUMPROC '') # Discard _NUMPROC in archive tar filename
+  #
+  else echo $from $to ; fi
+done < ftputres.${RESDATE} > ftputres2
+mv ftputres2 ftputres.${RESDATE}
+
+
 EFPUT ftputres.${RESDATE} no "" "$FTPUT"
 EFPUT ftputout.${RESDATE} no "" "$FTPUT"
 
@@ -687,22 +708,40 @@ if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
     # And also avoiding to erase restarts for later dates (because post-processing
     # may occur concurrently with the processing of the next year)
     earliest=$( date -d "$JENDDATEFF_RUN - ${RESTARTS_BUFFER_LENGTH}months" '+%Y%m%d' )
-    (cd $RESTART ; for subdir in atm sfx oce ice riv nis cpl ;
+    (litdatres () {
+        filres=$1
+        resg=$2
+        [ "${resg##*.}" == "gz" ] && [ "${filres##*.}" != "gz" ] && resg=${resg/.gz}
+        if [ "${resg##*.}" == "tar" ] ; then
+	   if [ "${filres##*.}" != "tar" ] ; then
+	      resg=${resg/.tar} ; resg=${resg/NUMPROC/*}
+	   else
+              resg=${resg/_NUMPROC}
+	   fi
+	fi
+        prefix=${resg%%_DDDD_*} ; suffix=${resg##*_DDDD_}
+        afterprefix=${filres##*${prefix}}
+	if [ -n "$suffix" ] ; then
+           echo ${afterprefix%%$suffix*}
+	else 
+           echo ${afterprefix}
+	fi
+}
+
+   cd $RESTART ; for comp in ${LIST_RESTART} ;
         do
-          if [ -d $subdir ] ; then
-  	    cd $subdir ;
-            $LS $EXPID.rst.* $EXPID.cpl.* > tmp.restarts 2>/dev/null  || :
-            set +x
+  	    cd $comp ;
+            eval resgen=\$${comp}RESGEN
+            $LS * > tmp.restarts 2>/dev/null  || :
+            set +vx
             echo "removing $(wc tmp.restarts) old restarts in $subdir "
-            while read f
-              do
-               dat=$(echo ${f/$EXPID/} | cut -d \. -f 4 | cut -c 2-9)
-               if [ $dat -lt $earliest ] ; then rm -f $f ; fi
+            while read f ; do
+               dat=$(litdatres $f ${resgen} )
+               if [ ${dat:-$earliest} -lt $earliest ] ; then rm -f $f ; fi
               done < tmp.restarts
             rm tmp.restarts
     	    cd ..
-            set -x
-          fi
+            set -vx
        done
      )
 fi
