@@ -49,7 +49,7 @@
     LISTINGS+=" $SFXLISTOUT"
     [[ $SAVE_LISTING == all || $SAVE_LISTING == *S* ]] && LISTINGS_SAVED+=" $SFXLISTOUT"
     [ $SFXRESIN = $SFXRESOUT ] && err=1 && echo "Cannot have the same name for SFXRESIN and SFXRESOUT ($SFXRESIN)"
-    SFXRESGEN=${SFXRESGEN:-$EXPID.rst.sfx.P_DDDD_.gz}
+    SFXRESGEN=${SFXRESGEN:-$EXPID.rst.sfx.P_DDDD_.nc.gz}
     [ -z "$DATA_SFX" ] && \
 	    echo "When quoting a PGD, you are supposed to set DATA_SFX to smthing like" \
 	    echo "~decharme/ecoclimap_gmgec/ecoclimap*.bin" && err=1

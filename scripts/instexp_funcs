@@ -233,8 +233,6 @@ function create_his_file () {
     add_param EEE_his ARCHIVE_ROOT "${ARCHIVE_ROOT}" "If set, use cp instead of ftget, and this location as root"
     add_param $hisfile LSKIP_STEP1  ${LSKIP_STEP1:-0}  "You can set LSKIP_STEP1 to 1 when debugging step2"
     add_param $hisfile NEXTEXP   ${NEXTEXP}
-    add_param $hisfile RESTARTS_BUFFER_LENGTH ${RESTARTS_BUFFER_LENGTH} \
-	"The 'restarts buffer' allows to recover from any month within this limit (in months):"
     add_param $hisfile ARCHIVING ${ARCHIVING:-BEFORE} \
 	"ARCHIVING = DURING allows to archive outputs during next compute phase (complicates recovering from crashes)"
     add_param $hisfile MEMFRONT  ${MEMFRONT:-2Gb} "Memory requested for scalar steps"
@@ -308,11 +306,11 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	MACH_ANALYSIS=$MACH_ANALYSIS
 	FTEXP=$FTEXP
 	RUNDIR=$RUNDIR
-	KEEPTMP=${KEEPTMP:-${CM_KEEPTMP:-0}}
 	KEEPFT=${KEEPFT:-0}
 	LIST_NAMELIST="$LIST_NAMELIST"
 	LIST_RESTART="${LIST_RESTART}"
 	LIST_RESTART_INST="${LIST_RESTART_INST}"
+        RESTARTS_BUFFER_LENGTH=$RESTARTS_BUFFER_LENGTH
 	LCPL=$LCPL
 	LATM=$LATM
 	LLSM=$LLSM

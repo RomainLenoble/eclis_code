@@ -85,8 +85,8 @@ RUNDIR=${RUNDIR:-$TMPDIR/eclis/${GROUP}/${EXPID}}/rundirs
 NPROCS=${NPROC_DUMMY} # useful to depopulate a nodes, ie ask more nodes than the minimum 
 [ "$ATMEXE" -o "$ATMNAMREF" -o "$ATMREST" ]   && LATM=${LATM:-1} 
 [ "$SFXEXE" -o "$SFXNAMREF" -o "$SFXREST" ]   && LLSM=${LLSM:-1}  # But Surfex may be embedded in Arpege
-[ "$OCEEXE" -o "$OCENAMREF" -o "$OCEREST" -o ${LOCEREST:-0} -eq 1 ] && LOCE=${LOCE:-1}
-[ "$ICEEXE" -o "$ICENAMREF" -o "$ICEREST" -o ${LICEREST:-0} -eq 1 ] && LICE=${LICE:-1}
+[ "$OCEEXE" -o "$OCENAMREF" -o "$OCEREST" ] && LOCE=${LOCE:-1}
+[ "$ICEEXE" -o "$ICENAMREF" -o "$ICEREST" ] && LICE=${LICE:-1}
 [ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ]   && LRIV=${LRIV:-1}
 [ "$CPLNAMREF" ]   && LCPL=${LCPL:-1}
 
@@ -147,7 +147,7 @@ if [ $LRIV -eq 1 ] ; then
     fi
 fi
 if [ $LCPL -eq 1 ] ; then
-    if [ -s ${IMPLICIT_PLUGINS_DIR}/lriv ] ; then
+    if [ -s ${IMPLICIT_PLUGINS_DIR}/lcpl ] ; then
        PLUGINSIMP+=" $IMPLICIT_PLUGINS_DIR/lcpl"
     else
        PLUGINSIMP+=" implicit/lcpl"
@@ -156,7 +156,7 @@ fi
 #
 LIOS=${LIOS:-1} 
 if [ $LIOS -eq 1 ] ; then
-    if [ -s ${IMPLICIT_PLUGINS_DIR}/lriv ] ; then
+    if [ -s ${IMPLICIT_PLUGINS_DIR}/lios ] ; then
        PLUGINSIMP+=" $IMPLICIT_PLUGINS_DIR/lios"
     else
        PLUGINSIMP+=" implicit/lios"
@@ -207,7 +207,7 @@ SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
 ARCHIVING=${ARCHIVING:-BEFORE}
 # ARCHIVING must be in DURING or BEFORE otherwize relan is not done
 [ ! $ARCHIVING = BEFORE -a ! $ARCHIVING = DURING ] && echo "ARCHIVING must be set to BEFORE or DURING (in capitals)"&& err=1 && exit 1
-RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-12}
+RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-0}
 ARCHIVE_USER=${ARCHIVE_USER:-$USER}
 FTPUTOPT=" -u $ARCHIVE_USER"
 FTGETOPT=" -u $ARCHIVE_USER"

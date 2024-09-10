@@ -4,10 +4,7 @@
     LIST_RESTART_INST+=" RIV"
     RIVNAM=${RIVNAM:-TRIP_OPTIONS.nam}
     LRIVIOS=${LRIVIOS:-1} 
-    if [ $LRIVIOS -eq 1 ] ; then
-	LRIVOUT=0
-	[ $LIOXOUT -eq 1 ] && RIVOUTARCH=""
-    fi
+    [ $LRIVIOS -eq 1 ] && LRIVOUT=0
     NPROC_RIV=${NPROC_RIV:-1}
     NPROCS=$(( ${NPROCS:-0} + NPROC_RIV ))
     LRIVOUT=${LRIVOUT:-1}
