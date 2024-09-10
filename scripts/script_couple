@@ -708,6 +708,7 @@ if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
     # And also avoiding to erase restarts for later dates (because post-processing
     # may occur concurrently with the processing of the next year)
     earliest=$( date -d "$JENDDATEFF_RUN - ${RESTARTS_BUFFER_LENGTH}months" '+%Y%m%d' )
+    echo "All restarts with a date older than "$earliest" are removed from FTEXP"
     (litdatres () {
         filres=$1
         resg=$2
@@ -728,21 +729,19 @@ if [ $RESTARTS_BUFFER_LENGTH -gt 0 ] ; then
 	fi
 }
 
-   cd $RESTART ; for comp in ${LIST_RESTART} ;
-        do
-  	    cd $comp ;
-            eval resgen=\$${comp}RESGEN
-            $LS * > tmp.restarts 2>/dev/null  || :
-            set +vx
-            echo "removing $(wc tmp.restarts) old restarts in $subdir "
-            while read f ; do
-               dat=$(litdatres $f ${resgen} )
-               if [ ${dat:-$earliest} -lt $earliest ] ; then rm -f $f ; fi
-              done < tmp.restarts
-            rm tmp.restarts
-    	    cd ..
-            set -vx
-       done
+    set +vx
+    cd $RESTART 
+    for comp in ${LIST_RESTART} ; do
+  	 cd $comp ;
+         eval resgen=\$${comp}RESGEN
+         $LS * > tmp.restarts 2>/dev/null  || :
+         while read f ; do
+             dat=$(litdatres $f ${resgen} )
+             if [ ${dat:-$earliest} -lt $earliest ] ; then rm -f $f ; fi
+         done < tmp.restarts
+         rm tmp.restarts
+    	 cd ..
+     done
      )
 fi
 
