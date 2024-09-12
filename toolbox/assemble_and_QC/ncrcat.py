@@ -488,7 +488,7 @@ def do_concatenate(list_files, name, no_delete=False, concatenation_max_files_at
         do_concatenate(start_list_files, name=tmp_name, no_delete=no_delete,
                        concatenation_max_files_at_once=concatenation_max_files_at_once)
         end_list_files = list_files[concatenation_max_files_at_once:]
-        end_list_files.append(tmp_name)
+        end_list_files.insert(0, tmp_name)
         do_concatenate(end_list_files, name=name, no_delete=no_delete,
                        concatenation_max_files_at_once=concatenation_max_files_at_once, recursion=recursion + 1)
     else:
