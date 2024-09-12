@@ -74,12 +74,12 @@ def ncrcat(input_dirs, output_dir, log, sji=None, split_freqs=None,
                                                         verbose=verbose, pattern=pattern, log=log, leap=leap,
                                                         concatenation_max_files_at_once=concatenation_max_files_at_once)
                                      )
-        not_treated_dirs = [d for d in input_dirs if os.path.isdir(d)]
-        if len(not_treated_dirs) > 0:
+            input_dirs = [d for d in input_dirs if os.path.isdir(d)]
+        if len(input_dirs) > 0:
             send_mail(dest=mail, subject="Experiment %s - final ncrcat has issue!" % expid,
                       text="See %s and content of %s" % (log, os.sep.join([output_dir, "log"])))
-            logger.error("Issue with some var-table pairs: %s" % not_treated_dirs)
-            raise Exception("Issue with some var-table pairs: %s" % not_treated_dirs)
+            logger.error("Issue with some var-table pairs: %s" % input_dirs)
+            raise Exception("Issue with some var-table pairs: %s" % input_dirs)
 
     transpose_last_date_file = os.path.sep.join([output_dir, "transpose_last_date"])
     if os.path.isfile(transpose_last_date_file):
@@ -176,6 +176,7 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
     logger = change_log_file(subprocess_log)
     logger.debug("Variable/table/Grid to process: %s/%s/%s" % (var, table, grid))
     logger.debug("Directory to be treated: %s" % input_dir)
+    logger.debug("Pattern to be treated: %s" % pattern)
 
     # Move to current directory
     oldcwd = os.getcwd()
@@ -186,79 +187,86 @@ def do_ncrcat_dir(input_dir, output_dir, max_size, testing=False, hdl="21.14100"
     allfiles = glob_re_regexp(pattern=pattern, input_dir=input_dir)
     allfiles = sorted(allfiles)
 
-    # Initialize the list of files which are still to be assembled and add the files size, begin date and end date
-    files = list()
-    sizes = list()
-    begins = list()
-    ends = list()
-    for a_file in allfiles:
-        a_match = regexp.match(a_file)
-        if a_match is not None:
-            a_match = a_match.groupdict()
-            files.append(a_file)
-            sizes.append(os.path.getsize(a_file))
-            begins.append(a_match["date_begin"])
-            ends.append(a_match["date_end"])
+    # Deal with case where there are files which match the considered pattern
+    if len(allfiles) > 0:
+        # Initialize the list of files which are still to be assembled and add the files size, begin date and end date
+        files = list()
+        sizes = list()
+        begins = list()
+        ends = list()
+        for a_file in allfiles:
+            a_match = regexp.match(a_file)
+            if a_match is not None:
+                a_match = a_match.groupdict()
+                files.append(a_file)
+                sizes.append(os.path.getsize(a_file))
+                begins.append(a_match["date_begin"])
+                ends.append(a_match["date_end"])
+            else:
+                logger.error("The following file does not match regexp: %s" % a_file)
+                raise ValueError("The following file does not match regexp: %s" % a_file)
+
+        logger.info("The files to be concatenate are (name/size/begin date/end date):")
+        for (f, s, b, e) in zip(files, sizes, begins, ends):
+            logger.info("/".join([f, str(s), b, e]))
+
+        # Call specific treatments
+        if len(files) > 0:
+            if len(begins[0]) == 4:
+                interval_type = "year"
+            elif len(begins[0]) == 6:
+                interval_type = "month"
+            else:
+                interval_type = "day"
+            logger.debug("Is max size %s a file? %s" % (max_size, os.path.isfile(max_size)))
+            if isinstance(max_size, six.string_types) and os.path.isfile(max_size):
+                logger.debug("Deal with split freqs file %s" % max_size)
+                do_ncrcat_dir_by_time(output_dir=output_dir, max_size=max_size, testing=testing, hdl=hdl, verbose=verbose,
+                                      var=var, log=subprocess_log, files=files, begins=begins, ends=ends, table=table,
+                                      no_delete=no_delete, concatenation_max_files_at_once=concatenation_max_files_at_once,
+                                      leap=leap, interval_type=interval_type)
+            else:
+                logger.debug("Deal with max size %s" % max_size)
+                do_ncrcat_dir_by_size(output_dir=output_dir, max_size=max_size, testing=testing, hdl=hdl, verbose=verbose,
+                                      var=var, log=subprocess_log, files=files, sizes=sizes, begins=begins, ends=ends,
+                                      no_delete=no_delete, concatenation_max_files_at_once=concatenation_max_files_at_once,
+                                      leap=leap, interval_type=interval_type)
+
+        logger = change_log_file(log)
+        # Check results
+        allfiles = glob_re_regexp(pattern=pattern, input_dir=input_dir)
+        if testing:
+            logger.error("Test of ncrcatdir_by_size.py finished")
+            raise Exception("Test of ncrcatdir_by_size.py finished")
+        elif len(allfiles) > 0:
+            logger.error("Issue with %s %s %s, see %s" % (var, table, grid, subprocess_log))
+            raise Exception("Issue with %s %s %s, see %s" % (var, table, grid, subprocess_log))
         else:
-            logger.error("The following file does not match regexp: %s" % a_file)
-            raise ValueError("The following file does not match regexp: %s" % a_file)
-    if len(begins[0]) == 4:
-        interval_type = "year"
-    elif len(begins[0]) == 6:
-        interval_type = "month"
+            if os.path.exists(subprocess_log):
+                try:
+                    os.remove(subprocess_log)
+                except OSError:
+                    pass
+                finally:
+                    if os.path.exists(subprocess_log):
+                        logger.error("Could not remove %s" % subprocess_log)
+                        raise OSError("Could not remove %s" % subprocess_log)
+            os.chdir(oldcwd)
+            if not no_delete:
+                try:
+                    os.removedirs(input_dir)
+                except OSError:
+                    pass
+                finally:
+                    if os.path.exists(input_dir):
+                        logger.error("Could not remove %s" % input_dir)
+                        raise OSError("Could not remove %s" % input_dir)
+            logger.info("processed var/table/grid : %s/%s/%s" % (var, table, grid))
     else:
-        interval_type = "day"
-
-    logger.info("The files to be concatenate are (name/size/begin date/end date):")
-    for i in range(len(files)):
-        logger.info("/".join([files[i], str(sizes[i]), begins[i], ends[i]]))
-
-    # Call specific treatments
-    if len(files) > 0:
-        logger.debug("Is max size %s a file? %s" % (max_size, os.path.isfile(max_size)))
-        if isinstance(max_size, six.string_types) and os.path.isfile(max_size):
-            logger.debug("Deal with split freqs file %s" % max_size)
-            do_ncrcat_dir_by_time(output_dir=output_dir, max_size=max_size, testing=testing, hdl=hdl, verbose=verbose,
-                                  var=var, log=subprocess_log, files=files, begins=begins, ends=ends, table=table,
-                                  no_delete=no_delete, concatenation_max_files_at_once=concatenation_max_files_at_once,
-                                  leap=leap, interval_type=interval_type)
-        else:
-            logger.debug("Deal with max size %s" % max_size)
-            do_ncrcat_dir_by_size(output_dir=output_dir, max_size=max_size, testing=testing, hdl=hdl, verbose=verbose,
-                                  var=var, log=subprocess_log, files=files, sizes=sizes, begins=begins, ends=ends,
-                                  no_delete=no_delete, concatenation_max_files_at_once=concatenation_max_files_at_once,
-                                  leap=leap, interval_type=interval_type)
-
-    logger = change_log_file(log)
-    # Check results
-    allfiles = glob_re_regexp(pattern=pattern)
-    if testing:
-        logger.error("Test of ncrcatdir_by_size.py finished")
-        raise Exception("Test of ncrcatdir_by_size.py finished")
-    elif len(allfiles) > 0:
-        logger.error("Issue with %s %s %s, see %s" % (var, table, grid, subprocess_log))
-        raise Exception("Issue with %s %s %s, see %s" % (var, table, grid, subprocess_log))
-    else:
-        if os.path.exists(subprocess_log):
-            try:
-                os.remove(subprocess_log)
-            except OSError:
-                pass
-            finally:
-                if os.path.exists(subprocess_log):
-                    logger.error("Could not remove %s" % subprocess_log)
-                    raise OSError("Could not remove %s" % subprocess_log)
+        logger.info("No file match pattern %s, skip" % pattern)
+        logger = change_log_file(log)
         os.chdir(oldcwd)
-        if not no_delete:
-            try:
-                os.removedirs(input_dir)
-            except OSError:
-                pass
-            finally:
-                if os.path.exists(input_dir):
-                    logger.error("Could not remove %s" % input_dir)
-                    raise OSError("Could not remove %s" % input_dir)
-        logger.info("processed var/table/grid : %s/%s/%s" % (var, table, grid))
+        logger.info("Try dir %s with next pattern, no file match with pattern %s" % (input_dir, pattern))
 
 
 def do_ncrcat_dir_by_time(output_dir, max_size, testing, hdl, var, table, files, begins, ends, interval_type,
