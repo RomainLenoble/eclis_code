@@ -67,8 +67,7 @@ if [ -z "$FTDIR" ] ; then
 	    echo "Must set ECLIS_SCRATCH (or FTDIR)" ; exit 1
     else export FTDIR=$ECLIS_SCRATCH/ftdir ; mkdir -p $FTDIR ; fi
 fi
-STORE_LOC=${STORE_LOC:-${FTDIR?}/eclis/${GROUP}/${EXPID}}
-FTEXP=${STORE_LOC}/transfert
+FTEXP=${FTEXP:-${FTDIR?}/eclis/${GROUP}/${EXPID}}
 FORCING_DIR=$FTEXP/forcing
 RESTART=${RESTART:-$FTEXP/restart}
 SAVE_LISTING=${SAVE_LISTING:-no}
