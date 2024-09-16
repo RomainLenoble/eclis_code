@@ -91,7 +91,8 @@ DATA_MBG=${DATA_MBG:-~seferian/public/PISCES/Data_mbg_L75}
 #- Restart name :
 MBGRESGEN=${EXPID}.rst.mbg.P_DDDD__NUMPROC.nc.tar
 MBGRESIN=pisces_NUMPROC.nc
-MBGRESOUT=${EXPID}__DDDD__pisces_NUMPROC.nc
+MBGRESOUT=${EXPID}__NNNN__pisces_NUMPROC.nc
+MBG_PROCN_REGEXP=${MBG_PROCN_REGEXP:-$OCE_PROCN_REGEXP}
 #- Restart archive
 MBGRESARCH="${OCERESARCH}"
 #- Damping concentration
@@ -110,7 +111,7 @@ MBG_N2O_SCENARIO=${MBG_N2O_SCENARIO:-$FORGHG}
 if [ ! -z $MBGREST ] ; then
     LIST_RESTART_INST+=" MBG" # automatically inform LIST_RESTART
 else
-    [ $LOFF -eq 1 ] && LIST_RESTART+=" MBG"
+    [ $LOFF -eq 0 ] && LIST_RESTART+=" MBG"
 fi
 LIST_NAMELIST+=" TOPNAM"
 [ $LMBG -eq 1 ] && LIST_NAMELIST+=" MBGNAM"
@@ -150,7 +151,7 @@ LMBGCO2MONTHLY=$LMBGCO2MONTHLY # is data is monthly (1) or not (0)
 MBG_CO2_SCENARIO=$MBG_CO2_SCENARIO
 MBG_N2O_SCENARIO=$MBG_N2O_SCENARIO
 #- Restart from previous run (1) or not (0)
-
+MBG_PROCN_REGEXP="${MBG_PROCN_REGEXP}"
 EOF
 
 

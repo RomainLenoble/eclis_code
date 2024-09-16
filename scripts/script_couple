@@ -177,7 +177,7 @@ for comp in ${LIST_RESTART} ; do
       eval resgen=\$${comp}RESGEN
       restart=$( SUBS ${resgen} _DDDD_ ${RESDATE})
       cd $RESTART/$comp
-      [ "${resgen##*.}" == "gz" ] && [ -s $restart ]  && gunzip $restart  # it happens that the restart is already unzipped 2nd test avoid a pb in this case
+      [ "${resgen##*.}" == "gz" ] && [ ! -s ${restart/.gz/} ] && gunzip $restart  # it happens that the restart is already unzipped 2nd should avoid a pb in this case
       [ "${resgen##*.}" == "tar" ] && RECUPTAR_END $RESTART/$comp/$restart _NUMPROC
     fi
 done
