@@ -105,7 +105,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
      ln -sf $DATA_CPL/$CPATT .
      done
   fi
-  ${UPDNAMCPL} ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "1" "1" "1" "1" "1" "1" "1" "$LSFXCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
+  ${UPDNAMCPL} ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "1" "1" "1" "1" "1" "1" "1" "$LLSMCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
 
 [ PLUGIN_COMPUTE_AFTER_LATE ]
   if [ $RUNDATE -eq $INIDATE ] && [ $SAVE_CPL_FILES -eq 1 ] && [ -w $DATA_CPL ] ; then

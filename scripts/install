@@ -44,7 +44,10 @@ NMONTH_MODEL=${NMONTH_MODEL:-1}
 NMONTH_JOB=${NMONTH_JOB:-$NMONTH_MODEL}
 [ ! -z "$NMONTH" ]  && NMONTH_JOB=$NMONTH
 [ ${NMONTH_JOB} -gt ${NMONTH_MODEL} ] && [ $(( ${NMONTH_JOB} % ${NMONTH_MODEL} )) -ne 0 ] && echo "NMONTH_JOB (total number of job length) should be a multiple of NMONTH_MODEL (number of month for each model run)" && err=1 && exit 1
-
+# for backward compatibility
+[ -n "$SFXEXE" ] && LSMEXE=$SFXEXE && echo "Please consider using key LSMEXE instead of SFXEXE (old fashion)"
+[ -n "$SFXNAMREF" ] && LSMNAMREF=$SFXNAMREF && echo "Please consider using key LSMNAMREF instead of SFXNAMREF (old fashion)"
+[ -n "$SFXREST" ]  && LSMREST=$SFXREST && echo "Please consider using key LSMREST instead of SFXREST (old fashion)"
 
 if [ ${LDR:=0} -ne 0 ] ; then
   if [ -s ${IMPLICIT_PLUGINS_DIR}/activate_dr2xml ] ; then
@@ -83,7 +86,7 @@ RUNDIR=${RUNDIR:-$TMPDIR/eclis/${GROUP}/${EXPID}}/rundirs
 # (but allowing user's explicit setting through Lxxx flags)
 NPROCS=${NPROC_DUMMY} # useful to depopulate a nodes, ie ask more nodes than the minimum 
 [ "$ATMEXE" -o "$ATMNAMREF" -o "$ATMREST" ]   && LATM=${LATM:-1} 
-[ "$SFXEXE" -o "$SFXNAMREF" -o "$SFXREST" ]   && LLSM=${LLSM:-1}  # But Surfex may be embedded in Arpege
+[ "$LSMEXE" -o "$LSMNAMREF" -o "$LSMREST" ]   && LLSM=${LLSM:-1}  # But Surfex may be embedded in Arpege
 [ "$OCEEXE" -o "$OCENAMREF" -o "$OCEREST" ] && LOCE=${LOCE:-1}
 [ "$ICEEXE" -o "$ICENAMREF" -o "$ICEREST" ] && LICE=${LICE:-1}
 [ "$RIVEXE" -o "$RIVNAMREF" -o "$RIVREST" ]   && LRIV=${LRIV:-1}
@@ -236,7 +239,6 @@ err=$?
 [ -z $ENDDATE ] && \
 	echo "ENDDATE variable must be set to simulation last date (YYYMMDD)" && err=1
 [ $INIDATE -gt $ENDDATE ] && echo "INIDATE > ENDDATE !" && err=1
-INIDATESFX=$INIDATE
 
 [ $err -eq 1 ] && exit 1
 

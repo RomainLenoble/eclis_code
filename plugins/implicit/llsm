@@ -1,125 +1,154 @@
 [ PLUGIN_PREINSTALL ]
 
-    LIST_NAMELIST+=" SFXNAM"
-    [ "$SFXEXE" ] && [ -z $NPROC_LSM ] && echo "NPROC_LSM must be set" && err=1
+    LIST_NAMELIST+=" LSMNAM"
+    [ "$LSMEXE" ] && [ -z $NPROC_LSM ] && echo "NPROC_LSM must be set" && err=1
     NPROCS=$(( ${NPROCS:-0} + NPROC_LSM ))
-    LSFXIOS=${LSFXIOS:-1}
-    [ $LSFXIOS -eq 1 ] && LIOS=1
+    # For backward compatibility
+    [ -n "$LSFXIOS" ] && LLSMIOS=$LSFXIOS && echo "Please consider using key LLSMIOS instead of LSFXIOS (old fashion)"
+    [ -n "$SFXNAM" ] && LSMNAM=$SFXNAM && echo "Please consider using key LSMNAM instead of SFXNAM (old fashion)"
+    [ -n "$LSFXOUT" ] && LLSMOUT=$LSFXOUT && echo "Please consider using key LLSMOUT instead of LSFXOUT (old fashion)"
+    [ -n "$LSFXSPINOUT" ] && LLSMOUT=$LSFXSPINOUT && echo "Please consider using key LLSMOUT instead of LSFXSPINOUT (old fashion)"
+    [ -n "$SFXARCH" ] && LSMARCH=$SFXARCH && echo "Please consider using key LSMARCH instead of SFXARCH (old fashion)"
+    [ -n "$SFXRESARCH" ] && LSMRESARCH=$SFXRESARCH && echo "Please consider using key LSMRESARCH instead of SFXRESARCH (old fashion)"
+    [ -n "$SFXOUTARCH" ] && LSMOUTARCH=$SFXOUTARCH && echo "Please consider using key LSMOUTARCH instead of SFXOUTARCH (old fashion)"
+    [ -n "$SFXOUTTAR" ] && LSMOUTTAR=$SFXOUTTAR && echo "Please consider using key LSMOUTTAR instead of SFXOUTTAR (old fashion)"
+    [ -n "$SFXOUTPATT" ] && LSMOUTPATT=$SFXOUTPATT && echo "Please consider using key LSMOUTPATT instead of SFXOUTPATT (old fashion)"
+    [ -n "$SFXOUTFAPATT" ] && LSMOUTPATT=$SFXOUTPATT && echo "Please consider using key LSMOUTPATT instead of SFXOUTPATT (old fashion)"
+    [ -n "$DATSFXRES" ] && DATLSMRES=$DATSFXRES && echo "Please consider using key DATLSMRES instead of DATSFXRES (old fashion)"
+    [ -n "$UPDCLISFX" ] && UPDCLILSM=$UPDCLISFX && echo "Please consider using key UPDCLILSM instead of UPDCLISFX (old fashion)"
+    [ -n "$SFXSTEPOUT" ] && LSMSTEPOUT=$SFXSTEPOUT && echo "Please consider using key LSMSTEPOUT instead of SFXSTEPOUT (old fashion)"
+    [ -n "$SFXLISTOUT" ] && LSMLISTOUT=$SFXLISTOUT && echo "Please consider using key LSMLISTOUT instead of SFXLISTOUT (old fashion)"
+    [ -n "$SFXRESOUT" ] && LSMRESOUT=$SFXRESOUT && echo "Please consider using key LSMRESOUT instead of SFXRESOUT (old fashion)"
+    [ -n "$SFXRESIN" ] && LSMRESIN=$SFXRESIN && echo "Please consider using key LSMRESIN instead of SFXRESIN (old fashion)"
+    [ -n "$SFXRESGEN" ] && LSMRESGEN=$SFXRESGEN && echo "Please consider using key LSMRESGEN instead of SFXRESGEN (old fashion)"
+    [ -n "$SFXPGDIN" ] && LSMPGDIN=$SFXPGDIN && echo "Please consider using key LSMPGDIN instead of SFXPGDIN (old fashion)"
+    [ -n "$DATA_SFX" ] && DATA_LSM=$DATA_SFX && echo "Please consider using key DATA_LSM instead of DATA_SFX (old fashion)"
+    [ -n "$SFXPGD" ] && LSMPGD=$SFXPGD && echo "Please consider using key LSMPGD instead of SFXPGD (old fashion)"
+    [ -n "$SFXPGDRESOUT" ] && LSMRESOUT=$SFXPGDRESOUT && echo "Please consider using key LSMRESOUT instead of SFXPGDRESOUT (old fashion)"
+    [ -n "$SFXPGDRESIN" ] && LSMRESIN=$SFXPGDRESIN && echo "Please consider using key LSMRESIN instead of SFXPGDRESIN (old fashion)"
+    [ -n "$SFXPGDRESGEN" ] && LSMRESGEN=$SFXPGDRESGEN && echo "Please consider using key LSMRESGEN instead of SFXPGDRESGEN (old fashion)"
+    [ -n "$SFXPGDRESARCH" ] && LSMRESARCH=$SFXPGDRESARCH && echo "Please consider using key LSMRESARCH instead of SFXPGDRESARCH (old fashion)"
+    [ -n "$SFXPGDREST" ] && LSMREST=$SFXPGDREST && echo "Please consider using key LSMREST instead of SFXPGDREST (old fashion)"
+    [ -n "$POSTSFX" ] && POSTLSM=$POSTSFX && echo "Please consider using key POSTLSM instead of POSTSFX (old fashion)"
+
+    LLSMIOS=${LLSMIOS:-1}
+    [ $LLSMIOS -eq 1 ] && LIOS=1
     sfxnamdef=EXSEG1.nam
     [ $LATM -eq 0 ] && sfxnamdef=OPTIONS.nam
-    SFXNAM=${SFXNAM:-$sfxnamdef}
-    LSFXOUT=${LSFXOUT:-0}
-    LSFXSPINOUT=${LSFXSPINOUT:-1}
-    [ -z $SFXREST ] && \
-	echo "SFXREST variable must be set to the radix of a Surfex restart files" && err=1
-    [ -z $SFXARCH ] && [ "$EXPARCHDIR" ] && SFXARCH="$EXPARCHDIR"/sfx
-    [ -z $SFXRESARCH ] && [ "$EXPARCHDIR" ] && SFXRESARCH="$EXPARCHDIR"/sfx/restart
-    [ -z $SFXRESARCH ] && \
-	echo "SFXRESARCH variable must be set to a relative directory which will host the surface model restart files" && err=1
-    [ $LSFXOUT -eq 1 ] && [ -z $SFXOUTARCH ] && [ "$EXPARCHDIR" ] && SFXOUTARCH="$EXPARCHDIR"/sfx/output
-    [ -z $SFXEXE ] && [ ! -x $SFXEXE ] && echo "SFXEXE variable ($SFXEXE) must be set to an executable LSM model program when NPROC_LSM > 0"  && err=1
-    [ $LSFXOUT -eq 1 -a -z "$SFXOUTARCH" ] && \
-	echo "SFXOUTARCH variable must be set to a relative directory which will host the surface model diagnostics" && err=1
+    LSMNAM=${LSMNAM:-$sfxnamdef}
+    LLSMOUT=${LLSMXOUT:-0}
+    LLSMSPINOUT=${LLSMSPINOUT:-1}
+    INIDATELSM=$INIDATE
+    [ -z $LSMREST ] && \
+	echo "LSMREST variable must be set to the radix of a Surfex restart files" && err=1
+    [ -z $LSMARCH ] && [ "$EXPARCHDIR" ] && LSMARCH="$EXPARCHDIR"/sfx
+    [ -z $LSMRESARCH ] && [ "$EXPARCHDIR" ] && LSMRESARCH="$EXPARCHDIR"/sfx/restart
+    [ -z $LSMRESARCH ] && \
+	echo "LSMRESARCH variable must be set to a relative directory which will host the surface model restart files" && err=1
+    [ $LLSMOUT -eq 1 ] && [ -z $LSMOUTARCH ] && [ "$EXPARCHDIR" ] && LSMOUTARCH="$EXPARCHDIR"/sfx/output
+    [ -z $LSMEXE ] && [ ! -x $LSMEXE ] && echo "LSMEXE variable ($LSMEXE) must be set to an executable LSM model program when NPROC_LSM > 0"  && err=1
+    [ $LLSMOUT -eq 1 -a -z "$LSMOUTARCH" ] && \
+	echo "LSMOUTARCH variable must be set to a relative directory which will host the surface model diagnostics" && err=1
     # Pattern for Surfex diagnostics output files
-    SFXOUTTAR=${SFXOUTTAR:-1} # Should we tar together the set of Surfex outputs for one month ? (in a file named SFXPOST...)
+    LSMOUTTAR=${LSMOUTTAR:-1} # Should we tar together the set of Surfex outputs for one month ? (in a file named LSMPOST...)
     [ $UPDNAMLSM ] && [ ! -x $UPDNAMLSM ] && echo "UPDNAMLSM script $UPDNAMLSM must be executable" && err=1
-    [ $DATSFXRES ] && [ ! -x ${DATSFXRES} ] && echo "DATSFXRES must provide an executable binary for updating date in Surfex restart"&& err=1
-    [ "$UPDCLISFX" ] && [ ! -x $UPDCLISFX ] && \
-	    echo "UPDCLISFX variable ($UPDCLISFX) must be set to a valid executable for updating forcings" && err=1
+    [ $DATLSMRES ] && [ ! -x ${DATLSMRES} ] && echo "DATLSMRES must provide an executable binary for updating date in Surfex restart"&& err=1
+    [ "$UPDCLILSM" ] && [ ! -x $UPDCLILSM ] && \
+	    echo "UPDCLILSM variable ($UPDCLILSM) must be set to a valid executable for updating forcings" && err=1
     if [ $LATM -eq 0 ] ; then
-	[ -z $SFXEXE ] || [ ! -x $SFXEXE ]&& echo "SFXEXE variable ($SFXEXE) must be set to an executable Surfex offline binary"  && err=1
-	if [ -z "$SFXSTEPOUT" -a $LSFXIOS -eq 0 ] ;then
-	    if [ "$HH" ] ; then SFXSTEPOUT=$(( HH * 3600 ))
+	[ -z $LSMEXE ] || [ ! -x $LSMEXE ]&& echo "LSMEXE variable ($LSMEXE) must be set to an executable Surfex offline binary"  && err=1
+	if [ -z "$LSMSTEPOUT" -a $LLSMIOS -eq 0 ] ;then
+	    if [ "$HH" ] ; then LSMSTEPOUT=$(( HH * 3600 ))
 	    else err=1 && echo "Must specify SXFSTEPOUT or HH " ; fi
 	fi
-	SFXOUTPATT=${SFXOUTPATT:-"SURFOUT.*.fa ISBA_*.OUT.nc SURF_ATM.*OUT.nc"}
-	SFXLISTOUT=${SFXLISTOUT:-"LISTING_OFFLINE0.txt LISTING_OFFLINE.txt"}
+	LSMOUTPATT=${LSMOUTPATT:-"SURFOUT.*.fa ISBA_*.OUT.nc SURF_ATM.*OUT.nc"}
+	LSMLISTOUT=${LSMLISTOUT:-"LISTING_OFFLINE0.txt LISTING_OFFLINE.txt"}
 	# Input and output filenames for Surfex
-	SFXRESIN=${SFXRESIN:-PREP.fa} ; SFXRESOUT=${SFXRESOUT:-SURFOUT.fa} ;
-	SFXPGDIN=${SFXPGDIN:-PGD.fa}
+	LSMRESIN=${LSMRESIN:-PREP.fa} ; LSMRESOUT=${LSMRESOUT:-SURFOUT.fa} ;
+	LSMPGDIN=${LSMPGDIN:-PGD.fa}
         # Diagnose special cases without MPI
 	NO_MPI=1
-	( $NM $SFXEXE | grep -q MPI_Send ) && NO_MPI=0
+	( $NM $LSMEXE | grep -q MPI_Send ) && NO_MPI=0
     else
-	SFXLISTOUT=${SFXLISTOUT:-OUTPUT_LISTING}
-	SFXRESIN=${SFXRESIN:-SURFIN.fa}
-	SFXRESOUT=${SFXRESOUT:-SFX_RESTART.fa}
-	SFXPGDIN=${SFXPGDIN:-PGD.fa}
+	LSMLISTOUT=${LSMLISTOUT:-OUTPUT_LISTING}
+	LSMRESIN=${LSMRESIN:-SURFIN.fa}
+	LSMRESOUT=${LSMRESOUT:-SFX_RESTART.fa}
+	LSMPGDIN=${LSMPGDIN:-PGD.fa}
     fi
-    LISTINGS+=" $SFXLISTOUT"
-    [[ $SAVE_LISTING == all || $SAVE_LISTING == *S* ]] && LISTINGS_SAVED+=" $SFXLISTOUT"
-    [ $SFXRESIN = $SFXRESOUT ] && err=1 && echo "Cannot have the same name for SFXRESIN and SFXRESOUT ($SFXRESIN)"
-    SFXRESGEN=${SFXRESGEN:-$EXPID.rst.sfx.P_DDDD_.nc.gz}
-    [ -z "$DATA_SFX" ] && \
-	    echo "When quoting a PGD, you are supposed to set DATA_SFX to smthing like" \
+    LISTINGS+=" $LSMLISTOUT"
+    [[ $SAVE_LISTING == all || $SAVE_LISTING == *S* ]] && LISTINGS_SAVED+=" $LSMLISTOUT"
+    [ $LSMRESIN = $LSMRESOUT ] && err=1 && echo "Cannot have the same name for LSMRESIN and LSMRESOUT ($LSMRESIN)"
+    LSMRESGEN=${LSMRESGEN:-$EXPID.rst.sfx.P_DDDD_.nc.gz}
+    [ -z "$DATA_LSM" ] && \
+	    echo "When quoting a PGD, you are supposed to set DATA_LSM to smthing like" \
 	    echo "~decharme/ecoclimap_gmgec/ecoclimap*.bin" && err=1
-    [ -z "$SFXPGD" ] && SFXPGD=$(dirname $SFXREST)/$SFXPGDIN.gz
-    [ $POSTSFX ] && [ ! -x $POSTSFX ] && \
-	echo "Issue with POSTSFX (=$POSTSFX) : not executable " && err=1
+    [ -z "$LSMPGD" ] && LSMPGD=$(dirname $LSMREST)/$LSMPGDIN.gz
+    [ $POSTLSM ] && [ ! -x $POSTLSM ] && \
+	echo "Issue with POSTLSM (=$POSTLSM) : not executable " && err=1
     # Update Arpege Namelist if XIOS is used and N1POS=AUTO
-    LIST_RESTART_INST+=" SFX SFXPGD"
+    LIST_RESTART_INST+=" LSM LSMPGD"
     # pass from old style PGD specifications to new generic style
-    SFXPGDRESGEN=${SFXPGDRESGEN:-${SFXPGDIN}.gz}
-    SFXPGDRESARCH=${SFXPGDRESARCH:-$SFXRESARCH}
-    SFXPGDRESIN=${SFXPGDRESIN:-$SFXPGDIN}
-    SFXPGDRESOUT=${SFXPGDRESOUT:-""}
-    SFXPGDREST=${SFXPGD:-""}
+    LSMPGDRESGEN=${LSMPGDRESGEN:-${LSMPGDIN}.gz}
+    LSMPGDRESARCH=${LSMPGDRESARCH:-$LSMRESARCH}
+    LSMPGDRESIN=${LSMPGDRESIN:-$LSMPGDIN}
+    LSMPGDRESOUT=${LSMPGDRESOUT:-""}
+    LSMPGDREST=${LSMPGD:-""}
 
 
 [ PLUGIN_INSTALL ]
 
-    if [ $LSFXIOS -eq 1 ] ;
+    if [ $LLSMIOS -eq 1 ] ;
     then
 	sed -r -i -e "s/CTIMESERIES_FILETYPE = '......'/CTIMESERIES_FILETYPE = 'XIOS  '/g" \
   	          -e "/LALLOW_ADD_DIM/d" \
   	          -e "/&NAM_IO_SURF_ARO/a        LALLOW_ADD_DIM=T," \
   	          -e "/&NAM_IO_OFFLINE/a        LALLOW_ADD_DIM=T," \
-	    $RELDIR/$SFXNAM
+	    $RELDIR/$LSMNAM
     else
-	FT=$(grep "^ *CTIMESERIES_FILETYPE" $RELDIR/$SFXNAM |  tail -n 1 | \
+	FT=$(grep "^ *CTIMESERIES_FILETYPE" $RELDIR/$LSMNAM |  tail -n 1 | \
 		    sed -r -e "s/.*= *'([^']*)'.*/\1/" | sed -r -e "s/ *//g")
-	    [ "$FT" == "XIOS" ] && LSFXIOS=1
+	    [ "$FT" == "XIOS" ] && LLSMIOS=1
     fi
 
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# Land surface model parameters
 	# At install, we had : 
-	#  SFXNAMREF=$SFXNAMREF
-	#  SFXREST=$SFXREST
-	#  SFXPGD=$SFXPGD
+	#  LSMNAMREF=$LSMNAMREF
+	#  LSMREST=$LSMREST
+	#  LSMPGD=$LSMPGD
 	UPDNAMLSM=$UPDNAMLSM
-	UPDCLISFX=$UPDCLISFX
-	DATSFXRES=$DATSFXRES
-	SFXOUTARCH='${SFXOUTARCH}'
-	SFXOUTPATT="${SFXOUTPATT}"
-        SFXOUTFAPATT=${SFXOUTFAPATT:-SFX+IECH.fa} # specific case when surfex output are delt with in ARPEGE
-	SFXOUTTAR=${SFXOUTTAR}
-	SFXLISTOUT="${SFXLISTOUT}"
-	LSFXIOS=$LSFXIOS
-	LSFXOUT=$LSFXOUT
-	LSFXSPINOUT=$LSFXSPINOUT
-	INIDATESFX=$INIDATESFX
-	DATA_SFX=$DATA_SFX
-	LSFXCPL=${LSFXCPL:-1}
-	POSTSFX=$POSTSFX
-	SFXSTEPOUT=$SFXSTEPOUT
+	UPDCLILSM=$UPDCLILSM
+	DATLSMRES=$DATLSMRES
+	LSMOUTARCH='${LSMOUTARCH}'
+	LSMOUTPATT="${LSMOUTPATT}"
+        LSMOUTFAPATT=${LSMOUTFAPATT:-SFX+IECH.fa} # specific case when surfex output are delt with in ARPEGE
+	LSMOUTTAR=${LSMOUTTAR}
+	LSMLISTOUT="${LSMLISTOUT}"
+	LLSMIOS=$LLSMIOS
+	LLSMOUT=$LLSMOUT
+	LLSMSPINOUT=$LLSMSPINOUT
+	INIDATELSM=$INIDATELSM
+	DATA_LSM=$DATA_LSM
+	LLSMCPL=${LLSMCPL:-1}
+	POSTLSM=$POSTLSM
+	LSMSTEPOUT=$LSMSTEPOUT
         NPROC_LSM=$NPROC_LSM
 	EOF
 if [ $LATM -eq 0 ] ;  then
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	# Next lines for offline mode
-	SFXEXE=$SFXEXE
+	LSMEXE=$LSMEXE
 	EOF
 fi
 
 
 [ PLUGIN_COMPUTE_INIT ]
-  if [ $RESDATE -eq $INIDATE -a -n "$DATSFXRES" ] ; then
-     Restart=${RESTART}/SFX/$( SUBS $SFXRESGEN _DDDD_ ${RESDATE})
+  if [ $RESDATE -eq $INIDATE -a -n "$DATLSMRES" ] ; then
+     Restart=${RESTART}/LSM/$( SUBS $LSMRESGEN _DDDD_ ${RESDATE})
      Restart=${Restart/.gz/}
      ln -s $Restart restart_sfx_tmp #make a link, to avoid a too long string for fa read 
-     ${DATSFXRES} $RESYEAR $RESMONTH $RESDAY $RESHOUR restart_sfx_tmp > stdo_datres_sfx.lst 2>&1
+     ${DATLSMRES} $RESYEAR $RESMONTH $RESDAY $RESHOUR restart_sfx_tmp > stdo_datres_sfx.lst 2>&1
      if [ $? -ne 0 ] ; then
         echo ERROR ; cat stdo_datres_sfx.lst ; $LS -l ; ERROR
      fi
@@ -128,21 +157,21 @@ fi
   fi
 
 [ PLUGIN_COMPUTE_BEFORE ]
-  FTSFXOUT=${FTEXP}/sfxdir.${YYMMDATE}
-  rm -fR $FTSFXOUT
-  ln -sf ${DATA_SFX} .
-  [ "$SFXEXE" ] && ln -sf ${SFXEXE} surfex && echo "./surfex $NPROC_LSM ">> $RUNDIR/list_exec.txt
+  FTLSMOUT=${FTEXP}/sfxdir.${YYMMDATE}
+  rm -fR $FTLSMOUT
+  ln -sf ${DATA_LSM} .
+  [ "$LSMEXE" ] && ln -sf ${LSMEXE} surfex && echo "./surfex $NPROC_LSM ">> $RUNDIR/list_exec.txt
   # update namelist according to actual date 
-  export SFXSTEPOUT
-  [ "$UPDNAMLSM" ] && $UPDNAMLSM ${SFXNAM} $YEAR $MONTH $DAY $NDAY
+  export LSMSTEPOUT
+  [ "$UPDNAMLSM" ] && $UPDNAMLSM ${LSMNAM} $YEAR $MONTH $DAY $NDAY
    #
   # Atm monthly boundary conditions are updated with a
   #    special executable file
   #### AV lines to be cleaned????
-  if [ -n "$UPDCLISFX" ] ; then
+  if [ -n "$UPDCLILSM" ] ; then
        do_forcing_fields check ${INNMONTH} SST SIC SIT SSS WG || ERROR
        echo $YEAR $MONTH $DAY $HOUR > datres_sfx.txt
-       $UPDCLISFX > stdo_updclisfx.lst 2>&1 || \
+       $UPDCLILSM > stdo_updclisfx.lst 2>&1 || \
         { echo ERROR ; cp stdo_updclisfx.lst $RELDIR/last_stdo_updclisfx.lst  ; $LS -l ; ERROR ;  }
        cp stdo_updclisfx.lst $RELDIR/last_stdo_updclisfx.lst
        #do_forcing_fields erase ${INNMONTH} SST SIC SIT SSS WG # why do we want to erase?
@@ -152,58 +181,58 @@ fi
 [ PLUGIN_COMPUTE_AFTER ]
 
 [ PLUGIN_COMPUTE_AFTER_LATE ]
-  mv -f ${SFXRESIN} ${SFXRESIN}.init
+  mv -f ${LSMRESIN} ${LSMRESIN}.init
 
   #
   # Rename and mv surfex output files and namelist
   #
-     cp ${SFXNAM} $DIR_LISTING/$RESDATE/NAMSFX.${EXPID}.${YYMMDATE}
-     LSFXSPINSAVE=1
-     [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && \
-         LSFXSPINSAVE=0 && touch ${FTEXP}/nosfxdiagspin.${YYMMDATE}
-     if [ $LSFXOUT -eq 1 -a $LSFXSPINSAVE -eq 1 ] ; then
-         mkdir -p $FTSFXOUT
-         cp ${SFXNAM} $FTSFXOUT/NAMSFX${EXPID}${YYMMDATE}
+     cp ${LSMNAM} $DIR_LISTING/$RESDATE/NAMLSM.${EXPID}.${YYMMDATE}
+     LLSMWPINSAVE=1
+     [ $LLSMSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATELSM ] && \
+         LLSMWPINSAVE=0 && touch ${FTEXP}/nosfxdiagspin.${YYMMDATE}
+     if [ $LLSMOUT -eq 1 -a $LLSMWPINSAVE -eq 1 ] ; then
+         mkdir -p $FTLSMOUT
+         cp ${LSMNAM} $FTLSMOUT/NAMLSM${EXPID}${YYMMDATE}
            # Rename and mv SURFEX output files
-           if [ $LATM -eq 1 -a -z "$SFXOUTPATT" ] ; then
-              REDATE ${SFXOUTFAPATT}  ${FTSFXOUT}/"SFX"${EXPID}_DDDD_.fa $NFRSFXHIS $NSTOP \
+           if [ $LATM -eq 1 -a -z "$LSMOUTPATT" ] ; then
+              REDATE ${LSMOUTFAPATT}  ${FTLSMOUT}/"LSM"${EXPID}_DDDD_.fa $NFRSFXHIS $NSTOP \
                $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
            else
-              for f in $($LS $SFXOUTPATT 2>/dev/null) ; do
-                # Make sure there is a date in file names (except if $WRITE_RESTART -eq 1 or POSTSFX != '')
-                if [[ $f == *${YYMMDATE}* ]] || [ $WRITE_RESTART -eq 1 ] || [ $POSTSFX ];
-                then mv $f $FTSFXOUT/
-                else mv $f $FTSFXOUT/${f/.nc/.${YYMMDATE}.nc} ; fi
+              for f in $($LS $LSMOUTPATT 2>/dev/null) ; do
+                # Make sure there is a date in file names (except if $WRITE_RESTART -eq 1 or POSTLSM != '')
+                if [[ $f == *${YYMMDATE}* ]] || [ $WRITE_RESTART -eq 1 ] || [ $POSTLSM ];
+                then mv $f $FTLSMOUT/
+                else mv $f $FTLSMOUT/${f/.nc/.${YYMMDATE}.nc} ; fi
               done
           fi
      else
-      if [ $LSFXIOS -eq 0 ] ; then
+      if [ $LLSMIOS -eq 0 ] ; then
         # Discard Sfx outputs if not wished (either generally or only in spinup phase)
-        if [ $LATM -eq 1 ] ; then rm ${SFXOUTFAPATT/IECH/*}
-        else for f in $($LS $SFXOUTPATT 2>/dev/null) ; do rm $f; done; fi
+        if [ $LATM -eq 1 ] ; then rm ${LSMOUTFAPATT/IECH/*}
+        else for f in $($LS $LSMOUTPATT 2>/dev/null) ; do rm $f; done; fi
       fi
      fi
   #
 
 
 [ PLUGIN_PUT_LOOP ]
-  if [ $LSFXOUT -eq 1 ] ; then
+  if [ $LLSMOUT -eq 1 ] ; then
     if [ -d ${FTEXP}/sfxdir.${YYMMDATE} ] ; then
        cd ${FTEXP}/sfxdir.${YYMMDATE}
-       if [ "$POSTSFX" ] ; then
-          time outfiles=$($POSTSFX $EXPID $YEAR $MONTH "$SFXOUTPATT")
-          [ -f $(basename $POSTSFX).out ] && cat $(basename $POSTSFX).out || :
+       if [ "$POSTLSM" ] ; then
+          time outfiles=$($POSTLSM $EXPID $YEAR $MONTH "$LSMOUTPATT")
+          [ -f $(basename $POSTLSM).out ] && cat $(basename $POSTLSM).out || :
           #[ -z $outfiles ] && echo ERROR && ERROR
           for f in $outfiles  ; do
-             TOPUT noop $f "" ${SFXOUTARCH} ${FTPUTOUT} ;
+             TOPUT noop $f "" ${LSMOUTARCH} ${FTPUTOUT} ;
           done
        else
-          if [ $SFXOUTTAR -eq 1 ] ; then
+          if [ $LSMOUTTAR -eq 1 ] ; then
              rm -f SFXPOST$EXPID$YYMMDATE
              tar -cf SFXPOST$EXPID$YYMMDATE ${CM_TAR_OPTIONS_OUTPUT} *
-             TOPUT noop SFXPOST$EXPID$YYMMDATE "" ${SFXOUTARCH} ${FTPUTOUT}
+             TOPUT noop SFXPOST$EXPID$YYMMDATE "" ${LSMOUTARCH} ${FTPUTOUT}
           else
-             for f in $($LS)  ; do TOPUT noop $f "" ${SFXOUTARCH} ${FTPUTOUT} ; done
+             for f in $($LS)  ; do TOPUT noop $f "" ${LSMOUTARCH} ${FTPUTOUT} ; done
           fi
        fi
        TO_ERASE=$TO_ERASE" "$(pwd)
