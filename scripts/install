@@ -50,10 +50,11 @@ NMONTH_JOB=${NMONTH_JOB:-$NMONTH_MODEL}
 [ -n "$SFXREST" ]  && LSMREST=$SFXREST && echo "Please consider using key LSMREST instead of SFXREST (old fashion)"
 
 if [ ${LDR:=0} -ne 0 ] ; then
-  if [ -s ${IMPLICIT_PLUGINS_DIR}/activate_dr2xml ] ; then
-     PLUGINS+="$IMPLICIT_PLUGINS_DIR/activate_dr2xml"
+# not in PLUGINSIMP as it needs to be included after lios --> order of plusgins to be thought off, not totally clean
+  if [ -s ${IMPLICIT_PLUGINS_DIR}/ldr2xml ] ; then
+     PLUGINS+=" $IMPLICIT_PLUGINS_DIR/ldr2xml"
   else
-     PLUGINS+=" implicit/activate_dr2xml"
+     PLUGINS+=" implicit/ldr2xml"
   fi
   [[  "$*"  == *-tdr* ]] && export TDR=1
   [[  "$*"  == *-fyear* ]] && TDR_MODE=on_expt_and_year
@@ -184,7 +185,7 @@ done
 [ -n "$UPDCLISFXARO" ] || [ -n "$DATSFXRESARO" ] || [ -n "$UPDNAMARO" ] && PLUGINSIMP+=" implicit/larome"
 #
 #
-PLUGINS=$PLUGINSIMP" "$PLUGINS # Put user defined plugons after implicit so that user define plugins can user implicit plugins variables
+PLUGINS=$PLUGINSIMP" "$PLUGINS # Put user defined plugins after implicit plugins (even if implicit plugins are user defined)
 echo " ******  Activated plugins list : ******"
 for plug in $PLUGINS ; do echo "    "$plug ; done
 echo " "

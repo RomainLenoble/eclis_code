@@ -47,12 +47,12 @@ echo -e "\n# Prognostic aerosol emissions set by plugin aerosols" >> $RELEXP/$EX
 YEAR_AER=${YEAR_AER:-2000}
 
 # Generic paths
-EMISSIONFF=${EMISSIONFF:-/scratch/climat/CEDRE/data/aerchem/emissions/aeroff/${GEOMH}/CMIP6-historical/ESPECE_YYYYMM_historicv2017_${GEOMH}r.ieee}
-EMISSIONBF=${EMISSIONBF:-/scratch/climat/CEDRE/data/aerchem/emissions/aerobf/${GEOMH}/CMIP6-historical/ESPECE_YYYYMM_historicv2017_${GEOMH}r.ieee}
-EMISSIONBB=${EMISSIONBB:-/scratch/climat/CEDRE/data/aerchem/emissions/aerobb/${GEOMH}/CMIP6-historical/ESPECE1-2_YYYYMM_historic_${GEOMH}r.ieee}
-EMISSIONMM=${EMISSIONMM:-/scratch/climat/CEDRE/data/aerchem/emissions/ESPECE/${GEOMH}/dentener06/ESPECE_MM_${GEOMH}r.ieee}
-EMISSIONCST=${EMISSIONCST:-/scratch/climat/CEDRE/data/aerchem/emissions/volc/${GEOMH}/andres98/ESPECE_new_historic_${GEOMH}r.ieee}
-CLIMATO=${CLIMATO:-/scratch/climat/CEDRE/data/aerchem/concentrations/ESPECE/${GEOM}/CAMSRA/ESPECE_eac4_ml_monL91_200301-201812_ymonmean_mMM_${GEOMH}.ieee}
+EMISSIONFF=${EMISSIONFF:-/scratch/climat/CEDRE/data/aerchem/emissions/aeroff/${GEOMAERH}/CMIP6-historical/ESPECE_historicv2017_${GEOMAERH}_YYYYMM.ieee}
+EMISSIONBF=${EMISSIONBF:-/scratch/climat/CEDRE/data/aerchem/emissions/aerobf/${GEOMAERH}/CMIP6-historical/ESPECE_historicv2017_${GEOMAERH}_YYYYMM.ieee}
+EMISSIONBB=${EMISSIONBB:-/scratch/climat/CEDRE/data/aerchem/emissions/aerobb/${GEOMAERH}/CMIP6-historical/ESPECE1-2_historic_${GEOMAERH}_YYYYMM.ieee}
+EMISSIONMM=${EMISSIONMM:-/scratch/climat/CEDRE/data/aerchem/emissions/ESPECE/${GEOMAERH}/dentener06/ESPECE_${GEOMAERH}_clim_MM.ieee}
+EMISSIONCST=${EMISSIONCST:-/scratch/climat/CEDRE/data/aerchem/emissions/volc/${GEOMAERH}/andres98/ESPECE_${GEOMAERH}_clim_MM.ieee}
+CLIMATO=${CLIMATO:-/scratch/climat/CEDRE/data/aerchem/concentrations/ESPECE/${GEOMAER}/CAMSRA/ESPECE_eac4_ml_${GEOMAER}_clim2003-2018_MM.ieee}
 
 # Fossil fuel
 YEAR_EMISOMFF=${YEAR_EMISOMFF:-$YEAR_AER} ; FOREMISOMFF=${FOREMISOMFF:-${EMISSIONFF//ESPECE/omff}}

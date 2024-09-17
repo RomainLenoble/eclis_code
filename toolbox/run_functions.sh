@@ -96,7 +96,7 @@
          GETFOREIGN "${path_on_archive}/${archive_filename}" "${path_target_file}" "${ARCHIVE}" "${file_cmd_ftserv}"
       # sinon en fait un lien de son répertoire d'origine (zippé ou non zippé) qui est en local
       else
-         path_origin_local=$fname
+         eval path_origin_local=$fname # to avoid pb if ~ is used in the name
          # teste s'il est présent avec le nom entier ou sans compression sur le répertoire "d'archive" (qui est local)
          if [ ! -s "${path_origin_local}" -a ! -s "${path_origin_local/.gz/}" ] ; then
             # il n'y est pas on renvoie dnonc un message clair et une erreur
