@@ -150,7 +150,7 @@ if [ $LIOXOUT -eq 1 ] ; then
        last_backup_nexdate=$(tail -n 1 $RELDIR/iox_backups)
        last_backup_nexdate=${last_backup_nexdate:-"???"}
        if [ $last_backup_nexdate -ge $RESDATE -o $RERUN -eq 1 ] ; then
-         python $TOOL/giftc.py $RESDATE $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix.meteo.fr} 1 $RELDIR/iox_index 1 $NMONTH
+         python $TOOL/giftc.py $RESDATE $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix.meteo.fr} 1 $RELDIR/iox_index 1 ${NMONTH_JOB}
          if [ $? -ne 0 ] ; then
              ERROR_SUBJECT=" $EXPID : Getting incremental files to complete crash or to rerun"
              ERROR_TEXT=" Experiment $EXPID has invoked giftc.py for $RESDATE. It crashed. See job output "
@@ -223,7 +223,7 @@ if [ $LIOXOUT -eq 1 ]; then
     if [ ${LIOXSAFE:-0} -eq 0 ] ; then
 
        mkdir -p ${IOXDIR}.$RESDATE
-       LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE $NMONTH $IOXSAVEPER) # defined in run_functions.sh
+       LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE ${NMONTH_JOB} $IOXSAVEPER) # defined in run_functions.sh
        [ $AT_END -eq 1 ] && LBACKUP_TS=1
        # Check if ENDDATE has been changed during job run
        DATF=$(grep ^DATF $RELDIR/${EXPID}_his | head -n 1 | awk '{print $2}')
@@ -289,7 +289,7 @@ if [ $LIOXOUT -eq 1 ] ; then
           if [ ${LIOXPUT:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then
             time python $TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix.meteo.fr} 1 $RERUN || ERROR
             python $TOOL/clean_index.py $RELDIR/iox_index
-            LBACKUP_TS=$(LIOXSAVE $INIDATE $RUNDATE $NMONTH $IOXSAVEPER)
+            LBACKUP_TS=$(LIOXSAVE $INIDATE $RUNDATE ${NMONTH_JOB} $IOXSAVEPER)
             [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $JENDDATEFF_RUN >> $RELDIR/iox_backups
           fi
           if [ $LIOXKEEP -eq 1 ] ; then

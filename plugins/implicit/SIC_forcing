@@ -49,6 +49,12 @@ EOF
 [ PLUGIN_COMPUTE_BEFORE ]
   # Prepare SIC forcing files for updsst
   PATT="${FORCING_DIR}/SIC/"$(FILE_PATT $FORSIC)
+  # old case -- could be simplified when XIOS will be used as Input un ARPEGE and AROME
+      ln -sf $( FORCING "$PATT" $PREVYEAR $PREVMONTH $YEAR_SIC ) SIC_PREC
+      ln -sf $( FORCING "$PATT" $YEAR $MONTH $YEAR_SIC ) SIC
+      ln -sf $( FORCING "$PATT" $YEARP1   $MONTHP1   $YEAR_SIC ) SIC_SUIV
+      ln -sf $( FORCING "$PATT" $YEARP2   $MONTHP2   $YEAR_SIC ) SIC_SUIV2
+  # new case
   i=0
   ln -sf $( FORCING "$PATT" $PREVYEAR $PREVMONTH $YEAR_SIC ) SIC_$( printf "%02d" $i )
 #MTOOL include files=cnrm-cm.inloop_begin.12

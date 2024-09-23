@@ -31,7 +31,7 @@
 
     # Namelists modifs    ##### AV need to be cleaned/re-thought, how to deal with spin-up?
     LSFXSPINUP=0
-    [ $LSFXSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && LSFXSPINUP=1
+    [ $LLSMOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && LSFXSPINUP=1
     if [ $LSFXSPINUP -eq 1 ] ; then
       SFXSPINSTEPOUT=86400.
       sed -e "s/XTSTEP_OUTPUT.*=.*,/XTSTEP_OUTPUT  = ${SFXSPINSTEPOUT} ,/" $SFXNAM > sfxnam.tmp

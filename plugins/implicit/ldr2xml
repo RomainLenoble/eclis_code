@@ -78,32 +78,19 @@ check_ldr_settings () {
     fi
 
 [ PLUGIN_INSTALL ]
-
-cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	# At install, we had :
-	#   DR_EXP_SET=$DR_EXP_SET
-	#   DR_LAB_SET=$DR_LAB_SET
-	#   HOMEDR=$HOMEDR
-	DR2XML="$DR2XML"
-	DO_DR2XML=$DO_DR2XML
-	HDR=$HDR
-	PATH_EXTRA_TABLES=$PATH_EXTRA_TABLES
-	NCTIME=$NCTIME
-	NCTIME_EXCLUDED_FILES=${NCTIME_EXCLUDED_FILES}
-	EOF
-
     if [ "$HOMEDR" ] ; then
-	HDR=$RELDIR/home_data_request.txt
-	cat /dev/null > $HDR
-	for h in $(ls $HOMEDR); do
-	    if [ ! -r $h ] ; then
-		echo "Each entry in HOMEDR must be a readable file for a 'Home Data Request' ; check $h"
-		err=1
-	    else
-		cat $h >> $HDR
-	    fi
-	done
+        HDR=$RELDIR/home_data_request.txt
+        cat /dev/null > $HDR
+        for h in $(ls $HOMEDR); do
+            if [ ! -r $h ] ; then
+                echo "Each entry in HOMEDR must be a readable file for a 'Home Data Request' ; check $h"
+                err=1
+            else
+                cat $h >> $HDR
+            fi
+        done
     fi
+
     cp $DR_EXP_SET $RELDIR/dr_experiment_settings.py
     cp $DR_LAB_SET $RELDIR/dr_laboratory_settings.py
     chmod u+w $RELDIR/dr_experiment_settings.py $RELDIR/dr_laboratory_settings.py
@@ -113,6 +100,20 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
     R=$(grep "realization_index" $DR_EXP_SET | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
     #big_brother_cmip6 "$eif" $R
+
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+        # At install, we had :
+        #   DR_EXP_SET=$DR_EXP_SET
+        #   DR_LAB_SET=$DR_LAB_SET
+        #   HOMEDR=$HOMEDR
+        DR2XML="$DR2XML"
+        DO_DR2XML=$DO_DR2XML
+        HDR=$HDR
+        PATH_EXTRA_TABLES=$PATH_EXTRA_TABLES
+        NCTIME=$NCTIME
+        NCTIME_EXCLUDED_FILES=${NCTIME_EXCLUDED_FILES}
+        EOF
+
 
 
 
@@ -126,7 +127,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
       ACTUAL_END_DATE=$JENDDATE
       [ ${LIOXSAFE:-0} -eq 0 ] && ACTUAL_END_DATE=$( date -d "${REAL_END_DATE:-$ENDDATE} + 1day" '+%Y%m%d' )
       eval $DR2XML $EXPID $RELDIR/dr_laboratory_settings.py $RELDIR/dr_experiment_settings.py $YEAR \
-          $ACTUAL_END_DATE $IOXOUTDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
+          $ACTUAL_END_DATE $IOSJOBDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
            { ERROR_CAUSE=" dr2xml - see $out" ; cat $out ; ERROR; }
       NCTIME_EXCLUDED_FILES="$PWD/dr2xml_list_perso_and_dev_file_names"
       [[ -f $NCTIME_EXCLUDED_FILES ]] || NCTIME_EXCLUDED_FILES=""
@@ -137,12 +138,18 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
       DREND=$(date +%s)
       DRSUM=$(( 10#$DREND - 10#$DRBEGIN ))
       cat $out
+      list_dr2xml=""
       for x in $(ls dr2xml*xml) ; do
          cp $x $DIR_LISTING/$RESDATE/${x/.xml/_${YEAR}.xml};
          cp $x $RELDIR/last_$x
+         list_dr2xml+=" $x"
       done
     else
      for f in $(cd $RELDIR; ls last_dr2xml*xml) ; do cp $RELDIR/$f ./${f/last_/} ; done
     fi
+  else
+      for x in ${list_dr2xml} ; do
+         cp $DIR_LISTING/$RESDATE/${x/.xml/_${YEAR}.xml} $x;
+      done
   fi
 

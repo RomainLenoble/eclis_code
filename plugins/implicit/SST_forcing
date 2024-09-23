@@ -67,12 +67,13 @@ fi
 [ PLUGIN_COMPUTE_BEFORE ]
   # Prepare SST forcing files for updcli
   PATT="${FORCING_DIR}/SST/"$(FILE_PATT $FORSST)
-  if [ -n "$UPDCLISFXARO" ]; then # AROME case -- could be simplified when XIOS will be used as Input un ARPEGE and AROME
+  # do both cases to avoid pbs of testing configs
+  # old case -- could be simplified when XIOS will be used as Input un ARPEGE and AROME
       ln -sf $( FORCING "$PATT" $PREVYEAR $PREVMONTH $YEAR_SST ) SST_PREC
       ln -sf $( FORCING "$PATT" $YEAR $MONTH $YEAR_SST ) SST
       ln -sf $( FORCING "$PATT" $YEARP1   $MONTHP1   $YEAR_SST ) SST_SUIV
       ln -sf $( FORCING "$PATT" $YEARP2   $MONTHP2   $YEAR_SST ) SST_SUIV2
-  else
+  # new case
       i=0
       ln -sf $( FORCING "$PATT" $PREVYEAR $PREVMONTH $YEAR_SST ) SST_$( printf "%02d" $i )
 #MTOOL include files=cnrm-cm.inloop_begin.12
@@ -80,4 +81,4 @@ fi
       ln -sf $( FORCING "$PATT" $INYEAR $INMONTH $YEAR_SST ) SST_$( printf "%02d" $i )
 #MTOOL include files=cnrm-cm.inloop_end
       ln -sf $( FORCING "$PATT" $INYEARP1   $INMONTHP1   $YEAR_SST ) SST_$( printf "%02d" $(( i+1 )) )
-  fi
+
