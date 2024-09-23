@@ -72,7 +72,7 @@ cat >>$JOB <<'EOJ_common'
 # Job profiles for scalar and vector jobs are now set in mtool files, which depends on computing centre
 #MTOOL common
 #============
-set -evx
+set -ex
 # Name of the experiment:
 EXPID=[MNEMO]
 #
@@ -92,7 +92,7 @@ set +vx
 #  RECUP, TOPUT, EFPUT, EFGET, RENUMBER and YEAR_EFF, FORCING, NBDAY_MONTH
 . $TOOL/run_functions.sh
 # cnrm-cm.date needs run_functions to be sources before
-set -vx
+set -x
 #MTOOL include files=cnrm-cm.date
 
 EOJ_common
@@ -140,15 +140,20 @@ if [ [this:skipstep1] -eq 0 ] ; then
 
 rm -f ftres ftfor ${FTEXP}/ftput*.${RESDATE}
 mkdir -p $RESTART ;
+
+( set +vx
 for comp in ${LIST_RESTART} ; do
     # check if this restart is known at install stage for the start date
     if [ $RESDATE -ne $INIDATE ] || echo "${LIST_RESTART_INST}" |grep -qw  $comp ; then
       eval resarch=\$${comp}RESARCH resgen=\$${comp}RESGEN nproc=\${NPROC_${comp}}
+      set -x
       RECUPRESTART "${ARCHIVE}:${resarch}/$( SUBS ${resgen} _DDDD_ ${RESDATE} )" "${RESTART}/$comp" "$( SUBS ${resgen} _DDDD_ ${RESDATE} )" "$FTEXP/ftres" "_NUMPROC" "_$nproc"
+      set +x
     else
       mkdir -p ${RESTART}/$comp # necessary to store output restarts
     fi
 done
+)
 
 
 mkdir -p ${FORCING_DIR} ;
@@ -235,7 +240,7 @@ function collect {
   date >> run_stderr
   cp run_stderr [DIRREL]/last_run_stderr
   cp run_stdout [DIRREL]/last_run_stdout
-  set -vx
+  set -x
 }
 
 function ERROR {
@@ -390,7 +395,7 @@ DRSUM=0
   #--------------------------------------------------------------------
   #
   set +e
-  set -vx
+  set -x
   MODELBEGIN=$(date +%s)
   #
   launch=1
@@ -442,6 +447,7 @@ DRSUM=0
   # mv output restarts to ftexp
   # AAA in this section, there are things that are not general to be adapted later
   for comp in ${LIST_RESTART} ; do
+    ( set +vx
     # Rename output restarts to generic names 
     # - at this stage (COMP)RES can have been defined through a specific plugin, otherwise transform basically (COMP)RESOUT for the date
     eval resout=\$${comp}RESOUT
@@ -473,6 +479,7 @@ DRSUM=0
       # mv and note in archiving list 
       # here we write in ftputres the final name excepted with the extension tar or gz -> to inform step03 that a 
       #     file treatment is necessary
+      set -x
       if [ "${resgen##*.}" == "tar" ] ; then # loop on restarts
         eval regexp=\$${comp}_PROCN_REGEXP resnametmp=$(SUBM $resgen _DDDD_ ${NEXTRUNDATE} "\.tar\$" '')
         for f in $($LS $(SUBM $res _NUMPROC '_[0-9]*' )) ; do
@@ -483,6 +490,7 @@ DRSUM=0
         TOPUT mv ${res} $RESTART/$comp $resarch ftputres.${RUNDATE} $resname
       fi
     fi
+    )
   done
   # Only save on cougar one out of $SAVE_PER restart files
   if [ $((10#${NEXTMONTH}%SAVE_PER)) -eq 1 -o $SAVE_PER -eq 1 -o $NEXTRUNDATE -eq $ENDDATE_1 ] ; then

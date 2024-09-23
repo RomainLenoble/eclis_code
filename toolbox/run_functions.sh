@@ -18,6 +18,7 @@
 
   GETFOREIGN () {
 # ===== GETFOREIGN basename source_dir altsource_dir target_dir command_file [new_basename]
+   (set +vx 
    file_archive=$1
    file_local=$2
    archive_server=$3
@@ -28,11 +29,13 @@
        login0|login|nemo1|nemo2) scp "${archive_server}:${file_archive}" ${file_local} ;;
        *) ${RCP:-rcp} "${archive_server}:${file_archive}" ${file_local} ;;
    esac
+   )
 }
 # ===============================================================
 # -- To send local files to $ARCHIVE
 #
   PUTFOREIGN () {
+   (set +vx 
 # ===== PUTFOREIGN basename source_dir altsource_dir target_dir command_file [new_basename]
    file_local_basename=$1
    file_local_path=${2}
@@ -65,6 +68,7 @@
          *) ${RCP:-rcp} ${file_local} "${archive_server}:${file_archive}" ;;
       esac
    fi
+   )
 }
 #
 # ===============================================================
@@ -73,6 +77,7 @@
 #  Also test if it exists as an un-compressed file (i.e. discarding .gz at end of filename)
 #  By default file name is not changed between archive and local directory
   RECUP () {
+   (set +vx 
    filename=$1
    local_path=$2
    file_cmd_ftserv=$3
@@ -99,7 +104,7 @@
          eval path_origin_local=$fname # to avoid pb if ~ is used in the name
          # teste s'il est présent avec le nom entier ou sans compression sur le répertoire "d'archive" (qui est local)
          if [ ! -s "${path_origin_local}" -a ! -s "${path_origin_local/.gz/}" ] ; then
-            # il n'y est pas on renvoie dnonc un message clair et une erreur
+            # il n y est pas on renvoie dnonc un message clair et une erreur
             if [[  "${path_origin_local}" == ${path_origin_local/.gz/} ]] ; then
                echo "Could not find ${path_origin_local} on ${HPC_NAME}" 
             else
@@ -109,21 +114,26 @@
          else  # it is on the local machine, make a link or a copy
             # if not present in compressed form then take the uncompressed form 
             [ ! -s "${path_origin_local}" ] &&  path_origin_local=${path_origin_local/.gz/}
+            set -v
             ${action} "${path_origin_local}" "${path_target_file}" || ${action_alt} "${path_origin_local}" "${path_target_file}"
+            set +v
          fi
       fi
    fi
+   )
 }
 # ===============================================================
   FILE_PATT () {
 # ======
   # given that FNAME can now be machine:patt:cache_dir
   # provides only the file_name with directory removed
+   (set +vx 
   NAME=$1
   FOLLOW=${NAME#*"?"}
   FPATH=${FOLLOW#*:}
   FILENAME=$(basename $FPATH)
   echo $FILENAME
+   )
    }
 
 # ===============================================================
@@ -132,6 +142,7 @@
 #          in this syntax only ${FDIRNAME}/$FFILENAME_PATT is mandatory
 #          by default FMACHINE is the local machine and ${FCACHE} is not searched for
 # ======
+   ( set +vx
    FNAME=$1
    FORFTEXP=$2
    ACTUAL_YEAR=$3
@@ -144,6 +155,7 @@
        mkdir -p ${FORFTEXP} || echo "Warning can not write on $FORFTEXP"
        RECUP "$TARGETFILE" "$FORFTEXP" "${file_get}" 
    fi
+   )
    }
 # ===============================================================
   RECUPNAMELIST () {
@@ -151,6 +163,7 @@
 #          in this syntax ${NMACHINE} is optional
 #          by default NMACHINE is the local machine
 # ======
+   ( set +vx
    NNAME=$1
    NAMELIST_MODEL_FILENAME=$2
    NAMELIST_DIRNAME=$3
@@ -161,6 +174,7 @@
         chmod u+w $NAMELIST_DIRNAME/$NAMELIST_MODEL_FILENAME
       fi
    fi
+   )
    }
 # ===============================================================
   RECUPRESTART () {
@@ -170,6 +184,8 @@
 #          RCACHE can be a directory or a full filename
 #     
 # ======
+  ( set +vx
+
    RNAME=$1
    RFTDIR=$2
    RESTART_MODEL_NAME=$3
@@ -185,6 +201,7 @@
           RECUP "${RFILENAME}" "${RFTDIR}" "${file_get}" "$RESTART_MODEL_NAME" "cp"
        fi
    fi
+  )
   }
 # ===============================================================
 # -- To retrieve tar files from $ARCHIVE, that could already exist locally
@@ -198,6 +215,7 @@
 # - Does not un-tar by itself (see RECUPTAR_END)
 #
   RECUPTAR () {
+   (set +vx 
 # ===== RECUPTAR basename target_dir source_dir command_file pattern nmax [ ndigits ]
    filename=$1
    local_path=$2
@@ -241,6 +259,7 @@
        fi
    fi
    return 0
+   )
   }
 #
 # ===============================================================
@@ -259,6 +278,7 @@
 #  iff component files are not already available
 #
   RECUPTAR_END () {
+   (set +vx 
 # ===== RECUPTAR_END pattern substring nmax [ ndigits ]
 #
     [[ $1 != *.tar ]] && return # Non-tar file, nothing to do
@@ -281,12 +301,14 @@
 	(cd $(dirname $tarfile) ; tar xf $(basename $tarfile))
     fi
     return 0
+    )
   }
 # ===============================================================
 # -- Retrieve a series of files (commands written in a file)
 #  The files list is sorted unique, for avoiding redundant retrieval
 #
   EFGET () {
+   (set +vx 
 # =====
    if [ -s $1 ] ; then
      set +e
@@ -295,12 +317,14 @@
      [ $rr -ne 0 ] && ERROR
      #\rm -f $1
    fi ; 
+   )
 }
 # ===============================================================
 # -- Retrieve a series of files (commands written in a file) from a login node
 #  The files list is sorted unique, for avoiding redundant retrieval
 #
   EFGETNEW () {
+   (set +vx 
 # =====
    ftget_files=$1
 
@@ -311,12 +335,14 @@
    python3 $ECLIS/toolbox/assemble_and_QC/archive_get.py --files_list=${ftget_files} --expid=$EXPID --ftarchive=${ARCHIVE}
    err=$?
    return $err
+   )
 }
 #
 # ===============================================================
 #  -- TOPUT : To move output files and prepare ftput files
 #
   TOPUT () {
+   (set +vx 
 # ===== TOPUT command file ftdir archive_dir cmd_file [ newname ]
    if [ $# -gt 5 ] ; then
      filenew=$6
@@ -333,6 +359,7 @@
        filenew=$(basename $filenew)
        echo "$(readlink -f $2) $4/$filenew" >> $5
    fi
+   )
 }
 #
 # ===============================================================
@@ -340,6 +367,7 @@
 #
   EFPUT0 () {
 # =====
+   (set +vx 
    if [ -s $1 ] ; then
      set +e
      set -x
@@ -351,13 +379,15 @@
      rm -f $1
 #     set $eset
 #     set $xset
-   fi ; }
+   fi ; )
+   }
 #
 # ===============================================================
 # EFPUT with a check of FTPUT output for aborted transfers, and a loop of trials
 #
   EFPUT () {
 # =====
+   (set +vx 
    if [ -s $1 ] ; then
      typeset filelist=$1
      typeset erase=${2:-no}
@@ -377,12 +407,14 @@
      rm -f $log $rest $errs
    fi
    rm -f $filelist
+   )
    }
 #
 # ===============================================================
 # EFPUT_async with a check of FTPUT output for aborted transfers, and a loop of trials
 #
   EFPUT_async () {
+   (set +vx 
 # =====
    if [ -s $1 ] ; then
      filelist=$1
@@ -429,12 +461,14 @@ EOJ_ftput_async
       echo "Asynchroneous put on ${archive_server}: output available in ${job_out} and error in ${job_err}"
       sbatch --output=${job_out} --error=${job_err} $job ${filelist} ${erase} ${maxtrials} ${EXPID:-unknown} ${step} ${archive_server} ${ftserv_user}
    fi
+   )
    }
 #
 # ===============================================================
 # -- RENUMBER : To rename output arpege files 
 #
   RENUMBER () {
+   (set +vx 
 # ========
     if [ $1 -ge 1 ] ; then
        NBFILE=$(( 10#$2 / $1 ))
@@ -447,47 +481,9 @@ EOJ_ftput_async
          IECH=$( printf "%04d" $(( 10#$1 * 10#$IFL )) )
          mv $5+$IECH $6${NBFILECUM}
        done
-    fi ; }
-#
-# ===============================================================
-# -- RENUMBER : To rename output arpege files according to the date
-#    01/2009 : modified to use SUBS
-  REDATEOLD() {
-# ========
-    PATTERN=$1
-    PATTERNOUT=$2
-    STEP_DUR=$3 # length of the time interval between to ouptputs, in the unit
-                # used for numbering the files (usually the model time step)
-    DUR=$4      # total duration for the run, in the same unit
-    NBJOUR=$5   # number of days of the run
-    MIN=${10}
-    HEURE=$9
-    JOUR=$8
-    MOIS=$7
-    ANNEE=$6
-    NBFILE=$(( 10#$DUR / STEP_DUR ))
-    STEP_DUR_MIN=$(( 10#$NBJOUR * 24 * 60 / 10#$NBFILE ))
-    IFL=0
-    until [ $IFL -ge ${NBFILE} ] ; do
-      IFL=$(( 10#$IFL + 1 ))
-      IECH=$( printf "%04d" $(( 10#$STEP_DUR * 10#$IFL )) )
-      MINTOT=$(( 10#$MIN + 10#$STEP_DUR_MIN ))
-      STEP_DUR_HEURE=$(( 10#$MINTOT / 60 ))
-      MIN=$( printf "%02d" $(( 10#$MINTOT - 10#$STEP_DUR_HEURE * 60 )) )
-      HEURETOT=$(( 10#$HEURE + 10#$STEP_DUR_HEURE ))
-      STEP_DUR_JOUR=$(( 10#$HEURETOT / 24 ))
-      HEURE=$( printf "%02d" $(( 10#$HEURETOT - 10#$STEP_DUR_JOUR * 24 )) )
-      JOURTOT=$(( 10#$JOUR + 10#$STEP_DUR_JOUR ))
-      NBJOURMOIS=$(MONTH_LENGTH $ANNEE $MOIS )
-      STEP_DUR_MOIS=$(( 10#$JOURTOT / ( 10#$NBJOURMOIS + 1 ) ))
-      JOUR=$( printf "%02d" $(( 10#$JOURTOT - 10#$STEP_DUR_MOIS * 10#$NBJOURMOIS )) )
-      MOISTOT=$(( 10#$MOIS + 10#$STEP_DUR_MOIS ))
-      STEP_DUR_ANNEE=$(( 10#$MOISTOT / 13 ))
-      MOIS=$( printf "%02d" $(( 10#$MOISTOT - 10#$STEP_DUR_ANNEE * 12 )) )
-      ANNEE=$( printf "%04d" $(( 10#$ANNEE + 10#$STEP_DUR_ANNEE)) )
-      mv $( SUBS $PATTERN +IECH +${IECH} ) $( SUBS ${PATTERNOUT} _DDDD_ $ANNEE$MOIS$JOUR$HEURE$MIN )
-    done ; }
-#
+    fi ;
+   )
+   }
 #
 # ===============================================================
 # -- ON2DATE : Converts an "Arpege output number" for a run starting at a given date
@@ -528,6 +524,7 @@ EOJ_ftput_async
 #    02/2011 : modified to use ON2DATE
   REDATE() {
 # ========
+   (set +vx 
     PATTERN=$1
     PATTERNOUT=$2
     STEP_DUR=$3 # length of the time interval between to ouptputs, in the unit
@@ -550,7 +547,8 @@ EOJ_ftput_async
       IECH=$( printf "$IECH_FORMAT" $(( 10#$STEP_DUR * 10#$IFL )) )
       DATE=$(ON2DATE $IFL $STEP_DUR_MIN $ANNEE $MOIS $JOUR $HEURE $MIN )
       mv $( SUBS $PATTERN $NUMBERPATTERN +${IECH} ) $( SUBS ${PATTERNOUT} _DDDD_ $DATE)
-    done ; }
+    done ; )
+    }
 #
 #
 # ===============================================================
@@ -601,6 +599,7 @@ EOJ_ftput_async
 #  DEL_OLDER : delete in a recursive way files older than NN minutes 
 #            from the specified directory
   DEL_OLDER () {
+   (set +vx 
 # ===========
 set -eu
 REP=$1
@@ -612,7 +611,8 @@ if [ ${REP} != "" ] ; then
     rm $file
   done
   rm delete_files 
-fi ; }
+fi ;)
+ }
 #
 # ===============================================================
 # -- Provide the actual year to use for a forcing
@@ -634,6 +634,7 @@ fi ; }
 #
   YEAR_EFF () {
 # ========
+   (set +vx 
   YEAR=$(printf %02d $((10#$1)))
   TYPE=$2
   MONTH=${3:-01}
@@ -695,17 +696,20 @@ fi ; }
           
           ;;
   esac
-  echo $YYYY ; }
+  echo $YYYY ; )
+  }
   
 # ===============================================================
 # -- Substitute pattern with newstring in the string name
 #      could be easily done in bash by ${name/$pattern /$newstring}
   SUBS () {
 # =========
+  (
   name=$1
   pattern=$2
   newstring=$3
   echo "$( echo $name | sed -e s/$pattern/$newstring/g )" ;
+  )
   }
   
 # ===============================================================
@@ -713,6 +717,7 @@ fi ; }
 #    e.g $(SUBS a_YYYY_MM YYYY 1980 MM 04)
   SUBM () {
 # =========
+   (set +vx 
   typeset name=$1 ; shift
   typeset pattern=""
   typeset newstring=""
@@ -722,6 +727,7 @@ fi ; }
       name=$(SUBS "$name" "$pattern" "$newstring")
   done
   echo "$name"
+   )
 }
   
 # ===============================================================
@@ -746,20 +752,23 @@ fi ; }
 #      or YYY1            if the forcing is constant over the simulation
   FORCING () {
 # ========
+   (set +vx 
   FILE=$1
   YEAR=$2
   MONTH=$3
   TYPE=$4
   YYYY=$( YEAR_EFF $YEAR $TYPE $MONTH )
   FILOUT=$( NAME $FILE $YYYY $MONTH )
-  echo $FILOUT ; }
+  echo $FILOUT ; )
+  }
 
 # ===============================================================
 forcing_names ()
 { 
+   (set +vx 
 # Computes forcing filename and linkname , from their patterns, the forcing_scenario pattern, 
 # and a year, month and a shift (in months, and less than 12)
-# The shift is interpreted in month even if if the pattern doesn't match $MONTH_PATTERN, 
+# The shift is interpreted in month even if if the pattern doesn t match $MONTH_PATTERN, 
 # Both names are echoed on standard output
 
     typeset filepattern=$1  # e.g. /home/c/cglo/cglo765/COREv2/OONLY/v10_core_yYYYY_oonly.nc
@@ -775,6 +784,7 @@ forcing_names ()
     else 
 	echo $filename ; 
     fi
+   ) 
 }
 
 
@@ -785,6 +795,7 @@ forcing_names ()
 #         = 0  --> 365d/year calendar
 MONTH_LENGTH () {
 # ========
+   (set +vx 
   year=$1
   month=$2
   leap=${3:-1}
@@ -814,19 +825,22 @@ MONTH_LENGTH () {
   else 
      nday=${month_bis[$((10#$month-1))]}
   fi 
-  echo $nday ; } 
+  echo $nday ; )
+  } 
 # ===============================================================
 # -- Number of days in the current monthstarting from day
 #    leap = 1  --> gregorian calendar
 #         = 0  --> 365d/year calendar
 NBDAY_MONTH () {
 # ========
+   (set +vx 
   year=$1
   month=$2
   day=$3
   leap=${4:-1}
   nday=$( MONTH_LENGTH $year $month $leap )
-  echo $((10#$nday  - 10#$day + 1)); }
+  echo $((10#$nday  - 10#$day + 1)); )
+ }
 #
 # ===============================================================
 # -- Change a variable value in the nemo namelist
