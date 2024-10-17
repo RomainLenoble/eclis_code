@@ -14,12 +14,12 @@
     [ -z $IOSARCH ] && [ "$EXPARCHDIR" ] && IOSARCH="$EXPARCHDIR/iox"
     # Some defaults relative to Xios
     UPDNAMIOS=${UPDNAMIOS:-$TOOL/update_namios.sh}
-    LFULL_INCREMENTAL=${LFULL_INCREMENTAL:-0}
+    LIOS_FULL_INCREMENTAL=${LIOS_FULL_INCREMENTAL:-0}
     LFINAL_POST=${LFINAL_POST:-1}
-    [ ${LFULL_INCREMENTAL} -eq 1 ] && LONTHEFLY_SAVE=${LONTHEFLY_SAVE:-1} # mettre a zero si on faire un truc risque en ne sauvant qu'a la fin (et donc plus rien si fichiers veroles
+    [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] && LONTHEFLY_SAVE=${LONTHEFLY_SAVE:-1} # mettre a zero si on faire un truc risque en ne sauvant qu'a la fin (et donc plus rien si fichiers veroles
     [ ${LFINAL_POST} -eq 0 ] && LONTHEFLY_SAVE=${LONTHEFLY_SAVE:-1}
     LONTHEFLY_SAVE=${LONTHEFLY_SAVE:-0}
-    [ ${LFINAL_POST} -eq 0 -a ${LONTHEFLY_SAVE} -eq 0 -a ${LFULL_INCREMENTAL} -eq 0 ] && echo "Warning : LFINAL_POST and LONTHEFLY_SAVE are set to zero, are you sure to properly save your output files another way (through your own plugins)?"
+    [ ${LFINAL_POST} -eq 0 -a ${LONTHEFLY_SAVE} -eq 0 -a ${LIOS_FULL_INCREMENTAL} -eq 0 ] && echo "Warning : LFINAL_POST and LONTHEFLY_SAVE are set to zero, are you sure to properly save your output files another way (through your own plugins)?"
 
     DATA_IOS_WEIGHTS=${DATA_IOS_WEIGHTS:-$WORKDIR/eclis/$GROUP/$EXPID/xios_weights}
     # By default  DATA_IOS_WEIGHTS is cleaned at install, unless otherwise stated
@@ -41,16 +41,24 @@
     [ -n "$IOXDIR" ] && "IOXDIR is not an ECliS key anymore, please use IOSDIR instead" 
     IOSDIR=${IOSDIR:-$WORKDIR/eclis/${GROUP%/}/$EXPID/outputs}
     #
-    if [ ${LFULL_INCREMENTAL} -eq 1 ] ; then
+    if [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] ; then
        #  Use a dedicated post processing script, which analyzes completed files
        POSTIOX=${POSTIOX:-$ECLIS/toolbox/postxios_inc.sh}
-       IOSSAVEPER=${IOSSAVEPER:-1}
+       IOSSAVEPER=${IOSSAVEPER:-${NMONTH_JOB}}
+       echo -e "saved_name xios_name\n---------- ---------"> $RELDIR/iox_index  # for filename alias scheme
     else
        if [ -n "IOSSAVEPER" ] ; then
-           [ ${IOSSAVEPER:-0} -ne 0 ] && "IOSSAVEPER is not used if FULL_INCREMENTAL is set to zero, please correct the inconsistency" && err=1
+           [ ${IOSSAVEPER:-0} -ne 0 ] && "IOSSAVEPER is not used if LIOS_FULL_INCREMENTAL is set to zero, please correct the inconsistency" && err=1
        fi
     fi
     #
+    LIST_RESTART+=" IOS"
+    IOSRESIN=${IOSRESIN:-xios_registry.bin}
+    IOSRESOUT=${IOSRESOUT:-xios_registry.bin}
+    IOSRESGEN=${IOSRESGEN:-xios_registry.bin}
+    IOSRESARCH=${IOSRESARCH:-"$EXPARCHDIR"/iox/restart}
+
+
 
 
 [ PLUGIN_INSTALL ]
@@ -103,7 +111,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	IOSDIR=$IOSDIR
         OTHER_FILES="$OTHER_FILES"
 	UPDNAMIOS=$UPDNAMIOS
-        LFULL_INCREMENTAL=${LFULL_INCREMENTAL}
+        LIOS_FULL_INCREMENTAL=${LIOS_FULL_INCREMENTAL}
         LFINAL_POST=${LFINAL_POST}
         LONTHEFLY_SAVE=${LONTHEFLY_SAVE}
 	POSTIOX=$POSTIOX
@@ -115,6 +123,10 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	IOSLISTOUT="$IOSLISTOUT"
 	IOSERRPATT="$IOSERRPATT"
 	SAVE_IOS_FILES=${SAVE_IOS_FILES:-1}
+        IOSRESIN=${IOSRESIN}
+        IOSRESOUT=${IOSRESOUT}
+        IOSRESGEN=${IOSRESGEN}
+        IOSRESARCH=${IOSRESARCH}
 	EOF
 
 
@@ -122,12 +134,12 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 [ PLUGIN_FETCH_INIT ]
   mkdir -p $IOSDIR
   IOSJOBDIR=$IOSDIR/${RESDATE}
-  [ ${FULL_INCREMENTAL} -eq 1 ] && IOSJOBDIR=$IOSDIR/${INIDATE}
   rm -fR ${IOSDIR}/${RESDATE}
+  [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] && IOSJOBDIR=$IOSDIR/${INIDATE}
   #
   # Incremental mode not tested -- at the user own risk
   #
-  if [ ${LFULL_INCREMENTAL} -eq 1 ] ; then
+  if [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] ; then
      # Incremental mode
      # Get backup-ed Xios incremental files if needed (i.e. no file available locally)
      # and relevant (i.e. last backup date >= RESDATE)
@@ -138,7 +150,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
        last_backup_nexdate=$(tail -n 1 $RELDIR/iox_backups)
        last_backup_nexdate=${last_backup_nexdate:-"???"}
        if [ $last_backup_nexdate -ge $RESDATE -o $RERUN -eq 1 ] ; then
-         python $TOOL/giftc.py $RESDATE $IOSJOBDIR $IOSOUTARCH ${ARCHIVE:-hendrix.meteo.fr} 1 $RELDIR/iox_index 1 $NMONTH
+         python $TOOL/giftc.py $RESDATE $IOSJOBDIR $IOSOUTARCH ${ARCHIVE:-hendrix.meteo.fr} 1 $RELDIR/iox_index 1 ${NMONTH_JOB}
          if [ $? -ne 0 ] ; then
              ERROR_SUBJECT=" $EXPID : Getting incremental files to complete crash or to rerun"
              ERROR_TEXT=" Experiment $EXPID has invoked giftc.py for $RESDATE. It crashed. See job output "
@@ -167,6 +179,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 [ PLUGIN_COMPUTE_INIT ]
   IOSJOBDIR=$IOSDIR/${RESDATE}
+  [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] && IOSJOBDIR=$IOSDIR/${INIDATE}
   mkdir -p $IOSJOBDIR
 
 
@@ -200,14 +213,15 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 [ PLUGIN_COMPUTE_END ]
   if [ $exec_error -eq 0 ] ; then
 
-    if [ ${LFULL_INCREMENTAL} -eq 1 ] ; then
-       mkdir -p ${IOSDIR}.$RESDATE
+    if [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] ; then
+       FTIOX=${FTEXP}/iox/$RESDATE
+       mkdir -p ${FTIOX}
        LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE ${NMONTH_JOB} $IOSSAVEPER) # defined in run_functions.sh, check if saving is needed depending on IOSSAVEPER
        [ $AT_END -eq 1 ] && LBACKUP_TS=1
        # Check if ENDDATE has been changed during job run
        DATF=$(grep ^DATF $RELDIR/${EXPID}_his | head -n 1 | awk '{print $2}')
        [ ${DATF:-999999} -lt ${JENDDATEFF} ] && LBACKUP_TS=1
-       (time $POSTIOX $NEXTRUNDATE $IOSJOBDIR $RELDIR/iox_index ${FTEXP}/iox/$RESDATE $LBACKUP_TS $AT_END $LDR $RUNDIR) || \
+       (time $POSTIOX $NEXTRUNDATE $IOSJOBDIR $RELDIR/iox_index ${FTIOX} $LBACKUP_TS $AT_END $LDR $RUNDIR) || \
            { ERROR_CAUSE="in POSTIOX : $POSTIOX" ; ERROR ; }
        cp $RELDIR/iox_index $DIR_LISTING/$RESDATE/iox_index.${RESDATE}
 
@@ -232,15 +246,17 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 [ PLUGIN_PUT ]
   IOSJOBDIR=$IOSDIR/${RESDATE}
 # Backup Xios incremental outputs (with a check by PrePARE if applicable)
-  if [ ${LFULL_INCREMENTAL} -eq 1 ] ; then
+  if [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] ; then
+    IOSJOBDIR=$IOSDIR/${INIDATE}
+    FTIOX=${FTEXP}/iox/$RESDATE
     if [ $JENDDATEFF_RUN ] ; then
       if [ $exec_error -eq 0 ] ; then
-         if [ -d ${FTEXP}/iox/$RESDATE ] ; then
+         if [ -d ${FTIOX} ] ; then
             #
             # dans le cas ou l'on atteint enddate on peut sauver dans tous les cas non?
             [ $AT_END -eq 1 ] && LONTHEFLY_SAVE=1
             if [ ${LONTHEFLY_SAVE:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then
-              time python $TOOL/pcif.py ${FTEXP}/iox/$RESDATE ${IOSOUTARCH} ${ARCHIVE:-hendrix.meteo.fr} 1 $RERUN || ERROR
+              time python $TOOL/pcif.py ${FTIOX} ${IOSOUTARCH} ${ARCHIVE:-hendrix.meteo.fr} 1 $RERUN || ERROR
               python $TOOL/clean_index.py $RELDIR/iox_index
               LBACKUP_TS=$(LIOXSAVE $INIDATE $RUNDATE ${NMONTH_JOB} $IOSSAVEPER)
               [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $JENDDATEFF_RUN >> $RELDIR/iox_backups

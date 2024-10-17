@@ -1,0 +1,8 @@
+# -*- mode:shell-script -*-
+
+#################################################################################
+
+[ PLUGIN_COMPUTE_BEFORE ]
+
+export ARPIFS_USE_XIOS=yes
+export ARPIFS_XIOS_INVERT_LEVELS=yes
