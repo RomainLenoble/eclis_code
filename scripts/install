@@ -190,6 +190,7 @@ echo " ******  Activated plugins list : ******"
 for plug in $PLUGINS ; do echo "    "$plug ; done
 echo " "
 instexp_process_plugins
+[ $? -eq 1 ] && exit
 
 . $TOOL/run_functions.sh
 
