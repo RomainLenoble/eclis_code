@@ -30,7 +30,7 @@
        IOXRESGEN=$EXPID.rst.ios.P_DDDD_
        IOXRESIN=xios_registry.bin
        IOXRESOUT=$IOXRESIN
-       LIOXREST=0
+       LIST_RESTART+=" IOX" 
        LIOXRISKY=${LIOXRISKY:-0}  # If set to 1 , incremental files won't be deleted upon model crashes . They may be corrupted
        LIOXPUT=${LIOXPUT:-1}
        LIOXKEEP=${LIOXKEEP:-0}
@@ -131,6 +131,9 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	IOSLISTOUT="$IOSLISTOUT"
 	IOSERRPATT="$IOSERRPATT"
 	SAVE_IOS_FILES=${SAVE_IOS_FILES:-1}
+        IOXRESIN=${IOXRESIN}
+        IOXRESOUT=${IOXRESOUT}
+        IOXRESGEN=${IOXRESGEN}
 	EOF
 
 
