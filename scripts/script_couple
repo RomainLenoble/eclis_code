@@ -72,7 +72,7 @@ cat >>$JOB <<'EOJ_common'
 # Job profiles for scalar and vector jobs are now set in mtool files, which depends on computing centre
 #MTOOL common
 #============
-set -ex
+set -evx
 # Name of the experiment:
 EXPID=[MNEMO]
 #
@@ -92,7 +92,7 @@ set +vx
 #  RECUP, TOPUT, EFPUT, EFGET, RENUMBER and YEAR_EFF, FORCING, NBDAY_MONTH
 . $TOOL/run_functions.sh
 # cnrm-cm.date needs run_functions to be sources before
-set -x
+set -vx
 #MTOOL include files=cnrm-cm.date
 
 EOJ_common
@@ -136,12 +136,11 @@ if [ [this:skipstep1] -eq 0 ] ; then
 #
 #  Collecting the restarts to run the model
 #
-# rm -rf !(restart)  # Nuisible pour le cas des plugins
 
 rm -f ftres ftfor ${FTEXP}/ftput*.${RESDATE}
 mkdir -p $RESTART ;
 
-( set +vx
+( 
 for comp in ${LIST_RESTART} ; do
     # check if this restart is known at install stage for the start date
     if [ $RESDATE -ne $INIDATE ] || echo "${LIST_RESTART_INST}" |grep -qw  $comp ; then
@@ -240,7 +239,7 @@ function collect {
   date >> run_stderr
   cp run_stderr [DIRREL]/last_run_stderr
   cp run_stdout [DIRREL]/last_run_stdout
-  set -x
+  set -vx
 }
 
 function ERROR {
@@ -395,7 +394,7 @@ DRSUM=0
   #--------------------------------------------------------------------
   #
   set +e
-  set -x
+  set -vx
   MODELBEGIN=$(date +%s)
   #
   launch=1
@@ -452,43 +451,43 @@ DRSUM=0
     # - at this stage (COMP)RES can have been defined through a specific plugin, otherwise transform basically (COMP)RESOUT for the date
     eval resout=\$${comp}RESOUT
     if [ ! -z "$resout" ] ; then
-      eval resarch=\$${comp}RESARCH resgen=\$${comp}RESGEN
-      resoutname=$resout
-      resname=${resgen}
-      # test if _DDDD_ is present in resoutdef 
-      [ ! "${resoutname/_DDDD_/}" == "${resoutname}" ] && resoutname=$( SUBS ${resoutname}  _DDDD_ ${NEXTRUNDATE} )
-      [ ! "${resname/_DDDD_/}" == "${resname}" ] &&  resname=$( SUBS ${resname} _DDDD_ ${NEXTRUNDATE})
-      # test if _NNNN_ is present in resoutdef 
-      if [ ! "${resoutname/_NNNN_/}" == "${resoutname}" ]; then
-        eval nstep=\${NSTEP_${comp}}
-        resoutnametest=$resoutname
-        if [ ! "${resoutname/NUMPROC/}" == "${resoutname}" ]  ; then
-           # Complex case, when both NNNN and NUMPROC are present in the restart file name
-           f0=$($LS $(SUBM $resoutnametest _NUMPROC '_[0-9]*' _NNNN_ '[0-9]*') |head -1)
-           eval regexp=\$${comp}_PROCN_REGEXP
-           resoutnametest=$(restart_name $resoutname NUMPROC $f0 $regexp)
+        eval resarch=\$${comp}RESARCH resgen=\$${comp}RESGEN
+        resoutname=$resout
+        resname=${resgen}
+        # test if _DDDD_ is present in resoutdef 
+        [ ! "${resoutname/_DDDD_/}" == "${resoutname}" ] && resoutname=$( SUBS ${resoutname}  _DDDD_ ${NEXTRUNDATE} )
+        [ ! "${resname/_DDDD_/}" == "${resname}" ] &&  resname=$( SUBS ${resname} _DDDD_ ${NEXTRUNDATE})
+        # test if _NNNN_ is present in resoutdef 
+        if [ ! "${resoutname/_NNNN_/}" == "${resoutname}" ]; then
+          eval nstep=\${NSTEP_${comp}}
+          resoutnametest=$resoutname
+          if [ ! "${resoutname/NUMPROC/}" == "${resoutname}" ]  ; then
+            # Complex case, when both NNNN and NUMPROC are present in the restart file name
+            f0=$($LS $(SUBM $resoutnametest _NUMPROC '_[0-9]*' _NNNN_ '[0-9]*') |head -1)
+            eval regexp=\$${comp}_PROCN_REGEXP
+            resoutnametest=$(restart_name $resoutname NUMPROC $f0 $regexp)
+          fi
+          NB_CHAR_WITHOUT_ECH=$(echo ${resoutnametest/_NNNN_/} | wc -m )
+          NB_CHAR_REAL=$(ls ${resoutnametest/_NNNN_/*[0-9]} |tail -1 | wc -m )
+          NB_DIGIT_RESTART=$(( $NB_CHAR_REAL - $NB_CHAR_WITHOUT_ECH ))
+          IECH_FORMAT="%0${NB_DIGIT_RESTART}d"
+          resoutname=$( SUBS ${resoutname}  _NNNN_ $(printf "${IECH_FORMAT}" $nstep) )
         fi
-        NB_CHAR_WITHOUT_ECH=$(echo ${resoutnametest/_NNNN_/} | wc -m )
-        NB_CHAR_REAL=$(ls ${resoutnametest/_NNNN_/*[0-9]} |tail -1 | wc -m )
-        NB_DIGIT_RESTART=$(( $NB_CHAR_REAL - $NB_CHAR_WITHOUT_ECH ))
-        IECH_FORMAT="%0${NB_DIGIT_RESTART}d"
-        resoutname=$( SUBS ${resoutname}  _NNNN_ $(printf "${IECH_FORMAT}" $nstep) )
-      fi
-      eval res=\$${comp}RES
-      res=${res:-${resoutname}}
-      # mv and note in archiving list 
-      # here we write in ftputres the final name excepted with the extension tar or gz -> to inform step03 that a 
-      #     file treatment is necessary
-      set -x
-      if [ "${resgen##*.}" == "tar" ] ; then # loop on restarts
-        eval regexp=\$${comp}_PROCN_REGEXP resnametmp=$(SUBM $resgen _DDDD_ ${NEXTRUNDATE} "\.tar\$" '')
-        for f in $($LS $(SUBM $res _NUMPROC '_[0-9]*' )) ; do
-           mv $f $(restart_name $RESTART/$comp/$resnametmp NUMPROC $f $regexp)
-        done
-        TOPUT noop $RESTART/$comp/${resname} "" $resarch ftputres.${RUNDATE}
-      else
-        TOPUT mv ${res} $RESTART/$comp $resarch ftputres.${RUNDATE} $resname
-      fi
+        eval res=\$${comp}RES
+        res=${res:-${resoutname}}
+        # mv and note in archiving list 
+        # here we write in ftputres the final name excepted with the extension tar or gz -> to inform step03 that a 
+        #     file treatment is necessary
+        set -x
+        if [ "${resgen##*.}" == "tar" ] ; then # loop on restarts
+          eval regexp=\$${comp}_PROCN_REGEXP resnametmp=$(SUBM $resgen _DDDD_ ${NEXTRUNDATE} "\.tar\$" '')
+          for f in $($LS $(SUBM $res _NUMPROC '_[0-9]*' )) ; do
+             mv $f $(restart_name $RESTART/$comp/$resnametmp NUMPROC $f $regexp)
+          done
+          TOPUT noop $RESTART/$comp/${resname} "" $resarch ftputres.${RUNDATE}
+        else
+          TOPUT mv ${res} $RESTART/$comp $resarch ftputres.${RUNDATE} $resname
+        fi
     fi
     )
   done
