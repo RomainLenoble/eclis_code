@@ -106,9 +106,9 @@
          if [ ! -s "${path_origin_local}" -a ! -s "${path_origin_local/.gz/}" ] ; then
             # il n y est pas on renvoie dnonc un message clair et une erreur
             if [[  "${path_origin_local}" == ${path_origin_local/.gz/} ]] ; then
-               echo "Could not find ${path_origin_local} on ${HPC_NAME}" 
+               echo "Could not find ${path_origin_local} on ${HPC_NAME}"  && return 1
             else
-               echo "Could not find ${path_origin_local} nor "${path_origin_local/.gz/}" on ${HPC_NAME}" 
+               echo "Could not find ${path_origin_local} nor "${path_origin_local/.gz/}" on ${HPC_NAME}" && return 1
             fi
             exit 0  # error code to be adapted
          else  # it is on the local machine, make a link or a copy
