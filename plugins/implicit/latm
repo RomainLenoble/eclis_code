@@ -179,7 +179,7 @@ done
      YYEFF=$(YEAR_EFF $YEAR $YEAR_GHG)
      # at this stage the nameliste is read and NSTEP_ATM (among others) is defined and used later to get the last restart name
      $UPDNAMARP ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY \
-            $NPROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL "$NHH" $LSFXIOS $LATMIOS || ERROR
+            $NPROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL "$NHH" $LLSMIOS $LATMIOS || ERROR
      . ./defvars
    fi
 

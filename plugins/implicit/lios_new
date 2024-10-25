@@ -16,10 +16,10 @@
     UPDNAMIOS=${UPDNAMIOS:-$TOOL/update_namios.sh}
     LIOS_FULL_INCREMENTAL=${LIOS_FULL_INCREMENTAL:-0}
     LFINAL_POST=${LFINAL_POST:-1}
-    [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] && LONTHEFLY_SAVE=${LONTHEFLY_SAVE:-1} # mettre a zero si on faire un truc risque en ne sauvant qu'a la fin (et donc plus rien si fichiers veroles
-    [ ${LFINAL_POST} -eq 0 ] && LONTHEFLY_SAVE=${LONTHEFLY_SAVE:-1}
-    LONTHEFLY_SAVE=${LONTHEFLY_SAVE:-0}
-    [ ${LFINAL_POST} -eq 0 -a ${LONTHEFLY_SAVE} -eq 0 -a ${LIOS_FULL_INCREMENTAL} -eq 0 ] && echo "Warning : LFINAL_POST and LONTHEFLY_SAVE are set to zero, are you sure to properly save your output files another way (through your own plugins)?"
+    [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] && LONTHEFLY_POST=${LONTHEFLY_POST:-1} # mettre a zero si on faire un truc risque en ne sauvant qu'a la fin (et donc plus rien si fichiers veroles
+    [ ${LFINAL_POST} -eq 0 ] && LONTHEFLY_POST=${LONTHEFLY_POST:-1}
+    LONTHEFLY_POST=${LONTHEFLY_POST:-0}
+    [ ${LFINAL_POST} -eq 0 -a ${LONTHEFLY_POST} -eq 0 -a ${LIOS_FULL_INCREMENTAL} -eq 0 ] && echo "Warning : LFINAL_POST and LONTHEFLY_POST are set to zero, are you sure to properly save your output files another way (through your own plugins)?"
 
     DATA_IOS_WEIGHTS=${DATA_IOS_WEIGHTS:-$WORKDIR/eclis/$GROUP/$EXPID/xios_weights}
     # By default  DATA_IOS_WEIGHTS is cleaned at install, unless otherwise stated
@@ -113,7 +113,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	UPDNAMIOS=$UPDNAMIOS
         LIOS_FULL_INCREMENTAL=${LIOS_FULL_INCREMENTAL}
         LFINAL_POST=${LFINAL_POST}
-        LONTHEFLY_SAVE=${LONTHEFLY_SAVE}
+        LONTHEFLY_POST=${LONTHEFLY_POST}
 	POSTIOX=$POSTIOX
 	IOSOUTARCH="$IOSOUTARCH"
 	IOSSAVEPER=$IOSSAVEPER
@@ -254,8 +254,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
          if [ -d ${FTIOX} ] ; then
             #
             # dans le cas ou l'on atteint enddate on peut sauver dans tous les cas non?
-            [ $AT_END -eq 1 ] && LONTHEFLY_SAVE=1
-            if [ ${LONTHEFLY_SAVE:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then
+            [ $AT_END -eq 1 ] && LONTHEFLY_POST=1
+            if [ ${LONTHEFLY_POST:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then
               time python $TOOL/pcif.py ${FTIOX} ${IOSOUTARCH} ${ARCHIVE:-hendrix.meteo.fr} 1 $RERUN || ERROR
               python $TOOL/clean_index.py $RELDIR/iox_index
               LBACKUP_TS=$(LIOXSAVE $INIDATE $RUNDATE ${NMONTH_JOB} $IOSSAVEPER)
@@ -271,7 +271,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
       echo "Cannot save Xios incremental outputs if JENDDATEFF_RUN is not known (this usually means that this step3 has been launched manually)"
       echo "But this will be done in a later run (or by manual launch of a dedicated script)"
     fi
-  elif [ ${LONTHEFLY_SAVE} -eq 1 -a $exec_error -eq 0 ] ; then
+  elif [ ${LONTHEFLY_POST} -eq 1 -a $exec_error -eq 0 ] ; then
     for f in $IOSJOBDIR ; do
         TOPUT noop $f "" ${IOSOUTARCH} $FTEXP/ftputout.${RESDATE}
     done

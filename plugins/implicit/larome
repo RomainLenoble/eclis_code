@@ -9,9 +9,8 @@
     SFXRESIN=ICMSH0123INIT.sfx
     SFXPGDRESIN=Const.Clim.sfx
     SFXPGDRESGEN=Const.Clim.sfx.gz
-# unspecify defaults latm variables to avod confusion
+# unspecify defaults latm variables to avoid confusion
     UPDNAMARP=""
-    UPDCLIARP=""
     UPDCLISFX=""
     DATSFXRES=""
     
@@ -56,7 +55,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
     [ $NCMIP == 6 ] && [ $NSCEN == 4 ] && FORGHG=${FORGHG}/CMIP6_GHG_SSP585_MF.dat
     # at this stage the nameliste is read and NSTEP_ATM (among others) is defined and used later to get the last restart name
     $UPDNAMARO ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY \
-            $NPROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL "$NHH" $LSFXIOS $LATMIOS $NCMIP $NSCEN || ERROR
+            $NPROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL "$NHH" $LLSMIOS $LATMIOS $NCMIP $NSCEN || ERROR
     . ./defvars
   fi
 
