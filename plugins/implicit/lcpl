@@ -26,7 +26,7 @@
           CPLATMRESARCH=${CPLATMRESARCH:-$CPLRESARCH}
         fi
     fi
-    if [ $LLSM -eq 1 ] && [ "$SFXEXE" ]  ; then
+    if [ $LLSM -eq 1 ] && [ "$LSMEXE" ]  ; then
 	if [ -z "$CPLLSMRES" -a -z "$CPLLSMREST" ] ; then
 #	    echo "CPLLSMRES variable must be set to a coupler atmospheric restart filename" && err=1
 	    echo "Assuming that the coupler does not need a restart for LSM"
@@ -105,7 +105,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
      ln -sf $DATA_CPL/$CPATT .
      done
   fi
-  ${UPDNAMCPL} ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "1" "1" "1" "1" "1" "1" "1" "$LLSMCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
+  ${UPDNAMCPL} ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "${NPROC_ARP:-0}" "${NPROC_LSM:-0}" "${NPROC_OCE:-0}" "${NPROC_ICE:-0}" "${NPROC_RIV:-0}" "0" "${NPROC_IOS:-0}" "$LLSMCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
 
 [ PLUGIN_COMPUTE_AFTER_LATE ]
   if [ $RUNDATE -eq $INIDATE ] && [ $SAVE_CPL_FILES -eq 1 ] && [ -w $DATA_CPL ] ; then

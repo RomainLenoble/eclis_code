@@ -421,11 +421,6 @@ DRSUM=0
     grep -q "TIME LIMIT" run_stderr && FAULT="TIME LIMIT"
     ERROR
   fi
-  # Surfex may end up with 0 status while it hasn't produced an ouput
-  [ "$SFXEXE" ] && [ ! -f $SFXRESOUT ] && \
-     FAULT+="No SFX output restart (e.g. SURFOUT) - see first SURFEX output last_$SFXLISTOUT" &&\
-     ERROR
-  # Nemo may end up with 0 status while its output reports an error
   echo """
   =====================================================================
           Model(s) execution successful
@@ -445,6 +440,23 @@ DRSUM=0
   cat /dev/null > ftputres.${RUNDATE}
   # mv output restarts to ftexp
   # AAA in this section, there are things that are not general to be adapted later
+  find_IECH_FORMAT () {
+     # to find the number of digit to be replaced -> fct could be moved to run_function
+     resoutname=$1
+     resoutnametest=$resoutname
+     if [ ! "${resoutname/NUMPROC/}" == "${resoutname}" ]  ; then
+       # Complex case, when both NNNN and NUMPROC are present in the restart file name
+       f0=$($LS $(SUBM $resoutnametest _NUMPROC '_[0-9]*' _NNNN_ '[0-9]*') |head -1)
+       eval regexp=\$${comp}_PROCN_REGEXP
+       resoutnametest=$(restart_name $resoutname NUMPROC $f0 $regexp)
+     fi
+     NB_CHAR_WITHOUT_ECH=$(echo ${resoutnametest/_NNNN_/} | wc -m )
+     NB_CHAR_REAL=$(ls ${resoutnametest/_NNNN_/*[0-9]} |tail -1 | wc -m )
+     NB_DIGIT_RESTART=$(( $NB_CHAR_REAL - $NB_CHAR_WITHOUT_ECH ))
+     echo "%0${NB_DIGIT_RESTART}d"
+  }
+     
+
   for comp in ${LIST_RESTART} ; do
     ( set +vx
     # Rename output restarts to generic names 
@@ -460,17 +472,8 @@ DRSUM=0
         # test if _NNNN_ is present in resoutdef 
         if [ ! "${resoutname/_NNNN_/}" == "${resoutname}" ]; then
           eval nstep=\${NSTEP_${comp}}
-          resoutnametest=$resoutname
-          if [ ! "${resoutname/NUMPROC/}" == "${resoutname}" ]  ; then
-            # Complex case, when both NNNN and NUMPROC are present in the restart file name
-            f0=$($LS $(SUBM $resoutnametest _NUMPROC '_[0-9]*' _NNNN_ '[0-9]*') |head -1)
-            eval regexp=\$${comp}_PROCN_REGEXP
-            resoutnametest=$(restart_name $resoutname NUMPROC $f0 $regexp)
-          fi
-          NB_CHAR_WITHOUT_ECH=$(echo ${resoutnametest/_NNNN_/} | wc -m )
-          NB_CHAR_REAL=$(ls ${resoutnametest/_NNNN_/*[0-9]} |tail -1 | wc -m )
-          NB_DIGIT_RESTART=$(( $NB_CHAR_REAL - $NB_CHAR_WITHOUT_ECH ))
-          IECH_FORMAT="%0${NB_DIGIT_RESTART}d"
+          nstep=${nstep##*(0)} # remove leading zeros
+          IECH_FORMAT=$( find_IECH_FORMAT $resoutname )
           resoutname=$( SUBS ${resoutname}  _NNNN_ $(printf "${IECH_FORMAT}" $nstep) )
         fi
         eval res=\$${comp}RES
@@ -519,7 +522,7 @@ echo $RESDATE model $MODELSUM cp $CP_ELAPSE step $STEP2_ELAPSE dr $DRSUM $(date)
 cd [this:depot]
 #
 $JOBACCT || :
-#MTOOL broadcast id=[next:id] vars=exec_error,JENDDATEFF_RUN,WRITE_RESTART
+#MTOOL broadcast id=[next:id] vars=exec_error,JENDDATEFF_RUN
 #
 #
 #
@@ -527,8 +530,10 @@ $JOBACCT || :
 ###########################################################################################################
 # Step/job for saving model outputs
 ###########################################################################################################
+# # define defaults for bradcasted variables, so that there is no pb in case step 3 is launched manually
+exec_error=${exec_error:-0}
+JENDDATEFF_RUN=${JENDDATEFF_RUN:-${JENDDATE}} # in case of manual launch make the hypothesis that the previous step was fully done
 #
-echo "JENDDATEFF_RUN:"$JENDDATEFF_RUN
 function ERROR {
  set +e
  set -x
@@ -616,7 +621,7 @@ if [ $ARCHIVING = DURING ] ; then
 
              "
          ERROR_SUBJECT="$EXPID ftput error for $RSDATE is blocking ftput for $RESDATE"
-#MTOOL broadcast id=[this:id] vars=exec_error,JENDDATEFF_RUN,WRITE_RESTART
+#MTOOL broadcast id=[this:id] vars=exec_error,JENDDATEFF_RUN
          ERROR
      else
          echo """ Trying again to archive [MNEMO] for date $RSDATE  """
@@ -651,8 +656,10 @@ fi     # case [ $ARCHIVING = DURING ]
 #
 
 #
+FTPUTOUT=${FTEXP}/ftputout.${RESDATE}
+
 OUT_PBS=""
-cat /dev/null > ftputout.${RESDATE}
+cat /dev/null > ${FTPUTOUT}
 #
 TO_ERASE="" # List of directories which were correctly archived and can be erased
 #MTOOL include files=PUT_INIT

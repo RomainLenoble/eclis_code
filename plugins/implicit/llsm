@@ -36,7 +36,7 @@
     sfxnamdef=EXSEG1.nam
     [ $LATM -eq 0 ] && sfxnamdef=OPTIONS.nam
     LSMNAM=${LSMNAM:-$sfxnamdef}
-    LLSMOUT=${LLSMXOUT:-0}
+    LLSMOUT=${LLSMOUT:-0}
     LLSMSPINOUT=${LLSMSPINOUT:-1}
     INIDATELSM=$INIDATE
     [ -z $LSMREST ] && \
