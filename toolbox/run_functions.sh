@@ -18,7 +18,7 @@
 
   GETFOREIGN () {
 # ===== GETFOREIGN basename source_dir altsource_dir target_dir command_file [new_basename]
-   (set +vx 
+   #set +vx 
    file_archive=$1
    file_local=$2
    archive_server=$3
@@ -26,10 +26,13 @@
    case ${archive_server} in
        local|`uname -n`|${HPC_NAME}) echo "Could not find the file ${file_archive} on the current server" ; export err=1 ;;
        $ARCHIVE|hendrix|hendrix.meteo.fr) echo ${file_archive} ${file_local} >> ${file_get} ;;
-       login0|login|nemo1|nemo2) scp "${archive_server}:${file_archive}" ${file_local} ;;
+       login0|login|nemo1|nemo2|taranis|belenos) scp "${archive_server}:${file_archive}" ${file_local} ; 
+                   # the following test is not necessary at running stage but it is at install stage
+                   [ $? -eq 1 ] &&  echo "File ${archive_server}:${file_archive} not found" && return 1 
+        ;;
        *) ${RCP:-rcp} "${archive_server}:${file_archive}" ${file_local} ;;
    esac
-   )
+   return 0
 }
 # ===============================================================
 # -- To send local files to $ARCHIVE
@@ -77,7 +80,6 @@
 #  Also test if it exists as an un-compressed file (i.e. discarding .gz at end of filename)
 #  By default file name is not changed between archive and local directory
   RECUP () {
-   (set +vx 
    filename=$1
    local_path=$2
    file_cmd_ftserv=$3
@@ -96,19 +98,16 @@
    path_target_file=$(eval realpath -m ${local_path}/${target_file})
    # teste d'abord si le fichier n'est pas déjà present
    if [ ! -s "${path_target_file}" -a ! -s "${path_target_file/.gz/}" ] ; then
-      # si non present et que la source est sur le systeme d'archivage, le récupere sur l'archivage
-      if [[ "${archive_server}" == ${ARCHIVE} ]] ; then
-         GETFOREIGN "${path_on_archive}/${archive_filename}" "${path_target_file}" "${ARCHIVE}" "${file_cmd_ftserv}"
-      # sinon en fait un lien de son répertoire d'origine (zippé ou non zippé) qui est en local
-      else
+      # si non present et que la source est locale alors on fait plus de tests sur la presence effective
+      if [[ "${archive_server}" == ${HPC_NAME} ]] ; then
          eval path_origin_local=$fname # to avoid pb if ~ is used in the name
          # teste s'il est présent avec le nom entier ou sans compression sur le répertoire "d'archive" (qui est local)
          if [ ! -s "${path_origin_local}" -a ! -s "${path_origin_local/.gz/}" ] ; then
-            # il n y est pas on renvoie dnonc un message clair et une erreur
+            # il n y est pas on renvoie donc un message clair et une erreur
             if [[  "${path_origin_local}" == ${path_origin_local/.gz/} ]] ; then
-               echo "Could not find ${path_origin_local} on ${HPC_NAME}"  && return 1
+               echo "Could not find ${path_origin_local} on "${archive_server}  && return 1
             else
-               echo "Could not find ${path_origin_local} nor "${path_origin_local/.gz/}" on ${HPC_NAME}" && return 1
+               echo "Could not find ${path_origin_local} nor "${path_origin_local/.gz/}" on "${archive_server} && return 1
             fi
             exit 0  # error code to be adapted
          else  # it is on the local machine, make a link or a copy
@@ -118,9 +117,11 @@
             ${action} "${path_origin_local}" "${path_target_file}" || ${action_alt} "${path_origin_local}" "${path_target_file}"
             set +v
          fi
+      else # the file is not local either on ARCHIVE or another machine to be reached by another protocol
+         GETFOREIGN "${path_on_archive}/${archive_filename}" "${path_target_file}" "${archive_server}" "${file_cmd_ftserv}"
+         return $?
       fi
    fi
-   )
 }
 # ===============================================================
   FILE_PATT () {
@@ -142,7 +143,7 @@
 #          in this syntax only ${FDIRNAME}/$FFILENAME_PATT is mandatory
 #          by default FMACHINE is the local machine and ${FCACHE} is not searched for
 # ======
-   ( set +vx
+   ( #set +vx
    FNAME=$1
    FORFTEXP=$2
    ACTUAL_YEAR=$3
@@ -154,6 +155,7 @@
        TARGETFILE=$( FORCING "${FNAME_PATT}" "${ACTUAL_YEAR}" "${ACTUAL_MONTH}" "${FYEAR}" )
        mkdir -p ${FORFTEXP} || echo "Warning can not write on $FORFTEXP"
        RECUP "$TARGETFILE" "$FORFTEXP" "${file_get}" 
+       return $?
    fi
    )
    }
@@ -169,10 +171,12 @@
    NAMELIST_DIRNAME=$3
    file_get=$4
    if [[ ! -z "$NNAME" ]] ; then
-      RECUP "$NNAME" "$NAMELIST_DIRNAME" "${file_get}" "$NAMELIST_MODEL_FILENAME" "cp"
+      RECUP "$NNAME" "$NAMELIST_DIRNAME" "${file_get}" "$NAMELIST_MODEL_FILENAME" "cp -f"
+      err=$?
       if [[ -s "$NAMELIST_DIRNAME/$NAMELIST_MODEL_FILENAME" ]] ; then
         chmod u+w $NAMELIST_DIRNAME/$NAMELIST_MODEL_FILENAME
       fi
+      return $err
    fi
    )
    }
@@ -197,9 +201,12 @@
        RFILENAME=${RNAME#*"?"}
        if [ "${1##*.}" == "tar" ] ; then
           RECUPTAR "${RFILENAME}" "${RFTDIR}" "${file_get}" "${substring}" "${nmax}" "$RESTART_MODEL_NAME" "cp" "${ndigit}"
+          err=$?
        else
           RECUP "${RFILENAME}" "${RFTDIR}" "${file_get}" "$RESTART_MODEL_NAME" "cp"
+          err=$?
        fi
+       return $err
    fi
   )
   }
@@ -308,7 +315,6 @@
 #  The files list is sorted unique, for avoiding redundant retrieval
 #
   EFGET () {
-   (set +vx 
 # =====
    if [ -s $1 ] ; then
      set +e
@@ -317,7 +323,6 @@
      [ $rr -ne 0 ] && ERROR
      #\rm -f $1
    fi ; 
-   )
 }
 # ===============================================================
 # -- Retrieve a series of files (commands written in a file) from a login node
