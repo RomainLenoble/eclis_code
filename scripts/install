@@ -227,6 +227,7 @@ cd $WRK
 for namelist in $LIST_NAMELIST ; do
     eval nam=\${$namelist} namref=\${${namelist}REF}
     rm -f $RELDIR/$nam &&  RECUPNAMELIST $namref $nam $RELDIR getnam
+    [ $? -ne 0 ] && exit 1
 done
 echo " ****** Fetching namelists "
 EFGETNEW $PWD/getnam
@@ -294,6 +295,7 @@ if [ ${do_install_restarts} -eq 1 ] ; then
       [ "$suffix" != "$suffixgen" ] &&  [ "$suffixgen" == "gz" -o "$suffixgen" == "tar" ] && \
          [ "$suffix" != "gz" -a  "$suffix" != "tar" ] && restgen=${restgen%.*}
       RECUPRESTART "$restname" "$RESTART/$comp" "$restgen" "getrest"
+      [ $? -ne 0 ] && exit 1
     }
 
     manage_tar_restart () {
@@ -372,8 +374,7 @@ if [ ${do_install_restarts} -eq 1 ] ; then
     [ -f $plugins_dir/INSTALL_BEFORE_GET ] && . $plugins_dir/INSTALL_BEFORE_GET
 # effective restart retrieving
     EFGETNEW $PWD/getrest
-    err=$?
-    [ $err -ne 0 ] && exit 1
+    [ $? -ne 0 ] && exit 1
 
 #
     echo " ****** Preparing the copy of restarts to $ARCHIVE (renamed with $EXPID and $INIDATE) "

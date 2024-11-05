@@ -1,9 +1,9 @@
 [ PLUGIN_PREINSTALL ]
     NODE_XIOS=${NODE_XIOS:-1}
-    NPROC_OTHER=$(( ${NPROC_ARP:-0} + ${NPROC_OCE:-0} + ${NPROC_LSM:-0} + ${NPROC_ICE:-0} + ${NPROC_RIV:-0} + \
-                    ${NPROC_CPL:-0} + ${NPROC_NIS:-0} + ${NPROC_DUMMY:-0} ))
+    NPROC_OTHER=$(( $NPROCS - ${NPROC_IOS} ))
     NODE_OTHER=$(( ( $NPROC_OTHER - 1 ) / 128 + 1 ))
     NPROC_DUMMY=$(( ${NPROC_DUMMY:-0} + ( ${NODE_OTHER} + ${NODE_XIOS} ) * 128 - ( ${NPROC_OTHER} + ${NPROC_IOS} ) ))
+    NPROCS=$((  $NPROCS + ${NPROC_DUMMY} ))
  
 [ PLUGIN_INSTALL ]
    cat <<-EOF >> ${RELDIR}/${EXPID}.conf

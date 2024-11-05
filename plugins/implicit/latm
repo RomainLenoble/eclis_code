@@ -86,9 +86,11 @@
     #
     > ftfor
     RECUPFORCING "$BCOND" "${FORCING_DIR}/BCOND" "${INIDATE:0:4}" "${INIDATE:4:2}" "$YEAR_BCD" "ftfor"
+    [ $? -ne 0 ] && exit 1
     for FOR in $LIST_FORUPDARP_CHECK ; do
         eval file_pattern=\${FOR$FOR} scen=\${YEAR_$FOR}
         RECUPFORCING "$file_pattern" "${FORCING_DIR}/$FOR" "${INIDATE:0:4}" "${INIDATE:4:2}" "$scen" "ftfor"
+        [ $? -ne 0 ] && exit 1
     done
     EFGETNEW ftfor
     #check_forcing_file BCOND $BCOND $YEAR_BCD $INIDATE ${GEOMH:-$GEOM} "${FORCING_DIR}/BCOND/" >> $$.diag ; err=$(( err + $? ))
