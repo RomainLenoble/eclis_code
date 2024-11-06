@@ -458,7 +458,7 @@ DRSUM=0
      
 
   for comp in ${LIST_RESTART} ; do
-    ( set +vx
+    #( set +vx
     # Rename output restarts to generic names 
     # - at this stage (COMP)RES can have been defined through a specific plugin, otherwise transform basically (COMP)RESOUT for the date
     eval resout=\$${comp}RESOUT
@@ -492,7 +492,7 @@ DRSUM=0
           TOPUT mv ${res} $RESTART/$comp $resarch ftputres.${RUNDATE} $resname
         fi
     fi
-    )
+    #)
   done
   # Only save on cougar one out of $SAVE_PER restart files
   if [ $((10#${NEXTMONTH}%SAVE_PER)) -eq 1 -o $SAVE_PER -eq 1 -o $NEXTRUNDATE -eq $ENDDATE_1 ] ; then
