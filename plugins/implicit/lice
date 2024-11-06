@@ -30,7 +30,7 @@
     elif [ $ICE_NC -eq 1 ] ; then ICERESIN=${ICERESIN:-restart.glt_NUMPROC.nc}
     else ICERESIN=${ICERESIN:-restart.glt_NUMPROC} ; fi
     # Names of output restart as printed by models
-    if [ $LLIM -eq 1 ] ; then ICERESOUT=${ICERESOUT:-${EXPID}__DDDD__restart_ice_NUMPROC.nc}
+    if [ $LLIM -eq 1 ] ; then ICERESOUT=${ICERESOUT:-${EXPID}__NNNN__restart_ice_NUMPROC.nc}
     elif [ $ICE_NC -eq 1 ] ; then ICERESOUT=${ICERESOUT:-restart.glt.out_NUMPROC.nc}
     else ICERESOUT=${ICERESOUT:-restart.glt.out_NUMPROC} ; fi
     [ $ICERESIN = $ICERESOUT ] && err=1 && echo "Cannot have the same name for ICERESIN and ICERESOUT ($ICERESIN)"
