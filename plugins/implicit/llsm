@@ -78,7 +78,7 @@
     LISTINGS+=" $LSMLISTOUT"
     [[ $SAVE_LISTING == all || $SAVE_LISTING == *S* ]] && LISTINGS_SAVED+=" $LSMLISTOUT"
     [ $LSMRESIN = $LSMRESOUT ] && err=1 && echo "Cannot have the same name for LSMRESIN and LSMRESOUT ($LSMRESIN)"
-    LSMRESGEN=${LSMRESGEN:-$EXPID.rst.sfx.P_DDDD_.nc.gz}
+    LSMRESGEN=${LSMRESGEN:-$EXPID.rst.sfx.P_DDDD_.gz}
     [ -z "$DATA_LSM" ] && \
 	    echo "When quoting a PGD, you are supposed to set DATA_LSM to smthing like" \
 	    echo "~decharme/ecoclimap_gmgec/ecoclimap*.bin" && err=1
