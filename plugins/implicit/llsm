@@ -119,6 +119,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	#  LSMPGD=$LSMPGD
 	UPDNAMLSM=$UPDNAMLSM
 	UPDCLILSM=$UPDCLILSM
+        LIST_FORUPDLSM=${LIST_FORUPDLSM}
 	DATLSMRES=$DATLSMRES
 	LSMOUTARCH='${LSMOUTARCH}'
 	LSMOUTPATT="${LSMOUTPATT}"
@@ -142,6 +143,13 @@ if [ $LATM -eq 0 ] ;  then
 	EOF
 fi
 
+[ PLUGIN_FETCH_LOOP]
+
+for var in ${LIST_FORUPDLSM} ; do
+  eval forcage=\$FOR${var} foryear=\$YEAR_${var}
+  RECUPFORCING "$forcage" "$FORCING_DIR/${var}" "$YEAR" "$MONTH" "$foryear" "ftfor"
+done
+
 
 [ PLUGIN_COMPUTE_INIT ]
   if [ $RESDATE -eq $INIDATE -a -n "$DATLSMRES" ] ; then
@@ -164,12 +172,19 @@ fi
   # update namelist according to actual date 
   export LSMSTEPOUT
   [ "$UPDNAMLSM" ] && $UPDNAMLSM ${LSMNAM} $YEAR $MONTH $DAY $NDAY
-   #
+  [ $LATM -eq 1  ] && NSTEP_LSM=${NSTEP_ATM} # useful to get last restart in ARPEGE style case 
+  #
   # Atm monthly boundary conditions are updated with a
   #    special executable file
-  #### AV lines to be cleaned????
+  #### AV lines to be cleaned -> no usefull for SURFEX Emissions
   if [ -n "$UPDCLILSM" ] ; then
        do_forcing_fields check ${INNMONTH} SST SIC SIT SSS WG || ERROR
+       for elt in ${LIST_FORUPDLSM} ; do
+          forcage=\$FOR$elt ; eval forcage=$forcage
+          filename=\$FOR${elt}_MNAME ; eval filename=$filename
+          foryear=\$YEAR_${elt} ; eval foryear=$foryear
+          PATT="${FORCING_DIR}/$elt/"$(FILE_PATT $forcage) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $foryear ) $filename
+       done
        echo $YEAR $MONTH $DAY $HOUR > datres_sfx.txt
        $UPDCLILSM > stdo_updclisfx.lst 2>&1 || \
         { echo ERROR ; cp stdo_updclisfx.lst $RELDIR/last_stdo_updclisfx.lst  ; $LS -l ; ERROR ;  }
@@ -195,7 +210,7 @@ fi
          cp ${LSMNAM} $FTLSMOUT/NAMLSM${EXPID}${YYMMDATE}
            # Rename and mv SURFEX output files
            if [ $LATM -eq 1 -a -z "$LSMOUTPATT" ] ; then
-              REDATE ${LSMOUTFAPATT}  ${FTLSMOUT}/"LSM"${EXPID}_DDDD_.fa $NFRSFXHIS $NSTOP \
+              REDATE ${LSMOUTFAPATT}  ${FTLSMOUT}/"LSM"${EXPID}_DDDD_.fa $NFRSFXHIS ${NSTEP_LSM} \
                $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
            else
               for f in $($LS $LSMOUTPATT 2>/dev/null) ; do
