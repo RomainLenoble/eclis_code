@@ -150,7 +150,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
     if [ ! -z "$ATM_NUDLBC_GRED" ] ; then 
        if [ -z $ATM_NUDLBC_INDEX ] ; then 
 	   GRED=${ATM_NUDLBC_GRED/_DDDN_/${INYEAR}${INMONTH}}
-	   GRED=${GRED/_DDDD_/${NEXTINYEAR}${NEXTINMONTH}}
+	   GRED=${GRED/_DDDD_/${INNEXTYEAR}${INNEXTMONTH}}
        else
 	   GRED=$( $ATM_NUDLBC_INDEX $INYEAR $INMONTH $ATM_NUDLBC_GRED )
        fi

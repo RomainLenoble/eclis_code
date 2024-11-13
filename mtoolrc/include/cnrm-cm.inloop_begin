@@ -16,13 +16,19 @@ while [ $INRUNDATE -lt $INJENDDATE -a $CRASHED -eq 0 ] ; do
   
   # NEXTRUNDATE is the initial date for the next run ex 19800101
   # DATEF is the day before 19791231
-  NEXTINRUNDATE=$(  date -d "${INYEAR}${INMONTH}01 + 1month" '+%Y%m%d' )
-  [ ${NEXTINRUNDATE} -gt ${ENDDATE_1} ] && NEXTINRUNDATE=${ENDDATE_1}
-  NEXTINYEAR=$(  date -d "$NEXTINRUNDATE" '+%Y' )
-  NEXTINMONTH=$( date -d "$NEXTINRUNDATE" '+%m' )
-  NEXTINDAY=$(   date -d "$NEXTINRUNDATE" '+%d' )
+  # inconsistency in naming convention -> changed but old names remain until everything is checked
+  INNEXTRUNDATE=$(  date -d "${INYEAR}${INMONTH}01 + 1month" '+%Y%m%d' )
+  [ ${INNEXTRUNDATE} -gt ${ENDDATE_1} ] && INNEXTRUNDATE=${ENDDATE_1}
+  INNEXTYEAR=$(  date -d "$INNEXTRUNDATE" '+%Y' )
+  INNEXTMONTH=$( date -d "$INNEXTRUNDATE" '+%m' )
+  INNEXTDAY=$(   date -d "$INNEXTRUNDATE" '+%d' )
   [ $NEXTINRUNDATE -eq ${ENDDATE_1} ] && AT_END=1
-  # 
+  # inconsistency in naming convention -> changed but old names remain until everything is checked, following lines to be removed until ## END
+  NEXTINRUNDATE=$INNEXTRUNDATE
+  NEXTINYEAR=$INNEXTYEAR
+  NEXTINMONTH=$INNEXTMONTH
+  NEXTINDAY=$INNEXTDAY
+  ##END
   INPREVMONTH=$( date -d "${INYEAR}${INMONTH}01 - 1month" '+%m' )   
   INPREVYEAR=$(  date -d "${INYEAR}${INMONTH}01 - 1month" '+%Y' )
   # MONTHP1 is the next month , YEARP1 is its year. Values will differ

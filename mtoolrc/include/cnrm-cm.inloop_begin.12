@@ -13,10 +13,10 @@ while [ $INRUNDATE -lt $INJENDDATE -a $CRASHED -eq 0 ] ; do
   
   # NEXTRUNDATE is the initial date for the next run ex 19800101
   # DATEF is the day before 19791231
-  NEXTINRUNDATE=$(  date -d "${INYEAR}${INMONTH}01 + 1month" '+%Y%m%d' )
-  NEXTINYEAR=$(  date -d "$NEXTINRUNDATE" '+%Y' )
-  NEXTINMONTH=$( date -d "$NEXTINRUNDATE" '+%m' )
-  NEXTINDAY=$(   date -d "$NEXTINRUNDATE" '+%d' )
+  INNEXTRUNDATE=$(  date -d "${INYEAR}${INMONTH}01 + 1month" '+%Y%m%d' )
+  INNEXTYEAR=$(  date -d "$INNEXTRUNDATE" '+%Y' )
+  INNEXTMONTH=$( date -d "$INNEXTRUNDATE" '+%m' )
+  INNEXTDAY=$(   date -d "$INNEXTRUNDATE" '+%d' )
   # 
   INPREVMONTH=$( date -d "${INYEAR}${INMONTH}01 - 1month" '+%m' )   
   INPREVYEAR=$(  date -d "${INYEAR}${INMONTH}01 - 1month" '+%Y' )
