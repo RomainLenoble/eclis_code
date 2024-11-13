@@ -117,11 +117,8 @@ ATM_NUDLBC_GEN=RXYYYYMMDDHH
 [ ! -z $ATM_NUDLBC_GEN ] && [ -z $ATM_NUDLBC_LS ] && \
     echo "If ATM_NUDLBC_GEN is set, ATM_NUDLBC_LS must be set too"  && err=1
 
-if [ $INTERNAL_LOOP -eq 0 ] ; then
-  ATM_NUDLBC_NDIGIT_DEF=5
-else
-  ATM_NUDLBC_NDIGIT_DEF=3
-fi
+ATM_NUDLBC_NDIGIT_DEF=3
+
 cat >> $RELEXP/$EXPID.conf <<-EOF
 
 	# Atmospheric nudging variables set by atm_lbc_nudging
@@ -142,41 +139,42 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 
 ###################################################
 [ PLUGIN_FETCH_LOOP1 ]
-(
     # fetch nudging dataset
-    rm -rf $FTEXP/atm_nudlbc${YEAR}${MONTH}
-    mkdir -p $FTEXP/atm_nudlbc${YEAR}${MONTH}
+    rm -rf $FTEXP/atm_nudlbc${INYEAR}${INMONTH}
+    mkdir -p $FTEXP/atm_nudlbc${INYEAR}${INMONTH}
     if [ -z $ATM_NUDLBC_INDEX ] ; then 
-	GRE=${ATM_NUDLBC_GRE/_DDDD_/${YEAR}${MONTH}}
+	GRE=${ATM_NUDLBC_GRE/_DDDD_/${INYEAR}${INMONTH}}
     else
-	GRE=$( $ATM_NUDLBC_INDEX $YEAR $MONTH $ATM_NUDLBC_GRE )
+	GRE=$( $ATM_NUDLBC_INDEX $INYEAR $INMONTH $ATM_NUDLBC_GRE )
     fi
     if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then
-    RECUP ${ATM_NUDLBC_MACH":"${ATM_NUDLBC_DATA_DIR}"/"${GRE}" "${ATM_NUDLBC_REF_DIR}" "$FTEXP/atm_nudlbc${YEAR}${MONTH}" "ftres" "GRE" "cp -f"
+    RECUP "${ATM_NUDLBC_MACH}":"${ATM_NUDLBC_DATA_DIR}"/"${GRE}" "$FTEXP/atm_nudlbc${INYEAR}${INMONTH}" "ftres"
+    LIST_TAR+=" $FTEXP/atm_nudlbc${INYEAR}${INMONTH}/${GRE}"
     fi
     if [ ! -z "$ATM_NUDLBC_GRED" ] ; then 
        if [ -z $ATM_NUDLBC_INDEX ] ; then 
-	   GRED=${ATM_NUDLBC_GRED/_DDDN_/${YEAR}${MONTH}}
-	   GRED=${GRED/_DDDD_/${NEXTYEAR}${NEXTMONTH}}
+	   GRED=${ATM_NUDLBC_GRED/_DDDN_/${INYEAR}${INMONTH}}
+	   GRED=${GRED/_DDDD_/${INNEXTYEAR}${INNEXTMONTH}}
        else
-	   GRED=$( $ATM_NUDLBC_INDEX $YEAR $MONTH $ATM_NUDLBC_GRED )
+	   GRED=$( $ATM_NUDLBC_INDEX $INYEAR $INMONTH $ATM_NUDLBC_GRED )
        fi
-       RECUP ${ATM_NUDLBC_MACH":"${ATM_NUDLBC_DATA_DIR}"/"${GRED}" "${ATM_NUDLBC_REF_DIR}" "$FTEXP/atm_nudlbc${YEAR}${MONTH}" "ftres" "GRED" "cp -f"
+       RECUP "${ATM_NUDLBC_MACH}":"${ATM_NUDLBC_DATA_DIR}"/"${GRED}" "$FTEXP/atm_nudlbc${INYEAR}${INMONTH}" "ftres"
+       LIST_TAR+=" $FTEXP/atm_nudlbc${INYEAR}${INMONTH}/${GRED}"
     fi
 
-)
 ###################################################
 [ PLUGIN_FETCH ]
     stamp=0
 
 [ PLUGIN_FETCH_LOOP2 ]
 
- [ $INTERNAL_LOOP -eq 1 ] && stamp=0
+ stamp=0
  if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then 
-    cd $FTEXP/atm_nudlbc${YEAR}${MONTH}
+    cd $FTEXP/atm_nudlbc${INYEAR}${INMONTH}
+    echo "LIST_TAR="${LIST_TAR}
     # de-tar nudging dataset
-    lbcdate=$( date -d "${YEAR}${MONTH}01 00" )
-    for LBCTARFILE in GRE GRED ; do
+    lbcdate=$( date -d "${INYEAR}${INMONTH}01 00" )
+    for LBCTARFILE in ${LIST_TAR} ; do
 	if [ -f $LBCTARFILE ] ; then 
 	    if [ -z $ATM_NUDLBC_SIZE ] ; then tar xvf $LBCTARFILE 
 	    else split -b $ATM_NUDLBC_SIZE $LBCTARFILE RRa; fi
@@ -184,10 +182,9 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 	    if [ ! -z $ATM_NUDLBC_GEN ] ; then 
 #  nbre d'elements de la boucle== nbre de pas de temps de nudging du mois.
 # il n'est pas prevu que des simulations nudgees demarrent un autre jour que le 1er du mois?
-                NDAYTOT=$( NBDAY_MONTH $YEAR $MONTH 01 )
+                NDAYTOT=$( NBDAY_MONTH $INYEAR $INMONTH 01 )
                 nb_files=$(( 24 / $ATM_NUDLBC_PER * NDAYTOT ))
-                [ $INTERNAL_LOOP -eq 0 -a ${NEXTRUNDATE} -ge ${JENDDATE} ] && nb_files=$(( nb_files + 2 ))
-                [ $INTERNAL_LOOP -eq 1 ] &&  nb_files=$(( nb_files + 2 ))
+                nb_files=$(( nb_files + 2 ))
                 i=1
 		for file in $(ls $ATM_NUDLBC_LS); do
                   if [ $i -le ${nb_files} ] ; then # stop because tarfile contain more than one month
@@ -227,6 +224,5 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 # rundir ftexp cleaning
 
   if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then
-      rm -fR ${FTEXP}/atm_nudlbc${YEAR}${MONTH}
-    fi
+      rm -fR ${FTEXP}/atm_nudlbc${INYEAR}${INMONTH}
   fi
