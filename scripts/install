@@ -180,9 +180,27 @@ for field in SST SIC SIT SSS ; do
     eval var=FOR$field ; eval val=\$$var ;  [ $val ] && PLUGINSIMP="implicit/"${field}"_forcing "$PLUGINSIMP
 done
 
-[ -n "$FORATM" ] &&  PLUGINSIMP+=" implicit/lsm_forcing"
-[ -n "$OCEFORCINGS" ] && PLUGINSIMP+=" implicit/oce_forcing"
-[ -n "$UPDCLISFXARO" ] || [ -n "$DATSFXRESARO" ] || [ -n "$UPDNAMARO" ] && PLUGINSIMP+=" implicit/larome"
+if [ -n "$FORATM" ] ; then
+   if [ -s ${IMPLICIT_PLUGINS_DIR}/lsm_forcing ] ; then
+      PLUGINSIMP+=" ${IMPLICIT_PLUGINS_DIR}/lsm_forcing"
+   else
+      PLUGINSIMP+=" implicit/lsm_forcing"
+   fi
+fi
+if [ -n "$OCEFORCINGS" ] ; then
+   if [ -s ${IMPLICIT_PLUGINS_DIR}/oce_forcing ] ; then
+      PLUGINSIMP+=" ${IMPLICIT_PLUGINS_DIR}/oce_forcing"
+   else
+      PLUGINSIMP+=" implicit/oce_forcing"
+   fi
+fi
+if [ -n "$UPDCLISFXARO" ] || [ -n "$DATSFXRESARO" ] || [ -n "$UPDNAMARO" ] ; then
+   if [ -s ${IMPLICIT_PLUGINS_DIR}/larome ] ; then
+      PLUGINSIMP+=" ${IMPLICIT_PLUGINS_DIR}/larome"
+   else
+      PLUGINSIMP+=" implicit/larome"
+   fi
+fi
 #
 #
 PLUGINS=$PLUGINSIMP" "$PLUGINS # Put user defined plugins after implicit plugins (even if implicit plugins are user defined)
