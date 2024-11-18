@@ -662,16 +662,21 @@ fi ;)
           if [ $YEAR -ge ${yydeb} -a $YEAR -le ${yyfin} ] ; then
               YYYY=$YEAR
           else YYYY="CLIM" ; fi  ;;
-      "SCYC")
+      "SCYP")
 	  INIYEAR=$(echo $INIDATE | cut -b 1-4)
           [ $YEAR -lt $INIYEAR ] && YEAR=$INIYEAR
 	  # [ $YEAR -lt $INIYEAR ] && \
 	  #     echo "YEAR_EFF with SCYC doesn't handle YEAR < INIDATE" >&2 && exit 1
 	  CYCLE=$(( 10#$yyfin - 10#$yydeb + 1 ))
-	  yyy3=$( echo $TYPE  | cut -b 16-19 )
-	  if [ -z "$yyy3" -o $YEAR -lt $yydeb ] ; then
+	  if [ $YEAR -lt $yydeb ] ; then
 	      YYYY=$(( 10#$yydeb + ( 10#$YEAR - 10#$INIYEAR ) % 10#$CYCLE ))
 	  else YYYY=$YEAR ; fi
+	  ;;
+      "SCYC")
+          INIYEAR=$(echo $INIDATE | cut -b 1-4)
+          [ $YEAR -lt $INIYEAR ] && YEAR=$INIYEAR
+          CYCLE=$(( 10#$yyfin - 10#$yydeb + 1 ))
+          YYYY=$(( 10#$yydeb + ( 10#$YEAR - 10#$INIYEAR ) % 10#$CYCLE ))
 	  ;;
       "RAND")
           nbyears=$((yyfin-yydeb+1))
