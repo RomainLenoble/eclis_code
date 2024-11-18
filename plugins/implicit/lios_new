@@ -184,6 +184,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 
 [ PLUGIN_COMPUTE_BEFORE ]
+   mkdir -p ${DATA_IOS_WEIGHTS}
   [ ! "$(ls -A ${DATA_IOS_WEIGHTS} 2> /dev/null)" == "" ] && ln -sf $DATA_IOS_WEIGHTS/* . # test avoid linkig an empty directory
   for f in $OTHER_FILES ; do
       forig=$RELDIR/$f

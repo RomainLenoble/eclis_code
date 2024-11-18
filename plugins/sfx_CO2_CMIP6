@@ -18,9 +18,17 @@ The parameters are (they are mandatory except stated otherwise) :
 ###################################################
 [ PARAM_EXAMPLE_SFX_CO2 ]
 
-YEAR_SFXCO2=1850
-SFX_SCENARIO=${FORGHG:-~seferian/public/PISCES/AtmCO2/GHG_PICTL.dat}
+YEAR_LSMCO2=1850
+LSM_SCENARIO=${FORGHG:-~seferian/public/PISCES/AtmCO2/GHG_PICTL.dat}
 
+[ PLUGIN_PREINSTALL ]
+    warn_lsm () {
+     namenew=$1
+     nameold=${namenew/LSM/SFX} ; eval vnameold=\$$nameold
+    [ -n "$vnameold" ] && export $namenew=$vnameold && echo "Please consider using key $namenew instead of $nameold (old fashion)"
+    }
+    warn_lsm YEAR_LSMCO2 
+    warn_lsm LSM_SCENARIO 
 ###################################################
 [ PLUGIN_INSTALL ]
 
@@ -35,8 +43,8 @@ echo " **************************************************"
 
 # Option for uncoupled simulations: use for esmF* CMIP5 simulations
 # evolving CO2
-YEAR_SFXCO2=${YEAR_SFXCO2:-1850}
-SFX_SCENARIO=${SFX_SCENARIO:-$FORGHG}
+YEAR_LSMCO2=${YEAR_LSMCO2:-1850}
+LSM_SCENARIO=${LSM_SCENARIO:-$FORGHG}
 
 #-----------------------------------------------------------
 # What appears in the *.conf concerning plugins components
@@ -46,9 +54,9 @@ cat <<EOF >> $RELEXP/$EXPID.conf
 # Biogeochemical model parameters for SURFEX
 # relance folder (where are put plugins namelist and output):
 # evolving CO2 scenario (over years)
-YEAR_SFXCO2=$YEAR_SFXCO2
+YEAR_LSMCO2=$YEAR_LSMCO2
 # CO2 scenario's name
-SFX_SCENARIO=$SFX_SCENARIO
+LSM_SCENARIO=$LSM_SCENARIO
 
 EOF
 
@@ -58,13 +66,13 @@ EOF
 # Specific function for namelist uses:
 updnamsfx=/home/gmgec/mrgu/seferian/public/scripts/update_namsfx.surfex.v3.sh 
 
-if [ ${YEAR_SFXCO2} != "no" ]
+if [ ${YEAR_LSMCO2} != "no" ]
 then
 # Update namelists:
 # determine effective year:
- YYEFF=$( YEAR_EFF $YEAR $YEAR_SFXCO2 )
+ YYEFF=$( YEAR_EFF $YEAR $YEAR_LSMCO2 )
 # Different scenario for sfx
- ${updnamsfx} ${SFXNAM} $YYEFF ${SFX_SCENARIO}
+ ${updnamsfx} ${LSMNAM} $YYEFF ${LSM_SCENARIO}
 fi
 #==============================
 # model runs at this stage
