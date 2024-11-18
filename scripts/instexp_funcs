@@ -451,3 +451,117 @@ echo $err
     fi
     rm -f $$.diag
 }
+
+# definition of usefull generic functions for restart treatment
+    install_restart () {
+      comp=$1
+      mkdir -p $RESTART/$comp && rm -f $RESTART/$comp/*
+      eval restname=\$${comp}REST
+      eval restnamegen=\$${comp}RESGEN
+      # check if restname and restnamegen have the same suffix name, if not this is a mess 
+      # we can only afford the case where the restnamegen has a suffix and not the initial file?
+      restgen=$(SUBS $restnamegen _DDDD_ ${INIDATE} _NUMPROC '')
+      suffixgen="${restnamegen##*.}"
+      suffix="${restname##*.}"
+      # we assume this is a standard file, let's get the file and use restnamegen without the suffix
+      [ "$suffix" != "$suffixgen" ] &&  [ "$suffixgen" == "gz" -o "$suffixgen" == "tar" ] && \
+         [ "$suffix" != "gz" -a  "$suffix" != "tar" ] && restgen=${restgen%.*}
+      RECUPRESTART "$restname" "$RESTART/$comp" "$restgen" "getrest"
+      [ $? -ne 0 ] && exit 1
+    }
+
+# definition of usefull generic functions for restart treatment
+    install_restart () {
+      comp=$1
+      mkdir -p $RESTART/$comp && rm -f $RESTART/$comp/*
+      eval restname=\$${comp}REST
+      eval restnamegen=\$${comp}RESGEN
+      # check if restname and restnamegen have the same suffix name, if not this is a mess 
+      # we can only afford the case where the restnamegen has a suffix and not the initial file?
+      restgen=$(SUBS $restnamegen _DDDD_ ${INIDATE} _NUMPROC '')
+      suffixgen="${restnamegen##*.}"
+      suffix="${restname##*.}"
+      # we assume this is a standard file, let's get the file and use restnamegen without the suffix
+      [ "$suffix" != "$suffixgen" ] &&  [ "$suffixgen" == "gz" -o "$suffixgen" == "tar" ] && \
+         [ "$suffix" != "gz" -a  "$suffix" != "tar" ] && restgen=${restgen%.*}
+      RECUPRESTART "$restname" "$RESTART/$comp" "$restgen" "getrest"
+      [ $? -ne 0 ] && exit 1
+    }
+
+    manage_tar_restart () {
+      # auxilliary function : create a restart tar file with right number of well-named components
+      # from file $REST, and put it in directory $RESTLOC
+      local RESGEN=$1    # target name pattern
+      local REST=$2      # name of the actual restart file
+      local REGEXP=$3    # regexp for getting the proc number from filename
+      local REBUILD_ON_INSTALL=$4 # should we rebuild if components number != proc numbers
+      local RESTLOC=$5      # name of the model component (oce,ice nis ...)
+      local resg
+      restartpat=$(SUBM $RESGEN _DDDD_ ${INIDATE} _NUMPROC '')
+      suffixgen="${restartpat##*.}"
+      suffix="${REST##*.}"
+      if [ "$suffix" == "tar" ] ; then
+        echo " ****** Renaming $(basename $RESTLOC) restart pieces "
+        ( cd $RESTLOC
+        mkdir -p tartmp ; cd tartmp ;   tar -xf $RESTLOC/$restartpat ;
+        resg=$(SUBM $RESGEN _DDDD_ ${INIDATE})
+        resg=${resg/%.tar/}
+        # start of size control - from Constantin
+        f1=$(ls | head -1)
+        size_ref=$(stat -c%s $f1) ## Size of the first restart piece
+        for file in $(ls) ; do
+            size=$(stat -c%s $file)
+            if [[ "$size" -ne "$size_ref" ]] ; then
+              echo "ISSUE: the size of the first restart piece is ${size_ref}"  > $RELDIR/control_oce_restart_${RESGEN}.txt
+              echo "but the size of the restart piece file $file is different: $size" >> $RELDIR/control_oce_restart_${RESGEN}.txt
+              rm $file
+              tar xf $RESTLOC/$restartpat $file #Reprocess the tar extraction
+              size=$(stat -c%s $file)
+              echo "After new tar extraction, the size of $file is $size" >> $RELDIR/control_oce_restart_${RESGEN}.txt
+            fi
+            # end of size control
+            mv $file $(restart_name $resg NUMPROC $file $REGEXP) ;
+        done
+        nbpieces=$(ls $(SUBS $resg _NUMPROC "*") | wc -l)
+        ret=0
+        if [ ${REBUILD_ON_INSTALL:-0} -eq 1 -a $nbpieces -ne 1 ] ; then
+        echo " ****** Rebuilding a full restart from restart pieces "
+            $TOOL/rebuild_nemo_outputs.sh
+            ret=$?
+        fi
+        rm $RESTLOC/$restartpat ; tar -cf $RESTLOC/$restartpat *
+        mv * .. ; cd .. ; rm -fR tartmp
+        )
+        return $ret
+      else
+        # If restart is not a tar file, tar it (for homogeneity with standard case)
+        ( cd $RESTLOC/ ; mv $restartpat ${restartpat/%.tar/} ;
+            tar -cf ocres.tmp ${restartpat/%.tar/} ; mv -f ocres.tmp $restartpat; )
+      fi
+    }
+
+    archive_restart () {
+      comp=$1
+      eval restarch=\$${comp}RESARCH
+      eval restnamegen=\$${comp}RESGEN
+      eval restname=\$${comp}REST
+      # test if it is a tar restart type
+      # get suffix name :
+      suffixgen="${restnamegen##*.}"
+      if [ "$suffixgen" == "tar" ] ; then
+          eval rebuild=\$${comp}_REBUILD_ON_INSTALL
+          eval patt=\$${comp}_PROCN_REGEXP
+          patt=${patt:-$OCE_PROCN_REGEXP}
+          rebuild=${rebuild:-0}
+          manage_tar_restart "$restnamegen" "$restname" "$patt" "$rebuild" "$RESTART/$comp"
+      elif [ "$suffixgen" == "gz" ] ; then
+        # only make a zip if the original file is not zipped and restnamegen is a .gz
+        if [ ! "${restname##*.}" == "gz" ] ; then
+           restlocname=$(SUBM $restnamegen _DDDD_ ${INIDATE} .gz '')
+           gzip $RESTART/$comp/$restlocname
+        fi
+      fi
+     comprest=$( SUBM $restnamegen _DDDD_ ${INIDATE} _NUMPROC '')
+     PUTFOREIGN "$comprest" "$RESTART/$comp" "$restarch" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
+    }
+
