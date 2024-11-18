@@ -30,7 +30,7 @@ register_relance() {
       BEGIN {FS="=" ; ok=0} { if($1 == nom) {ok=1 ; dir=$2} } END{printf("%d %s",ok,dir)}' $HOME/.relances/relanrc )
     if [ $LPREP_RELANRC -eq 1 ] ; then
 	#   sed /^${EXPID}=/d $HOME/.relances/relanrc > tmp_relanrc
-	if [ "$(readlink -f $RELAN_DIR)" !=  $(readlink -f $RELDIR) ] ; then
+	if [ "$(readlink -f $RELAN_DIR)" !=  "$(readlink -f $RELDIR)" ] ; then
 	    echo """
             According to what is recorded in ~/.relances/relanrc,
             there is already such a relance at a different place
@@ -297,7 +297,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	INITIME=${INITIME:-0}
 	NMONTH_MODEL=${NMONTH_MODEL:-1}
 	LEAP=${LEAP:-1}
-	SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
+	SAVE_RESTART_PER=${SAVE_RESTART_PER}
 	LISTINGS="$LISTINGS"
 	LISTINGS_SAVED="${LISTINGS_SAVED}"
 	DIR_LISTING="$DIR_LISTING"
