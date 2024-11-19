@@ -25,10 +25,13 @@ LSM_SCENARIO=${FORGHG:-~seferian/public/PISCES/AtmCO2/GHG_PICTL.dat}
     warn_lsm () {
      namenew=$1
      nameold=${namenew/LSM/SFX} ; eval vnameold=\$$nameold
-    [ -n "$vnameold" ] && export $namenew=$vnameold && echo "Please consider using key $namenew instead of $nameold (old fashion)"
+    if [ -n "$vnameold" ] ; then 
+       export $namenew=$vnameold && echo "Please consider using key $namenew instead of $nameold (old fashion)"
+    fi
     }
     warn_lsm YEAR_LSMCO2 
     warn_lsm LSM_SCENARIO 
+
 ###################################################
 [ PLUGIN_INSTALL ]
 

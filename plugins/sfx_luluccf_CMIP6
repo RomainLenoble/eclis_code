@@ -12,6 +12,16 @@ The parameters are (they are mandatory except stated otherwise) :
 ###################################################
 [ PARAM_EXAMPLE_SFX_LULUCCF ]
 
+[ PLUGIN_PREINSTALL ]
+    warn_lsm () {
+     namenew=$1
+     nameold=${namenew/LSM/SFX} ; eval vnameold=\$$nameold
+    if [ -n "$vnameold" ] ; then
+       export $namenew=$vnameold && echo "Please consider using key $namenew instead of $nameold (old fashion)"
+    fi
+    }
+    warn_lsm YEARLSMLUC 
+
 ###################################################
 [ PLUGIN_INSTALL ]
 
@@ -23,7 +33,7 @@ echo " **************************************************"
 #--------------------------------------------------------
 # Variables which setting by the plugin user is optional
 #--------------------------------------------------------
-YEARSFXLUC=${YEARSFXLUC}
+YEARLSMLUC=${YEARLSMLUC}
 FORLUC=${FORLUC}
 
 #-----------------------------------------------------------
@@ -34,7 +44,7 @@ cat <<EOF >> $RELEXP/$EXPID.conf
 # Land-use Land Cover Change and Forestry parameters for SURFEX
 # relance folder (where are put plugins namelist and output):
 # evolving land-cover scenario (1=yes/0=no)
-YEARSFXLUC=$YEARSFXLUC
+YEARLSMLUC=$YEARLSMLUC
 # LULUCCF folder and files
 FORLUC=$FORLUC
 #
@@ -42,20 +52,21 @@ EOF
 
 ###################################################
 [ PLUGIN_FETCH_LOOP ]
-if [ ${YEARSFXLUC} != "no" ]
+if [ ${YEARLSMLUC} != "no" ]
 then
-    RECUPFORCING "$FORLUC" "$FORCING_DIR/LUC" "$YEAR" "01" "${YEARSFXLUC}" "ftfor"
+    RECUPFORCING "$FORLUC" "$FORCING_DIR/LUC" "$YEAR" "01" "${YEARLSMLUC}" "ftfor"
 fi
 
 [ PLUGIN_COMPUTE_BEFORE ]
 MM=01 # update in land-cover change done in January
 # Different scenario for sfx
-if [ ${YEARSFXLUC} != "no" ]
+if [ ${YEARLSMLUC} != "no" ]
 then
-    [ -f PGD.fa ] && rm -f PGD.fa                                          # remove existing PGD
-#MTOOL include files=cnrm-cm.inloop_begin
-      ln -sf $( FORCING "$FORCING_DIR/LUC/"$(FILE_PATT $FORLUC) ${INYEAR} ${MM} ${YEARSFXLUC} )   PGD.fa # linking new PGD within run folder
-#MTOOL include files=cnrm-cm.outloop_end
+    [ -f ${LSMPGDRESIN} ] && rm -f ${LSMPGDRESIN}                                        # remove existing PGD
+# following loop not usefull if less than a year in the loop, which is generally the case
+#MTOOL include files=cnrm-cm.inloop_begin 
+      ln -sf $( FORCING "$FORCING_DIR/LUC/"$(FILE_PATT $FORLUC) ${INYEAR} ${MM} ${YEARLSMLUC} ) ${LSMPGDRESIN}  # linking new PGD within run folder
+#MTOOL include files=cnrm-cm.inloop_end
 fi
 
 #==============================

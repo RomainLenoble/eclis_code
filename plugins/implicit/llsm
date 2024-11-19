@@ -4,32 +4,16 @@
     [ "$LSMEXE" ] && [ -z $NPROC_LSM ] && echo "NPROC_LSM must be set" && err=1
     NPROCS=$(( ${NPROCS:-0} + NPROC_LSM ))
     # For backward compatibility
-    [ -n "$LSFXIOS" ] && LLSMIOS=$LSFXIOS && echo "Please consider using key LLSMIOS instead of LSFXIOS (old fashion)"
-    [ -n "$SFXNAM" ] && LSMNAM=$SFXNAM && echo "Please consider using key LSMNAM instead of SFXNAM (old fashion)"
-    [ -n "$LSFXOUT" ] && LLSMOUT=$LSFXOUT && echo "Please consider using key LLSMOUT instead of LSFXOUT (old fashion)"
-    [ -n "$LSFXSPINOUT" ] && LLSMOUT=$LSFXSPINOUT && echo "Please consider using key LLSMOUT instead of LSFXSPINOUT (old fashion)"
-    [ -n "$SFXARCH" ] && LSMARCH=$SFXARCH && echo "Please consider using key LSMARCH instead of SFXARCH (old fashion)"
-    [ -n "$SFXRESARCH" ] && LSMRESARCH=$SFXRESARCH && echo "Please consider using key LSMRESARCH instead of SFXRESARCH (old fashion)"
-    [ -n "$SFXOUTARCH" ] && LSMOUTARCH=$SFXOUTARCH && echo "Please consider using key LSMOUTARCH instead of SFXOUTARCH (old fashion)"
-    [ -n "$SFXOUTTAR" ] && LSMOUTTAR=$SFXOUTTAR && echo "Please consider using key LSMOUTTAR instead of SFXOUTTAR (old fashion)"
-    [ -n "$SFXOUTPATT" ] && LSMOUTPATT=$SFXOUTPATT && echo "Please consider using key LSMOUTPATT instead of SFXOUTPATT (old fashion)"
-    [ -n "$SFXOUTFAPATT" ] && LSMOUTPATT=$SFXOUTPATT && echo "Please consider using key LSMOUTPATT instead of SFXOUTPATT (old fashion)"
-    [ -n "$DATSFXRES" ] && DATLSMRES=$DATSFXRES && echo "Please consider using key DATLSMRES instead of DATSFXRES (old fashion)"
-    [ -n "$UPDCLISFX" ] && UPDCLILSM=$UPDCLISFX && echo "Please consider using key UPDCLILSM instead of UPDCLISFX (old fashion)"
-    [ -n "$SFXSTEPOUT" ] && LSMSTEPOUT=$SFXSTEPOUT && echo "Please consider using key LSMSTEPOUT instead of SFXSTEPOUT (old fashion)"
-    [ -n "$SFXLISTOUT" ] && LSMLISTOUT=$SFXLISTOUT && echo "Please consider using key LSMLISTOUT instead of SFXLISTOUT (old fashion)"
-    [ -n "$SFXRESOUT" ] && LSMRESOUT=$SFXRESOUT && echo "Please consider using key LSMRESOUT instead of SFXRESOUT (old fashion)"
-    [ -n "$SFXRESIN" ] && LSMRESIN=$SFXRESIN && echo "Please consider using key LSMRESIN instead of SFXRESIN (old fashion)"
-    [ -n "$SFXRESGEN" ] && LSMRESGEN=$SFXRESGEN && echo "Please consider using key LSMRESGEN instead of SFXRESGEN (old fashion)"
-    [ -n "$SFXPGDIN" ] && LSMPGDIN=$SFXPGDIN && echo "Please consider using key LSMPGDIN instead of SFXPGDIN (old fashion)"
-    [ -n "$DATA_SFX" ] && DATA_LSM=$DATA_SFX && echo "Please consider using key DATA_LSM instead of DATA_SFX (old fashion)"
-    [ -n "$SFXPGD" ] && LSMPGD=$SFXPGD && echo "Please consider using key LSMPGD instead of SFXPGD (old fashion)"
-    [ -n "$SFXPGDRESOUT" ] && LSMRESOUT=$SFXPGDRESOUT && echo "Please consider using key LSMRESOUT instead of SFXPGDRESOUT (old fashion)"
-    [ -n "$SFXPGDRESIN" ] && LSMRESIN=$SFXPGDRESIN && echo "Please consider using key LSMRESIN instead of SFXPGDRESIN (old fashion)"
-    [ -n "$SFXPGDRESGEN" ] && LSMRESGEN=$SFXPGDRESGEN && echo "Please consider using key LSMRESGEN instead of SFXPGDRESGEN (old fashion)"
-    [ -n "$SFXPGDRESARCH" ] && LSMRESARCH=$SFXPGDRESARCH && echo "Please consider using key LSMRESARCH instead of SFXPGDRESARCH (old fashion)"
-    [ -n "$SFXPGDREST" ] && LSMREST=$SFXPGDREST && echo "Please consider using key LSMREST instead of SFXPGDREST (old fashion)"
-    [ -n "$POSTSFX" ] && POSTLSM=$POSTSFX && echo "Please consider using key POSTLSM instead of POSTSFX (old fashion)"
+    warn_lsm () {
+     namenew=$1
+     nameold=${namenew/LSM/SFX} ; eval vnameold=\$$nameold
+    [ -n "$vnameold" ] && export $namenew=$vnameold && echo "Please consider using key $namenew instead of $nameold (old fashion)"
+    }
+    for name in LLSMIOS LSMNAM LLSMOUT LSMRESARCH LSMOUTARCH LSMOUTTAR LSMOUTPATT DATLSMRES UPDCLILSM LSMSTEPOUT \
+                LSMLISTOUT LSMRESOUT LSMRESIN LSMRESGEN LSMPGDIN DATA_LSM LSMPGD LSMRESOUT LSMRESIN LSMRESGEN LSMRESARCH \
+                LSMREST POSTLSM; do  
+       warn_lsm $name 
+    done
 
     LLSMIOS=${LLSMIOS:-1}
     [ $LLSMIOS -eq 1 ] && LIOS=1
@@ -37,8 +21,6 @@
     [ $LATM -eq 0 ] && sfxnamdef=OPTIONS.nam
     LSMNAM=${LSMNAM:-$sfxnamdef}
     LLSMOUT=${LLSMOUT:-0}
-    LLSMSPINOUT=${LLSMSPINOUT:-1}
-    INIDATELSM=$INIDATE
     [ -z $LSMREST ] && \
 	echo "LSMREST variable must be set to the radix of a Surfex restart files" && err=1
     [ -z $LSMARCH ] && [ "$EXPARCHDIR" ] && LSMARCH="$EXPARCHDIR"/sfx
@@ -128,8 +110,6 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	LSMLISTOUT="${LSMLISTOUT}"
 	LLSMIOS=$LLSMIOS
 	LLSMOUT=$LLSMOUT
-	LLSMSPINOUT=$LLSMSPINOUT
-	INIDATELSM=$INIDATELSM
 	DATA_LSM=$DATA_LSM
 	LLSMCPL=${LLSMCPL:-1}
 	POSTLSM=$POSTLSM
@@ -202,10 +182,7 @@ done
   # Rename and mv surfex output files and namelist
   #
      cp ${LSMNAM} $DIR_LISTING/$RESDATE/NAMLSM.${EXPID}.${YYMMDATE}
-     LLSMWPINSAVE=1
-     [ $LLSMSPINOUT -eq 0 ] && [ $RUNDATE -lt $INIDATELSM ] && \
-         LLSMWPINSAVE=0 && touch ${FTEXP}/nosfxdiagspin.${YYMMDATE}
-     if [ $LLSMOUT -eq 1 -a $LLSMWPINSAVE -eq 1 ] ; then
+     if [ $LLSMOUT -eq 1 ] ; then
          mkdir -p $FTLSMOUT
          cp ${LSMNAM} $FTLSMOUT/NAMLSM${EXPID}${YYMMDATE}
            # Rename and mv SURFEX output files
