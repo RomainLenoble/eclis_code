@@ -86,7 +86,7 @@ UPDDMPMBG=${UPDDMPMBG:-~seferian/public/scripts/update_nammbg.pisces.dmp.sh}
 IOXNAMREF=${IOXNAMREF:-~seferian/public/PISCES/Namelists/iodef_nemo-cm.xml}
 
 # initial condition and boundary files:
-DATA_MBG=${DATA_MBG:-~seferian/public/PISCES/Data_mbg_L75}
+DATA_MBG=${DATA_MBG:-/scratch/climat/CMIP6/data/bgc}
 
 #- Restart name :
 MBGRESGEN=${EXPID}.rst.mbg.P_DDDD__NUMPROC.nc.tar
