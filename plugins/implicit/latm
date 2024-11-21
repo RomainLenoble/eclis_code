@@ -105,6 +105,13 @@
     #        fi
     #    done
    fi
+   # Treat FORGHG case, when it is not a local file
+   if [ ! -s "${FORGHG}" ] ; then
+       RECUP ${FORGHG} ${WORKDIR}/eclis/$GROUP/$EXPID ftghg
+       EFGETNEW ftghg
+       FORGHG=${WORKDIR}/eclis/$GROUP/$EXPID/$(basename $FORGHG)
+   fi 
+       
 
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
