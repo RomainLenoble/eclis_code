@@ -631,9 +631,8 @@ fi ;)
 #                         ! identical to SCEN but take the nearest decade 
 #         SCYC_YYY1_YYY2  if the forcing evolves cyclically between year YYY1 and YYY2
 #                         ! in that case, environment variable INIDATE is used
-#         SCYC_YYY1_YYY2_YYY3   if the forcing evolves cyclically between year YYY1 and YYY2
-#                         ! as long as actual year < YYY1 and then shows a regular date
-#                         ! increase (returned value = input value) 
+#         SCYP_YYY1_YYY2  ! cycle over the forcing before YYY1; then follow the forcing between year YYY1 and YYY2, 
+#                         ! remain YYY2 after YYY2
 #      or YYY1            if the forcing is constant over the simulation
 # 
 #
@@ -663,13 +662,11 @@ fi ;)
               YYYY=$YEAR
           else YYYY="CLIM" ; fi  ;;
       "SCYP")
-	  INIYEAR=$(echo $INIDATE | cut -b 1-4)
-          [ $YEAR -lt $INIYEAR ] && YEAR=$INIYEAR
-	  # [ $YEAR -lt $INIYEAR ] && \
-	  #     echo "YEAR_EFF with SCYC doesn't handle YEAR < INIDATE" >&2 && exit 1
 	  CYCLE=$(( 10#$yyfin - 10#$yydeb + 1 ))
 	  if [ $YEAR -lt $yydeb ] ; then
-	      YYYY=$(( 10#$yydeb + ( 10#$YEAR - 10#$INIYEAR ) % 10#$CYCLE ))
+              YYYY=$(( $yyfin  - ( $yydeb - $YEAR - 1 ) % 10#$CYCLE ))
+	  elif [ $YEAR -gt $yyfin ] ; then
+               YYYY=$yyfin
 	  else YYYY=$YEAR ; fi
 	  ;;
       "SCYC")

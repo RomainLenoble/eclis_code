@@ -288,8 +288,8 @@ putfiles=${FTEXP}/putfiles
 > ${putfiles}
 
 LIST_RESTART+=${LIST_RESTART_INST}
-echo LIST_RESTART=${LIST_RESTART}
-echo LIST_RESTART_INST=${LIST_RESTART_INST}
+#echo LIST_RESTART=${LIST_RESTART}
+#echo LIST_RESTART_INST=${LIST_RESTART_INST}
 
 [ -z "$LIST_RESTART_INST" ]  && do_install_restarts=0
 if [ ${do_install_restarts} -eq 1 ] ; then
