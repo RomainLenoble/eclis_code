@@ -142,7 +142,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 if [ $LIOXOUT -eq 1 ] ; then
   mkdir -p $IOXDIR
   rm -fR ${IOXDIR}.$RESDATE
-  if [ ${LIOXSAFE:-0} -ne 1 ] ; then
+  if [ ${LIOXSAFE} -ne 1 ] ; then
      # Incremental mode
      # Get backup-ed Xios incremental files if needed (i.e. no file available locally)
      # and relevant (i.e. last backup date >= RESDATE)
@@ -185,7 +185,7 @@ fi
    IOXOUTDIR=$IOXDIR
    # In LIOXSAFE mode, the xios output dir is specific to the job
    if [ $LIOXOUT -eq 1 ] ; then
-      if [ ${LIOXSAFE:-0} -eq 1 ] ; then
+      if [ ${LIOXSAFE} -eq 1 ] ; then
           IOXOUTDIR=${IOXKEEPDIR}/${RESDATE}
           mkdir -p $IOXOUTDIR
           rm -f $IOXOUTDIR/*
@@ -223,7 +223,7 @@ fi
 [ PLUGIN_COMPUTE_END ]
 if [ $LIOXOUT -eq 1 ]; then
   if [ $exec_error -eq 0 ] ; then
-    if [ ${LIOXSAFE:-0} -eq 0 ] ; then
+    if [ ${LIOXSAFE} -eq 0 ] ; then
 
        mkdir -p ${IOXDIR}.$RESDATE
        LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE ${NMONTH_JOB} $IOXSAVEPER) # defined in run_functions.sh
@@ -281,10 +281,26 @@ if [ $LIOXOUT -eq 1 ]; then
   touch $IOXOUTDIR/dummy.nc
 fi
 
+[ PLUGIN_COMPUTE_ERROR ]
+   if [ ${LIOXOUT} -eq 1 ] ; then
+      $LS -l $IOXDIR
+      JENDDATEFF=$RESDATE  #because all months have to be re-run
+      if [ $launch -eq 1 -a ${LIOXOUT} -eq 1 -a ${LIOXRISKY} -eq 0 ] ; then  # Must delete incremental files which may be corrupted
+         rm -f $IOXOUTDIR/*
+         ERROR_TEXT+="""
+         Warn !!! : Because the model crashed (and you didn't set LIOXRISKY to 1), your XIOS incremental outputs
+         could have been corrupted, and they HAVE BEEN DELETED. Thus, you must (after curing) re-submit by using
+         the wizzard script which will take care of restarting from a backup :
+            \$ECLIS/scripts/brelan $EXPID
+
+         """
+      fi
+    fi
+
 [ PLUGIN_PUT ]
 # Backup Xios incremental outputs (with a check by PrePARE if applicable)
 if [ $LIOXOUT -eq 1 ] ; then
-  if [ ${LIOXSAFE:-0} -ne 1 ] ; then
+  if [ ${LIOXSAFE} -ne 1 ] ; then
     if [ $JENDDATEFF_RUN ] ; then
       if [ $exec_error -eq 0 ] ; then
         if [ -d ${IOXDIR}.$RESDATE ] ; then
@@ -321,11 +337,11 @@ fi
 if [ $JENDDATEFF_RUN -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
   if [ $LIOXOUT -eq 1 ] ; then
   if [ $LIOXKEEP -eq 1 ] ; then # not defined if LIOXOUT eq 0 -> need to keep the former case to avoid confusion
-     if [ "$NCTIME$PREPARE$PNQC$UPOSTPRO" ] || [ ${LIOXSAFE:-0} -eq 1 ]  ; then
+     if [ "$NCTIME$PREPARE$PNQC$UPOSTPRO" ] || [ ${LIOXSAFE} -eq 1 ]  ; then
          DONT_SEND=0 ; [ ${LIOXPUT:-1} -eq 1 ] && [ $LIOXSAFE -eq 0 ] && DONT_SEND=1
          export NCTIME=$NCTIME
          [ ${setx:-0} -eq 1 ] && verbose="--verbose" || verbose=""
-         python ${TOOL}/assemble_and_QC.py --must_ncrcat="${LIOXSAFE:-0}" --DONT_SEND="${DONT_SEND}" \
+         python ${TOOL}/assemble_and_QC.py --must_ncrcat="${LIOXSAFE}" --DONT_SEND="${DONT_SEND}" \
                                                --carry_on_ncrcat="0" --EXPID="$EXPID" --GROUP="$GROUP" \
                                                --OUTPUTLOG="$RELDIR/listings/assemble_and_QC.out.$$" \
                                                ${verbose} --RELDIR="$RELDIR" \
@@ -338,3 +354,4 @@ if [ $JENDDATEFF_RUN -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
   fi
   fi
 fi
+

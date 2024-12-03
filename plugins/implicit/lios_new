@@ -243,6 +243,21 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
     fi
   fi
 
+[ PLUGIN_COMPUTE_ERROR ]
+
+  set +x
+  ioserrfiles=$(ls $IOSERRPATT 2>/dev/null) ; ioserr=0 ; tocopy=""
+  for errfile in $ioserrfiles; do
+         [ $ioserr -le 3 ] && grep -q -i "error" $errfile && \
+            tocopy=$tocopy" "$errfile && ioserr=$((ioserr + 1))
+  done
+  set -x
+  if [ $ioserr -gt 0 ] ; then
+     cp $tocopy [DIRREL]
+     ERROR_TEXT="""   Execution error in running model(s) for $RUNDATE
+        Xios pb - see $first $IOSERRPATT and $IOSLISTOUT """ && ERROR
+  fi
+
 
 [ PLUGIN_PUT ]
   IOSJOBDIR=$IOSDIR/${RESDATE}
