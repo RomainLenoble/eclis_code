@@ -9,87 +9,84 @@
     IOSNAM=${IOSNAM:-iodef.xml} 
     LIST_NAMELIST+=" IOSNAM"
     [ -z $IOSNAMREF ] && echo "IOSNAMREF must be set"
-    [ -z $IOXARCH ] && [ "$EXPARCHDIR" ] && IOXARCH="$EXPARCHDIR/iox"
+
+    [ -n "IOSARCH" ] && IOSARCH=$IOSARCH
+    [ -z $IOSARCH ] && [ "$EXPARCHDIR" ] && IOSARCH="$EXPARCHDIR/iox"
     # Some defaults relative to Xios
     UPDNAMIOS=${UPDNAMIOS:-$TOOL/update_namios.sh}
-    # LIOXOUT tells if there is some incremental Xios outputs (xml files must then use @IOXDIR@)
-    LIOXOUT=${LIOXOUT:-0}
+    LIOS_FULL_INCREMENTAL=${LIOS_FULL_INCREMENTAL:-0}
+    LFINAL_POST=${LFINAL_POST:-1}
+    [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] && LONTHEFLY_POST=${LONTHEFLY_POST:-1} # mettre a zero si on faire un truc risque en ne sauvant qu'a la fin (et donc plus rien si fichiers veroles
+    [ ${LFINAL_POST} -eq 0 ] && LONTHEFLY_POST=${LONTHEFLY_POST:-1}
+    LONTHEFLY_POST=${LONTHEFLY_POST:-0}
+    [ ${LFINAL_POST} -eq 0 -a ${LONTHEFLY_POST} -eq 0 -a ${LIOS_FULL_INCREMENTAL} -eq 0 ] && echo "Warning : LFINAL_POST and LONTHEFLY_POST are set to zero, are you sure to properly save your output files another way (through your own plugins)?"
 
-    if [ -z "$DATA_IOS_WEIGHTS" ] ; then
-	    DATA_IOS_WEIGHTS=$FTEXP/xios_weights
-	    [ ${DONT_ERASE_WEIGHTS:-0} -eq 0 ] &&  [ -d $DATA_IOS_WEIGHTS  ] && rm -fR $DATA_IOS_WEIGHTS
-    fi
+    DATA_IOS_WEIGHTS=${DATA_IOS_WEIGHTS:-$WORKDIR/eclis/$GROUP/$EXPID/xios_weights}
+    # By default  DATA_IOS_WEIGHTS is cleaned at install, unless otherwise stated
+    [ ${DONT_ERASE_WEIGHTS:-0} -eq 0 ] &&  [ -d $DATA_IOS_WEIGHTS  ] && rm -fR $DATA_IOS_WEIGHTS
+
     IOSLISTOUT=${IOSLISTOUT:-"xios_client_?(0)?(0)?(0)0.out xios_server_?(0)?(0)?(0)0.out "}
     [[ $SAVE_LISTING = all || $SAVE_LISTING == *X* ]] && LISTINGS_SAVED+=" $IOSLISTOUT"
     IOSERRPATT=${IOSERRPATT:-"xios_client_*.err xios_server_*.err"}
     
-    # this key corresponds to an incremental behavior - start of necessary cleaning
-    if [ $LIOXOUT -eq 1 ] ; then
-       IOXOUTARCH="${IOXOUTARCH:-$EXPARCHDIR/iox/output}"
-       IOXRESARCH="${IOXRESARCH:-$EXPARCHDIR/iox/restart}"
-       IOXRESGEN=$EXPID.rst.ios.P_DDDD_
-       IOXRESIN=xios_registry.bin
-       IOXRESOUT=$IOXRESIN
-       LIST_RESTART+=" IOX" 
-       LIOXRISKY=${LIOXRISKY:-0}  # If set to 1 , incremental files won't be deleted upon model crashes . They may be corrupted
-       LIOXPUT=${LIOXPUT:-1}
-       LIOXKEEP=${LIOXKEEP:-0}
-       if [ ${LIOXPUT} -eq 1 ] ; then 
-	    echo " ****** Cleaning incremental files on $ARCHIVE"
-	    python $TOOL/ftp_mkdir.py ${ARCHIVE} $IOXOUTARCH || exit 1
-	    #echo "**mkdir done - cleaning ..."
-	    echo -e "prompt\ncd ${IOXOUTARCH}\nmdel *\ncd ..\nrmdir $IOXOUTARCH" | \
-	        ftp ${ARCHIVE} |\
+    [ -n "$IOXOUTARCH" ] && "IOXOUTARCH is not an ECliS key anymore, please use IOSOUTARCH instead" 
+    IOSOUTARCH="${IOSOUTARCH:-$EXPARCHDIR/iox/output}"
+
+    echo " ****** Cleaning output files on $ARCHIVE (IOSOUTARCH directory)"
+    python $TOOL/ftp_mkdir.py ${ARCHIVE} $IOSOUTARCH || exit 1
+    echo -e "prompt\ncd ${IOSOUTARCH}\nmdel *\ncd ..\nrmdir $IOSOUTARCH" | \
+    ftp ${ARCHIVE} |\
 	        grep -E -v -i "(trying|Interactive|No such file)"
-       fi
-       #  use a single output dir among runs for incremental Xios outputs
-       IOXDIR=${IOXDIR:-${FTEXP}/iox}
-       rm -fR ${IOXDIR?} # clean it (for re-install cases)
-       #
-       if [ ${LIOXSAFE:=0} -eq 1 ] ; then
-          IOXTMPOUTARCH="${IOXTMPOUTARCH:-$EXPARCHDIR/iox/tmp_output}"
-	    [ ${LIOXKEEP} -ne 1 ] && echo "Setting LIOXKEEP=1 because LIOXSAFE=1" && LIOXKEEP=1
-	    [ ${LIOXPUT:-1} -ne 0 ]  && echo "Setting LIOXPUT=0  because LIOXSAFE=1" &&  LIOXPUT=0
-	    # Use a post-processing which moves all files except empty one
-	    POSTIOX=${POSTIOX:-$ECLIS/toolbox/postxios_nmonth.sh}
-       else
-	    #  Use a dedicated post processing script, which analyzes completed files
-	    POSTIOX=${POSTIOX:-$ECLIS/toolbox/postxios_inc.sh}
-       fi
+
+    [ -n "$IOXDIR" ] && "IOXDIR is not an ECliS key anymore, please use IOSDIR instead" 
+    IOSDIR=${IOSDIR:-$WORKDIR/eclis/${GROUP%/}/$EXPID/outputs}
+    #
+    if [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] ; then
+       #  Use a dedicated post processing script, which analyzes completed files
+       POSTIOX=${POSTIOX:-$ECLIS/toolbox/postxios_inc.sh}
+       IOSSAVEPER=${IOSSAVEPER:-${NMONTH_JOB}}
        echo -e "saved_name xios_name\n---------- ---------"> $RELDIR/iox_index  # for filename alias scheme
-       #
-       if [ ${LIOXKEEP} -eq 1 ] ; then
-  	  IOXKEEPDIR=${IOXKEEPDIR:-$WORKDIR/eclis/${GROUP%/}/$EXPID/outputs}
-	  mkdir -p $IOXKEEPDIR
-	  rm -fR ${IOXKEEPDIR?}/* $RELDIR/iox_keep
-	  ln -sf $IOXKEEPDIR $RELDIR/iox_keep
+    else
+       if [ -n "IOSSAVEPER" ] ; then
+           [ ${IOSSAVEPER:-0} -ne 0 ] && echo "IOSSAVEPER is not used if LIOS_FULL_INCREMENTAL is set to zero, please correct the inconsistency" && err=1
        fi
-       IOXSAVEPER=${IOXSAVEPER:-0} # Period for output files backup (in months)
-       if  [ "$IOXSAVEPER" != 0 ] ; then
-          if [ "$SAVE_RESTART_PER" != "all" ] ; then
-              if [ ${INIDATE:4:4} != "0101" -a $SAVE_RESTART_PER != 1 ]; then
-                echo "When a run doesn't start from 1st January (here: ${INIDATE:4:4} and you want to use backups for incremental files,"
-                echo "you must save your restarts every month (and thus set SAVE_RESTART_PER to 1) "
-                echo "You can also forget about backups (by setting IOXSAVEPER to 0)"
-                err=1
-              fi
-              if [ $(( IOXSAVEPER % SAVE_RESTART_PER )) -ne 0 -a $LIOXRISKY -ne 1 ] ; then
-                echo "IOXSAVEPER ($IOXSAVEPER) must be a multiple of SAVE_RESTART_PER ($SAVE_RESTART_PER) "
-                echo "in order to be able to restart a simulation in any cases ;  "
-                echo "you may shunt this test by setting LIOXRISKY to 1 "&& err=1
-              fi
-          fi
-          # les lignes usivantes ne passent pas, trop tot?
-	  #if [ $(( IOXSAVEPER % ${NMONTH_JOB} )) -ne 0 ] ; then
-	  #   echo "Note : when IOXSAVEPER ($IOXSAVEPER)is not a multiple of NMONTH_JOB ($NMONTH_JOB), you may end up with headaches when restarting a simulation"
-	  #fi 
-       fi
-       rm -f $RELDIR/iox_backups
-       echo "00000000" > $RELDIR/iox_backups
-   fi
+    fi
+    #
+    LIST_RESTART+=" IOS"
+    IOSRESIN=${IOSRESIN:-xios_registry.bin}
+    IOSRESOUT=${IOSRESOUT:-xios_registry.bin}
+    IOSRESGEN=${IOSRESGEN:-xios_registry.bin}
+    IOSRESARCH=${IOSRESARCH:-"$EXPARCHDIR"/iox/restart}
+
+
 
 
 [ PLUGIN_INSTALL ]
+   mkdir -p $IOSDIR
+   rm -fR ${IOSDIR?}/* $RELDIR/iox_keep
+   ln -sf $IOSDIR      $RELDIR/iox_keep
+
+   if  [ "$IOSSAVEPER" != 0 ] ; then
+       if [ "$SAVE_RESTART_PER" != "all" ] ; then
+              if [ ${INIDATE:4:4} != "0101" -a $SAVE_RESTART_PER != 1 ]; then
+                echo "When a run doesn't start from 1st January (here: ${INIDATE:4:4} and you want to use backups for incremental files,"
+                echo "you must save your restarts every month (and thus set SAVE_RESTART_PER to 1) "
+                echo "You can also forget about backups (by setting IOSSAVEPER to 0)"
+                err=1
+              fi
+              if [ $(( IOSSAVEPER % SAVE_RESTART_PER )) -ne 0 ] ; then
+                echo "IOSSAVEPER ($IOSSAVEPER) must be a multiple of SAVE_RESTART_PER ($SAVE_RESTART_PER) "
+                echo "in order to be able to restart a simulation in any cases ;  "
+              fi
+       fi
+          # les lignes usivantes ne passent pas, trop tot?
+	  #if [ $(( IOSSAVEPER % ${NMONTH_JOB} )) -ne 0 ] ; then
+	  #   echo "Note : when IOSSAVEPER ($IOSSAVEPER)is not a multiple of NMONTH_JOB ($NMONTH_JOB), you may end up with headaches when restarting a simulation"
+	  #fi 
+       rm -f $RELDIR/iox_backups
+       echo "00000000" > $RELDIR/iox_backups
+   fi
+   
    if [ "$OTHER_FILES" ] ; then
       if [ -z $OTHER_FILES_BASENAMES ] ; then
         OTHER_FILES_BASENAMES=""
@@ -103,7 +100,7 @@
       for f in $OTHER_FILES_BASENAMES ; do
         eval g=$(echo $OTHER_FILES | awk "{print \$$i}")
         cp -f $g $RELDIR/$f || err=1
-        PUTFOREIGN "$f" "$RELDIR" "$IOXARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
+        PUTFOREIGN "$f" "$RELDIR" "$IOSARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
         i=$((i + 1))
       done
       OTHER_FILES=$OTHER_FILES_BASENAMES
@@ -111,49 +108,49 @@
 
 
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-	LIOXOUT=$LIOXOUT
-	LIOXRISKY=$LIOXRISKY
-	LIOXPUT=$LIOXPUT  #disable ftput of IOX outputs if set to 0 - for dev purpose
-	IOXDIR=$IOXDIR
+	IOSDIR=$IOSDIR
         OTHER_FILES="$OTHER_FILES"
 	UPDNAMIOS=$UPDNAMIOS
+        LIOS_FULL_INCREMENTAL=${LIOS_FULL_INCREMENTAL}
+        LFINAL_POST=${LFINAL_POST}
+        LONTHEFLY_POST=${LONTHEFLY_POST}
 	POSTIOX=$POSTIOX
-	LIOXSAFE=${LIOXSAFE:-0} # Ask dr2xml that diag files do finish at each run end
-	IOXOUTARCH="$IOXOUTARCH"
-	IOXTMPOUTARCH="$IOXTMPOUTARCH"
-	LIOXREST=$LIOXREST
-	IOXSAVEPER=$IOXSAVEPER
-	LIOXKEEP=$LIOXKEEP
-	IOXKEEPDIR=${IOXKEEPDIR:-/tmp}
+	IOSOUTARCH="$IOSOUTARCH"
+	IOSSAVEPER=$IOSSAVEPER
 	IOSEXE=$IOSEXE
 	NPROC_IOS=$NPROC_IOS
 	DATA_IOS_WEIGHTS=${DATA_IOS_WEIGHTS}
 	IOSLISTOUT="$IOSLISTOUT"
 	IOSERRPATT="$IOSERRPATT"
 	SAVE_IOS_FILES=${SAVE_IOS_FILES:-1}
-        IOXRESIN=${IOXRESIN}
-        IOXRESOUT=${IOXRESOUT}
-        IOXRESGEN=${IOXRESGEN}
+        IOSRESIN=${IOSRESIN}
+        IOSRESOUT=${IOSRESOUT}
+        IOSRESGEN=${IOSRESGEN}
+        IOSRESARCH=${IOSRESARCH}
 	EOF
 
 
 
 [ PLUGIN_FETCH_INIT ]
-if [ $LIOXOUT -eq 1 ] ; then
-  mkdir -p $IOXDIR
-  rm -fR ${IOXDIR}.$RESDATE
-  if [ ${LIOXSAFE} -ne 1 ] ; then
+  mkdir -p $IOSDIR
+  IOSJOBDIR=$IOSDIR/${RESDATE}
+  rm -fR ${IOSDIR}/${RESDATE}
+  [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] && IOSJOBDIR=$IOSDIR/${INIDATE}
+  #
+  # Incremental mode not tested -- at the user own risk
+  #
+  if [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] ; then
      # Incremental mode
      # Get backup-ed Xios incremental files if needed (i.e. no file available locally)
      # and relevant (i.e. last backup date >= RESDATE)
      #
-     nbioxfiles=$(ls $IOXDIR/*nc | wc -w)
+     nbioxfiles=$(ls $IOSJOBDIR/*nc | wc -w)
      #if [ $nbioxfiles -eq 0 -a $RESDATE -gt $INIDATE ] ; then
      if [ $nbioxfiles -eq 0 -o $RERUN -eq 1 ] ; then
        last_backup_nexdate=$(tail -n 1 $RELDIR/iox_backups)
        last_backup_nexdate=${last_backup_nexdate:-"???"}
        if [ $last_backup_nexdate -ge $RESDATE -o $RERUN -eq 1 ] ; then
-         python $TOOL/giftc.py $RESDATE $IOXDIR $IOXOUTARCH ${ARCHIVE:-hendrix.meteo.fr} 1 $RELDIR/iox_index 1 ${NMONTH_JOB}
+         python $TOOL/giftc.py $RESDATE $IOSJOBDIR $IOSOUTARCH ${ARCHIVE:-hendrix.meteo.fr} 1 $RELDIR/iox_index 1 ${NMONTH_JOB}
          if [ $? -ne 0 ] ; then
              ERROR_SUBJECT=" $EXPID : Getting incremental files to complete crash or to rerun"
              ERROR_TEXT=" Experiment $EXPID has invoked giftc.py for $RESDATE. It crashed. See job output "
@@ -164,7 +161,7 @@ if [ $LIOXOUT -eq 1 ] ; then
             ERROR_SUBJECT=" $EXPID must be resumed using brelan"
             ERROR_TEXT="
               Experiment $EXPID was relaunched at $RESDATE and there is no
-              incremental result file on $IOXDIR
+              incremental result file on $IOSJOBDIR
               Last backup is dated $last_backup_nexdate, which is before the date to process ($RESDATE)
               Please type the following to resume processing :
                   \$ECLIS/scripts/brelan
@@ -178,30 +175,24 @@ if [ $LIOXOUT -eq 1 ] ; then
     # Incremental mode - end
   fi
 
-fi
 
 
 [ PLUGIN_COMPUTE_INIT ]
-   IOXOUTDIR=$IOXDIR
-   # In LIOXSAFE mode, the xios output dir is specific to the job
-   if [ $LIOXOUT -eq 1 ] ; then
-      if [ ${LIOXSAFE} -eq 1 ] ; then
-          IOXOUTDIR=${IOXKEEPDIR}/${RESDATE}
-          mkdir -p $IOXOUTDIR
-          rm -f $IOXOUTDIR/*
-      fi
-   fi
+  IOSJOBDIR=$IOSDIR/${RESDATE}
+  [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] && IOSJOBDIR=$IOSDIR/${INIDATE}
+  mkdir -p $IOSJOBDIR
 
 
 [ PLUGIN_COMPUTE_BEFORE ]
-  [ $LIOXOUT -eq 1 ] && mkdir -p $IOXDIR
+   mkdir -p ${DATA_IOS_WEIGHTS}
   [ ! "$(ls -A ${DATA_IOS_WEIGHTS} 2> /dev/null)" == "" ] && ln -sf $DATA_IOS_WEIGHTS/* . # test avoid linkig an empty directory
   for f in $OTHER_FILES ; do
       forig=$RELDIR/$f
       if [ -f $forig ] ; then
          rm -f $f
          if [[ $f == *xml ]] ; then
-           sed -e "s%@IOXDIR@%$IOXOUTDIR\/%g" -e "s/@EXPID@/$EXPID/g" $forig > $f
+           # for compatibility purposes with the old xml files
+           sed -e "s%@IOSDIR@%$IOSJOBDIR\/%g" -e "s%@IOXDIR@%$IOSJOBDIR\/%g" -e "s/@EXPID@/$EXPID/g" $forig > $f
          else ln -sf $forig . ; fi
          cp $f $RELDIR/last_$f
       fi
@@ -221,128 +212,97 @@ fi
   fi
 
 [ PLUGIN_COMPUTE_END ]
-if [ $LIOXOUT -eq 1 ]; then
   if [ $exec_error -eq 0 ] ; then
-    if [ ${LIOXSAFE} -eq 0 ] ; then
 
-       mkdir -p ${IOXDIR}.$RESDATE
-       LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE ${NMONTH_JOB} $IOXSAVEPER) # defined in run_functions.sh
+    if [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] ; then
+       FTIOX=${FTEXP}/iox/$RESDATE
+       mkdir -p ${FTIOX}
+       LBACKUP_TS=$(LIOXSAVE $INIDATE $RESDATE ${NMONTH_JOB} $IOSSAVEPER) # defined in run_functions.sh, check if saving is needed depending on IOSSAVEPER
        [ $AT_END -eq 1 ] && LBACKUP_TS=1
        # Check if ENDDATE has been changed during job run
        DATF=$(grep ^DATF $RELDIR/${EXPID}_his | head -n 1 | awk '{print $2}')
        [ ${DATF:-999999} -lt ${JENDDATEFF} ] && LBACKUP_TS=1
-       (time $POSTIOX $NEXTRUNDATE $IOXDIR $RELDIR/iox_index ${IOXDIR}.$RESDATE $LBACKUP_TS $AT_END $LDR $RUNDIR) || \
+       (time $POSTIOX $NEXTRUNDATE $IOSJOBDIR $RELDIR/iox_index ${FTIOX} $LBACKUP_TS $AT_END $LDR $RUNDIR) || \
            { ERROR_CAUSE="in POSTIOX : $POSTIOX" ; ERROR ; }
        cp $RELDIR/iox_index $DIR_LISTING/$RESDATE/iox_index.${RESDATE}
 
        if [ "$NCTIME" ]  ; then
            out_nctime=$RELDIR/last_nctime.out
            if [ "$NCTIME_EXCLUDED_FILES" != "" ] ; then
-                time nctime_option="axis --on-fly" eval $NCTIME ${IOXDIR} $NCTIME_EXCLUDED_FILES >${out_nctime}_uncomplete 2>&1 || \
+                time nctime_option="axis --on-fly" eval $NCTIME ${IOSJOBDIR} $NCTIME_EXCLUDED_FILES >${out_nctime}_uncomplete 2>&1 || \
                 { ERROR_CAUSE="in nctime - see ${out_nctime}_uncomplete" ; ERROR ; }
            else
-                time nctime_option="axis --on-fly" eval $NCTIME ${IOXDIR} >${out_nctime}_uncomplete 2>&1 || \
+                time nctime_option="axis --on-fly" eval $NCTIME ${IOSJOBDIR} >${out_nctime}_uncomplete 2>&1 || \
                 { ERROR_CAUSE="in nctime - see ${out_nctime}_uncomplete" ; ERROR ; }
            fi
        fi
-       dir_to_check=${IOXDIR}.$RESDATE
-
-    else
-       dir_to_check=$IOXOUTDIR
-    fi
-
-    nb_past_backups=$(cat $RELDIR/iox_backups | wc -l)
-    # Run PrePARE for first backup # (used to be also for last job of the simulation )
-    if [ "$PREPARE" ] && [ ${LBACKUP_TS:-0} -eq 1 -a $nb_past_backups -eq 1 ] ; then
-        out_prepare=$RELDIR/last_prepare.out
-        if [ "$PREPARE_EXCLUDED_FILES" != "" ] ; then
-          time $PREPARE $dir_to_check $PREPARE_EXCLUDED_FILES  >$out_prepare 2>&1 || \
-          { ERROR_CAUSE="in PrePARE - see $out_prepare" ; ERROR ; }
-        else
-          time $PREPARE $dir_to_check  >$out_prepare 2>&1 || \
-          { ERROR_CAUSE="in PrePARE - see $out_prepare" ; ERROR ; }
-        fi
-    fi
-    # QC systematically using nctime
-    if [ "$NCTIME" ]  ; then
-        out_nctime=$RELDIR/last_nctime.out
-        if [ "$NCTIME_EXCLUDED_FILES" != "" ] ; then
-          time nctime_option="axis" eval $NCTIME $dir_to_check $NCTIME_EXCLUDED_FILES >${out_nctime}_complete 2>&1 || \
-          { ERROR_CAUSE="in nctime - see ${out_nctime}_complete" ; ERROR ; }
-        else
-          time nctime_option="axis" eval $NCTIME $dir_to_check >${out_nctime}_complete 2>&1 || \
-          { ERROR_CAUSE="in nctime - see ${out_nctime}_complete" ; ERROR ; }
-        fi
+       # Create a dummy file in IOSDIR, in case all data files are complete and have been moved for archiving
+       # or in case of run error (because the model may have generated no file)
+       # If it disappears, this will mean that system housekeeping may have also deleted uncomplete files  USEFUL?
+       touch $IOSJOBDIR/dummy.nc
     fi
   fi
-  # Create a dummy file in IOXDIR, in case all data files are complete and have been moved for archiving
-  # or in case of run error (because the model may have generated no file)
-  # If it disappears, this will mean that system housekeeping may have also deleted uncomplete files
-  touch $IOXOUTDIR/dummy.nc
-fi
 
 [ PLUGIN_COMPUTE_ERROR ]
-   if [ ${LIOXOUT} -eq 1 ] ; then
-      $LS -l $IOXDIR
-      JENDDATEFF=$RESDATE  #because all months have to be re-run
-      if [ $launch -eq 1 -a ${LIOXOUT} -eq 1 -a ${LIOXRISKY} -eq 0 ] ; then  # Must delete incremental files which may be corrupted
-         rm -f $IOXOUTDIR/*
-         ERROR_TEXT+="""
-         Warn !!! : Because the model crashed (and you didn't set LIOXRISKY to 1), your XIOS incremental outputs
-         could have been corrupted, and they HAVE BEEN DELETED. Thus, you must (after curing) re-submit by using
-         the wizzard script which will take care of restarting from a backup :
-            \$ECLIS/scripts/brelan $EXPID
 
-         """
-      fi
-    fi
+  set +x
+  ioserrfiles=$(ls $IOSERRPATT 2>/dev/null) ; ioserr=0 ; tocopy=""
+  for errfile in $ioserrfiles; do
+         [ $ioserr -le 3 ] && grep -q -i "error" $errfile && \
+            tocopy=$tocopy" "$errfile && ioserr=$((ioserr + 1))
+  done
+  set -x
+  if [ $ioserr -gt 0 ] ; then
+     cp $tocopy [DIRREL]
+     ERROR_TEXT="""   Execution error in running model(s) for $RUNDATE
+        Xios pb - see $first $IOSERRPATT and $IOSLISTOUT """ && ERROR
+  fi
+
 
 [ PLUGIN_PUT ]
+  IOSJOBDIR=$IOSDIR/${RESDATE}
 # Backup Xios incremental outputs (with a check by PrePARE if applicable)
-if [ $LIOXOUT -eq 1 ] ; then
-  if [ ${LIOXSAFE} -ne 1 ] ; then
+  if [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] ; then
+    IOSJOBDIR=$IOSDIR/${INIDATE}
+    FTIOX=${FTEXP}/iox/$RESDATE
     if [ $JENDDATEFF_RUN ] ; then
       if [ $exec_error -eq 0 ] ; then
-        if [ -d ${IOXDIR}.$RESDATE ] ; then
-          #
-          if [ ${LIOXPUT:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then
-            time python $TOOL/pcif.py ${IOXDIR}.$RESDATE ${IOXOUTARCH} ${ARCHIVE:-hendrix.meteo.fr} 1 $RERUN || ERROR
-            python $TOOL/clean_index.py $RELDIR/iox_index
-            LBACKUP_TS=$(LIOXSAVE $INIDATE $RUNDATE ${NMONTH_JOB} $IOXSAVEPER)
-            [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $JENDDATEFF_RUN >> $RELDIR/iox_backups
-          fi
-          if [ $LIOXKEEP -eq 1 ] ; then
-             cfiles=${IOXDIR}.$RESDATE/complete_files
-             if [ -s $cfiles ] ; then
-               while read file ; do mv ${IOXDIR}.$RESDATE/$file $IOXKEEPDIR ; done < $cfiles
+         if [ -d ${FTIOX} ] ; then
+            #
+            # dans le cas ou l'on atteint enddate on peut sauver dans tous les cas non?
+            [ $AT_END -eq 1 ] && LONTHEFLY_POST=1
+            if [ ${LONTHEFLY_POST:-1} -eq 1 -a ${err_prepare:-0} -eq 0 ] ; then
+              time python $TOOL/pcif.py ${FTIOX} ${IOSOUTARCH} ${ARCHIVE:-hendrix.meteo.fr} 1 $RERUN || ERROR
+              python $TOOL/clean_index.py $RELDIR/iox_index
+              LBACKUP_TS=$(LIOXSAVE $INIDATE $RUNDATE ${NMONTH_JOB} $IOSSAVEPER)
+              [ $LBACKUP_TS -ne 0 -o $AT_END -eq 1 ] && echo $JENDDATEFF_RUN >> $RELDIR/iox_backups
             fi
-          fi
-          rm -fR ${IOXDIR?}.$RESDATE
-        fi
-      else
-        # When using incremental XIos outputs, cannot tell from outputs that a crashed run is OK for outputs
-        OUT_PBS=" Crashed run with incremental Xios outputs"
+            rm -fR ${FTEXP}/iox/$RESDATE
+         fi
+      else  # si exec_error=1
+          # When using incremental XIos outputs, cannot tell from outputs that a crashed run is OK for outputs
+          OUT_PBS=" Crashed run with incremental Xios outputs"
       fi
     else
-      echo "Cannot save Xios incremental outputs if JENDDATEFF_RUN is not known (usually : in a step 3 relaunch)"
+      echo "Cannot save Xios incremental outputs if JENDDATEFF_RUN is not known (this usually means that this step3 has been launched manually)"
       echo "But this will be done in a later run (or by manual launch of a dedicated script)"
     fi
+  elif [ ${LONTHEFLY_POST} -eq 1 -a $exec_error -eq 0 ] ; then
+    for f in $IOSJOBDIR ; do
+        TOPUT noop $f "" ${IOSOUTARCH} $FTEXP/ftputout.${RESDATE}
+    done
   fi
-fi
 
 
-[ -z "$OUT_PBS" ] && [ $AT_END -eq 1 ] && [ $KEEPFT -eq 0 ] && [ $LIOXOUT -eq 1 ] && [ ${LIOXPUT:-1} -eq 1 ] && rm -fR $IOXDIR
 
 # in case of successful run has reach ENDDATE ; launch the postprocessing
 if [ $JENDDATEFF_RUN -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
-  if [ $LIOXOUT -eq 1 ] ; then
-  if [ $LIOXKEEP -eq 1 ] ; then # not defined if LIOXOUT eq 0 -> need to keep the former case to avoid confusion
-     if [ "$NCTIME$PREPARE$PNQC$UPOSTPRO" ] || [ ${LIOXSAFE} -eq 1 ]  ; then
-         DONT_SEND=0 ; [ ${LIOXPUT:-1} -eq 1 ] && [ $LIOXSAFE -eq 0 ] && DONT_SEND=1
+  if [ $LFINAL_POST -eq 1 ] ; then
          export NCTIME=$NCTIME
          [ ${setx:-0} -eq 1 ] && verbose="--verbose" || verbose=""
-         python ${TOOL}/assemble_and_QC.py --must_ncrcat="${LIOXSAFE}" --DONT_SEND="${DONT_SEND}" \
-                                               --carry_on_ncrcat="0" --EXPID="$EXPID" --GROUP="$GROUP" \
+         python ${TOOL}/assemble_and_QC.py --EXPID="$EXPID" --GROUP="$GROUP" \
+                                               --output_dir="$IOSOUTARCH" \
+                                               --input_dir="$IOSDIR" \
                                                --OUTPUTLOG="$RELDIR/listings/assemble_and_QC.out.$$" \
                                                ${verbose} --RELDIR="$RELDIR" \
                                                --conf_file="$RELDIR/${EXPID}.postpro" \
@@ -350,8 +310,5 @@ if [ $JENDDATEFF_RUN -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
          echo -e "\nFinal assembly and QC has been launched, you will get a mail." >> filemssg.txt
          echo -e "If you don't, see $RELDIR/listings/assemble_and_QC.out.$$ and *.out\n" >> filemssg.txt
          #echo -e "\nAlso, intermediate results can be seen in $(pwd)/pnqcout*.txt" >> filemssg.txt
-     fi
-  fi
   fi
 fi
-

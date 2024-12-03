@@ -78,18 +78,17 @@ check_ldr_settings () {
     fi
 
 [ PLUGIN_INSTALL ]
-
     if [ "$HOMEDR" ] ; then
-	HDR=$RELDIR/home_data_request.txt
-	cat /dev/null > $HDR
-	for h in $(ls $HOMEDR); do
-	    if [ ! -r $h ] ; then
-		echo "Each entry in HOMEDR must be a readable file for a 'Home Data Request' ; check $h"
-		err=1
-	    else
-		cat $h >> $HDR
-	    fi
-	done
+        HDR=$RELDIR/home_data_request.txt
+        cat /dev/null > $HDR
+        for h in $(ls $HOMEDR); do
+            if [ ! -r $h ] ; then
+                echo "Each entry in HOMEDR must be a readable file for a 'Home Data Request' ; check $h"
+                err=1
+            else
+                cat $h >> $HDR
+            fi
+        done
     fi
 
     cp $DR_EXP_SET $RELDIR/dr_experiment_settings.py
@@ -103,17 +102,14 @@ check_ldr_settings () {
     #big_brother_cmip6 "$eif" $R
 
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
-        # At install, we had :
-        #   DR_EXP_SET=$DR_EXP_SET
-        #   DR_LAB_SET=$DR_LAB_SET
-        #   HOMEDR=$HOMEDR
         DR2XML="$DR2XML"
         DO_DR2XML=$DO_DR2XML
         HDR=$HDR
         PATH_EXTRA_TABLES=$PATH_EXTRA_TABLES
         NCTIME=$NCTIME
         NCTIME_EXCLUDED_FILES=${NCTIME_EXCLUDED_FILES}
-        EOF
+	EOF
+
 
 
 [ PLUGIN_COMPUTE_BEFORE ]
@@ -124,9 +120,9 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
       echo "Output of dr2xml lies at $out"
       DRBEGIN=$(date +%s)
       ACTUAL_END_DATE=$JENDDATE
-      [ ${LFULL_INCREMENTAL} -eq 1 ] && ACTUAL_END_DATE=$( date -d "${REAL_END_DATE:-$ENDDATE} + 1day" '+%Y%m%d' )
+      [ ${LIOXSAFE:-0} -eq 0 ] && ACTUAL_END_DATE=$( date -d "${REAL_END_DATE:-$ENDDATE} + 1day" '+%Y%m%d' )
       eval $DR2XML $EXPID $RELDIR/dr_laboratory_settings.py $RELDIR/dr_experiment_settings.py $YEAR \
-          $ACTUAL_END_DATE $IOSJOBDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
+          $ACTUAL_END_DATE $IOXOUTDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
            { ERROR_CAUSE=" dr2xml - see $out" ; cat $out ; ERROR; }
       NCTIME_EXCLUDED_FILES="$PWD/dr2xml_list_perso_and_dev_file_names"
       [[ -f $NCTIME_EXCLUDED_FILES ]] || NCTIME_EXCLUDED_FILES=""
