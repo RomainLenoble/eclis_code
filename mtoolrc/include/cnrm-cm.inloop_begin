@@ -22,12 +22,12 @@ while [ $INRUNDATE -lt $INJENDDATE -a $CRASHED -eq 0 ] ; do
   INNEXTYEAR=$(  date -d "$INNEXTRUNDATE" '+%Y' )
   INNEXTMONTH=$( date -d "$INNEXTRUNDATE" '+%m' )
   INNEXTDAY=$(   date -d "$INNEXTRUNDATE" '+%d' )
-  [ $NEXTINRUNDATE -eq ${ENDDATE_1} ] && AT_END=1
+  [ $INNEXTRUNDATE -eq ${ENDDATE_1} ] && AT_END=1
   # inconsistency in naming convention -> changed but old names remain until everything is checked, following lines to be removed until ## END
-  NEXTINRUNDATE=$INNEXTRUNDATE
-  NEXTINYEAR=$INNEXTYEAR
-  NEXTINMONTH=$INNEXTMONTH
-  NEXTINDAY=$INNEXTDAY
+  INNEXTRUNDATE=$INNEXTRUNDATE
+  INNEXTYEAR=$INNEXTYEAR
+  INNEXTMONTH=$INNEXTMONTH
+  INNEXTDAY=$INNEXTDAY
   ##END
   INPREVMONTH=$( date -d "${INYEAR}${INMONTH}01 - 1month" '+%m' )   
   INPREVYEAR=$(  date -d "${INYEAR}${INMONTH}01 - 1month" '+%Y' )
