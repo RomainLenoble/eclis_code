@@ -6,7 +6,15 @@
     [ $LLIM -eq 1 ] && icenamdef=namelist_ice
     ICENAM=${ICENAM:-$icenamdef}
     [ "$ICEEXE" ] && [ -z $NPROC_ICE ] && echo "Must set NPROC_ICE" && err=1
-    NPROCS=$(( ${NPROCS:-0} + NPROC_ICE ))
+    [ -z $ICEEXE ] && [ ! -x $ICEEXE ] && echo "ICEEXE variable ($ICEEXE) must be set to an executable seaice model program"  && err=1
+    if [ "$ICEEXE" ] ; then
+       NPROCS=$(( ${NPROCS:-0} + NPROC_ICE ))
+    else
+       # in this case, the ice model is embedded in the ocean model
+       # therefore NPROC_ICE is not added to NPROCS
+       # but NPROC_ICE has to be defined for a proper treatment of tar restart files
+       NPROC_ICE=${NPROC_ICE:-${NPROC_OCE}}
+    fi
     LICEIOS=${LICEIOS:-1}
     [ $LICEIOS -eq 1 ] && LIOS=1
     LICEOUT=${LICEOUT:-0}
@@ -17,7 +25,6 @@
     [ -z $ICEOUTARCH ] && [ "$EXPARCHDIR" ] && ICEOUTARCH="$EXPARCHDIR"/ice/output
     [ -z $ICEOUTARCH ] && [ $LICEOUT -eq 1 ] && \
 	echo "ICEOUTARCH variable must be set to a relative directory which will host the ice model diagnostics" && err=1
-    [ -z $ICEEXE ] && [ ! -x $ICEEXE ] && echo "ICEEXE variable ($ICEEXE) must be set to an executable seaice model program when NPROC_ICE > 0"  && err=1
     # Do we have NetCDF format for Gelato outputs ?
     [ -z $ICE_NC ] && [[ "$ICEREST" = *.nc || "$ICEREST" = *.nc.tar ]] && ICE_NC=1
     ICE_NC=${ICE_NC:-1}
