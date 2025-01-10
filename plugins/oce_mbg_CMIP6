@@ -76,9 +76,9 @@ MBGNAM=${MBGNAM:-namelist_pisces}
 CFCNAM=${CFCNAM:-namelist_cfc}
 
 #-Updating
-UPDNAMTOP=${UPDNAMTOP:-~seferian/public/scripts/update_namoce.top.sh}
-UPDNAMMBG=${UPDNAMMBG:-~seferian/public/scripts/update_nammbg.pisces.ghg.sh}
-UPDDMPMBG=${UPDDMPMBG:-~seferian/public/scripts/update_nammbg.pisces.dmp.sh}
+UPDNAMTOP=${UPDNAMTOP:-${TOOL}/update_namoce.top.sh}
+UPDNAMMBG=${UPDNAMMBG:-${TOOL}/update_nammbg.pisces.ghg.sh}
+UPDDMPMBG=${UPDDMPMBG:-${TOOL}/update_nammbg.pisces.dmp.sh}
 
 #- ouput xml:
 # no other choice standard iodef doesn't manage tracer's output
@@ -89,9 +89,9 @@ IOXNAMREF=${IOXNAMREF:-~seferian/public/PISCES/Namelists/iodef_nemo-cm.xml}
 DATA_MBG=${DATA_MBG:-/scratch/climat/CMIP6/data/bgc}
 
 #- Restart name :
-MBGRESGEN=${EXPID}.rst.mbg.P_DDDD__NUMPROC.nc.tar
-MBGRESIN=pisces_NUMPROC.nc
-MBGRESOUT=${EXPID}__NNNN__pisces_NUMPROC.nc
+MBGRESGEN=${MBGRESGEN:${EXPID}.rst.mbg.P_DDDD__NUMPROC.nc.tar}
+MBGRESIN=${MBGRESIN:-pisces_NUMPROC.nc}
+MBGRESOUT=${MBGRESOUT:-${EXPID}__NNNN__pisces_NUMPROC.nc}
 MBG_PROCN_REGEXP=${MBG_PROCN_REGEXP:-$OCE_PROCN_REGEXP}
 #- Restart archive
 MBGRESARCH="${OCERESARCH}"
