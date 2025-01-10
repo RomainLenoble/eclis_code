@@ -358,7 +358,7 @@ if args.output_dir is None:
         args.output_dir = os.sep.join([args.GROUP, args.EXPID, "iox",
                                        "output_postprocessed"])
     else:
-        args.output_dir = os.sep.join([args.GROUP, args.EXPID, "iox", "output"])
+        args.output_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOSOUTARCH")
 if args.listings_output_dir is None:
     args.listings_output_dir = os.sep.join([args.output_dir, ".."])
 if args.listings_dir is None:
@@ -369,9 +369,9 @@ if args.originals_output_dir is None:
     args.originals_output_dir = os.sep.join([args.output_dir, "..", "output_originals"])
 if args.input_dir is None:
     if args.from_archive:
-        args.input_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOXOUTARCH")
+        args.input_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOSOUTARCH")
     else:
-        args.input_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOXKEEPDIR")
+        args.input_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOSDIR")
 if args.backup_input_dir is None:
     args.backup_input_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]),
                                                  "IOXTMPOUTARCH")
