@@ -6,7 +6,7 @@
     LATMIOS=${LATMIOS:-1} 
     [ $LATMIOS -eq 1 ] && LIOS=1
     [ -z $ATMNAMREF ] && echo "ATMNAMREF variable must be set to the atmospheric model namelist filename" && err=1
-    [ -z ATMARCH     ] && [ "$EXPARCHDIR" ] && ATMARCH="$EXPARCHDIR"/atm
+    [ -z $ATMARCH     ] && [ "$EXPARCHDIR" ] && ATMARCH="$EXPARCHDIR"/atm
     [ -z $ATMRESARCH ] && [ "$EXPARCHDIR" ] && ATMRESARCH="$EXPARCHDIR"/atm/restart
     [ -z $ATMRESARCH ] && echo "ATMRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && err=1
     if [ $LATMIOS -eq 0 ] ; then
@@ -213,6 +213,7 @@ done
     cat stdo_updcliarp.${INYEAR}${INMONTH}.lst >> stdo_updcliarp.lst
     cp ${ATMRESIN} AEROZO.${INYEAR}${INMONTH}
 #MTOOL include files=cnrm-cm.inloop_end
+    cp stdo_updcliarp.lst $RELDIR/last_stdo_updcliarp.lst
 
     # link executable
     ln -sf ${ATMEXE} arpege

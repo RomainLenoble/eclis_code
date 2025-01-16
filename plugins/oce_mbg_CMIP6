@@ -89,7 +89,7 @@ IOXNAMREF=${IOXNAMREF:-~seferian/public/PISCES/Namelists/iodef_nemo-cm.xml}
 DATA_MBG=${DATA_MBG:-/scratch/climat/CMIP6/data/bgc}
 
 #- Restart name :
-MBGRESGEN=${MBGRESGEN:${EXPID}.rst.mbg.P_DDDD__NUMPROC.nc.tar}
+MBGRESGEN=${MBGRESGEN:-${EXPID}.rst.mbg.P_DDDD__NUMPROC.nc.tar}
 MBGRESIN=${MBGRESIN:-pisces_NUMPROC.nc}
 MBGRESOUT=${MBGRESOUT:-${EXPID}__NNNN__pisces_NUMPROC.nc}
 MBG_PROCN_REGEXP=${MBG_PROCN_REGEXP:-$OCE_PROCN_REGEXP}
@@ -191,6 +191,7 @@ then
   LK_DMP=".true."
   [ ${MONTH} -eq 12 ] && ${upddmpmbg} ${MBGNAM} ${OCENAM} ${LK_DMP}
 fi
+NSTEP_MBG=$NSTEP_OCE
      
 #-2 Different scenario:
 # select accurate year for ghg forcings

@@ -69,5 +69,5 @@ fi
 
 echo NSTEP_OCE=$NTSO > $namvars
 echo NSTEP_ICE=$NTSO >> $namvars
-echo NSTEP_MBG=$NTSO >> $namvars
+#echo NSTEP_MBG=$NTSO >> $namvars
 chmod +x $namvars

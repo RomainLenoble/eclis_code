@@ -328,14 +328,14 @@ echo " ****** Preparing the copy of namelists and param_$EXPID on archive "
 # IF ATMARCH, etc are not defined, use ATMRESARCH instead
 #
 for namelist in $LIST_NAMELIST ; do
-    comp=${namelist:0:3}
-    comp="${comp,,}"
-    eval nam=\${$namelist} comparch=\${$comp}ARCH
+    compu=${namelist:0:3}
+    comp="${compu,,}"
+    eval nam=\${$namelist} comparch=\$${compu}ARCH
     PUTFOREIGN "$nam" "$RELDIR" "$comparch" "$ARCHIVE" "${putfiles}" "namelist.$comp" "${asyncput_install_dir}"
 done
 #
 #
-[ ! -z $param_file ] && PUTFOREIGN "$(basename $param_file)" "$(dirname $param_file)" "$PARAMDIRARCH" "$ARCHIVE" "${putfiles}" "param_${EXPID}" "${asyncput_install_dir}"
+[ ! -z $param_file ] && PUTFOREIGN "$(basename $param_file)" "$(dirname $param_file)" "$EXPARCHDIR" "$ARCHIVE" "${putfiles}" "param_${EXPID}" "${asyncput_install_dir}"
 #
 #
 #
@@ -348,11 +348,8 @@ write_postpro_conf_file
 #
 [ -f $plugins_dir/INSTALL ] && . $plugins_dir/INSTALL
 #
-# TODO: Check if this is really the condition to be used...
-if [ ${do_install_restarts} -eq 1 -a ${ARCHIVE_INIT_RESTART} -eq 1 ] ; then
-    echo " ****** Copy files on archive $ARCHIVE (USER:$ARCHIVE_USER, and renamed with $EXPID and $INIDATE)"
-    EFPUT_async "${putfiles}" "$ARCHIVE" "$ARCHIVE_USER" "False"
-else echo "WARNING : Restart file retrieving actually skipped" ; fi
+echo " ****** Copy files on archive $ARCHIVE (USER:$ARCHIVE_USER, and renamed with $EXPID and $INIDATE)"
+EFPUT_async "${putfiles}" "$ARCHIVE" "$ARCHIVE_USER" "False"
 
 instexp_epilog $*
 #return $ret

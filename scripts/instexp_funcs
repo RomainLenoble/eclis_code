@@ -470,24 +470,6 @@ echo $err
       [ $? -ne 0 ] && exit 1
     }
 
-# definition of usefull generic functions for restart treatment
-    install_restart () {
-      comp=$1
-      mkdir -p $RESTART/$comp && rm -f $RESTART/$comp/*
-      eval restname=\$${comp}REST
-      eval restnamegen=\$${comp}RESGEN
-      # check if restname and restnamegen have the same suffix name, if not this is a mess 
-      # we can only afford the case where the restnamegen has a suffix and not the initial file?
-      restgen=$(SUBS $restnamegen _DDDD_ ${INIDATE} _NUMPROC '')
-      suffixgen="${restnamegen##*.}"
-      suffix="${restname##*.}"
-      # we assume this is a standard file, let's get the file and use restnamegen without the suffix
-      [ "$suffix" != "$suffixgen" ] &&  [ "$suffixgen" == "gz" -o "$suffixgen" == "tar" ] && \
-         [ "$suffix" != "gz" -a  "$suffix" != "tar" ] && restgen=${restgen%.*}
-      RECUPRESTART "$restname" "$RESTART/$comp" "$restgen" "getrest"
-      [ $? -ne 0 ] && exit 1
-    }
-
     manage_tar_restart () {
       # auxilliary function : create a restart tar file with right number of well-named components
       # from file $REST, and put it in directory $RESTLOC

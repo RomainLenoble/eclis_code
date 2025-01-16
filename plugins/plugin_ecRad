@@ -1,0 +1,14 @@
+# -*- mode:shell-script -*-
+
+#################################################################################
+
+[ PLUGIN_INSTALL ]
+
+DATA_ECRAD=${DATA_ECRAD:-/home/gmgec/mrgc/stmartin/SAVE/arpege/datas/ecRad_1.4.2}
+
+eval val=\$DATA_ECRAD
+echo "DATA_ECRAD=$val" >> $RELEXP/$EXPID.conf
+
+[ PLUGIN_COMPUTE_BEFORE ]
+
+[ -d ${DATA_ECRAD} ] && cp ${DATA_ECRAD}/* .
