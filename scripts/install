@@ -227,6 +227,7 @@ instexp_process_plugins
 
 SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
 [ ${SAVE_RESTART_PER} -lt ${NMONTH_MODEL} ] && echo "SAVE_RESTART_PER can not be lower than NMONTH_MODEL="${NMONTH_MODEL} && err=1 && exit 1
+[ ${SAVE_RESTART_PER} -gt ${NMONTH_JOB} ] && echo "SAVE_RESTART_PER should not be greater than NMONTH_JOB="${NMONTH_JOB} && err=1 && exit 1
 ARCHIVING=${ARCHIVING:-BEFORE}
 # ARCHIVING must be in DURING or BEFORE otherwize relan is not done
 [ ! $ARCHIVING = BEFORE -a ! $ARCHIVING = DURING ] && echo "ARCHIVING must be set to BEFORE or DURING (in capitals)"&& err=1 && exit 1

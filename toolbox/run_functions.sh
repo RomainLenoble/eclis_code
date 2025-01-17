@@ -195,10 +195,11 @@
    RESTART_MODEL_NAME=$3
    file_get=$4
    substring=${5:-"_NUMPROC"}
-   nmax=${6:-"_1"}
+   nmax=${6:-"1"}
    ndigit=${7:-4}
    if [[ ! -z "$RNAME" ]] ; then
        RFILENAME=${RNAME#*"?"}
+       mkdir -p ${RFTDIR}
        if [ "${1##*.}" == "tar" ] ; then
           RECUPTAR "${RFILENAME}" "${RFTDIR}" "${file_get}" "${substring}" "${nmax}" "$RESTART_MODEL_NAME" "cp" "${ndigit}"
           err=$?
@@ -228,7 +229,7 @@
    local_path=$2
    file_cmd_ftserv=$3
    substring=${4}
-   nmax=${5/_/}
+   nmax=${5}
    target_file=${6:-"_unchanged_"}
    action=${7:-"ln -sf"}
    ndigit=${8:-4}

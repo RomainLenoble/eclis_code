@@ -148,7 +148,7 @@ for comp in ${LIST_RESTART} ; do
     if [ $RESDATE -ne $INIDATE ] || echo "${LIST_RESTART_INST}" |grep -qw  $comp ; then
       eval resarch=\$${comp}RESARCH resgen=\$${comp}RESGEN nproc=\${NPROC_${comp}}
       set -x
-      RECUPRESTART "${ARCHIVE}:${resarch}/$( SUBS ${resgen} _DDDD_ ${RESDATE} )" "${RESTART}/$comp" "$( SUBS ${resgen} _DDDD_ ${RESDATE} )" "$FTEXP/ftres" "_NUMPROC" "_$nproc"
+      RECUPRESTART "${ARCHIVE}:${resarch}/$( SUBS ${resgen} _DDDD_ ${RESDATE} )" "${RESTART}/$comp" "$( SUBS ${resgen} _DDDD_ ${RESDATE} )" "$FTEXP/ftres" "_NUMPROC" "$nproc"
       set +x
     else
       mkdir -p ${RESTART}/$comp # necessary to store output restarts
@@ -419,11 +419,14 @@ DRSUM=0
   # AAA in this section, there are things that are not general to be adapted later
   find_IECH_FORMAT () {
      # to find the number of digit to be replaced -> fct could be moved to run_function
-     resoutname=$1
+     comp=$1
+     resoutname=$2
      resoutnametest=$resoutname
      if [ ! "${resoutname/NUMPROC/}" == "${resoutname}" ]  ; then
        # Complex case, when both NNNN and NUMPROC are present in the restart file name
-       f0=$($LS $(SUBM $resoutnametest _NUMPROC '_[0-9]*' _NNNN_ '[0-9]*') |head -1)
+       # First test if any restart exists
+       ls $(SUBM $resoutnametest _NUMPROC '_[0-9]*' _NNNN_ '[0-9]*') > /dev/null || { echo "There is no restart file named as expected, check ECliS key "$comp"RESOUT" ; exit 1; }
+       f0=$(ls $(SUBM $resoutnametest _NUMPROC '_[0-9]*' _NNNN_ '[0-9]*') |head -1)
        eval regexp=\$${comp}_PROCN_REGEXP
        resoutnametest=$(restart_name $resoutname NUMPROC $f0 $regexp)
      fi
@@ -450,7 +453,7 @@ DRSUM=0
         if [ ! "${resoutname/_NNNN_/}" == "${resoutname}" ]; then
           eval nstep=\${NSTEP_${comp}}
           nstep=${nstep##*(0)} # remove leading zeros
-          IECH_FORMAT=$( find_IECH_FORMAT $resoutname )
+          IECH_FORMAT=$( find_IECH_FORMAT $comp $resoutname )
           resoutname=$( SUBS ${resoutname}  _NNNN_ $(printf "${IECH_FORMAT}" $nstep) )
         fi
         eval res=\$${comp}RES
