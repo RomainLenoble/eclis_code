@@ -337,8 +337,8 @@ def compar_nc(file1, file2) :
    listvar2 = var2.keys()
    if set(listvar1) != set(listvar2) :
       logger.info("Output file tested ----- List of variables different :\n")
-      logger.info("%s list= %s"%(os.path.basename(file1), listvar1.join(" ")))
-      logger.info("%s list= %s"%(os.path.basename(file2), listvar2.join(" ")))
+      logger.info("%s list= %s"%(os.path.basename(file1), " ".join(listvar1)))
+      logger.info("%s list= %s"%(os.path.basename(file2), " ".join(listvar2)))
       differ = 1
    else :
       logger.info("Output file tested : %s\n"%os.path.basename(file1))
