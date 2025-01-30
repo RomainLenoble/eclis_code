@@ -534,6 +534,7 @@ with open(fic_cmd, 'w') as o:
 # Si on ne fait que tester, on s'arrête ici
 if testonly:
     logger.info("Test only, stop here")
+    logger.info("Have a look at file ftp.in in the current directory to see what would be done on the archive")    
     sys.exit()
 # Détermination de l'identifiant unique
 if args.realms is None:
