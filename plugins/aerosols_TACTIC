@@ -24,18 +24,18 @@ list_conc="HNO3"
 list_oxy="H2O2 OH O3"
 
 for var in ${list_emis} ; do
-    LIST_FORUPDARP+=" EMIS$var"
+    LIST_FORUPDARP_AERALL+=" EMIS$var"
     eval FOREMIS${var}_MNAME=${var~~}
 done
 
 for var in ${list_conc} ; do
-    LIST_FORUPDARP+=" $var"
+    LIST_FORUPDARP_AERALL+=" $var"
     eval FOR${var}_MNAME=${var}
 done
 
 for var in ${list_oxy} ; do
-    LIST_FORUPDARP+=" $var"
-    eval FOR${var}_MNAME=${var}
+    LIST_FORUPDARP_AERALL+=" $var"
+    eval FOR${var}_MNAME=${var}_conc_clim
 done
 
 # Setting plugin-specific default values for variables having another
@@ -87,7 +87,6 @@ YEAR_H2O2=${YEAR_H2O2:-no} ; FORH2O2=${FORH2O2:-${climato//ESPECE/H2O2}}
 YEAR_OH=${YEAR_OH:-no} ; FOROH=${FOROH:-${climato//ESPECE/OH}}
 YEAR_O3=${YEAR_O3:-no} ; FORO3=${FORO3:-${climato//ESPECE/O3}}
 
-
-LIST_FORUPDARP=${LIST_FORUPDARP_RED:-${LIST_FORUPDARP}}
-echo "LIST_FORUPDARP="${LIST_FORUPDARP}
+[ -n "${LIST_FORUPDARP_RED}" ] && echo "Key LIST_FORUPDARP_RED should be renamed LIST_FORUPDARP_AER" && exit 1
+LIST_FORUPDARP=${LIST_FORUPDARP_AER:-${LIST_FORUPDARP_AERALL}}
 

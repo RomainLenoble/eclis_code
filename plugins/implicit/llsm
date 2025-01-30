@@ -1,7 +1,7 @@
 [ PLUGIN_PREINSTALL ]
 
     LIST_NAMELIST+=" LSMNAM"
-    [ "$LSMEXE" ] && [ -z $NPROC_LSM ] && echo "NPROC_LSM must be set" && err=1
+    [ "$LSMEXE" ] && [ -z $NPROC_LSM ] && echo "NPROC_LSM must be set" && exit 1
     NPROCS=$(( ${NPROCS:-0} + NPROC_LSM ))
     # For backward compatibility
     warn_lsm () {
@@ -22,26 +22,26 @@
     LSMNAM=${LSMNAM:-$sfxnamdef}
     LLSMOUT=${LLSMOUT:-0}
     [ -z $LSMREST ] && \
-	echo "LSMREST variable must be set to the radix of a Surfex restart files" && err=1
+	echo "LSMREST variable must be set to the radix of a Surfex restart files" && exit 1
     [ -z $LSMARCH ] && [ "$EXPARCHDIR" ] && LSMARCH="$EXPARCHDIR"/sfx
     [ -z $LSMRESARCH ] && [ "$EXPARCHDIR" ] && LSMRESARCH="$EXPARCHDIR"/sfx/restart
     [ -z $LSMRESARCH ] && \
-	echo "LSMRESARCH variable must be set to a relative directory which will host the surface model restart files" && err=1
+	echo "LSMRESARCH variable must be set to a relative directory which will host the surface model restart files" && exit 1
     [ $LLSMOUT -eq 1 ] && [ -z $LSMOUTARCH ] && [ "$EXPARCHDIR" ] && LSMOUTARCH="$EXPARCHDIR"/sfx/output
-    [ -z $LSMEXE ] && [ ! -x $LSMEXE ] && echo "LSMEXE variable ($LSMEXE) must be set to an executable LSM model program when NPROC_LSM > 0"  && err=1
+    [ -z $LSMEXE ] && [ ! -x $LSMEXE ] && echo "LSMEXE variable ($LSMEXE) must be set to an executable LSM model program when NPROC_LSM > 0"  && exit 1
     [ $LLSMOUT -eq 1 -a -z "$LSMOUTARCH" ] && \
-	echo "LSMOUTARCH variable must be set to a relative directory which will host the surface model diagnostics" && err=1
+	echo "LSMOUTARCH variable must be set to a relative directory which will host the surface model diagnostics" && exit 1
     # Pattern for Surfex diagnostics output files
     LSMOUTTAR=${LSMOUTTAR:-1} # Should we tar together the set of Surfex outputs for one month ? (in a file named LSMPOST...)
-    [ $UPDNAMLSM ] && [ ! -x $UPDNAMLSM ] && echo "UPDNAMLSM script $UPDNAMLSM must be executable" && err=1
-    [ $DATLSMRES ] && [ ! -x ${DATLSMRES} ] && echo "DATLSMRES must provide an executable binary for updating date in Surfex restart"&& err=1
+    [ $UPDNAMLSM ] && [ ! -x $UPDNAMLSM ] && echo "UPDNAMLSM script $UPDNAMLSM must be executable" && exit 1
+    [ $DATLSMRES ] && [ ! -x ${DATLSMRES} ] && echo "DATLSMRES must provide an executable binary for updating date in Surfex restart"&& exit 1
     [ "$UPDCLILSM" ] && [ ! -x $UPDCLILSM ] && \
-	    echo "UPDCLILSM variable ($UPDCLILSM) must be set to a valid executable for updating forcings" && err=1
+	    echo "UPDCLILSM variable ($UPDCLILSM) must be set to a valid executable for updating forcings" && exit 1
     if [ $LATM -eq 0 ] ; then
-	[ -z $LSMEXE ] || [ ! -x $LSMEXE ]&& echo "LSMEXE variable ($LSMEXE) must be set to an executable Surfex offline binary"  && err=1
+	[ -z $LSMEXE ] || [ ! -x $LSMEXE ]&& echo "LSMEXE variable ($LSMEXE) must be set to an executable Surfex offline binary"  && exit 1
 	if [ -z "$LSMSTEPOUT" -a $LLSMIOS -eq 0 ] ;then
 	    if [ "$HH" ] ; then LSMSTEPOUT=$(( HH * 3600 ))
-	    else err=1 && echo "Must specify SXFSTEPOUT or HH " ; fi
+	    else echo "Must specify SXFSTEPOUT or HH " && exit 1 ; fi
 	fi
 	LSMOUTPATT=${LSMOUTPATT:-"SURFOUT.*.fa ISBA_*.OUT.nc SURF_ATM.*OUT.nc"}
 	LSMLISTOUT=${LSMLISTOUT:-"LISTING_OFFLINE0.txt LISTING_OFFLINE.txt"}
@@ -59,14 +59,14 @@
     fi
     LISTINGS+=" $LSMLISTOUT"
     [[ $SAVE_LISTING == all || $SAVE_LISTING == *S* ]] && LISTINGS_SAVED+=" $LSMLISTOUT"
-    [ $LSMRESIN = $LSMRESOUT ] && err=1 && echo "Cannot have the same name for LSMRESIN and LSMRESOUT ($LSMRESIN)"
+    [ $LSMRESIN = $LSMRESOUT ] && echo "Cannot have the same name for LSMRESIN and LSMRESOUT ($LSMRESIN)" && exit 1 
     LSMRESGEN=${LSMRESGEN:-$EXPID.rst.sfx.P_DDDD_.gz}
     [ -z "$DATA_LSM" ] && \
 	    echo "When quoting a PGD, you are supposed to set DATA_LSM to smthing like" \
-	    echo "~decharme/ecoclimap_gmgec/ecoclimap*.bin" && err=1
+	    echo "~decharme/ecoclimap_gmgec/ecoclimap*.bin" && exit 1
     [ -z "$LSMPGD" ] && LSMPGD=$(dirname $LSMREST)/$LSMPGDIN.gz
     [ $POSTLSM ] && [ ! -x $POSTLSM ] && \
-	echo "Issue with POSTLSM (=$POSTLSM) : not executable " && err=1
+	echo "Issue with POSTLSM (=$POSTLSM) : not executable " && exit 1
     # Update Arpege Namelist if XIOS is used and N1POS=AUTO
     LIST_RESTART_INST+=" LSM LSMPGD"
     # pass from old style PGD specifications to new generic style

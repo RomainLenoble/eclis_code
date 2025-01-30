@@ -1,7 +1,7 @@
 
 [ PLUGIN_PREINSTALL ]
     # Consistency checks
-    [ $IOSEXE ] && [ ! -x "$IOSEXE" ] && echo "IOSEXE ($IOSEXE) must be set and executable" && err=1
+    [ $IOSEXE ] && [ ! -x "$IOSEXE" ] && echo "IOSEXE ($IOSEXE) must be set and executable" && exit 1
     
     # Definitions
     NPROC_IOS=${NPROC_IOS:-1}
@@ -48,7 +48,7 @@
        echo -e "saved_name xios_name\n---------- ---------"> $RELDIR/iox_index  # for filename alias scheme
     else
        if [ -n "IOSSAVEPER" ] ; then
-           [ ${IOSSAVEPER:-0} -ne 0 ] && echo "IOSSAVEPER is not used if LIOS_FULL_INCREMENTAL is set to zero, please correct the inconsistency" && err=1
+           [ ${IOSSAVEPER:-0} -ne 0 ] && echo "IOSSAVEPER is not used if LIOS_FULL_INCREMENTAL is set to zero, please correct the inconsistency" && exit 1
        fi
     fi
     #
@@ -72,7 +72,7 @@
                 echo "When a run doesn't start from 1st January (here: ${INIDATE:4:4} and you want to use backups for incremental files,"
                 echo "you must save your restarts every month (and thus set SAVE_RESTART_PER to 1) "
                 echo "You can also forget about backups (by setting IOSSAVEPER to 0)"
-                err=1
+                exit 1
               fi
               if [ $(( IOSSAVEPER % SAVE_RESTART_PER )) -ne 0 ] ; then
                 echo "IOSSAVEPER ($IOSSAVEPER) must be a multiple of SAVE_RESTART_PER ($SAVE_RESTART_PER) "
