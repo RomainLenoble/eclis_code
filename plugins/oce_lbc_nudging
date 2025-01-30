@@ -130,7 +130,7 @@ FTOCE_NUDLBC=${FTOCE_NUDLBC:-$FTEXP/oce_nudlbc_data}
 if [ -z "$OCE_NUDLBC_VARS" ] ; then
     echo "In nudged or regional runs OCE_NUDLBC_VARS should quote" >> $$.diag
     echo "   some fields (among SOS TOS SO TO SSH) " >> $$.diag
-    err=1
+    exit 1
 fi
 # Should check that at least the first nudging data files do exist ...
 

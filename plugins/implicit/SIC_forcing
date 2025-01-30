@@ -22,7 +22,7 @@ You will basically only have to add in your ECLIS param_ file :
 #################################################################################
 [ PLUGIN_PREINSTALL ]
 
-[ -z $FORSIC ] && echo "When using sic_forcing plugin, must provide SIC forcing filenames pattern (in FORSIC)" && err=1 
+[ -z $FORSIC ] && echo "When using sic_forcing plugin, must provide SIC forcing filenames pattern (in FORSIC)" && exit 1 
 
 [ PLUGIN_INSTALL ]
 YEAR_SIC=${YEAR_SIC:-$YEAR_SST}

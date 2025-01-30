@@ -5,20 +5,20 @@
 
     UPDNAMCPL=${UPDNAMCPL:-$TOOL/update_namcpl.sh}
     FRCPL=${FRCPL:-86400} #coupling period
-    [ -z $CPLNAMREF ] && echo "CPLNAMREF variable must be set to the coupler namelist filename" && err=1
+    [ -z $CPLNAMREF ] && echo "CPLNAMREF variable must be set to the coupler namelist filename" && exit 1
     [ -z $CPLARCH ] && [ "$EXPARCHDIR" ] && CPLARCH="$EXPARCHDIR"/cpl
     [ -z $CPLRESARCH ] && [ "$EXPARCHDIR" ] && CPLRESARCH="$EXPARCHDIR"/cpl/restart
     [ -z $CPLOUTARCH ] && [ "$EXPARCHDIR" ] && CPLOUTARCH="$EXPARCHDIR"/cpl/output
-    [ -z $CPLRESARCH ] && echo "CPLRESARCH variable must be set to a relative directory which will host the coupler restart files" && err=1
-    [ -z $DATA_CPL ] && echo "DATA_CPL variable must be set the to coupler data directory "  && err=1
-    [ ! -x $TOOL/update_namcpl.sh ] && echo "$TOOL must host an executable update_namcpl.sh script"&& err=1
+    [ -z $CPLRESARCH ] && echo "CPLRESARCH variable must be set to a relative directory which will host the coupler restart files" && exit 1
+    [ -z $DATA_CPL ] && echo "DATA_CPL variable must be set the to coupler data directory "  && exit 1
+    [ ! -x $TOOL/update_namcpl.sh ] && echo "$TOOL must host an executable update_namcpl.sh script"&& exit 1
     LCPLREST=${LCPLREST:-1} # flag to desactivate coupling restart treatment globally 
     CPLLISTOUT=${CPLLISTOUT:-nout*} # Names of coupler outputs
     LISTINGS+=" $CPLLISTOUT"
     [[ $SAVE_LISTING == all || $SAVE_LISTING == *C* ]] && LISTINGS_SAVED+=" $CPLLISTOUT"
 
     if [ $LATM -eq 1 -a $LCPLREST -eq 1 ] ; then
-	if [ -z "$CPLATMRES" -a -z "$CPLATMREST" ] ; then echo "CPLATMREST variable must be set to a coupler atmospheric restart filename" && err=1
+	if [ -z "$CPLATMRES" -a -z "$CPLATMREST" ] ; then echo "CPLATMREST variable must be set to a coupler atmospheric restart filename" && exit 1
         else
 	  CPLATMRESGEN=${CPLATMRESGEN:-$EXPID.cpl.atm.P_DDDD_.nc}
 	  CPLATMRESIN=${CPLATMRESIN:-${CPLATMRESIO:-atm.nc}}
@@ -29,7 +29,7 @@
     fi
     if [ $LLSM -eq 1 -a $LCPLREST -eq 1 ] && [ "$LSMEXE" ]  ; then
 	if [ -z "$CPLLSMRES" -a -z "$CPLLSMREST" ] ; then
-#	    echo "CPLLSMRES variable must be set to a coupler atmospheric restart filename" && err=1
+#	    echo "CPLLSMRES variable must be set to a coupler atmospheric restart filename" && exit 1
 	    echo "Assuming that the coupler does not need a restart for LSM"
 	    CPLLSMRESGEN="" ; CPLLSMRESIO=""
 	else
@@ -42,7 +42,7 @@
     fi
     if [ $LOCE -eq 1 -a $LCPLREST -eq 1 ] ; then
 	if [ -z "$CPLOCERES" -a -z "$CPLOCEREST" ] ; then 
-            echo "CPLOCEREST variable must be set to a coupler ocean restart filename" && err=1
+            echo "CPLOCEREST variable must be set to a coupler ocean restart filename" && exit 1
         else
 	    CPLOCERESGEN=${CPLOCERESGEN:-$EXPID.cpl.oce.P_DDDD_.nc}
             CPLOCERESIN=${CPLOCERESIN:-${CPLOCERESIO:-ocean.nc}}
@@ -53,7 +53,7 @@
     fi
     if [ $LICE -eq 1 -a $LCPLREST -eq 1 ] && [ "$ICEEXE" ] ; then
 	if [ -z "$CPLICERES" -a -z "$CPLICEREST" ] ; then
-	    echo "CPLICEREST variable must be set to a coupler seaice restart filename" && err=1
+	    echo "CPLICEREST variable must be set to a coupler seaice restart filename" && exit 1
 	else
             CPLICERESIN=${CPLICERESIN:-${CPLICERESIO:-ice.nc}}
             CPLICERESOUT=${CPLICERESOUT:-$CPLICERESIN}
@@ -64,7 +64,7 @@
     fi
     if [ $LRIV -eq 1 -a $LCPLREST -eq 1 ] ; then
 	if [ -z "$CPLRIVRES"  -a -z "$CPLRIVREST" ] ; then
-#	    echo "CPLRIVRES variable must be set to a coupler river restart filename" && err=1
+#	    echo "CPLRIVRES variable must be set to a coupler river restart filename" && exit 1
 	    echo "Assuming that the coupler does not need a restart for the river model"
 	    CPLRIVRESGEN="" ; CPLRIVRESIO=""
         else

@@ -99,7 +99,7 @@
       i=1
       for f in $OTHER_FILES_BASENAMES ; do
         eval g=$(echo $OTHER_FILES | awk "{print \$$i}")
-        cp -f $g $RELDIR/$f || err=1
+        cp -f $g $RELDIR/$f || exit 1
         PUTFOREIGN "$f" "$RELDIR" "$IOSARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
         i=$((i + 1))
       done

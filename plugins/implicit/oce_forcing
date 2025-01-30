@@ -75,14 +75,14 @@ echo -e "/&$nam/\n+1 ,/&/p" | ed $namfile 2>/dev/null | grep sn_$var \
 	var=FOR${forc}GEN ; eval val=\$$var
 	[ -z $val ] && \
 	    echo "Must provide a forcing file path pattern in $var for OCE forcing $forc">&2 && \
-	    err=1
+	    exit 1
 	var=FOR${forc} ; eval val=\$$var
 	[ -z $val ] && \
 	    echo "Must provide a forcing file local name in $var for OCE forcing $forc">&2 && \
-	    err=1
+	    exit 1
 	var=YEAR_${forc} ; eval val=\$$var
         [ -z $val ] && eval $var=$FORYEAR && eval val=\$$var
-	[ -z $val ] && echo " Must provide forcing evolution scenario as $yearp or FORYEAR" >&2 && err=1
+	[ -z $val ] && echo " Must provide forcing evolution scenario as $yearp or FORYEAR" >&2 && exit 1
     done
     cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
@@ -96,15 +96,15 @@ EOF
     for forname in $OCEFORCINGS ; do 
 	eval for=\$FOR${forname}       
 	if [ $for ] ; then echo FOR${forname}=$for 
-	else echo "FOR${forname} must be set" >&2 && err=1 ; fi
+	else echo "FOR${forname} must be set" >&2 && exit 1 ; fi
 	
 	eval foryear=\$YEAR_${forname}
 	if [ $foryear ] ; then echo YEAR_${forname}=$foryear
-	else echo "YEAR_${forname} must be set" >&2 && err=1 ; fi
+	else echo "YEAR_${forname} must be set" >&2 && exit 1 ; fi
 	
 	eval forgen=\$FOR${forname}GEN ; 
 	if [ $forgen  ] ; then echo FOR${forname}GEN=$forgen 
-	else echo "FOR${forname}GEN must be set" >&2 && err=1 ; fi
+	else echo "FOR${forname}GEN must be set" >&2 && exit 1 ; fi
 	
 	eval fortar=\$FOR${forname}TAR ; [ -n "$fortar"  ] && echo FOR${forname}TAR=$fortar
 	

@@ -7,13 +7,13 @@
   LSMFRC_KEEP=${LSMFRC_KEEP:-1}
   [ -z $FORATM ] && \
        echo "In offline mode, must provide atmospheric forcing filenames pattern using FORATM" \
-       && err=1
+       && exit 1
   [ -z $YEAR_ATM ] && \
        echo "In offline mode, must provide atmospheric evolution scenario using YEAR_ATM" && \
-       err=1
+       exit 1
   ! [[ $FORATM == *$YEAR_PATTERN* ]] && \
        echo "Forcing filename pattern ($FORATM) must include $YEAR_PATTERN" \
-       && err=1
+       && exit 1
   cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	LSMFRC=$LSMFRC
 	LSMFRC_KEEP=$LSMFRC_KEEP

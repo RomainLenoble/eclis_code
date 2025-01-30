@@ -30,20 +30,20 @@ export PROJECT
 
 
 # Non noncompatible keys tested to avoid misunderstanding
-[ -n "$MACH_FORCING" ] && echo "MACH_FORCING is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the forcing have to be taken can now be indicated on the FORXXX entry, using the syntax FORXXX=machine:path_pattern" && err=1 && exit 1
-[ -n "$MACH_RESTART" ] && echo "MACH_RESTART is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the restarts have to be taken can now be indicated on the RESTXXX entry, using the syntax RESTXXX=machine:path_pattern" && err=1 && exit 1
-[ -n "$MACH_NAMELIST" ] && echo "MACH_NAMELIST is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the namelist have to be taken can now be indicated on the NAMXXXREF entry, using the syntax NAMXXX=REFmachine:path_pattern" && err=1 && exit 1
+[ -n "$MACH_FORCING" ] && echo "MACH_FORCING is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the forcing have to be taken can now be indicated on the FORXXX entry, using the syntax FORXXX=machine:path_pattern" && exit 1
+[ -n "$MACH_RESTART" ] && echo "MACH_RESTART is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the restarts have to be taken can now be indicated on the RESTXXX entry, using the syntax RESTXXX=machine:path_pattern" && exit 1
+[ -n "$MACH_NAMELIST" ] && echo "MACH_NAMELIST is not an ECLIS entry anymore, please remove this entry in your param file to avoid confusion. The machine where the namelist have to be taken can now be indicated on the NAMXXXREF entry, using the syntax NAMXXX=REFmachine:path_pattern" && exit 1
 # 
 # INTERNAL_LOOP is removed but for compatibility
 if [ ! -z "${INTERNAL_LOOP}" ] ; then
-  [ ! -z "${NMONTH_MODEL}" ] && echo "INTERNAL_LOOP specification is incompatible with NMONTH_MODEL specification, INTERNAL_LOOP is deprecated, it should be removed" && err=1 && exit 1
+  [ ! -z "${NMONTH_MODEL}" ] && echo "INTERNAL_LOOP specification is incompatible with NMONTH_MODEL specification, INTERNAL_LOOP is deprecated, it should be removed" && exit 1
   [ ${INTERNAL_LOOP} -eq 1 ] && NMONTH_MODEL=1
   [ ${INTERNAL_LOOP} -eq 0 ] && NMONTH_MODEL=$NMONTH && NMONTH_JOB=$NMONTH
 fi
 NMONTH_MODEL=${NMONTH_MODEL:-1}
 NMONTH_JOB=${NMONTH_JOB:-$NMONTH_MODEL}
 [ ! -z "$NMONTH" ]  && NMONTH_JOB=$NMONTH
-[ ${NMONTH_JOB} -gt ${NMONTH_MODEL} ] && [ $(( ${NMONTH_JOB} % ${NMONTH_MODEL} )) -ne 0 ] && echo "NMONTH_JOB (total number of job length) should be a multiple of NMONTH_MODEL (number of month for each model run)" && err=1 && exit 1
+[ ${NMONTH_JOB} -gt ${NMONTH_MODEL} ] && [ $(( ${NMONTH_JOB} % ${NMONTH_MODEL} )) -ne 0 ] && echo "NMONTH_JOB (total number of job length) should be a multiple of NMONTH_MODEL (number of month for each model run)" && exit 1
 # for backward compatibility
 [ -n "$SFXEXE" ] && LSMEXE=$SFXEXE && echo "Please consider using key LSMEXE instead of SFXEXE (old fashion)"
 [ -n "$SFXNAMREF" ] && LSMNAMREF=$SFXNAMREF && echo "Please consider using key LSMNAMREF instead of SFXNAMREF (old fashion)"
@@ -218,19 +218,19 @@ instexp_process_plugins
 
 # Common parameters are checked or set
 [ -z $TOOL  ] && echo "TOOL variable must be set to a valid toolbox directory" && exit
-[ ! -x $TOOL/cree_arbo.sh ] && echo "$TOOL must host an executable cree_arbo.sh script"&& err=1
-[ ! -x $TOOL/run_functions.sh ] && echo "$TOOL must host a run_functions.sh script"&& err=1
+[ ! -x $TOOL/cree_arbo.sh ] && echo "$TOOL must host an executable cree_arbo.sh script"&& exit 1
+[ ! -x $TOOL/run_functions.sh ] && echo "$TOOL must host a run_functions.sh script"&& exit 1
 
 [ -z $script ] && \
     echo "script variable ($script) must be set to a valid simulation script. Check your setting or source cm_setup " \
-    && err=1
+    && exit 1
 
 SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
-[ ${SAVE_RESTART_PER} -lt ${NMONTH_MODEL} ] && echo "SAVE_RESTART_PER can not be lower than NMONTH_MODEL="${NMONTH_MODEL} && err=1 && exit 1
-[ ${SAVE_RESTART_PER} -gt ${NMONTH_JOB} ] && echo "SAVE_RESTART_PER should not be greater than NMONTH_JOB="${NMONTH_JOB} && err=1 && exit 1
+[ ${SAVE_RESTART_PER} -lt ${NMONTH_MODEL} ] && echo "SAVE_RESTART_PER can not be lower than NMONTH_MODEL="${NMONTH_MODEL} && exit 1
+[ ${SAVE_RESTART_PER} -gt ${NMONTH_JOB} ] && echo "SAVE_RESTART_PER should not be greater than NMONTH_JOB="${NMONTH_JOB} && exit 1
 ARCHIVING=${ARCHIVING:-BEFORE}
 # ARCHIVING must be in DURING or BEFORE otherwize relan is not done
-[ ! $ARCHIVING = BEFORE -a ! $ARCHIVING = DURING ] && echo "ARCHIVING must be set to BEFORE or DURING (in capitals)"&& err=1 && exit 1
+[ ! $ARCHIVING = BEFORE -a ! $ARCHIVING = DURING ] && echo "ARCHIVING must be set to BEFORE or DURING (in capitals)"&& exit 1
 RESTARTS_BUFFER_LENGTH=${RESTARTS_BUFFER_LENGTH:-0}
 ARCHIVE_USER=${ARCHIVE_USER:-$USER}
 FTPUTOPT=" -u $ARCHIVE_USER"

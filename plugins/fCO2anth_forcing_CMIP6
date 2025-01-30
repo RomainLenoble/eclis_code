@@ -28,7 +28,7 @@ echo " **************************************************"
 
 if [ ${YEAR_CO2ANTH} != "no" ]
 then
-  [ -z $FORCO2ANTH ] && echo "When using fCO2anth_forcing plugin, must provide CO2 forcing filenames pattern (in FORCO2ANTH)" && err=1
+  [ -z $FORCO2ANTH ] && echo "When using fCO2anth_forcing plugin, must provide CO2 forcing filenames pattern (in FORCO2ANTH)" && exit 1
   YEAR_CO2ANTH=${YEAR_CO2ANTH:-$YEAR_SST}
   #check_forcing_file CO2 $FORCO2ANTH $YEAR_CO2ANTH $INIDATE ${GEOMH:-$GEOM} >> $$.diag
   #err=$(( $err + $? ))

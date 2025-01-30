@@ -1,37 +1,37 @@
 [ PLUGIN_PREINSTALL ]
   # Atmospheric param variable check
-    [ -z $NPROC_ARP ] && echo "Must set NPROC_ARP" && err=1
+    [ -z $NPROC_ARP ] && echo "Must set NPROC_ARP" && exit 1
     # on ne presuppose pas que LATMOUT exclut l'utilisation XIOS
     LATMOUT=${LATMOUT:-0} 
     LATMIOS=${LATMIOS:-1} 
     [ $LATMIOS -eq 1 ] && LIOS=1
-    [ -z $ATMNAMREF ] && echo "ATMNAMREF variable must be set to the atmospheric model namelist filename" && err=1
+    [ -z $ATMNAMREF ] && echo "ATMNAMREF variable must be set to the atmospheric model namelist filename" && exit 1
     [ -z $ATMARCH     ] && [ "$EXPARCHDIR" ] && ATMARCH="$EXPARCHDIR"/atm
     [ -z $ATMRESARCH ] && [ "$EXPARCHDIR" ] && ATMRESARCH="$EXPARCHDIR"/atm/restart
-    [ -z $ATMRESARCH ] && echo "ATMRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && err=1
+    [ -z $ATMRESARCH ] && echo "ATMRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && exit 1
     if [ $LATMIOS -eq 0 ] ; then
 	[ -z $ATMOUTARCH ] && [ "$EXPARCHDIR" ] && ATMOUTARCH="$EXPARCHDIR"/atm/output
-	[ -z $ATMOUTARCH ] && [ $LATMOUT -eq 1 ] && err=1 && \
+	[ -z $ATMOUTARCH ] && [ $LATMOUT -eq 1 ]  && \
 	    echo "When atmospheric raw outputs are requested (LATMOUT=1) ATMOUTARCH variable must " && \
-	    echo "be set to a relative directory which will host the atmospheric model diagnostics"
+	    echo "be set to a relative directory which will host the atmospheric model diagnostics" && exit 1
     fi
-    [ -z $ATMEXE ] || [ ! -x $ATMEXE ]&& echo "ATMEXE variable ($ATMEXE) must be set to an executable atmospheric model program"  && err=1
+    [ -z $ATMEXE ] || [ ! -x $ATMEXE ]&& echo "ATMEXE variable ($ATMEXE) must be set to an executable atmospheric model program"  && exit 1
     if [ "$UPDCLIARP" ] ; then
 	[ ! -x $UPDCLIARP ] && \
-	    echo "UPDCLIARP variable ($UPDCLIARP) must be set to a valid executable for updating forcings" && err=1
+	    echo "UPDCLIARP variable ($UPDCLIARP) must be set to a valid executable for updating forcings" && exit 1
     fi
-    [ -z $ATMREST ] && echo "ATMREST variable must be set to an atmospheric restart filename" && err=1
-    [ ! -x ${DATRES:-none} ] && echo "DATRES must provide an executable binary for updating date in Arpege restart"&& err=1
+    [ -z $ATMREST ] && echo "ATMREST variable must be set to an atmospheric restart filename" && exit 1
+    [ ! -x ${DATRES:-none} ] && echo "DATRES must provide an executable binary for updating date in Arpege restart" && exit 1
     ATMNAM=${ATMNAM:-fort.4}    
     UPDNAMARP=${UPDNAMARP:-${TOOL}/update_namarp.sh}    
-    [ "$UPDNAMARP" ] && [ ! -x "$UPDNAMARP" ] && echo "UPDNAMARP script $UPDNAMARP must be executable" && err=1
+    [ "$UPDNAMARP" ] && [ ! -x "$UPDNAMARP" ] && echo "UPDNAMARP script $UPDNAMARP must be executable" && exit 1
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
     ATMRESGEN=${ATMRESGEN:-$EXPID.rst.atm.P_DDDD_}
     # Names of restart inputs as expected by models
     ATMRESIN=${ATMRESIN:-ICMSH0123INIT}
     # Names of output restart as printed by models
     ATMRESOUT=${ATMRESOUT:-ICMSH0123+_NNNN_}
-    [ $ATMRESIN = $ATMRESOUT ] && err=1 && echo "Cannot have the same name for ATMRESIN and ATMRESOUT ($ATMRESIN)"
+    [ $ATMRESIN = $ATMRESOUT ]  && echo "Cannot have the same name for ATMRESIN and ATMRESOUT ($ATMRESIN)" && exit 1
     # Names of output listings produced by models
     ATMLISTOUT=${ATMLISTOUT:-"NODE.001_01 ifs.stat"}
     LISTINGS+=" $ATMLISTOUT"

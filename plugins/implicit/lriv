@@ -9,14 +9,14 @@
     NPROCS=$(( ${NPROCS:-0} + NPROC_RIV ))
     LRIVOUT=${LRIVOUT:-1}
     [ $LRIVIOS -eq 1 ] && LRIVOUT=0
-    [ -z $RIVNAMREF ] && echo "RIVNAMREF variable must be set to the river routing model namelist filename" && err=1
+    [ -z $RIVNAMREF ] && echo "RIVNAMREF variable must be set to the river routing model namelist filename" && exit 1
     [ -z $RIVARCH ] && [ "$EXPARCHDIR" ] && RIVARCH="$EXPARCHDIR"/riv
     [ -z $RIVRESARCH ] && [ "$EXPARCHDIR" ] && RIVRESARCH="$EXPARCHDIR"/riv/restart
-    [ -z $RIVRESARCH ] && echo "RIVRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && err=1
+    [ -z $RIVRESARCH ] && echo "RIVRESARCH variable must be set to a relative directory which will host the atmospheric model restart files" && exit 1
     [ $LRIVOUT -eq 1 ] && [ -z $RIVOUTARCH ] && [ "$EXPARCHDIR" ] && RIVOUTARCH="$EXPARCHDIR"/riv/output
-    [ -z $RIVOUTARCH ] && [ $LRIVOUT -eq 1 ] && echo "RIVOUTARCH variable must be set to a relative directory which will host the river model diagnostics" && err=1
-    [ -z $DATA_RIV ] && echo "DATA_RIV variable must be set the river model data directory "  && err=1
-    [ -z $RIVREST ] && echo "RIVREST variable must be set to a river model restart filename" && err=1
+    [ -z $RIVOUTARCH ] && [ $LRIVOUT -eq 1 ] && echo "RIVOUTARCH variable must be set to a relative directory which will host the river model diagnostics" && exit 1
+    [ -z $DATA_RIV ] && echo "DATA_RIV variable must be set the river model data directory "  && exit 1
+    [ -z $RIVREST ] && echo "RIVREST variable must be set to a river model restart filename" && exit 1
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
     RIVRESGEN=${RIVRESGEN:-$EXPID.rst.trp.P_DDDD_.nc}
 
@@ -24,7 +24,7 @@
     RIVRESIN=${RIVRESIN:-TRIP_PREP.nc}
     # Names of output restart as printed by models
     RIVRESOUT=${RIVRESOUT:-TRIP_RESTART.nc}
-    [ $RIVRESIN = $RIVRESOUT ] && err=1 && echo "Cannot have the same name for RIVRESIN and RIVRESOUT ($RIVRESIN)"
+    [ $RIVRESIN = $RIVRESOUT ]  && echo "Cannot have the same name for RIVRESIN and RIVRESOUT ($RIVRESIN)" && exit 1
     # Names of output listings produced by models
     RIVLISTOUT=${RIVLISTOUT:-TRIP_RUN_LISTING.txt}
     LISTINGS+=" $RIVLISTOUT"

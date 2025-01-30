@@ -5,8 +5,8 @@
     icenamdef=gltpar
     [ $LLIM -eq 1 ] && icenamdef=namelist_ice
     ICENAM=${ICENAM:-$icenamdef}
-    [ "$ICEEXE" ] && [ -z $NPROC_ICE ] && echo "Must set NPROC_ICE" && err=1
-    [ -z $ICEEXE ] && [ ! -x $ICEEXE ] && echo "ICEEXE variable ($ICEEXE) must be set to an executable seaice model program"  && err=1
+    [ "$ICEEXE" ] && [ -z $NPROC_ICE ] && echo "Must set NPROC_ICE" && exit 1
+    [ -z $ICEEXE ] && [ ! -x $ICEEXE ] && echo "ICEEXE variable ($ICEEXE) must be set to an executable seaice model program"  && exit 1
     if [ "$ICEEXE" ] ; then
        NPROCS=$(( ${NPROCS:-0} + NPROC_ICE ))
     else
@@ -18,13 +18,13 @@
     LICEIOS=${LICEIOS:-1}
     [ $LICEIOS -eq 1 ] && LIOS=1
     LICEOUT=${LICEOUT:-0}
-    [ -z $ICENAMREF ] && echo "ICENAMREF variable must be set to the sea-ice model namelist filename" && err=1
+    [ -z $ICENAMREF ] && echo "ICENAMREF variable must be set to the sea-ice model namelist filename" && exit 1
     [ -z $ICEARCH ] && [ "$EXPARCHDIR" ] && ICEARCH="$EXPARCHDIR"/ice
     [ -z $ICERESARCH ] && [ "$EXPARCHDIR" ] && ICERESARCH="$EXPARCHDIR"/ice/restart
-    [ -z $ICERESARCH ] && echo "ICERESARCH variable must be set to a relative directory which will host the ice model restart files" && err=1
+    [ -z $ICERESARCH ] && echo "ICERESARCH variable must be set to a relative directory which will host the ice model restart files" && exit 1
     [ -z $ICEOUTARCH ] && [ "$EXPARCHDIR" ] && ICEOUTARCH="$EXPARCHDIR"/ice/output
     [ -z $ICEOUTARCH ] && [ $LICEOUT -eq 1 ] && \
-	echo "ICEOUTARCH variable must be set to a relative directory which will host the ice model diagnostics" && err=1
+	echo "ICEOUTARCH variable must be set to a relative directory which will host the ice model diagnostics" && exit 1
     # Do we have NetCDF format for Gelato outputs ?
     [ -z $ICE_NC ] && [[ "$ICEREST" = *.nc || "$ICEREST" = *.nc.tar ]] && ICE_NC=1
     ICE_NC=${ICE_NC:-1}
@@ -40,13 +40,13 @@
     if [ $LLIM -eq 1 ] ; then ICERESOUT=${ICERESOUT:-${EXPID}__NNNN__restart_ice_NUMPROC.nc}
     elif [ $ICE_NC -eq 1 ] ; then ICERESOUT=${ICERESOUT:-restart.glt.out_NUMPROC.nc}
     else ICERESOUT=${ICERESOUT:-restart.glt.out_NUMPROC} ; fi
-    [ $ICERESIN = $ICERESOUT ] && err=1 && echo "Cannot have the same name for ICERESIN and ICERESOUT ($ICERESIN)"
+    [ $ICERESIN = $ICERESOUT ] && echo "Cannot have the same name for ICERESIN and ICERESOUT ($ICERESIN)" && exit 1
     # Regexp for extracting the processor number from a restart filename
     ICE_PROCN_REGEXP=".*_([0-9]{4}).nc"
     # Names of output listings produced by models
     ICELISTOUT=${ICELISTOUT:-gltout_000}
     UPDNAMICE=${UPDNAMICE:-$TOOL/update_namice.gelato.sh}
-    [ $UPDNAMICE ] && [ ! -x $UPDNAMICE ] && echo "UPDNAMICE script $UPDNAMICE must be executable" && err=1
+    [ $UPDNAMICE ] && [ ! -x $UPDNAMICE ] && echo "UPDNAMICE script $UPDNAMICE must be executable" && exit 1
     if [ $LLIM -eq 1 ] ; then
 	LICEOUT=0      # LIM outputs are managed with oce outputs;
 	ICELISTOUT=""  # its listing is in Nemo's

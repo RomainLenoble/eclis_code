@@ -23,10 +23,10 @@ You will basically only have to add in your ECLIS param_ file :
 [ PLUGIN_PREINSTALL ]
 
 if [ $LATM -eq 1 -a $LCPL -eq 0 ] ; then
-   [ -z $FORSST ] && echo "In forced mode, must provide SST forcing filenames pattern using FORSST" && err=1 
-   [ -z $YEAR_SST ] && echo "In forced mode, must provide SST evolution scenario using YEAR_SST" && err=1 
+   [ -z $FORSST ] && echo "In forced mode, must provide SST forcing filenames pattern using FORSST" && exit 1 
+   [ -z $YEAR_SST ] && echo "In forced mode, must provide SST evolution scenario using YEAR_SST" && exit 1 
 fi
-[ -z $FORSST ] && echo "When using sst_forcing plugin, must provide SST forcing filenames pattern (in FORSST)" && err=1 
+[ -z $FORSST ] && echo "When using sst_forcing plugin, must provide SST forcing filenames pattern (in FORSST)" && exit 1 
 
 [ PLUGIN_INSTALL ]
 cat <<EOF >> $RELEXP/$EXPID.conf

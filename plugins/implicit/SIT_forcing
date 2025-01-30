@@ -22,7 +22,7 @@ You will basically only have to add in your ECLIS param_ file :
 #################################################################################
 [ PLUGIN_PREINSTALL ] 
 
-[ -z $FORSIT ] && echo "When using sit_forcing plugin, must provide SIT forcing filenames pattern (in FORSIT)" && err=1 
+[ -z $FORSIT ] && echo "When using sit_forcing plugin, must provide SIT forcing filenames pattern (in FORSIT)" && exit 1 
 
 [ PLUGIN_INSTALL ] 
 YEAR_SIT=${YEAR_SIT:-$YEAR_SST}

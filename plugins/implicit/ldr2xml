@@ -9,11 +9,11 @@ check_ldr_settings () {
 	if [ $R -lt 90 -a -z "$expid_in_filename" ] ; then
 	    echo -e "\nRealization index below 90 (here $R) are reserved for CMIP6 production runs (i.e. LDR_EXPID >0), "
 	    echo -e "Bypass is possible by providing a value for experiment's setting 'expid_in_filename' "
-	    echo ; err=1 ; exit
+	    echo ; exit 1
 	fi
     elif [ $LDR_EXPID -gt 2 ] ; then
 	echo -e "\nForbidden value for LDR_EXPID ($LDR_EXPID)"
-	echo ; err=1 ; exit
+	echo ; exit 1
     else
 	if [ $R -ge 90 ] ; then
 	    echo -e "\You should not have both realization index above 90 and LDR_EXPID = 1"
@@ -29,21 +29,20 @@ check_ldr_settings () {
 	    #if [ $year -ne ${INIDATE:0:4} ] ; then
 	    #echo "INIDATE ($INIDATE) is not consistent with branch_year_in_child ($year)"
 	    #echo "Did you carefully check all experiment settings in $settings ?"
-	    #echo ; err=1; exit
+	    #echo ; exit 1
 	    #fi
 	fi
     fi
 }
 
-    [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to a valid experiment's settings file ($DR_EXP_SET)" \
-	&& err=1 && exit 1
+    [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to a valid experiment's settings file ($DR_EXP_SET)" && exit 1
     [ ! -f ${DR_LAB_SET:-foo} ] && echo "Must set DR_LAB_SET to a valid lab and model's settings file ($DR_LAB_SET)" \
-	&& err=1 && exit 1
+	&& exit 1
     dr2xml_without_params=$(echo $DR2XML | sed -e 's/skip//g' | sed -e 's/include//g' | awk '{print $NF}')
     dr2xml_without_params=$(eval echo $dr2xml_without_params)
     #echo $dr2xml_without_params
     [ ! -x $(echo ${dr2xml_without_params:-foo}|cut -d " " -f 1) ] && \
-	echo "Must set DR2XML to an executable script" && err=1 && exit 1
+	echo "Must set DR2XML to an executable script" && exit 1
     # Here, could change settings using Eclis params : "$DR_MODELID" "DR_EXPERIMENT" "$DR_REALIZATION"
     # "$DR_INITIALIZATION" "$DR_PHYSICS" "$DR_FORCINGS"
     LDR_EXPID=${LDR_EXPID:-1}
@@ -85,7 +84,7 @@ check_ldr_settings () {
 	for h in $(ls $HOMEDR); do
 	    if [ ! -r $h ] ; then
 		echo "Each entry in HOMEDR must be a readable file for a 'Home Data Request' ; check $h"
-		err=1
+		exit 1
 	    else
 		cat $h >> $HDR
 	    fi

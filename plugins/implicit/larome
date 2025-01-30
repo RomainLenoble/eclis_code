@@ -1,10 +1,10 @@
 [ PLUGIN_PREINSTALL ]
 
-    [ $DATSFXRESARO ] && [ ! -x ${DATSFXRESARO:-none} ] && echo "DATSFXRESARO must provide an executable binary for updating date in Surfex restart"&& err=1
+    [ $DATSFXRESARO ] && [ ! -x ${DATSFXRESARO:-none} ] && echo "DATSFXRESARO must provide an executable binary for updating date in Surfex restart"&& exit 1
     [ "$UPDCLISFXARO" ] && [ ! -x $UPDCLISFXARO ] && \
-	    echo "UPDCLISFXARO variable ($UPDCLISFXARO) must be set to a valid executable for updating forcings" && err=1
+	    echo "UPDCLISFXARO variable ($UPDCLISFXARO) must be set to a valid executable for updating forcings" && exit 1
     UPDCLISFXIN=${UPDCLISFXIN:-SURFIN.fa}
-    [ ! -x "$UPDNAMARO" ] && echo "UPDNAMARO script $UPDNAMARO must be executable" && err=1
+    [ ! -x "$UPDNAMARO" ] && echo "UPDNAMARO script $UPDNAMARO must be executable" && exit 1
     # Arome defaults ; cannot use the syntax with defaults if non specified before since they are specified before by defaults in llsm plugin
     SFXRESIN=ICMSH0123INIT.sfx
     SFXPGDRESIN=Const.Clim.sfx

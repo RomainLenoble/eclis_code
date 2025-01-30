@@ -22,7 +22,7 @@ You will basically only have to add in your ECLIS param_ file :
 #################################################################################
 [ PLUGIN_PREINSTALL ]
 
-[ -z $FORSSS ] && echo "When using sss_forcing plugin, must provide SSS forcing filenames pattern (in FORSSS)" && err=1 
+[ -z $FORSSS ] && echo "When using sss_forcing plugin, must provide SSS forcing filenames pattern (in FORSSS)" && exit 1 
 
 [ PLUGIN_INSTALL ] 
 YEAR_SSS=${YEAR_SSS:-$YEAR_SST}

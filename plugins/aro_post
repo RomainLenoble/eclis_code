@@ -118,10 +118,10 @@ postSE=${postSE:-/scratch/climat/CEDRE/bin/atm/arome_cy46t1.04/postSE_arome} ;
 #---------------------------------------------------------
 # Verifying that input files and binaries do exist
 for file in $MSKF $LISTPPATM $LISTPPSFX ; do
-    [ ! -f $file ] && err=1 && echo "File $file does not exist" >> $$.diag
+    [ ! -f $file ] && echo "File $file does not exist"  && exit 1 
 done
 for file in $postF $postE $postG $postM $postSF $postSE $postSG $postSM ; do
-    [ ! -x $file ] && err=1 && echo "Issue with binary $file (not executable)" >> $$.diag
+    [ ! -x $file ] && echo "Issue with binary $file (not executable)" && exit 1 
 done
 
 # Setting environment variables for post-pro binaries (NFO,NFM,NFT,

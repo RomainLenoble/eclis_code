@@ -106,16 +106,16 @@ ATM_NUDLBC_GEN=RXYYYYMMDDHH
 [ PLUGIN_INSTALL ]
 
 [ -z $ATM_NUDLBC_DATA_DIR ]   && \
-    echo "ATM_NUDLBC_DATA_DIR must be set to a nudging files directory" && err=1
+    echo "ATM_NUDLBC_DATA_DIR must be set to a nudging files directory" && exit 1
 [ -z $ATM_NUDLBC_GRE ] && \
-    echo "ATM_NUDLBC_GRE variable must be set to a filename pattern " && err=1
+    echo "ATM_NUDLBC_GRE variable must be set to a filename pattern " && exit 1
 [ ! -z $ATM_NUDLBC_INDEX ]  && [ ! -x $ATM_NUDLBC_INDEX ]  && \
-    echo "if set, ATM_NUDLBC_INDEX must be an executable script (not the case for $ATM_NUDLBC_INDEX)" && err=1
+    echo "if set, ATM_NUDLBC_INDEX must be an executable script (not the case for $ATM_NUDLBC_INDEX)" && exit 1
 [ ! -z $ATM_NUDLBC_MASK ] && [ ! -f $ATM_NUDLBC_MASK ] && \
     echo "if set, ATM_NUDLBC_MASK must be set to an existing nudging mask file (not the case for $ATM_NUDLBC_MASK)" \
-    && err=1
+    && exit 1
 [ ! -z $ATM_NUDLBC_GEN ] && [ -z $ATM_NUDLBC_LS ] && \
-    echo "If ATM_NUDLBC_GEN is set, ATM_NUDLBC_LS must be set too"  && err=1
+    echo "If ATM_NUDLBC_GEN is set, ATM_NUDLBC_LS must be set too"  && exit 1
 
 cat >> $RELEXP/$EXPID.conf <<-EOF
 
