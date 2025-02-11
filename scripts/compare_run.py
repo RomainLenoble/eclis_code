@@ -150,7 +150,7 @@ def find_conf(EXPE, HOME, name=".conf") :
           logger.debug("...Yes")
       else:
           logger.debug("... No")
-          raise CMFilesError("Le fichier de %s (%s) n'existe pas, pas de nettoyage automatique possible" %( name[1:], file_conf))
+          raise CMFilesError("Le fichier de %s (%s) n'existe pas" %( name[1:], file_conf))
   else:
       # Sinon, recherche du fichier de configuration en local
       logger.debug("... No")
