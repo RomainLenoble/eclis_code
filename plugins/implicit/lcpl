@@ -107,7 +107,11 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
      ln -sf $DATA_CPL/$CPATT .
      done
   fi
-  ${UPDNAMCPL} ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "${NPROC_ARP:-0}" "${NPROC_LSM:-0}" "${NPROC_OCE:-0}" "${NPROC_ICE:-0}" "${NPROC_RIV:-0}" "0" "${NPROC_IOS:-0}" "$LLSMCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
+  # NPROC_ICE can be different from zero with the code embedded in the ocean -> not the proper information
+  # use ICEEXE instead
+  ice_ownprocs=0
+  [ "$ICEEXE" ] && ice_ownprocs=${NPROC_ICE}
+  ${UPDNAMCPL} ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "${NPROC_ARP:-0}" "${NPROC_LSM:-0}" "${NPROC_OCE:-0}" "ice_ownprocs" "${NPROC_RIV:-0}" "0" "${NPROC_IOS:-0}" "$LLSMCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
 
 [ PLUGIN_COMPUTE_AFTER_LATE ]
   if [ $RUNDATE -eq $INIDATE ] && [ $SAVE_CPL_FILES -eq 1 ] && [ -w $DATA_CPL ] ; then
