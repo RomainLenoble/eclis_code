@@ -122,7 +122,7 @@ EOF
 #MTOOL include files=cnrm-cm.inloop_begin
          ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $INYEAR $INMONTH) 
 #MTOOL include files=cnrm-cm.inloop_end
-       [ $LINTERP_FORCING -eq 1  ] && ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $YEARP1   $MONTHP1  ) 
+       [ $LINTERP_FORCING -eq 1  ] && ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $ INYEARP1   $INMONTHP1  ) 
      fi
   done
 
