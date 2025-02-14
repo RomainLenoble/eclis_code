@@ -398,7 +398,7 @@
      typeset filelist=$1
      typeset erase=${2:-no}
      typeset trials=${3:-0}
-     typeset ftput_func=${4:-"FTPUT"}
+     typeset ftput_func=${4:-"ftput"}
      typeset err_func=${5:-"ERROR"}
      typeset maxtrials=3
      typeset log=ftputout.$trials.$$
