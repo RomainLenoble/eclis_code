@@ -33,7 +33,7 @@
     elif [ $ICE_NC -eq 1 ] ; then ICERESGEN=${ICERESGEN:-$EXPID.rst.ice.P_DDDD__NUMPROC.nc.tar}
     else ICERESGEN=${ICERESGEN:-$EXPID.rst.ice.P_DDDD__NUMPROC.tar} ; fi
     # Names of restart inputs as expected by models
-    if [ $LLIM -eq 1 ] ; then ICERESIN=${ICERESIN:-restart_ice_in_NUMPROC.nc}
+    if [ $LLIM -eq 1 ] ; then ICERESIN=${ICERESIN:-restart_ice_NUMPROC.nc}
     elif [ $ICE_NC -eq 1 ] ; then ICERESIN=${ICERESIN:-restart.glt_NUMPROC.nc}
     else ICERESIN=${ICERESIN:-restart.glt_NUMPROC} ; fi
     # Names of output restart as printed by models
