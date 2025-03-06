@@ -181,7 +181,7 @@ ln -sf $DATA_MBG/* .
 # Update namelists:
 #-1 restart or not:
 TOP_RESTART=".false."
-[ $RESDATE -ne $INIDATE ] || echo $LIST_RESTART_INST | grep -qw MBG && TOP_RESTART=".true."
+[ $RUNDATE -ne $INIDATE ] || echo $LIST_RESTART_INST | grep -qw MBG && TOP_RESTART=".true."
 ${updnamtop} ${TOPNAM} $TOP_RESTART
 
 # Damping
