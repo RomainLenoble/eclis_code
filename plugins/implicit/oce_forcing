@@ -122,7 +122,7 @@ EOF
 #MTOOL include files=cnrm-cm.inloop_begin
          ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $INYEAR $INMONTH) 
 #MTOOL include files=cnrm-cm.inloop_end
-       [ $LINTERP_FORCING -eq 1  ] && ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $ INYEARP1   $INMONTHP1  ) 
+       [ $LINTERP_FORCING -eq 1  ] && ln -sf $FTFORCING/$(forcing_names $(basename $forgen) $for $foryear $INYEARP1   $INMONTHP1  ) 
      fi
   done
 
@@ -140,10 +140,10 @@ for forname in $OCEFORCINGS ; do
   eval fortar=\$FOR${forname}TAR forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
   [ "$fortar" ] && forgen=$fortar  # Use pattern for tar files if it exists
   if [ "$forgen" ] ; then 
-    RECUPFORCING $forgen $FTFORCING $YEAR $MONTH $foryear $FTEXP/ftfor
+    RECUPFORCING $forgen $FTFORCING $INYEAR $INMONTH $foryear $FTEXP/ftfor
     if [ $LINTERP_FORCING -eq 1  ] ; then 
-        RECUPFORCING $forgen $FTFORCING $PREVYEAR $PREVMONTH $foryear $FTEXP/ftfor
-        RECUPFORCING $forgen $FTFORCING $YEARP1   $MONTHP1   $foryear $FTEXP/ftfor
+        RECUPFORCING $forgen $FTFORCING $INPREVYEAR $INPREVMONTH $foryear $FTEXP/ftfor
+        RECUPFORCING $forgen $FTFORCING $INYEARP1   $INMONTHP1   $foryear $FTEXP/ftfor
     fi 
   fi
 done
@@ -157,16 +157,16 @@ for forname in $OCEFORCINGS ; do
   if [ "$fortar" ] ; then 
     eval forgen=\$FOR${forname}GEN foryear=\$YEAR_${forname} 
     #
-    tarfile=$(basename $(forcing_names $fortar "" $foryear $YEAR $MONTH ))
-    target=$(forcing_names $forgen "" $foryear $YEAR $MONTH ) 
+    tarfile=$(basename $(forcing_names $fortar "" $foryear $INYEAR $INMONTH ))
+    target=$(forcing_names $forgen "" $foryear $INYEAR $INMONTH ) 
     if [ ! -f $target ] ; then tar xf $tarfile $target ; fi
     #
     if [ $LINTERP_FORCING -eq 1  ] ; then 
-        tarfile=$(basename $(forcing_names $fortar "" $foryear $PREVYEAR $PREVMONTH ))
-	target=$(forcing_names $forgen "" $foryear $PREVYEAR $PREVMONTH ) 
+        tarfile=$(basename $(forcing_names $fortar "" $foryear $INPREVYEAR $INPREVMONTH ))
+	target=$(forcing_names $forgen "" $foryear $INPREVYEAR $INPREVMONTH ) 
         if [ ! -f $target ] ; then tar xf $tarfile $target ; fi
-        tarfile=$(basename $(forcing_names $fortar "" $foryear $YEARP1   $MONTHP1 ))
-	target=$(forcing_names $forgen "" $foryear $YEARP1   $MONTHP1 ) 
+        tarfile=$(basename $(forcing_names $fortar "" $foryear $INYEARP1   $INMONTHP1 ))
+	target=$(forcing_names $forgen "" $foryear $INYEARP1   $INMONTHP1 ) 
         if [ ! -f $target ] ; then tar xf $tarfile $target ; fi
     fi
   fi
