@@ -253,9 +253,9 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
   done
   set -x
   if [ $ioserr -gt 0 ] ; then
-     cp $tocopy [DIRREL]
+     cp $tocopy $RELDIR/ 
      ERROR_TEXT="""   Execution error in running model(s) for $RUNDATE
-        Xios pb - see $first $IOSERRPATT and $IOSLISTOUT """ && ERROR
+        Xios pb - see $first $IOSERRPATT and $IOSLISTOUT """
   fi
 
 
