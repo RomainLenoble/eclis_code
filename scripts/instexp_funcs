@@ -517,7 +517,7 @@ echo $err
         return $ret
       else
         # If restart is not a tar file, tar it (for homogeneity with standard case)
-        ( cd $RESTLOC/ ; mv $restartpat ${restartpat/%.tar/} ;
+        ( cd $RESTLOC/ ; cp $REST ${restartpat/%.tar/} ;
             tar -cf ocres.tmp ${restartpat/%.tar/} ; mv -f ocres.tmp $restartpat; )
       fi
     }
