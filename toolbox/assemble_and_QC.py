@@ -381,7 +381,7 @@ if args.input_dir is None:
         args.input_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOSDIR")
 if args.backup_input_dir is None:
     args.backup_input_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]),
-                                                 "IOXTMPOUTARCH")
+                                                 "IOSTMPOUTARCH")
 if args.DATADIR is None:
     if args.from_archive:
         args.DATADIR = os.sep.join([args.RELDIR, "postpro{}".format(args.output_dir.replace(os.sep, "%"))])
