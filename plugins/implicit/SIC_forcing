@@ -1,0 +1,64 @@
+# -*- mode: shell-script -*-
+# First version : S.Senesi - 04/2014
+
+"This file is the set of commands that have to be included by ECLIS
+in a Surfex or Arpege-Surfex experiment job in order to provide 
+Surfex + Gelato with sea ice cover forcing or nudging fields 
+
+Here , we assume that this forcing data is already available on the
+file system (no ferch from archive machine) 
+
+You will basically only have to add in your ECLIS param_ file :
+    - setting FORSIC to a path pattern for SIC forcing files
+    - optionnally, setting YEAR_SIC to pattern indicating the
+      SIC evolution scenario (see doc. of e.g. FORSST). Default value
+      is FORSST
+    - setting UPDCLI to a script that handles the update of SIC in
+      Surfex restart files (in april 2014, this was OK with : 
+      ~rigoudyg/SAVE/arpege/library/updcli_and_sic_5 )
+
+"
+
+#################################################################################
+[ PLUGIN_PREINSTALL ]
+
+[ -z $FORSIC ] && echo "When using sic_forcing plugin, must provide SIC forcing filenames pattern (in FORSIC)" && exit 1 
+
+[ PLUGIN_INSTALL ]
+YEAR_SIC=${YEAR_SIC:-$YEAR_SST}
+cat <<EOF >> $RELEXP/$EXPID.conf
+
+# Variables used by plugin sic_forcing
+FORSIC=$FORSIC
+YEAR_SIC=$YEAR_SIC
+EOF
+
+
+#################################################################################
+[ PLUGIN_FETCH ]
+#MTOOL include files=cnrm-cm.outloop_begin
+    RECUPFORCING "$FORSIC" "${FORCING_DIR}/SIC" "$PREVYEAR" "$PREVMONTH" "${YEAR_SIC:-$YEAR_SIC}" "ftfor"
+#MTOOL include files=cnrm-cm.inloop_begin.12
+    RECUPFORCING "$FORSIC" "${FORCING_DIR}/SIC" "$INYEAR" "$INMONTH" "${YEAR_SIC:-$YEAR_SIC}" "ftfor"
+#MTOOL include files=cnrm-cm.inloop_end
+    RECUPFORCING "$FORSIC" "${FORCING_DIR}/SIC" "$INYEARP1" "$INMONTHP1" "${YEAR_SIC:-$YEAR_SIC}" "ftfor"
+    RECUPFORCING "$FORSIC" "${FORCING_DIR}/SIC" "$INYEARP2" "$INMONTHP2" "${YEAR_SIC:-$YEAR_SIC}" "ftfor"
+#MTOOL include files=cnrm-cm.outloop_end
+
+
+[ PLUGIN_COMPUTE_BEFORE ]
+  # Prepare SIC forcing files for updsst
+  PATT="${FORCING_DIR}/SIC/"$(FILE_PATT $FORSIC)
+  # old case -- could be simplified when XIOS will be used as Input un ARPEGE and AROME
+      ln -sf $( FORCING "$PATT" $PREVYEAR $PREVMONTH $YEAR_SIC ) SIC_PREC
+      ln -sf $( FORCING "$PATT" $YEAR $MONTH $YEAR_SIC ) SIC
+      ln -sf $( FORCING "$PATT" $YEARP1   $MONTHP1   $YEAR_SIC ) SIC_SUIV
+      ln -sf $( FORCING "$PATT" $YEARP2   $MONTHP2   $YEAR_SIC ) SIC_SUIV2
+  # new case
+  i=0
+  ln -sf $( FORCING "$PATT" $PREVYEAR $PREVMONTH $YEAR_SIC ) SIC_$( printf "%02d" $i )
+#MTOOL include files=cnrm-cm.inloop_begin.12
+  i=$(( i + 1 ))
+  ln -sf $( FORCING "$PATT" $INYEAR $INMONTH $YEAR_SIC ) SIC_$( printf "%02d" $i )
+#MTOOL include files=cnrm-cm.inloop_end
+  ln -sf $( FORCING "$PATT" $INYEARP1   $INMONTHP1   $YEAR_SIC ) SIC_$( printf "%02d" $(( i+1 )) )

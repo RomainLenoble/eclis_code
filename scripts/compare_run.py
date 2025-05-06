@@ -30,7 +30,7 @@ parser.add_argument("-u2", "--user2", type=str, help="User name which has done t
 parser.add_argument("-v", "--verbose", help="Use verbose mode", action="store_true")
 parser.add_argument("-r", "--restart", type=int, help="Test restart 0/1 default 1", default=1)
 parser.add_argument("-o", "--output", type=int, help="Test output 0/1 default 1", default=1)
-parser.add_argument("-d", "--output_dir", type=str, help="ECLIS key where to find output files to be tested, default is IOXOUTARCH", default="IOXOUTARCH")
+parser.add_argument("-d", "--output_dir", type=str, help="ECLIS key where to find output files to be tested, default is IOXOUTARCH", default="IO.OUTARCH")
 parser.add_argument("-s", "--summarize", help="Summarize tests by a simple integer 1 for high similarity 0 if not", action="store_true", default=False)
 
 class CMFilesError(Exception):
@@ -150,7 +150,7 @@ def find_conf(EXPE, HOME, name=".conf") :
           logger.debug("...Yes")
       else:
           logger.debug("... No")
-          raise CMFilesError("Le fichier de %s (%s) n'existe pas, pas de nettoyage automatique possible" %( name[1:], file_conf))
+          raise CMFilesError("Le fichier de %s (%s) n'existe pas" %( name[1:], file_conf))
   else:
       # Sinon, recherche du fichier de configuration en local
       logger.debug("... No")
@@ -226,14 +226,21 @@ def read_in_conf(EXPE,USER,PATTERN) :
              "Read the configuration file\n\n")
   with open(file_conf) as f:
       lines = f.readlines()
+  result = []
   for ln in lines:
     lnls = ln.split("=")
     if len(lnls) < 1:
         pass
     elif len(lnls) > 1 and lnls[0][0] != '#':
         # logger.info("Nota: syntaxe non geree sur la ligne : %s" % lnls)
-        if lnls[0] == PATTERN : return lnls[1].split('\n')[0]
-  
+        if re.match(PATTERN+"=", lnls[0]+"=") : result.append(lnls[1].split('\n')[0])
+  if len(result) > 1 :
+     result=list(elt for elt in result if elt not in  ['""','" "'])
+  if len(result) > 1 :
+     print(result)
+     print("there a several keys correponding to %s: please clarify"%PATTERN)
+  if len(result) == 0 : results=['']
+  return result[0]
 
 def read_final_date(EXPE, USER) :
   """ Read date reached by experiment in his"""
@@ -330,8 +337,8 @@ def compar_nc(file1, file2) :
    listvar2 = var2.keys()
    if set(listvar1) != set(listvar2) :
       logger.info("Output file tested ----- List of variables different :\n")
-      logger.info("%s list= %s"%(os.path.basename(file1), listvar1.join(" ")))
-      logger.info("%s list= %s"%(os.path.basename(file2), listvar2.join(" ")))
+      logger.info("%s list= %s"%(os.path.basename(file1), " ".join(listvar1)))
+      logger.info("%s list= %s"%(os.path.basename(file2), " ".join(listvar2)))
       differ = 1
    else :
       logger.info("Output file tested : %s\n"%os.path.basename(file1))

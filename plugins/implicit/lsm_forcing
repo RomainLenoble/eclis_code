@@ -1,0 +1,62 @@
+[ PLUGIN_PREINSTALL ]
+    for name in LSMFRC LSMFRC_KEEP ; do
+      warn_lsm $name
+    done
+[ PLUGIN_INSTALL ]
+  LSMFRC=${LSMFRC:-${FORCING_DIR}/SFX}
+  LSMFRC_KEEP=${LSMFRC_KEEP:-1}
+  [ -z $FORATM ] && \
+       echo "In offline mode, must provide atmospheric forcing filenames pattern using FORATM" \
+       && exit 1
+  [ -z $YEAR_ATM ] && \
+       echo "In offline mode, must provide atmospheric evolution scenario using YEAR_ATM" && \
+       exit 1
+  ! [[ $FORATM == *$YEAR_PATTERN* ]] && \
+       echo "Forcing filename pattern ($FORATM) must include $YEAR_PATTERN" \
+       && exit 1
+  cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	LSMFRC=$LSMFRC
+	LSMFRC_KEEP=$LSMFRC_KEEP
+	FORATM="$FORATM"
+	YEAR_ATM=$YEAR_ATM
+	EOF
+
+[ PLUGIN_FETCH_LOOP ]
+   RECUPFORCING "$FORATM" "$LSMFRC" "$YEAR" "$MONTH" "${YEAR_ATM}" "ftfor" "$LSMFRC"
+
+
+[ PLUGIN_COMPUTE_BEFORE ]
+    YYEFF=$(YEAR_EFF $YEAR $YEAR_ATM)
+    ln -sf $( FORCING "${LSMFRC}/"$(FILE_PATT $FORATM) $YEAR $MONTH ${YEAR_ATM} ) FORCING.nc
+    # Must change again namcpl to account for YYEFF ( != YEAR)
+    NDAY=$( NBDAY_MONTH $YYEFF $MONTH $DAY $LEAP)
+    # For development purpose, one may want 1-day long simulations anyway
+    [ $INIDATE = $ENDDATE ] && NDAY=1
+
+    # Namelists modifs
+    sed -e "s/XTSTEP_OUTPUT.*=.*,/XTSTEP_OUTPUT  = ${LSMSTEPOUT} ,/" $LSMNAM > sfxnam.tmp
+    mv sfxnam.tmp $LSMNAM
+    # Must change offline sfx restart date to forcing date (for spin-up cases not only at start as in llsm case)
+    ln -sf $LSMRESIN Restart
+    if [ ${LSMRESIN/.fa/} != "${LSMRESIN}" ] ; then # fa case
+      echo $YYEFF $MONTH $DAY $HOUR | $TOOL/change_date_sfx_fa
+    else # netcdf case
+      ${DATLSMRES} $YYEFF $MONTH $DAY $HOUR Restart >> stdo_datres_sfx.lst 2>&1
+      if [ $? -ne 0 ] ; then
+         echo ERROR ; cat stdo_datres_sfx.lst ; $LS -l ; ERROR
+      fi
+      cp stdo_datres_sfx.lst $RELDIR/last_stdo_datres_sfx.lst
+    fi
+    # need to think if the following lines should be included here or in another plugins?
+    if [ $LRIV -eq 1 ] ; then
+       if [ ${RIVRESIN/.nc/} != "$RIVRESIN" ] ; then
+         $TOOL/trip_change_date.sh $YYEFF $MONTH $DAY $HOUR $RIVRESIN > run_stdout 2>run_stderr
+         cat run_stdout > $RELDIR/last_stdo_datres_riv.lst
+         cat run_stderr >> $RELDIR/last_stdo_datres_riv.lst
+       fi
+    fi
+
+
+[ PLUGIN_PUT_LOOP ]
+  # Clean forcing files
+  [ "$LSMFRC" ] && [ $LSMFRC_KEEP -ne 1 ] && rm -f $LSMFRC/FORCING_$YEAR$MONTH.nc

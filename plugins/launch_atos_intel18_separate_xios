@@ -1,9 +1,9 @@
 [ PLUGIN_PREINSTALL ]
     NODE_XIOS=${NODE_XIOS:-1}
-    NPROC_OTHER=$(( ${NPROC_ARP:-0} + ${NPROC_OCE:-0} + ${NPROC_LSM:-0} + ${NPROC_ICE:-0} + ${NPROC_RIV:-0} + \
-                    ${NPROC_CPL:-0} + ${NPROC_NIS:-0} + ${NPROC_DUMMY:-0} ))
+    NPROC_OTHER=$(( $NPROCS - ${NPROC_IOS} ))
     NODE_OTHER=$(( ( $NPROC_OTHER - 1 ) / 128 + 1 ))
     NPROC_DUMMY=$(( ${NPROC_DUMMY:-0} + ( ${NODE_OTHER} + ${NODE_XIOS} ) * 128 - ( ${NPROC_OTHER} + ${NPROC_IOS} ) ))
+    NPROCS=$((  $NPROCS + ${NPROC_DUMMY} ))
  
 [ PLUGIN_INSTALL ]
    cat <<-EOF >> ${RELDIR}/${EXPID}.conf
@@ -13,15 +13,20 @@ EOF
 
 [ PLUGIN_COMPUTE_EARLY_INIT ]
 export NODE_XIOS
+export NPROC_IOS
 
 mpi_listord () {
 # Function building the args for mpirun with multiple binaries 
     set -x
     #put xios on selected nodes
-    NPROC_IOS=${8:-0}
     # global variable to avoid modifying ECLIS 
     NODE_XIOS=${NODE_XIOS}
-    NODE_OTHER=$(( ( ${1:-0} + ${2:-0} + ${3:-0} + ${4:-0} + ${5:-0} + ${6:-0} + ${7:-0} - 1 ) / 128 + 1 ))
+    PROC_OTHER=0
+    while read model number reste ; do
+       PROC_OTHER=$(( ${PROC_OTHER} + $number ))
+    done < "$1"
+
+    NODE_OTHER=$(( ( ${PROC_OTHER} - 1 ) / 128 + 1 ))
 
     # get first odes dedicated to XIOS, the others shared by all other binaries
     nodeset -S"\n" -e $SLURM_NODELIST | head -${NODE_XIOS} > nodeios
@@ -39,21 +44,15 @@ mpi_listord () {
  
     readarray nodeso < nodeothers
     while read model number reste ; do
-       args=$args" : --np  $number $model "
-       for N in $(seq $number ) ; do
-          echo ${nodeso[inode]}
-          inode=$(( $inode + 1 ))
-          [ $inode -ge ${NODE_OTHER} ] && inode=0
-       done  >> machinefile
-    done <<-EOMN
-           ./nis     ${6:-0}
-           ./arpege  ${1:-0} 
-           ./oasis   ${7:-0}
-           ./surfex  ${2:-0}
-           ./ocean   ${3:-0}
-           ./gelato  ${4:-0}
-           ./trip    ${5:-0} 
-EOMN
+       if [ "$model" != "./ionemo" ] ; then # this test is dangerous -> make the hypothesis that we done not change the name of xios executable
+         args=$args" : --np  $number $model "
+         for N in $(seq $number ) ; do
+           echo ${nodeso[inode]}
+           inode=$(( $inode + 1 ))
+           [ $inode -ge ${NODE_OTHER} ] && inode=0
+         done  >> machinefile
+       fi
+    done < "$1"
     echo $args
 }
 
@@ -137,7 +136,7 @@ module load szip/2.1.1  zlib/1.2.11
 
 export GRIB_SAMPLES_PATH=/opt/softs/libraries/ICC_2018.5.274/grib_api-1.26/share/grib_api/ifs_samples/grib1
 export GRIB_DEFINITION_PATH=/opt/softs/libraries/ICC_2018.5.274/grib_api-1.26/share/grib_api/definitions
-
+export SLURM_CPU_BIND=none  #fix necessary after belenos upgrage 03/2024
 
 set -vx
 

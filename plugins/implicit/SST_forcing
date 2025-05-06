@@ -1,0 +1,84 @@
+# -*- mode: shell-script -*-
+# First version : S.Senesi - 04/2014
+
+"This file is the set of commands that have to be included by ECLIS
+in a Surfex or Arpege-Surfex experiment job in order to provide 
+Surfex + Gelato with sea surface salinity forcing or nudging fields 
+
+Here , we assume that this forcing data is already available on the
+file system (no ferch from archive machine) 
+
+You will basically only have to add in your ECLIS param_ file :
+    - setting FORSSS to a path pattern for SSS forcing files
+    - optionnally, setting YEAR_SSS to pattern indicating the
+      SSS evolution scenario (see doc. of e.g. FORSST). Default value
+      is FORSST
+    - setting UPDCLI to a script that handles the update of SSS in
+      Surfex restart files (in april 2014, this was OK with : 
+      ~rigoudyg/SAVE/arpege/library/updcli_and_sic_5 )
+
+"
+
+#################################################################################
+[ PLUGIN_PREINSTALL ]
+
+if [ $LATM -eq 1 -a $LCPL -eq 0 ] ; then
+   [ -z $FORSST ] && echo "In forced mode, must provide SST forcing filenames pattern using FORSST" && exit 1 
+   [ -z $YEAR_SST ] && echo "In forced mode, must provide SST evolution scenario using YEAR_SST" && exit 1 
+fi
+[ -z $FORSST ] && echo "When using sst_forcing plugin, must provide SST forcing filenames pattern (in FORSST)" && exit 1 
+
+[ PLUGIN_INSTALL ]
+cat <<EOF >> $RELEXP/$EXPID.conf
+
+# Variables used by plugin sst_forcing_plugin
+FORSST=$FORSST
+YEAR_SST=$YEAR_SST
+EOF
+[ -z $FORSST ] && echo "dans plugin SST FORSST should be set"
+
+
+# a cause de la restriction sur les 12 mois necessaires de toute façon a updclisfx 
+# on ne fait pas dans FETCH_LOOP ou la syntaxe aurait ete super simple ie les 4 liges suivante
+# RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$INPREVYEAR" "$INPREVMONTH" "${YEAR_SST}" "ftfor"
+# RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$INYEARP1" "$INMONTHP1" "${YEAR_SST}" "ftfor"
+# RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$INYEARP2" "$INMONTHP2" "${YEAR_SST}" "ftfor"
+# RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$INYEAR" "$INMONTH" "${YEAR_SST}" "ftfor"
+# on ecrit une boucle ad-hoc sur 12 mois!
+[ PLUGIN_FETCH ] # a cause de la restriction sur les 12 mois necessaires de toute façon a updclisfx
+    
+#MTOOL include files=cnrm-cm.outloop_begin
+    RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$PREVYEAR" "$PREVMONTH" "${YEAR_SST}" "ftfor"
+# specific treatement due to UPDCLISFX specificities not in UPDCLISFXARO
+if [ -n "$UPDCLISFXARO" ]; then
+    RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$YEAR" "$MONTH" "${YEAR_SST}" "ftfor"
+    RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$YEARP1" "$MONTHP1" "${YEAR_SST}" "ftfor"
+    RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$YEARP2" "$MONTHP2" "${YEAR_SST}" "ftfor"
+else
+#MTOOL include files=cnrm-cm.inloop_begin.12
+    RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$INYEAR" "$INMONTH" "${YEAR_SST}" "ftfor"
+#MTOOL include files=cnrm-cm.inloop_end
+fi
+    RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$INYEARP1" "$INMONTHP1" "${YEAR_SST}" "ftfor"
+    RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$INYEARP2" "$INMONTHP2" "${YEAR_SST}" "ftfor"
+#MTOOL include files=cnrm-cm.outloop_end
+
+
+[ PLUGIN_COMPUTE_BEFORE ]
+  # Prepare SST forcing files for updcli
+  PATT="${FORCING_DIR}/SST/"$(FILE_PATT $FORSST)
+  # do both cases to avoid pbs of testing configs
+  # old case -- could be simplified when XIOS will be used as Input un ARPEGE and AROME
+      ln -sf $( FORCING "$PATT" $PREVYEAR $PREVMONTH $YEAR_SST ) SST_PREC
+      ln -sf $( FORCING "$PATT" $YEAR $MONTH $YEAR_SST ) SST
+      ln -sf $( FORCING "$PATT" $YEARP1   $MONTHP1   $YEAR_SST ) SST_SUIV
+      ln -sf $( FORCING "$PATT" $YEARP2   $MONTHP2   $YEAR_SST ) SST_SUIV2
+  # new case
+      i=0
+      ln -sf $( FORCING "$PATT" $PREVYEAR $PREVMONTH $YEAR_SST ) SST_$( printf "%02d" $i )
+#MTOOL include files=cnrm-cm.inloop_begin.12
+      i=$(( i + 1 ))
+      ln -sf $( FORCING "$PATT" $INYEAR $INMONTH $YEAR_SST ) SST_$( printf "%02d" $i )
+#MTOOL include files=cnrm-cm.inloop_end
+      ln -sf $( FORCING "$PATT" $INYEARP1   $INMONTHP1   $YEAR_SST ) SST_$( printf "%02d" $(( i+1 )) )
+

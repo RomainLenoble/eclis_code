@@ -1,0 +1,107 @@
+[ PLUGIN_PREINSTALL ]
+    [ -z $NPROC_OCE ] && echo "Must set NPROC_OCE" && exit 1
+    LOCEIOS=${LOCEIOS:-1}
+    [ $LOCEIOS -eq 1 ] && LIOS=1
+    LOCEOUT=${LOCEOUT:-0}
+    [ -z $REBUILD ] && \
+	echo "You must set REBUILD to the name of a rebuild binary; you may use $ECLIS/toolbox/rebuild_nemo," && \
+	echo "but this is not recommended, because it is an orphan binary (lost sources)" && \
+	exit 1
+	export REBUILD=$REBUILD
+    [ -z $OCENAMREF ] && echo "Warning : OCENAMREF variable is not set"
+    [ -z $OCEARCH ] && [ "$EXPARCHDIR" ] && OCEARCH="$EXPARCHDIR"/oce
+    [ -z $OCERESARCH ] && [ "$EXPARCHDIR" ] && OCERESARCH="$EXPARCHDIR"/oce/restart
+    [ -z $OCERESARCH ] && echo "OCERESARCH variable must be set to a relative directory which will host the ocean model restart files" && exit 1
+    if [ $LOCEOUT -eq 1 ] && [ -z $OCEOUTARCH ] ; then
+	if [ "$EXPARCHDIR" ] ; then
+	    OCEOUTARCH="$EXPARCHDIR"/oce/output
+	    else
+		echo "OCEOUTARCH variable must be set to a relative directory which will host the ocean model diagnostics"
+		exit 1
+	fi
+    fi
+    [ -z $OCEEXE ] || [ ! -x $OCEEXE ]&& echo "OCEEXE variable ($OCEEXE) must be set to an executable ocean model program"  && exit 1
+    if [ -z $DATA_OCE ] ; then
+	echo "DATA_OCE variable must be set the ocean model data directory "  && exit 1
+    elif [ -f $DATA_OCE/$IOXNAM -o -f $DATA_OCE/$IOSNAM ] ; then
+	echo "DATA_OCE ($DATA_OCE) must not contain any file named $IOXNAM or $IOSNAM "  && exit 1
+    fi
+    OCENAM=${OCENAM:-namelist_cfg}    
+    UPDNAMOCE=${UPDNAMOCE:-$TOOL/update_namoce.nemo36.sh}
+    [ ! -x "$UPDNAMOCE" ] && echo "UPDNAMOCE script $UPDNAMOCE must be executable" && exit 1
+    # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
+    OCERESGEN=${OCERESGEN:-$EXPID.rst.oce.P_DDDD__NUMPROC.nc.tar}
+    # Names of restart inputs as expected by models
+    OCERESIN=${OCERESIN:-restart_NUMPROC.nc}
+    # Names of output restart as printed by models NNNN means nstep rather than actual date
+    OCERESOUT=${OCERESOUT:-${EXPID}__NNNN__restart_NUMPROC.nc}
+    [ $OCERESIN = $OCERESOUT ]  && echo "Cannot have the same name for OCERESIN and OCERESOUT ($OCERESIN)" && exit 1
+    # Regexp for extracting the processor number from a restart filename
+    OCE_PROCN_REGEXP=".*_([0-9]{4}).nc"
+    # Names of output listings produced by models
+    OCELISTOUT=${OCELISTOUT:-ocean.output}
+    LISTINGS+=" $OCELISTOUT"
+    [[ $SAVE_LISTING == all || $SAVE_LISTING == *O* ]] && LISTINGS_SAVED+=" $OCELISTOUT"
+    [ -z $IOSNAMREF -a "$IOXNAMREF" ]  && echo "IOSNAMREF should be specified "  && exit 1
+    if [ $LCPL -eq 0 ] ; then
+        # Diagnose special cases without MPI
+        NO_MPI=1
+        ( $NM $OCEEXE | grep -q MPI_Send ) && NO_MPI=0
+        # Set default set of forcings if not yet set
+    fi
+
+    NPROCS=$(( ${NPROCS:-0} + NPROC_OCE ))
+    LIST_NAMELIST+=" OCENAM"
+    if [ -n "$OCEREST" ] ; then
+       LIST_RESTART_INST+=" OCE" # automatically inform LIST_RESTART
+    else
+       LIST_RESTART+=" OCE"
+    fi
+
+[ PLUGIN_INSTALL ]
+    
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+
+	# Ocean model parameters
+	OCEEXE=$OCEEXE
+	# At install, we had : 
+	#  OCENAMREF=$OCENAMREF
+	#  OCEREST=$OCEREST
+	UPDNAMOCE=$UPDNAMOCE
+	FRQOCE=$FRQOCE
+	DATA_OCE=$DATA_OCE
+	OCEOUTARCH="${OCEOUTARCH}"
+	OCE_PROCN_REGEXP="$OCE_PROCN_REGEXP"
+	OCELISTOUT="${OCELISTOUT}"
+	LOCEOUT=$LOCEOUT
+	LOCEIOS=$LOCEIOS
+	REBUILD=$REBUILD
+	NPROC_OCE=$NPROC_OCE
+	EOF
+
+    change_var_in_namelist $RELDIR/$OCENAM cexper \"$EXPID\" nemo
+    change_var_in_namelist $RELDIR/$OCENAM cn_exp \"$EXPID\" nemo
+    LEAP=$(grep "^ *nn_leapy" $RELDIR/$OCENAM |  sed -r -e 's/.*= *(.).*/\1/') # variable set in conf via the common install
+
+
+
+[ PLUGIN_COMPUTE_BEFORE ]
+   FTOCEOUT=${FTEXP}/ocedir.${YYMMDATE}
+   rm -fR $FTOCEOUT 
+   ln -sf $DATA_OCE/* . && ln -sf ${OCEEXE} ocean && echo "./ocean $NPROC_OCE">> $RUNDIR/list_exec.txt
+   # to be cleaned?
+   OPA_RESTART=".false."
+   [ $RUNDATE -ne $INIDATE ] || echo ${LIST_RESTART_INST}|grep -qw OCE && OPA_RESTART=".true."
+   $UPDNAMOCE ${OCENAM} $YEAR $MONTH $DAY $NDAY $OPA_RESTART defvars $NPROC_OCE $FRQOCE &&\
+       . ./defvars && rm ./defvars
+
+[ PLUGIN_COMPUTE_AFTER ]
+  grep -q "E R R O R" ocean.output && \
+     FAULT+="see first NEMO output last_$OCELISTOUT" && ERROR
+
+[ PLUGIN_COMPUTE_AFTER_LATE ]
+  if [ $LOCEOUT -eq 1 ] ; then
+    mkdir -p $FTOCEOUT
+    for file in $($LS ${EXPID}_*_${RUNDATE}_$( date -d "${NEXTRUNDATE} -1day"  '+%Y%m%d' )_*) ; do mv $file $FTOCEOUT/; done
+  fi
+  cp ${OCENAM} $DIR_LISTING/$RESDATE/NAMOCE.${EXPID}.${YYMMDATE}

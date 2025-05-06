@@ -24,15 +24,15 @@
       cd ${FTCPLOUT}
       if [ $LLSM -eq 1 ] ; then 
         tar -cf surfex_$YYMMDATE.tar *_surfex_*.nc
-        TOPUT noop surfex_$YYMMDATE.tar "" ${CPLRESARCH} $FTEXP/ftputout.${RUNDATE}
+        TOPUT noop surfex_$YYMMDATE.tar "" ${CPLLSMRESARCH} $FTEXP/ftputout.${RUNDATE}
       fi
       if [ $LOCE -eq 1 ] ; then 
         tar -cf oceanx_$YYMMDATE.tar *_oceanx_*.nc
-        TOPUT noop oceanx_$YYMMDATE.tar "" ${CPLRESARCH} $FTEXP/ftputout.${RUNDATE}
+        TOPUT noop oceanx_$YYMMDATE.tar "" ${CPLOCERESARCH} $FTEXP/ftputout.${RUNDATE}
       fi
       if [ $LRIV -eq 1 ] ; then 
          tar -cf trip_$YYMMDATE.tar   *_trip_*.nc
-         TOPUT noop trip_$YYMMDATE.tar "" ${CPLRESARCH} $FTEXP/ftputout.${RUNDATE}
+         TOPUT noop trip_$YYMMDATE.tar "" ${CPLRIVRESARCH} $FTEXP/ftputout.${RUNDATE}
       fi
       TO_ERASE=$TO_ERASE" "$(pwd)
 

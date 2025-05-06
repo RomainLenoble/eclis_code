@@ -1,0 +1,150 @@
+[ PLUGIN_PREINSTALL ]
+
+check_ldr_settings () {
+    #
+    settings=$1
+    R=$(grep "realization_index" $settings | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
+    expid_in_filename=$2
+    if [ $LDR_EXPID -eq 0 ] ; then
+	if [ $R -lt 90 -a -z "$expid_in_filename" ] ; then
+	    echo -e "\nRealization index below 90 (here $R) are reserved for CMIP6 production runs (i.e. LDR_EXPID >0), "
+	    echo -e "Bypass is possible by providing a value for experiment's setting 'expid_in_filename' "
+	    echo ; err=1 ; exit
+	fi
+    elif [ $LDR_EXPID -gt 2 ] ; then
+	echo -e "\nForbidden value for LDR_EXPID ($LDR_EXPID)"
+	echo ; err=1 ; exit
+    else
+	if [ $R -ge 90 ] ; then
+	    echo -e "\You should not have both realization index above 90 and LDR_EXPID = 1"
+	    echo -e "\tRealization index above 90 (here $R, according to experiment_settings file) indicate test runs"
+	    echo -e "\tLDR_EXPID = 1 are for production runs, as then EXPID == CMIP6 id"
+	    echo -e "Note : LDR_EXPID=0 ensures that EXPID is derived from param file name"
+	    echo -e "Do you really want to launch production runs with a realization index of $R?"
+	    echo " "
+        read rep &&  [ "$rep" != 'y' ] && exit 0
+	fi
+	if [ $LDR_EXPID -eq 1 ] ; then
+	    year=$(grep "branch_year_in_child" $settings | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
+	    #if [ $year -ne ${INIDATE:0:4} ] ; then
+	    #echo "INIDATE ($INIDATE) is not consistent with branch_year_in_child ($year)"
+	    #echo "Did you carefully check all experiment settings in $settings ?"
+	    #echo ; err=1; exit
+	    #fi
+	fi
+    fi
+}
+
+    [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to a valid experiment's settings file ($DR_EXP_SET)" \
+	&& err=1 && exit 1
+    [ ! -f ${DR_LAB_SET:-foo} ] && echo "Must set DR_LAB_SET to a valid lab and model's settings file ($DR_LAB_SET)" \
+	&& err=1 && exit 1
+    dr2xml_without_params=$(echo $DR2XML | sed -e 's/skip//g' | sed -e 's/include//g' | awk '{print $NF}')
+    dr2xml_without_params=$(eval echo $dr2xml_without_params)
+    #echo $dr2xml_without_params
+    [ ! -x $(echo ${dr2xml_without_params:-foo}|cut -d " " -f 1) ] && \
+	echo "Must set DR2XML to an executable script" && err=1 && exit 1
+    # Here, could change settings using Eclis params : "$DR_MODELID" "DR_EXPERIMENT" "$DR_REALIZATION"
+    # "$DR_INITIALIZATION" "$DR_PHYSICS" "$DR_FORCINGS"
+    LDR_EXPID=${LDR_EXPID:-1}
+    DO_DR2XML=${DO_DR2XML:-1}
+    #PREPARE=~rigoudyg/SAVE/dr2xml/do_prepare.sh
+    eif=$($TOOL/expid_in_filename_from_settings $DR_EXP_SET )
+
+    LDR_EXPID=${LDR_EXPID:-0}
+
+    if [ ${LDR_EXPID:=0} -ne 1  ] ; then
+        # Ensure that param file has set EXPID (usually from filename suffix)
+        [[ $0 != *param_* ]] && echo -e "$0\nWarn : The installer should be sourced from a 'param_' file">&2
+        [ -z $EXPID ] && echo "You must set EXPID ">&2 && exit 1
+    fi
+
+    if [ ${LDR_EXPID} -ne 0 ] ; then  # May lead to change EXPID
+        [ ! -f ${DR_EXP_SET:-foo} ] && echo "Must set DR_EXP_SET to experiment's settings file" && exit 1
+        CMIP6_EXPID=$($TOOL/expid_from_settings $DR_LAB_SET $DR_EXP_SET $LDR_EXPID)
+       ([ $? -ne 0 ] || [ -z $CMIP6_EXPID ]) && echo "Cannot derive CMIP6_EXPID from $DR_EXP_SET" && exit 1
+       if   [ ${LDR_EXPID} -eq 1 -o ${LDR_EXPID} -eq 3 ] ; then EXPID=$CMIP6_EXPID
+       elif [ ${LDR_EXPID} -eq 2 ] ; then EXPID=${CMIP6_EXPID}_${EXPID} ;
+       fi
+    fi
+
+    check_ldr_settings $DR_EXP_SET $eif
+
+    if [ ${TDR:-0} -eq 1 ]; then
+       echo " ******  Run DR2xml for a general testing"
+       # can use arg -fyear for testing only for year of INIDATE
+       . $INSTALLER_DIR/run_dr2xml
+       return 0
+    fi
+
+[ PLUGIN_INSTALL ]
+    if [ "$HOMEDR" ] ; then
+        HDR=$RELDIR/home_data_request.txt
+        cat /dev/null > $HDR
+        for h in $(ls $HOMEDR); do
+            if [ ! -r $h ] ; then
+                echo "Each entry in HOMEDR must be a readable file for a 'Home Data Request' ; check $h"
+                err=1
+            else
+                cat $h >> $HDR
+            fi
+        done
+    fi
+
+    cp $DR_EXP_SET $RELDIR/dr_experiment_settings.py
+    cp $DR_LAB_SET $RELDIR/dr_laboratory_settings.py
+    chmod u+w $RELDIR/dr_experiment_settings.py $RELDIR/dr_laboratory_settings.py
+
+    PUTFOREIGN "dr_experiment_settings.py" "$RELDIR" "$EXPARCHDIR" "$ARCHIVE" "${putfiles}" "dr_experiment_settings.py" "${asyncput_install_dir}"
+    PUTFOREIGN "dr_laboratory_settings.py" "$RELDIR" "$EXPARCHDIR" "$ARCHIVE" "${putfiles}" "dr_laboratory_settings.py" "${asyncput_install_dir}"
+
+    R=$(grep "realization_index" $DR_EXP_SET | sed -r -e 's/^.*: *([0-9]*).*$/\1/' )
+    #big_brother_cmip6 "$eif" $R
+
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+        DR2XML="$DR2XML"
+        DO_DR2XML=$DO_DR2XML
+        HDR=$HDR
+        PATH_EXTRA_TABLES=$PATH_EXTRA_TABLES
+        NCTIME=$NCTIME
+        NCTIME_EXCLUDED_FILES=${NCTIME_EXCLUDED_FILES}
+	EOF
+
+
+
+[ PLUGIN_COMPUTE_BEFORE ]
+  if  [ $MONTH -eq 01 -o $RUNDATE -eq $RESDATE ] ; then
+    if [ $DO_DR2XML -ne 0 ]; then 
+      rm -f dr2xml*xml
+      out=$DIR_LISTING/$RESDATE/dr2xml_$YEAR.out
+      echo "Output of dr2xml lies at $out"
+      DRBEGIN=$(date +%s)
+      ACTUAL_END_DATE=$JENDDATE
+      [ ${LIOXSAFE:-0} -eq 0 ] && ACTUAL_END_DATE=$( date -d "${REAL_END_DATE:-$ENDDATE} + 1day" '+%Y%m%d' )
+      eval $DR2XML $EXPID $RELDIR/dr_laboratory_settings.py $RELDIR/dr_experiment_settings.py $YEAR \
+          $ACTUAL_END_DATE $IOXOUTDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
+           { ERROR_CAUSE=" dr2xml - see $out" ; cat $out ; ERROR; }
+      NCTIME_EXCLUDED_FILES="$PWD/dr2xml_list_perso_and_dev_file_names"
+      [[ -f $NCTIME_EXCLUDED_FILES ]] || NCTIME_EXCLUDED_FILES=""
+      export NCTIME_EXCLUDED_FILES
+      PREPARE_EXCLUDED_FILES="$PWD/dr2xml_list_perso_and_dev_file_names"
+      [[ -f $PREPARE_EXCLUDED_FILES ]] || PREPARE_EXCLUDED_FILES=""
+      export PREPARE_EXCLUDED_FILES
+      DREND=$(date +%s)
+      DRSUM=$(( 10#$DREND - 10#$DRBEGIN ))
+      cat $out
+      list_dr2xml=""
+      for x in $(ls dr2xml*xml) ; do
+         cp $x $DIR_LISTING/$RESDATE/${x/.xml/_${YEAR}.xml};
+         cp $x $RELDIR/last_$x
+         list_dr2xml+=" $x"
+      done
+    else
+     for f in $(cd $RELDIR; ls last_dr2xml*xml) ; do cp $RELDIR/$f ./${f/last_/} ; done
+    fi
+  else
+      for x in ${list_dr2xml} ; do
+         cp $DIR_LISTING/$RESDATE/${x/.xml/_${YEAR}.xml} $x;
+      done
+  fi
+

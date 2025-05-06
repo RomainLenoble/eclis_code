@@ -130,7 +130,7 @@ FTOCE_NUDLBC=${FTOCE_NUDLBC:-$FTEXP/oce_nudlbc_data}
 if [ -z "$OCE_NUDLBC_VARS" ] ; then
     echo "In nudged or regional runs OCE_NUDLBC_VARS should quote" >> $$.diag
     echo "   some fields (among SOS TOS SO TO SSH) " >> $$.diag
-    err=1
+    exit 1
 fi
 # Should check that at least the first nudging data files do exist ...
 
@@ -157,15 +157,15 @@ EOF
 
   mkdir -p ${FTOCE_NUDLBC}
 
-  YEARS=$YEAR ; SUFFIX=$YEAR
+  YEARS=$INYEAR ; SUFFIX=$INYEAR
   if [ $OCE_NUDLBC_ANNUAL -eq 0 ] ; then
       # Get only one combined datafile, with nearby month
-      [ $MONTH -eq 01 ] && SUFFIX=dec$PREVYEAR
-      [ $MONTH -eq 12 ] && SUFFIX=jan$NEXTYEAR
+      [ $INMONTH -eq 01 ] && SUFFIX=dec$PREVINYEAR
+      [ $INMONTH -eq 12 ] && SUFFIX=jan$NEXTINYEAR
   else
       # Need yearly datafiles, possibly for two years
-      [ $MONTH -eq 01 ] && YEARS=$YEARS" "$PREVYEAR
-      [ $MONTH -eq 12 ] && YEARS=$YEARS" "$NEXTYEAR
+      [ $INMONTH -eq 01 ] && YEARS=$YEARS" "$PREVINYEAR
+      [ $INMONTH -eq 12 ] && YEARS=$YEARS" "$NEXTINYEAR
   fi
   # Request fetch of oce nudging data for the current YEAR_MONTH, and nearby 
   # one if needed, but only once per file (based on Suffix)
@@ -173,9 +173,9 @@ EOF
       for VAR in $OCE_NUDLBC_VARS
       do
 	  eval NAME=\$OCE_NUDLBC_${VAR}GEN
-	  V=$(SUBM $NAME YYY1 $y YYY2 $SUFFIX MM $MONTH)
+	  V=$(SUBM $NAME YYY1 $y YYY2 $SUFFIX MM $INMONTH)
 	  if [[ ! "$OCE_NUDLBC_G_FETCHED" == *$V* ]] ; then 
-	      RECUPD $V ${FTOCE_NUDLBC} ftres
+	      RECUP $V ${FTOCE_NUDLBC} ftres
 	      OCE_NUDLBC_G_FETCHED=$OCE_NUDLBC_G_FETCHED" "$V
 	  fi
       done

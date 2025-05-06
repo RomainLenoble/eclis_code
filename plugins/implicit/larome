@@ -1,0 +1,119 @@
+[ PLUGIN_PREINSTALL ]
+
+    [ $DATSFXRESARO ] && [ ! -x ${DATSFXRESARO:-none} ] && echo "DATSFXRESARO must provide an executable binary for updating date in Surfex restart"&& exit 1
+    [ "$UPDCLISFXARO" ] && [ ! -x $UPDCLISFXARO ] && \
+	    echo "UPDCLISFXARO variable ($UPDCLISFXARO) must be set to a valid executable for updating forcings" && exit 1
+    UPDCLISFXIN=${UPDCLISFXIN:-SURFIN.fa}
+    [ ! -x "$UPDNAMARO" ] && echo "UPDNAMARO script $UPDNAMARO must be executable" && exit 1
+    # Arome defaults ; cannot use the syntax with defaults if non specified before since they are specified before by defaults in llsm plugin
+    SFXRESIN=ICMSH0123INIT.sfx
+    SFXPGDRESIN=Const.Clim.sfx
+    SFXPGDRESGEN=Const.Clim.sfx.gz
+# unspecify defaults latm variables to avoid confusion
+    UPDNAMARP=""
+    UPDCLISFX=""
+    DATSFXRES=""
+    
+
+
+[ PLUGIN_INSTALL ]
+
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	DATSFXRESARO=$DATSFXRESARO
+	UPDCLISFXARO=$UPDCLISFXARO
+	UPDCLISFXAROIN=${UPDCLISFXAROIN:-SURFIN.fa}
+	UPDNAMARO=$UPDNAMARO
+	NCMIP=${NCMIP:-6}
+        NSCEN=${NSCEN:-3}
+	EOF
+
+
+[ PLUGIN_COMPUTE_BEFORE ]
+  if [ $RESDATE -eq $INIDATE -a -n "$DATSFXRESARO" ] ; then
+     Restart=${RESTART}/SFX/$( SUBS $SFXRESGEN _DDDD_ ${RESDATE})
+     Restart=${Restart/.gz/}
+     ${DATSFXRESARO} fadate --get  --fa-file $Restart > stdo_datres_sfx.lst 2>&1
+     ${DATSFXRESARO} fadate --fa-file $Restart --set $YEAR $MONTH $DAY 0 0 1 0 0 10 0 0 >> stdo_datres_sfx.lst 2>&1
+  fi
+ 
+  if [ -n "$UPDCLISFXARO" ] ; then
+    pgd=${RESTART}/SFXPGD/$( SUBS $SFXPGDRESGEN _DDDD_ ${RESDATE})
+    pgd=${pgd/.gz/}
+    ln -s $pgd $UPDCLISFXAROIN
+    ${UPDCLISFXARO}  >stdo_updclisfx.lst 2>&1 || \
+    { echo ERROR ; cp stdo_updclisfx.lst $RELDIR/last_stdo_updclisfx.lst ; $LS -l ; ERROR ; 
+    exit 1
+    }
+    /bin/rm $UPDCLISFXAROIN
+  fi
+
+  if [ -n "$UPDNAMARO" ] ; then
+    YYEFF=$(YEAR_EFF $YEAR $YEAR_GHG)
+    [ $NCMIP == 6 ] && [ $NSCEN == 1 ] && FORGHG=${FORGHG}/CMIP6_GHG_SSP126_MF.dat
+    [ $NCMIP == 6 ] && [ $NSCEN == 2 ] && FORGHG=${FORGHG}/CMIP6_GHG_SSP245_MF.dat
+    [ $NCMIP == 6 ] && [ $NSCEN == 3 ] && FORGHG=${FORGHG}/CMIP6_GHG_SSP370_MF.dat
+    [ $NCMIP == 6 ] && [ $NSCEN == 4 ] && FORGHG=${FORGHG}/CMIP6_GHG_SSP585_MF.dat
+    # at this stage the nameliste is read and NSTEP_ATM (among others) is defined and used later to get the last restart name
+    $UPDNAMARO ${ATMNAM} $YEAR $MONTH $DAY $HOUR $NDAY \
+            $NPROC_ARP $WRITE_RESTART defvars "$FORGHG" $YYEFF $LCPL "$NHH" $LLSMIOS $LATMIOS $NCMIP $NSCEN || ERROR
+    . ./defvars
+  fi
+
+
+# content of the original pluigin ~alias/SAVE/TO_KEEP/param/plugins/mpi_launch.arome.sh
+[ PLUGIN_COMPUTE_EARLY_INIT ]
+
+mpi_launch () {
+ulimit -S -s unlimited  # stack
+ulimit -S -d unlimited  # data area
+ulimit -S -m unlimited  # memory
+ulimit -S -c 2000
+ulimit -S -n unlimited  # memory
+ulimit -S -q unlimited  # memory
+
+source /usr/share/Modules/init/ksh
+module purge
+
+# Specific environment variables :
+# ------------------------------
+
+export OMP_STACKSIZE=4G
+export KMP_STACKSIZE=4G
+export KMP_MONITOR_STACKSIZE=4G
+
+ulimit -s unlimited
+
+# Software default environment variables :
+# --------------------------------------
+export DR_HOOK=1
+export DR_HOOK_IGNORE_SIGNALS=-1
+export DR_HOOK_SILENT=1
+export DR_HOOK_SHOW_PROCESS_OPTIONS=0
+export DR_HOOK_NOT_MPI=0
+export MPL_MBX_SIZE=$MBX_SIZE
+export EC_PROFILE_HEAP=0
+export EC_PROFILE_MEM=0
+export EC_MPI_ATEXIT=0
+export EC_MEMINFO=0
+export OPENBLAS_NUM_THREADS=1
+export MKL_CBWR="AUTO,STRICT"
+export MKL_NUM_THREADS=1
+export MKL_DEBUG_CPU_TYPE=5
+export ECCODES_SAMPLES_PATH=/opt/softs/libraries/ICC_2018.5.274/eccodes-2.17.0/share/eccodes/ifs_samples/grib1
+export ECCODES_DEFINITION_PATH=/opt/softs/libraries/ICC_2018.5.274/eccodes-2.17.0/share/eccodes/definitions
+
+set -vx
+export NNODES=$SLURM_JOB_NUM_NODES
+# Number of MPI tasks per node:
+export MPITASKS_PER_NODE=$((SLURM_NTASKS/SLURM_JOB_NUM_NODES))
+# Number of OPEN-MP threads per MPI task :
+export OMP_NUM_THREADS=$((SLURM_CPUS_ON_NODE/MPITASKS_PER_NODE))
+# Total number of MPI tasks:
+export MPI_TASKS=$SLURM_NTASKS
+
+echo " RTTOV_COEFDIR=" $RTTOV_COEFDIR
+ln -s Const.Clim const.clim.000
+
+/opt/softs/mpiauto/mpiauto -np $MPI_TASKS -nnp $MPITASKS_PER_NODE -- ./arpege </dev/null  > run_stdout 2> run_stderr
+
+}

@@ -1,0 +1,45 @@
+INRUNDATE=$RUNDATE
+INJENDDATE=$NEXTRUNDATE
+
+AT_END=0
+CRASHED=0
+INNMONTH=0
+# Need to test AT_END in case the model has crashed before JENDDATE to stop the loop before?
+while [ $INRUNDATE -lt $INJENDDATE -a $CRASHED -eq 0 ] ; do
+  INYEAR=$(  date -d "$INRUNDATE" "+%Y" )
+  INMONTH=$( date -d "$INRUNDATE" "+%m" )
+  INDAY=$(   date -d "$INRUNDATE" "+%d" )
+  INHOUR=$(  date -d "$INRUNDATE" "+%H" )
+  INMIN=$(   date -d "$INRUNDATE" "+%M" )
+  INYYMMDATE=${INYEAR}${INMONTH}
+  INNMONTH=$(( INNMONTH + 1 )) # count the number of months in the internal loop
+  
+  # NEXTRUNDATE is the initial date for the next run ex 19800101
+  # DATEF is the day before 19791231
+  # inconsistency in naming convention -> changed but old names remain until everything is checked
+  INNEXTRUNDATE=$(  date -d "${INYEAR}${INMONTH}01 + 1month" '+%Y%m%d' )
+  [ ${INNEXTRUNDATE} -gt ${ENDDATE_1} ] && INNEXTRUNDATE=${ENDDATE_1}
+  INNEXTYEAR=$(  date -d "$INNEXTRUNDATE" '+%Y' )
+  INNEXTMONTH=$( date -d "$INNEXTRUNDATE" '+%m' )
+  INNEXTDAY=$(   date -d "$INNEXTRUNDATE" '+%d' )
+  [ $INNEXTRUNDATE -eq ${ENDDATE_1} ] && AT_END=1
+  # inconsistency in naming convention -> changed but old names remain until everything is checked, following lines to be removed until ## END
+  INNEXTRUNDATE=$INNEXTRUNDATE
+  INNEXTYEAR=$INNEXTYEAR
+  INNEXTMONTH=$INNEXTMONTH
+  INNEXTDAY=$INNEXTDAY
+  ##END
+  INPREVMONTH=$( date -d "${INYEAR}${INMONTH}01 - 1month" '+%m' )   
+  INPREVYEAR=$(  date -d "${INYEAR}${INMONTH}01 - 1month" '+%Y' )
+  # MONTHP1 is the next month , YEARP1 is its year. Values will differ
+  # from NEXTMONTH and NEXTYEAR at job end , if the job does not cover a full month ! 
+  INMONTHP1=$( date -d "${INYEAR}${INMONTH}01 + 1month" '+%m' )
+  INYEARP1=$(  date -d "${INYEAR}${INMONTH}01 + 1month" '+%Y' )
+  INMONTHP2=$( date -d "${INYEAR}${INMONTH}01 + 2month" '+%m' )
+  INYEARP2=$(  date -d "${INYEAR}${INMONTH}01 + 2month" '+%Y' )
+
+  if [ $AT_END -eq 0 ] ; then
+     INNDAY=$( NBDAY_MONTH $INYEAR $INMONTH $INDAY $LEAP)
+  else
+     INNDAY=$((10#$ENDDAY - 10#$INDAY + 1))
+  fi

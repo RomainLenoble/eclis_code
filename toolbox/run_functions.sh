@@ -16,49 +16,29 @@
 #
 
 
-# ===============================================================
-# -- To retrieve non local files from $ARCHIVE
-#  Test before if the file is not already on the local file system
-#  Also test if it exists as an un-compressed file (i.e. discarding .gz at end of filename)
-#
-  RECUP () {
-# ===== RECUP basename target_dir source_dir command_file [new_basename]
-   if [ $# -gt 4 ] ; then
-     filenew=$5
-   else
-     filenew=$1
-   fi
-   file_archive=$1
-   path_local=$2
-   path_archive=$3
-   file_get=$4
-   path_local=$(echo ${path_local} | sed s/'^\~\/'/"\~${USER}\/"/g)
-
-   if [ ! -s ${path_local}/$filenew -a ! -s ${path_local}/${filenew/.gz/} ] ; then
-     mkdir -p $(dirname ${path_local}/$filenew)
-     echo ${path_archive}/${file_archive} ${path_local}/$filenew >> ${file_get}
-   fi ; 
-}
-# ===============================================================
-# -- To retrieve non local files from $ARCHIVE
-#
   GETFOREIGN () {
 # ===== GETFOREIGN basename source_dir altsource_dir target_dir command_file [new_basename]
+   #set +vx 
    file_archive=$1
    file_local=$2
    archive_server=$3
    file_get=$4
    case ${archive_server} in
-       local|`uname -n`) echo "Could not find the file ${file_archive} on the current server" ; export err=1 ;;
+       local|`uname -n`|${HPC_NAME}) echo "Could not find the file ${file_archive} on the current server" ; export err=1 ;;
        $ARCHIVE|hendrix|hendrix.meteo.fr) echo ${file_archive} ${file_local} >> ${file_get} ;;
-       login0|login|nemo1|nemo2) scp "${archive_server}:${file_archive}" ${file_local} ;;
+       login0|login|nemo1|nemo2|taranis|belenos) scp "${archive_server}:${file_archive}" ${file_local} ; 
+                   # the following test is not necessary at running stage but it is at install stage
+                   [ $? -eq 1 ] &&  echo "File ${archive_server}:${file_archive} not found" && return 1 
+        ;;
        *) ${RCP:-rcp} "${archive_server}:${file_archive}" ${file_local} ;;
    esac
+   return 0
 }
 # ===============================================================
 # -- To send local files to $ARCHIVE
 #
   PUTFOREIGN () {
+   (set +vx 
 # ===== PUTFOREIGN basename source_dir altsource_dir target_dir command_file [new_basename]
    file_local_basename=$1
    file_local_path=${2}
@@ -78,81 +58,69 @@
       [ ! -d ${tmp_dir} ] && mkdir -p ${tmp_dir}
       tmp_file_local=${tmp_dir}/${file_local_basename}
       case ${archive_server} in
-         local|`uname -n`) cp ${tmp_file_local} ${file_archive} ;;
+         local|`uname -n`|${HPC_NAME}) cp ${tmp_file_local} ${file_archive} ;;
          $ARCHIVE|cougar|hendrix|hendrix.meteo.fr) cp ${file_local} ${tmp_file_local} ; echo "${tmp_file_local} ${file_archive}" >> ${file_get} ;;
          login0|login|nemo1|nemo2) scp ${tmp_file_local} "${archive_server}:${file_archive}" ;;
          *) ${RCP:-rcp} ${file_local} "${archive_server}:${file_archive}" ;;
       esac
    else
       case ${archive_server} in
-         local|`uname -n`) cp ${file_local} ${file_archive} ;;
+         local|`uname -n`|${HPC_NAME}) cp ${file_local} ${file_archive} ;;
          $ARCHIVE|cougar|hendrix|hendrix.meteo.fr) echo "${file_local} ${file_archive}" >> ${file_get} ;;
          login0|login|nemo1|nemo2) scp ${file_local} "${archive_server}:${file_archive}" ;;
          *) ${RCP:-rcp} ${file_local} "${archive_server}:${file_archive}" ;;
       esac
    fi
+   )
 }
 #
 # ===============================================================
 # -- To retrieve non local files from $ARCHIVE
 #  Test before if the file is not already on the local file system
 #  Also test if it exists as an un-compressed file (i.e. discarding .gz at end of filename)
-#
-  RECUPALT () {
-# ===== RECUPALT basename source_dir altsource_dir target_dir command_file archive_server [new_basename]
-   file_archive=$1
-   path_archive=$2
-   path_ref_dir=${3:-"/foo"}
-   path_local=$4
-   file_get=$5
-   archive_server=$6
-   filenew=${7:-${file_archive}}
-   action=${8:-"ln -sf"}
+#  By default file name is not changed between archive and local directory
+  RECUP () {
+   filename=$1
+   local_path=$2
+   file_cmd_ftserv=$3
+   target_file=${4:-"_unchanged_"}
+   action=${5:-"ln -sf"}
    action_alt="cp -f"
 
-   path_local=$(echo ${path_local} | sed s/'^\~\/'/"\~${USER}\/"/g)
-   path_ref_dir=$(echo ${path_ref_dir} | sed s/'^\~\/'/"\~${USER}\/"/g)
-   real_cache=true
-   [[ $path_ref_dir == $path_local ]] && real_cache=false
-
-   path_local_filenew=$(eval realpath -m ${path_local}/$filenew)
-   path_ref_dir_filenew=$(eval realpath -m ${path_ref_dir}/$filenew)
-   path_ref_dir_filearch=$(eval realpath -m ${path_ref_dir}/${file_archive})
-   path_archive_filearch=$(eval realpath -m ${path_archive}/${file_archive}) #ca fait l'hypothese que archive peut etre local?
-
-   if [[ ! -s "${path_local_filenew}" && ! -s "${path_local_filenew/.gz/}" ]] ; then
-     if [[ -s "${path_ref_dir_filenew}" ]] ; then
-       ${action} "${path_ref_dir_filenew}" "${path_local_filenew}" || ${action_alt} "${path_ref_dir_filenew}" "${path_local_filenew}"
-     else
-       if [[ -s "${path_ref_dir_filenew/.gz/}" ]] ; then
-         ${action} "${path_ref_dir_filenew/.gz/}" "${path_local_filenew/.gz/}" || ${action_alt} "${path_ref_dir_filenew/.gz/}" "${path_local_filenew/.gz/}"
-       else
-         if [[ -s "${path_ref_dir_filearch}" ]] ; then
-           ${action} "${path_ref_dir_filearch}" "${path_local_filenew}" || ${action_alt} "${path_ref_dir_filearch}" "${path_local_filenew}"
-         else
-           if [[ -s "${path_ref_dir_filearch/.gz/}" ]] ; then
-             ${action} "${path_ref_dir_filearch/.gz/}" "${path_local_filenew/.gz/}" || ${action_alt} "${path_ref_dir_filearch/.gz/}" "${path_local_filenew/.gz/}"
-           else
-# teste d'abord si archive server est l'archive distante, si c'est le cas, prepare un get du fichier 
-#     sinon, on peut arriver a ce que le fichier soit trouve sur la machine locale meme si l'utilisateur a specifie une machine distante = source d'erreurs
-             if [[ "$ARCHIVE" == "${archive_server}"* ]] ; then
-                # a des fins de documenttation, si on va chercher sur la machine distante et que l'utilisateur a indique un "vrai" cache 
-                # on met un message pour que l'utilisateur sache que le fichier a du etre repris sur la machine distante
-                [ $real_cache == true ] && echo "$path_ref_dir_filenew and/or $path_ref_dir_filearch" 
-                GETFOREIGN "${path_archive}/${file_archive}" "${path_local_filenew}" "${archive_server}" "${file_get}"
-             else
-               if [[ -s "${path_archive_filearch}" ]] ; then
-                 ${action} "${path_archive_filearch}" "${path_local_filenew}" || ${action_alt} "${path_archive_filearch}" "${path_local_filenew}"
-               else
-                 if [[ -s "${path_archive_filearch/.gz/}" ]] ; then
-                   ${action} "${path_archive_filearch/.gz/}" "${path_local_filenew/.gz/}" || ${action_alt} "${path_archive_filearch/.gz/}" "${path_local_filenew/.gz/}"
-                 fi
-               fi
-             fi
-           fi
+   archive_server=${filename%%:*}
+   [[ "$archive_server" == ${filename} ]] && archive_server=${HPC_NAME}
+   fname=${filename#*:}
+   path_on_archive=$(dirname $fname)
+   archive_filename=$(basename $fname)
+   [[ "${target_file}"  == _unchanged_ ]] && target_file=${archive_filename}
+   
+   
+   path_target_file=$(eval realpath -m ${local_path}/${target_file})
+   # teste d'abord si le fichier n'est pas déjà present
+   if [ ! -s "${path_target_file}" -a ! -s "${path_target_file/.gz/}" ] ; then
+      # si non present et que la source est locale alors on fait plus de tests sur la presence effective
+      if [[ "${archive_server}" == ${HPC_NAME} ]] ; then
+         eval path_origin_local=$fname # to avoid pb if ~ is used in the name
+         # teste s'il est présent avec le nom entier ou sans compression sur le répertoire "d'archive" (qui est local)
+         if [ ! -s "${path_origin_local}" -a ! -s "${path_origin_local/.gz/}" ] ; then
+            # il n y est pas on renvoie donc un message clair et une erreur
+            if [[  "${path_origin_local}" == ${path_origin_local/.gz/} ]] ; then
+               echo "Could not find ${path_origin_local} on "${archive_server}  && return 1
+            else
+               echo "Could not find ${path_origin_local} nor "${path_origin_local/.gz/}" on "${archive_server} && return 1
+            fi
+            exit 0  # error code to be adapted
+         else  # it is on the local machine, make a link or a copy
+            # if not present in compressed form then take the uncompressed form 
+            [ ! -s "${path_origin_local}" ] &&  path_origin_local=${path_origin_local/.gz/}
+            set -v
+            ${action} "${path_origin_local}" "${path_target_file}" || ${action_alt} "${path_origin_local}" "${path_target_file}"
+            set +v
          fi
-       fi
-     fi
+      else # the file is not local either on ARCHIVE or another machine to be reached by another protocol
+         GETFOREIGN "${path_on_archive}/${archive_filename}" "${path_target_file}" "${archive_server}" "${file_cmd_ftserv}"
+         return $?
+      fi
    fi
 }
 # ===============================================================
@@ -160,51 +128,36 @@
 # ======
   # given that FNAME can now be machine:patt:cache_dir
   # provides only the file_name with directory removed
+   (set +vx 
   NAME=$1
   FOLLOW=${NAME#*"?"}
   FPATH=${FOLLOW#*:}
   FILENAME=$(basename $FPATH)
   echo $FILENAME
+   )
    }
 
 # ===============================================================
   RECUPFORCING () {
-#   forcing name syntax : FNAME=${FCACHE}?${FMACHINE}:${FDIRNAME}/$FFILENAME_PATT
+#   forcing name syntax : FNAME=${FMACHINE}:${FDIRNAME}/$FFILENAME_PATT
 #          in this syntax only ${FDIRNAME}/$FFILENAME_PATT is mandatory
 #          by default FMACHINE is the local machine and ${FCACHE} is not searched for
 # ======
+   ( #set +vx
    FNAME=$1
    FORFTEXP=$2
    ACTUAL_YEAR=$3
    ACTUAL_MONTH=$4
    FYEAR=$5
    file_get=$6
-   real_cache=true
    if [[ ! -z "$FNAME" ]] ; then
-       FCACHE=${FNAME%%"?"*}
-       if [ "$FNAME" == "$FCACHE" ] ; then
-          FCACHE=${FORFTEXP}
-          real_cache=false
-       fi
-       FOLLOW=${FNAME#*"?"}
-       FMACHINE=${FOLLOW%%:*}
-       [ "$FMACHINE" == "${FOLLOW}" ] && FMACHINE=$(uname -n) # par defaut les forcages sont sur la machine locale
-       FPATH=${FOLLOW#*:}
-       FDIRNAME=$(dirname $FPATH)
-       FFILENAME_PATT=$(basename $FPATH)
-       FFILENAME=$( FORCING "${FFILENAME_PATT}" "${ACTUAL_YEAR}" "${ACTUAL_MONTH}" "${FYEAR}" )
+       FNAME_PATT=${FNAME#*"?"}
+       TARGETFILE=$( FORCING "${FNAME_PATT}" "${ACTUAL_YEAR}" "${ACTUAL_MONTH}" "${FYEAR}" )
        mkdir -p ${FORFTEXP} || echo "Warning can not write on $FORFTEXP"
-       if [ $real_cache == true ] ; then
-          [ -f ${file_get} ] && lcount=$(wc -l  ${file_get} | awk '{print $1}' ) || lcount=0
-       fi
-       RECUPALT "$FFILENAME" "$FDIRNAME" "$FCACHE" "$FORFTEXP" "${file_get}" $FMACHINE
-       if [ $real_cache == true ] ; then
-          [ -f ${file_get} ] && lcount_after=$(wc -l  ${file_get} | awk '{print $1}' ) || lcount_after=0
-          if [ ${lcount_after} -gt ${lcount} ] ; then
-                  echo "$FFILENAME not available on $FCACHE, it has been retrieved from $FMACHINE:$FDIRNAME\n"
-          fi
-       fi
+       RECUP "$TARGETFILE" "$FORFTEXP" "${file_get}" 
+       return $?
    fi
+   )
    }
 # ===============================================================
   RECUPNAMELIST () {
@@ -212,21 +165,20 @@
 #          in this syntax ${NMACHINE} is optional
 #          by default NMACHINE is the local machine
 # ======
+   ( set +vx
    NNAME=$1
    NAMELIST_MODEL_FILENAME=$2
    NAMELIST_DIRNAME=$3
    file_get=$4
    if [[ ! -z "$NNAME" ]] ; then
-      NMACHINE=${NNAME%%:*}
-      [ "$NMACHINE" == "${NNAME}" ] && NMACHINE=$(uname -n) # par defaut les forcages sont sur la machine locale
-      NPATH=${NNAME#*:}
-      NDIRNAME=$(dirname $NPATH)
-      NFILENAME=$(basename $NPATH)
-      RECUPALT "$NFILENAME" "$NDIRNAME" "$NAMELIST_DIRNAME" "${NAMELIST_DIRNAME}" "${file_get}" "${NMACHINE}" "$NAMELIST_MODEL_FILENAME" "cp"
+      RECUP "$NNAME" "$NAMELIST_DIRNAME" "${file_get}" "$NAMELIST_MODEL_FILENAME" "cp -f"
+      err=$?
       if [[ -s "$NAMELIST_DIRNAME/$NAMELIST_MODEL_FILENAME" ]] ; then
         chmod u+w $NAMELIST_DIRNAME/$NAMELIST_MODEL_FILENAME
       fi
+      return $err
    fi
+   )
    }
 # ===============================================================
   RECUPRESTART () {
@@ -236,54 +188,29 @@
 #          RCACHE can be a directory or a full filename
 #     
 # ======
+  ( set +vx
+
    RNAME=$1
    RFTDIR=$2
    RESTART_MODEL_NAME=$3
    file_get=$4
    substring=${5:-"_NUMPROC"}
-   nmax=${6:-"_1"}
+   nmax=${6:-"1"}
    ndigit=${7:-4}
-   real_cache=True
    if [[ ! -z "$RNAME" ]] ; then
-       RCACHE=${RNAME%%"?"*}
-       FOLLOW=${RNAME#*"?"}
-       RMACHINE=${FOLLOW%%:*}
-       [ "$RMACHINE" == "${FOLLOW}" ] && RMACHINE=$(uname -n) # par defaut les restarts sont sur la machine locale
-       RPATH=${FOLLOW#*:}
-       RDIRNAME=$(dirname $RPATH)
-       RFILENAME=$(basename $RPATH)
-       if [ "$RNAME" == "$RCACHE" ] ; then
-          real_cache=False
-          RCACHE=$RFTDIR 
-       fi
-       mkdir -p $RFTDIR || echo "Warning can not write on $RFTDIR"
-       if [ $real_cache == "True" ] ; then
-          [ -f ${file_get} ] && lcount=$(wc -l  ${file_get} | awk '{print $1}' ) || lcount=0
-       fi
-       if [[ $1 != *.tar ]] ; then
-          RECUPALT "${RFILENAME}" "$RDIRNAME" "${RCACHE}" "${RFTDIR}" "${file_get}" "${RMACHINE}" "$RESTART_MODEL_NAME" "cp"
+       RFILENAME=${RNAME#*"?"}
+       mkdir -p ${RFTDIR}
+       if [ "${1##*.}" == "tar" ] ; then
+          RECUPTAR "${RFILENAME}" "${RFTDIR}" "${file_get}" "${substring}" "${nmax}" "$RESTART_MODEL_NAME" "cp" "${ndigit}"
+          err=$?
        else
-          RECUPALTTAR "${RFILENAME}" "$RDIRNAME" "${RCACHE}" "${RFTDIR}" "${file_get}" "${RMACHINE}" "$RESTART_MODEL_NAME" "cp" "${substring}" "${nmax}" "${ndigit}"
+          RECUP "${RFILENAME}" "${RFTDIR}" "${file_get}" "$RESTART_MODEL_NAME" "cp"
+          err=$?
        fi
-       if [ $real_cache == "True" ] ; then
-          [ -f ${file_get} ] && lcount_after=$(wc -l  ${file_get} | awk '{print $1}' ) || lcount_after=0
-          if [ ${lcount_after} -gt ${lcount} ] ; then
-                  echo "$RFILENAME not available on $RCACHE, it has been retrieved from $RMACHINE:$RDIRNAME\n"
-          fi
-       fi
+       return $err
    fi
+  )
   }
-# ===============================================================
-# --  As TOPUT but indicate directly the complete path of the archive file
-#
-  RECUPD () {
-# ======
-   filearch=$1
-   dirarch=$( dirname $filearch )
-   filenamearch=$( basename $filearch )
-   RECUPALT "$filenamearch" "$dirarch" "" "$2" "$3" "$ARCHIVE" "$4" "cp -f"
-   }
-#
 # ===============================================================
 # -- To retrieve tar files from $ARCHIVE, that could already exist locally
 # as un-tared or tar. Assume that component file names include a substring (arg#5)
@@ -295,40 +222,52 @@
 # - Also handle the case of tar file with a single sub-file (which does not show arg5 string )
 # - Does not un-tar by itself (see RECUPTAR_END)
 #
-  RECUPALTTAR () {
+  RECUPTAR () {
+   (set +vx 
 # ===== RECUPTAR basename target_dir source_dir command_file pattern nmax [ ndigits ]
-   file_archive=$1
-   path_archive=$2
-   path_ref_dir=$3
-   path_local=$4
-   file_get=$5
-   archive_server=$6
-   filenew=${7:-${file_archive}}
-   action=${8:-"ln -sf"}
-   substring=${9}
-   nmax=${10/_/}
-   ndigit=${11:-4}
-   if [[ $1 != *.tar ]] ; then # Non-tar file, standard case
-       RECUPALT ${file_archive} ${path_archive} ${path_ref_dir} ${path_local} ${file_get} ${archive_server} ${file_new} ${action}
+   filename=$1
+   local_path=$2
+   file_cmd_ftserv=$3
+   substring=${4}
+   nmax=${5}
+   target_file=${6:-"_unchanged_"}
+   action=${7:-"ln -sf"}
+   ndigit=${8:-4}
+
+   
+
+   if [ "${filename##*.}" != "tar" ] ; then # Non-tar file, standard case
+       RECUP ${filename} ${local_path} ${file_cmd_ftserv} ${target_file} ${action}
    else
-       tar_file_archive=$(SUBS ${file_archive} ${substring} "")
+       # repetition du debut de RECUP
+       if [[ "${target_file}"  == _unchanged_ ]] ; then
+         fname=${filename#*:}
+         path_on_archive=$(dirname $fname)
+         archive_filename=$(basename $fname)
+         target_file=${archive_filename}
+       fi
+       origin_tarfile=$(SUBS ${filename} ${substring} "")
+       target_tarfile=$(SUBS ${target_file} ${substring} "")
        typeset i=0
-       typeset missing=0
+       typeset missing=1
        typeset missing_unique=1
-       typeset tarfile=$(SUBS ${filenew} ${substring} "")
-       if [ ! -s $targetdir/$tarfile ] ; then
+       if [ ! -s ${target_tarfile} ] ; then
 	   # check if all component files do exist
+           missing=0
 	   while [ $i -lt $nmax -a $missing -eq 0 ] ; do
-	       [ ! -s ${path_local}/$(SUBM $(basename ${file_archive}) $substring "_"$(printf "%0${ndigit}d" $((10#$i))) "\.tar\$" "" ) ] && \
+	       [ ! -s ${local_path}/$(SUBM $(basename ${target_tarfile}) $substring "_"$(printf "%0${ndigit}d" $((10#$i))) "\.tar\$" "" ) ] && \
 		   missing=1
 	       i=$(( 10#$i + 1 ))
 	   done
 	   # Check also for the case of a single file in the tar file
-	   [ -s ${path_local}/$(SUBM $(basename ${file_archive}) $substring "" "\.tar\$" "" ) ] && missing_unique=0
-	   [ $missing -eq 1 ] && [ $missing_unique -eq 1 ] && RECUPALT "${tar_file_archive}" "${path_archive}" "${path_ref_dir}" "${path_local}" "${file_get}" "${archive_server}" "${tarfile}" "${action}"
+	   [ -s ${local_path}/$(SUBM $(basename ${origin_tarfile}) $substring "" "\.tar\$" "" ) ] && missing_unique=0
+       fi
+       if [ $missing_unique -eq 0 ] || [ $missing -eq 1 ] ; then
+          RECUP ${origin_tarfile} ${local_path} ${file_cmd_ftserv} ${target_tarfile} ${action}
        fi
    fi
    return 0
+   )
   }
 #
 # ===============================================================
@@ -342,44 +281,35 @@
 # - Also handle the case of tar file with a single sub-file (which does not show arg5 string )
 # - Does not un-tar by itself (see RECUPTAR_END)
 #
-  RECUPTAR () {
-# ===== RECUPTAR basename target_dir source_dir command_file pattern nmax [ ndigits ]
-   RECUPALTTAR "$1" "$3" "" "$2" "$4" "$ARCHIVE" "" "cp -f" "$5" "$6" "$7"
-   return $?
-  }
 # ===============================================================
 #  After using RECUPTAR, untar the tar file designated by PATTERN 
 #  iff component files are not already available
 #
   RECUPTAR_END () {
+   (set +vx 
 # ===== RECUPTAR_END pattern substring nmax [ ndigits ]
 #
     [[ $1 != *.tar ]] && return # Non-tar file, nothing to do
     typeset pattern=$1
     typeset substring=$2
-    typeset nmax=$3
-    typeset ndigit=${4:-4}
+    typeset ndigit=${3:-4}
     typeset i=0
-    typeset missing=0
     typeset missing_unique=1
     typeset tarfile
 
 #    set +x
-    # check if all component files do exist
-    while [ $i -lt $nmax -a $missing -eq 0 ] ; do 
-	[ ! -s $(SUBM $pattern $substring "_"$(printf "%0${ndigit}d" $((10#$i))) "\.tar\$" "" ) ] && missing=1
-	i=$(( 10#$i + 1 ))
-    done
+    # check if all component files do exist - test suppressed need to know in advance the number of pieces which is difficult to generalize for the seaice if we rely on NPROC8COMP
     # Check also for the case of a single file in the tar file
     [ -s $(SUBM $pattern $substring "" "\.tar\$" "" ) ] && missing_unique=0
 #    set -x
     # Act if needed
-    if [ $missing -eq 1 ] && [ $missing_unique -eq 1 ] ; then 
+    if [ $missing_unique -eq 1 ] ; then 
 	tarfile=$(SUBS $pattern $substring "")
 	[ ! -s $tarfile ] && echo "Issue in RECUPTAR_END : $tarfile missing" >&2 && exit 1
 	(cd $(dirname $tarfile) ; tar xf $(basename $tarfile))
     fi
     return 0
+    )
   }
 # ===============================================================
 # -- Retrieve a series of files (commands written in a file)
@@ -400,6 +330,7 @@
 #  The files list is sorted unique, for avoiding redundant retrieval
 #
   EFGETNEW () {
+   (set +vx 
 # =====
    ftget_files=$1
 
@@ -410,12 +341,14 @@
    python3 $ECLIS/toolbox/assemble_and_QC/archive_get.py --files_list=${ftget_files} --expid=$EXPID --ftarchive=${ARCHIVE}
    err=$?
    return $err
+   )
 }
 #
 # ===============================================================
 #  -- TOPUT : To move output files and prepare ftput files
 #
   TOPUT () {
+   (set +vx 
 # ===== TOPUT command file ftdir archive_dir cmd_file [ newname ]
    if [ $# -gt 5 ] ; then
      filenew=$6
@@ -424,7 +357,7 @@
    fi
    if [ $1 != noop ] ; then 
        # Either move or copy the file to $ftdir
-       $1 $2 $3/$filenew
+       $1 ${2/.gz/} $3/${filenew/.gz/} # remove the gz extention, zip will be done later
        echo $3/$filenew $4/$filenew >> $5 ; 
    else
        # Do not move nor copy (applies to files already on ftdir)
@@ -432,6 +365,7 @@
        filenew=$(basename $filenew)
        echo "$(readlink -f $2) $4/$filenew" >> $5
    fi
+   )
 }
 #
 # ===============================================================
@@ -439,6 +373,7 @@
 #
   EFPUT0 () {
 # =====
+   (set +vx 
    if [ -s $1 ] ; then
      set +e
      set -x
@@ -450,18 +385,20 @@
      rm -f $1
 #     set $eset
 #     set $xset
-   fi ; }
+   fi ; )
+   }
 #
 # ===============================================================
 # EFPUT with a check of FTPUT output for aborted transfers, and a loop of trials
 #
   EFPUT () {
 # =====
+   (set +vx 
    if [ -s $1 ] ; then
      typeset filelist=$1
      typeset erase=${2:-no}
      typeset trials=${3:-0}
-     typeset ftput_func=${4:-"FTPUT"}
+     typeset ftput_func=${4:-"ftput"}
      typeset err_func=${5:-"ERROR"}
      typeset maxtrials=3
      typeset log=ftputout.$trials.$$
@@ -476,12 +413,14 @@
      rm -f $log $rest $errs
    fi
    rm -f $filelist
+   )
    }
 #
 # ===============================================================
 # EFPUT_async with a check of FTPUT output for aborted transfers, and a loop of trials
 #
   EFPUT_async () {
+   (set +vx 
 # =====
    if [ -s $1 ] ; then
      filelist=$1
@@ -528,12 +467,14 @@ EOJ_ftput_async
       echo "Asynchroneous put on ${archive_server}: output available in ${job_out} and error in ${job_err}"
       sbatch --output=${job_out} --error=${job_err} $job ${filelist} ${erase} ${maxtrials} ${EXPID:-unknown} ${step} ${archive_server} ${ftserv_user}
    fi
+   )
    }
 #
 # ===============================================================
 # -- RENUMBER : To rename output arpege files 
 #
   RENUMBER () {
+   (set +vx 
 # ========
     if [ $1 -ge 1 ] ; then
        NBFILE=$(( 10#$2 / $1 ))
@@ -546,47 +487,9 @@ EOJ_ftput_async
          IECH=$( printf "%04d" $(( 10#$1 * 10#$IFL )) )
          mv $5+$IECH $6${NBFILECUM}
        done
-    fi ; }
-#
-# ===============================================================
-# -- RENUMBER : To rename output arpege files according to the date
-#    01/2009 : modified to use SUBS
-  REDATEOLD() {
-# ========
-    PATTERN=$1
-    PATTERNOUT=$2
-    STEP_DUR=$3 # length of the time interval between to ouptputs, in the unit
-                # used for numbering the files (usually the model time step)
-    DUR=$4      # total duration for the run, in the same unit
-    NBJOUR=$5   # number of days of the run
-    MIN=${10}
-    HEURE=$9
-    JOUR=$8
-    MOIS=$7
-    ANNEE=$6
-    NBFILE=$(( 10#$DUR / STEP_DUR ))
-    STEP_DUR_MIN=$(( 10#$NBJOUR * 24 * 60 / 10#$NBFILE ))
-    IFL=0
-    until [ $IFL -ge ${NBFILE} ] ; do
-      IFL=$(( 10#$IFL + 1 ))
-      IECH=$( printf "%04d" $(( 10#$STEP_DUR * 10#$IFL )) )
-      MINTOT=$(( 10#$MIN + 10#$STEP_DUR_MIN ))
-      STEP_DUR_HEURE=$(( 10#$MINTOT / 60 ))
-      MIN=$( printf "%02d" $(( 10#$MINTOT - 10#$STEP_DUR_HEURE * 60 )) )
-      HEURETOT=$(( 10#$HEURE + 10#$STEP_DUR_HEURE ))
-      STEP_DUR_JOUR=$(( 10#$HEURETOT / 24 ))
-      HEURE=$( printf "%02d" $(( 10#$HEURETOT - 10#$STEP_DUR_JOUR * 24 )) )
-      JOURTOT=$(( 10#$JOUR + 10#$STEP_DUR_JOUR ))
-      NBJOURMOIS=$(MONTH_LENGTH $ANNEE $MOIS )
-      STEP_DUR_MOIS=$(( 10#$JOURTOT / ( 10#$NBJOURMOIS + 1 ) ))
-      JOUR=$( printf "%02d" $(( 10#$JOURTOT - 10#$STEP_DUR_MOIS * 10#$NBJOURMOIS )) )
-      MOISTOT=$(( 10#$MOIS + 10#$STEP_DUR_MOIS ))
-      STEP_DUR_ANNEE=$(( 10#$MOISTOT / 13 ))
-      MOIS=$( printf "%02d" $(( 10#$MOISTOT - 10#$STEP_DUR_ANNEE * 12 )) )
-      ANNEE=$( printf "%04d" $(( 10#$ANNEE + 10#$STEP_DUR_ANNEE)) )
-      mv $( SUBS $PATTERN +IECH +${IECH} ) $( SUBS ${PATTERNOUT} _DDDD_ $ANNEE$MOIS$JOUR$HEURE$MIN )
-    done ; }
-#
+    fi ;
+   )
+   }
 #
 # ===============================================================
 # -- ON2DATE : Converts an "Arpege output number" for a run starting at a given date
@@ -627,6 +530,7 @@ EOJ_ftput_async
 #    02/2011 : modified to use ON2DATE
   REDATE() {
 # ========
+   (set +vx 
     PATTERN=$1
     PATTERNOUT=$2
     STEP_DUR=$3 # length of the time interval between to ouptputs, in the unit
@@ -649,7 +553,8 @@ EOJ_ftput_async
       IECH=$( printf "$IECH_FORMAT" $(( 10#$STEP_DUR * 10#$IFL )) )
       DATE=$(ON2DATE $IFL $STEP_DUR_MIN $ANNEE $MOIS $JOUR $HEURE $MIN )
       mv $( SUBS $PATTERN $NUMBERPATTERN +${IECH} ) $( SUBS ${PATTERNOUT} _DDDD_ $DATE)
-    done ; }
+    done ; )
+    }
 #
 #
 # ===============================================================
@@ -700,6 +605,7 @@ EOJ_ftput_async
 #  DEL_OLDER : delete in a recursive way files older than NN minutes 
 #            from the specified directory
   DEL_OLDER () {
+   (set +vx 
 # ===========
 set -eu
 REP=$1
@@ -711,7 +617,8 @@ if [ ${REP} != "" ] ; then
     rm $file
   done
   rm delete_files 
-fi ; }
+fi ;)
+ }
 #
 # ===============================================================
 # -- Provide the actual year to use for a forcing
@@ -725,14 +632,14 @@ fi ; }
 #                         ! identical to SCEN but take the nearest decade 
 #         SCYC_YYY1_YYY2  if the forcing evolves cyclically between year YYY1 and YYY2
 #                         ! in that case, environment variable INIDATE is used
-#         SCYC_YYY1_YYY2_YYY3   if the forcing evolves cyclically between year YYY1 and YYY2
-#                         ! as long as actual year < YYY1 and then shows a regular date
-#                         ! increase (returned value = input value) 
+#         SCYP_YYY1_YYY2  ! cycle over the forcing before YYY1; then follow the forcing between year YYY1 and YYY2, 
+#                         ! remain YYY2 after YYY2
 #      or YYY1            if the forcing is constant over the simulation
 # 
 #
   YEAR_EFF () {
 # ========
+   (set +vx 
   YEAR=$(printf %02d $((10#$1)))
   TYPE=$2
   MONTH=${3:-01}
@@ -755,16 +662,19 @@ fi ; }
           if [ $YEAR -ge ${yydeb} -a $YEAR -le ${yyfin} ] ; then
               YYYY=$YEAR
           else YYYY="CLIM" ; fi  ;;
-      "SCYC")
-	  INIYEAR=$(echo $INIDATE | cut -b 1-4)
-          [ $YEAR -lt $INIYEAR ] && YEAR=$INIYEAR
-	  # [ $YEAR -lt $INIYEAR ] && \
-	  #     echo "YEAR_EFF with SCYC doesn't handle YEAR < INIDATE" >&2 && exit 1
+      "SCYP")
 	  CYCLE=$(( 10#$yyfin - 10#$yydeb + 1 ))
-	  yyy3=$( echo $TYPE  | cut -b 16-19 )
-	  if [ -z "$yyy3" -o $YEAR -lt $yydeb ] ; then
-	      YYYY=$(( 10#$yydeb + ( 10#$YEAR - 10#$INIYEAR ) % 10#$CYCLE ))
+	  if [ $YEAR -lt $yydeb ] ; then
+              YYYY=$(( $yyfin  - ( $yydeb - $YEAR - 1 ) % 10#$CYCLE ))
+	  elif [ $YEAR -gt $yyfin ] ; then
+               YYYY=$yyfin
 	  else YYYY=$YEAR ; fi
+	  ;;
+      "SCYC")
+          INIYEAR=$(echo $INIDATE | cut -b 1-4)
+          [ $YEAR -lt $INIYEAR ] && YEAR=$INIYEAR
+          CYCLE=$(( 10#$yyfin - 10#$yydeb + 1 ))
+          YYYY=$(( 10#$yydeb + ( 10#$YEAR - 10#$INIYEAR ) % 10#$CYCLE ))
 	  ;;
       "RAND")
           nbyears=$((yyfin-yydeb+1))
@@ -794,17 +704,20 @@ fi ; }
           
           ;;
   esac
-  echo $YYYY ; }
+  echo $YYYY ; )
+  }
   
 # ===============================================================
 # -- Substitute pattern with newstring in the string name
 #      could be easily done in bash by ${name/$pattern /$newstring}
   SUBS () {
 # =========
+  (
   name=$1
   pattern=$2
   newstring=$3
   echo "$( echo $name | sed -e s/$pattern/$newstring/g )" ;
+  )
   }
   
 # ===============================================================
@@ -812,6 +725,7 @@ fi ; }
 #    e.g $(SUBS a_YYYY_MM YYYY 1980 MM 04)
   SUBM () {
 # =========
+   (set +vx 
   typeset name=$1 ; shift
   typeset pattern=""
   typeset newstring=""
@@ -821,6 +735,7 @@ fi ; }
       name=$(SUBS "$name" "$pattern" "$newstring")
   done
   echo "$name"
+   )
 }
   
 # ===============================================================
@@ -845,20 +760,23 @@ fi ; }
 #      or YYY1            if the forcing is constant over the simulation
   FORCING () {
 # ========
+   (set +vx 
   FILE=$1
   YEAR=$2
   MONTH=$3
   TYPE=$4
   YYYY=$( YEAR_EFF $YEAR $TYPE $MONTH )
   FILOUT=$( NAME $FILE $YYYY $MONTH )
-  echo $FILOUT ; }
+  echo $FILOUT ; )
+  }
 
 # ===============================================================
 forcing_names ()
 { 
+   (set +vx 
 # Computes forcing filename and linkname , from their patterns, the forcing_scenario pattern, 
 # and a year, month and a shift (in months, and less than 12)
-# The shift is interpreted in month even if if the pattern doesn't match $MONTH_PATTERN, 
+# The shift is interpreted in month even if if the pattern doesn t match $MONTH_PATTERN, 
 # Both names are echoed on standard output
 
     typeset filepattern=$1  # e.g. /home/c/cglo/cglo765/COREv2/OONLY/v10_core_yYYYY_oonly.nc
@@ -874,6 +792,7 @@ forcing_names ()
     else 
 	echo $filename ; 
     fi
+   ) 
 }
 
 
@@ -884,6 +803,7 @@ forcing_names ()
 #         = 0  --> 365d/year calendar
 MONTH_LENGTH () {
 # ========
+   (set +vx 
   year=$1
   month=$2
   leap=${3:-1}
@@ -913,19 +833,22 @@ MONTH_LENGTH () {
   else 
      nday=${month_bis[$((10#$month-1))]}
   fi 
-  echo $nday ; } 
+  echo $nday ; )
+  } 
 # ===============================================================
 # -- Number of days in the current monthstarting from day
 #    leap = 1  --> gregorian calendar
 #         = 0  --> 365d/year calendar
 NBDAY_MONTH () {
 # ========
+   (set +vx 
   year=$1
   month=$2
   day=$3
   leap=${4:-1}
   nday=$( MONTH_LENGTH $year $month $leap )
-  echo $((10#$nday  - 10#$day + 1)); }
+  echo $((10#$nday  - 10#$day + 1)); )
+ }
 #
 # ===============================================================
 # -- Change a variable value in the nemo namelist
@@ -1131,6 +1054,7 @@ printf "%04d%02d%02d\n" $YYYY $((10#$MM)) $((10#$DD))
 }
 
 check_forcing_file () {
+# function not called anymore, too dependent on resolution specifications
 # Checks that for FILE_PATTERN arg2, and DATE_SCENARIO arg3, a forcing file exists for DATE
 # arg4 (YYYYMM or YYYYMMDD), and is compatible with GEOMetry
 # arg5. Returns 0 if OK. Otherwise, returns 1 and print a message 
@@ -1259,8 +1183,7 @@ fi
 # -- Either check that Surfex forcing files do exist or erase them
 do_forcing_fields () {
 # =============
-action=$1
-internal_loop=$2 ; shift
+action=$1  ; shift
 fields=$* # e.g. SST, SSS ...
 for field in $fields
 do
@@ -1270,15 +1193,11 @@ do
 	files=""
 	# Build input files 4-plet and test existence
         files=""
-        if [ $internal_loop -eq 1 ] ; then
-             files="${field}_PREC ${field} ${field}_SUIV  ${field}_SUIV2"
-        else
-          i=0
-          while [ $i -lt 14 ] ; do
+        i=0
+        while [ $i -lt $(( $nmonths + 2 )) ] ; do
             files=$files" "${field}_$( printf "%02d" $i)
             i=$(( i + 1 ))
-          done
-        fi
+        done
 	for f in $files ; do 
 	    if [ $action = check ] ; then 
 		if [ ! -f $f ] ; then 

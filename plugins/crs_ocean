@@ -1,0 +1,76 @@
+# -*- mode:shell-script -*-
+#
+[ PLUGIN_PREINSTALL ]
+
+echo " *******************************"
+echo " ****** Ocean Coarsening *******"
+echo " *******************************"
+
+#--------------------------------------------------------
+# Variables which setting by the plugin user is optional 
+#--------------------------------------------------------
+
+CRSNAMREF=${CRSNAMREF}
+CRSNAM=${CRSNAM:-namelist_bgc_cfg}
+
+#-Updating
+UPDNAMCRS=${UPDNAMCRS:-/home/gmgec/mrgi/berthets/param/eclis7/update_namnis.bgc.sh}
+
+# initial condition and boundary files:
+DATA_CRS=${DATA_CRS:-/scratch/work/berthets/pisces/nemo4.2_075_crs}
+
+#- Restart name :
+MBGRESGEN=${CRSRESGEN:-PISCES.rst.trc.P_DDDD__NUMPROC.nc.tar}
+MBGRESIN=${CRSRESIN:-restart_trc_NUMPROC.nc}
+MBGRESOUT=${CRSRESOUT:-PISCES__NNNN__restart_trc_NUMPROC.nc}
+MBG_PROCN_REGEXP=${MBG_PROCN_REGEXP:-$OCE_PROCN_REGEXP}
+
+# Names of output listings produced by models
+CRSLISTOUT=${CRSLISTOUT:-bgc.output}
+LISTINGS+=" $CRSLISTOUT"
+[[ $SAVE_LISTING == all || $SAVE_LISTING == *O* ]] && LISTINGS_SAVED+=" $CRSLISTOUT"
+
+LIST_NAMELIST+=" CRSNAM"
+NPROCS=$(( ${NPROCS:-0} + NPROC_CRS ))
+
+#
+###################################################
+[ PLUGIN_INSTALL ]
+
+#-----------------------------------------------------------
+# What appears in the *.conf concerning plugins components
+#-----------------------------------------------------------
+cat <<EOF >> $RELDIR/$EXPID.conf 
+# Biogeochemical model parameters 
+# Variables used by plugin oce_mbg
+CRSNAM=$CRSNAM
+CRSEXE=$CRSEXE
+DATA_CRS=$DATA_CRS
+CRSLISTOUT="${CRSLISTOUT}"
+# Updating
+UPDNAMCRS=$UPDNAMCRS
+NPROC_CRS=${NPROC_CRS}
+EOF
+
+
+
+
+###################################################
+[ PLUGIN_COMPUTE_BEFORE ]
+
+# link boundary conditions 
+ln -sf $DATA_CRS/* .
+
+# Update namelists:
+$UPDNAMCRS ${CRSNAM} $EXPID $YEAR $MONTH $DAY $NDAY $NPROC_CRS defvars
+[ -f ./defvars ] && . ./defvars
+NSTEP_MBG=${NSTEP_CRS}
+
+# link executable
+ln -sf ${CRSEXE} crs && echo "./crs ${NPROC_CRS}">> $RUNDIR/list_exec.txt
+
+###################################################
+[ PLUGIN_COMPUTE_AFTER ]
+  grep -q "E R R O R" bgc.output && \
+     FAULT+="see first coarsened_NEMO output last_$CRSLISTOUT" && ERROR
+

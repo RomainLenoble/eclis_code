@@ -154,7 +154,6 @@ def find_default_conf_values(conf_file, source_conf_file=None, keys_from_conf_fi
         source_conf_dict, source_comments = read_conf_file(source_conf_file)
     else:
         source_conf_dict = dict()
-        source_comments = list()
     rep_dict = dict()
     for key in set(list(source_conf_dict)) & set(keys_from_conf_file):
         rep_dict[key] = copy.deepcopy(source_conf_dict[key])

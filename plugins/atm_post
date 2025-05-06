@@ -119,10 +119,10 @@ fi
 #---------------------------------------------------------
 # Verifying that input files and binaries do exist
 for file in $MSKF $GLOB_LONLAT $LISTPP ; do
-    [ ! -f $file ] && err=1 && echo "File $file does not exist" >> $$.diag
+    [ ! -f $file ]  && echo "File $file does not exist" && exit 1
 done
 for file in $postL $postE $postG $postM ; do
-    [ ! -x $file ] && err=1 && echo "Issue with binary $file (not executable)" >> $$.diag
+    [ ! -x $file ] && echo "Issue with binary $file (not executable)" && exit 1 
 done
 
 # Updating NFRPOS, NFRCORM and NFRRAZ in Arpege Namelist using NHH

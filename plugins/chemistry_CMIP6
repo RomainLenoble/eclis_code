@@ -36,7 +36,7 @@ grep "CHEM_RAOA0=" $RELDIR/$ATMNAM | sed -e "s/,/ #/" -e "s/= */=/" >sor
 # To account for CHEM_RAOA0=YYYY or CHEM_RAOA0=YYYY.0 
 CHEM_RAOA0=`echo $CHEM_RAOA0|cut -c -4`
 if [[ $CHEM_RAOA0 != $YEAROKAOA ]] ; then
-  echo "CHEM_RAOAO should be initialised to initial year of simulation as YYYY or set to AUTO - please modify the ARPEGE-Climat namelist" && err=1
+  echo "CHEM_RAOAO should be initialised to initial year of simulation as YYYY or set to AUTO - please modify the ARPEGE-Climat namelist" && exit 1
 fi
 
 # Tables for photolysis - defaults values

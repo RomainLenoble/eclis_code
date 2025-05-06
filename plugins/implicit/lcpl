@@ -1,0 +1,120 @@
+
+[ PLUGIN_PREINSTALL ]
+    CPLNAM=${CPLNAM:-namcouple}
+    LIST_NAMELIST+=" CPLNAM"
+
+    UPDNAMCPL=${UPDNAMCPL:-$TOOL/update_namcpl.sh}
+    FRCPL=${FRCPL:-86400} #coupling period
+    [ -z $CPLNAMREF ] && echo "CPLNAMREF variable must be set to the coupler namelist filename" && exit 1
+    [ -z $CPLARCH ] && [ "$EXPARCHDIR" ] && CPLARCH="$EXPARCHDIR"/cpl
+    [ -z $CPLRESARCH ] && [ "$EXPARCHDIR" ] && CPLRESARCH="$EXPARCHDIR"/cpl/restart
+    [ -z $CPLOUTARCH ] && [ "$EXPARCHDIR" ] && CPLOUTARCH="$EXPARCHDIR"/cpl/output
+    [ -z $CPLRESARCH ] && echo "CPLRESARCH variable must be set to a relative directory which will host the coupler restart files" && exit 1
+    [ -z $DATA_CPL ] && echo "DATA_CPL variable must be set the to coupler data directory "  && exit 1
+    [ ! -x $TOOL/update_namcpl.sh ] && echo "$TOOL must host an executable update_namcpl.sh script"&& exit 1
+    LCPLREST=${LCPLREST:-1} # flag to desactivate coupling restart treatment globally 
+    CPLLISTOUT=${CPLLISTOUT:-nout*} # Names of coupler outputs
+    LISTINGS+=" $CPLLISTOUT"
+    [[ $SAVE_LISTING == all || $SAVE_LISTING == *C* ]] && LISTINGS_SAVED+=" $CPLLISTOUT"
+
+    if [ $LATM -eq 1 -a $LCPLREST -eq 1 ] ; then
+	if [ -z "$CPLATMRES" -a -z "$CPLATMREST" ] ; then echo "CPLATMREST variable must be set to a coupler atmospheric restart filename" && exit 1
+        else
+	  CPLATMRESGEN=${CPLATMRESGEN:-$EXPID.cpl.atm.P_DDDD_.nc}
+	  CPLATMRESIN=${CPLATMRESIN:-${CPLATMRESIO:-atm.nc}}
+	  CPLATMRESOUT=${CPLATMRESOUT:-$CPLATMRESIN}
+          CPLATMREST=${CPLATMREST:-$CPLATMRES}
+          CPLATMRESARCH=${CPLATMRESARCH:-$CPLRESARCH}
+        fi
+    fi
+    if [ $LLSM -eq 1 -a $LCPLREST -eq 1 ] && [ "$LSMEXE" ]  ; then
+	if [ -z "$CPLLSMRES" -a -z "$CPLLSMREST" ] ; then
+#	    echo "CPLLSMRES variable must be set to a coupler atmospheric restart filename" && exit 1
+	    echo "Assuming that the coupler does not need a restart for LSM"
+	    CPLLSMRESGEN="" ; CPLLSMRESIO=""
+	else
+	    CPLLSMRESGEN=${CPLLSMRESGEN:-$EXPID.cpl.lsm.P_DDDD_.nc} ;
+	fi
+	CPLLSMRESIN=${CPLLSMRESIN:-${CPLLSMRESIO:-lsm.nc}}
+	CPLLSMRESOUT=${CPLLSMRESOUT:-$CPLLSMRESIN}
+        CPLLSMREST=${CPLLSMREST:-$CPLLSMRES}
+        CPLLSMRESARCH=${CPLLSMRESARCH:-$CPLRESARCH}
+    fi
+    if [ $LOCE -eq 1 -a $LCPLREST -eq 1 ] ; then
+	if [ -z "$CPLOCERES" -a -z "$CPLOCEREST" ] ; then 
+            echo "CPLOCEREST variable must be set to a coupler ocean restart filename" && exit 1
+        else
+	    CPLOCERESGEN=${CPLOCERESGEN:-$EXPID.cpl.oce.P_DDDD_.nc}
+            CPLOCERESIN=${CPLOCERESIN:-${CPLOCERESIO:-ocean.nc}}
+            CPLOCERESOUT=${CPLOCERESOUT:-$CPLOCERESIN}
+            CPLOCEREST=${CPLOCEREST:-$CPLOCERES}
+            CPLOCERESARCH=${CPLOCERESARCH:-$CPLRESARCH}
+        fi
+    fi
+    if [ $LICE -eq 1 -a $LCPLREST -eq 1 ] && [ "$ICEEXE" ] ; then
+	if [ -z "$CPLICERES" -a -z "$CPLICEREST" ] ; then
+	    echo "CPLICEREST variable must be set to a coupler seaice restart filename" && exit 1
+	else
+            CPLICERESIN=${CPLICERESIN:-${CPLICERESIO:-ice.nc}}
+            CPLICERESOUT=${CPLICERESOUT:-$CPLICERESIN}
+	    CPLICERESGEN=${CPLICERESGEN:-$EXPID.cpl.ice.P_DDDD_.nc} ;
+            CPLICEREST=${CPLICEREST:-$CPLICERES}
+            CPLICERESARCH=${CPLICERESARCH:-$CPLRESARCH}
+	fi
+    fi
+    if [ $LRIV -eq 1 -a $LCPLREST -eq 1 ] ; then
+	if [ -z "$CPLRIVRES"  -a -z "$CPLRIVREST" ] ; then
+#	    echo "CPLRIVRES variable must be set to a coupler river restart filename" && exit 1
+	    echo "Assuming that the coupler does not need a restart for the river model"
+	    CPLRIVRESGEN="" ; CPLRIVRESIO=""
+        else
+	    CPLRIVRESGEN=${CPLRIVRESGEN:-$EXPID.cpl.trp.P_DDDD_.nc}
+        fi
+        CPLRIVRESIN=${CPLRIVRESIN:-${CPLRIVRESIO:-trip.nc}}
+        CPLRIVRESOUT=${CPLRIVRESOUT:-$CPLRIVRESIN}
+        CPLRIVREST=${CPLRIVREST:-$CPLRIVRES}
+        CPLRIVRESARCH=${CPLRIVRESARCH:-$CPLRESARCH}
+    fi
+    [ ${err:-0} -eq 1 ] && exit 1
+    . $TOOL/run_functions.sh # not very clean but the following function is defined there
+    [ $LATM -eq 1 ] && [ "$CPLATMREST" ] && LIST_RESTART_INST+=" CPLATM"
+    [ $LLSM -eq 1 ] && [ "$CPLLSMREST" ] && LIST_RESTART_INST+=" CPLLSM"
+    [ $LOCE -eq 1 ] && [ "$CPLOCEREST" ] && LIST_RESTART_INST+=" CPLOCE"
+    [ $LICE -eq 1 ] && [ "$CPLICEREST" ] && LIST_RESTART_INST+=" CPLICE"
+    [ $LRIV -eq 1 ] && [ "$CPLRIVREST" ] && LIST_RESTART_INST+=" CPLRIV"
+
+[ PLUGIN_INSTALL ]
+
+    change_var_in_namelist $RELDIR/$CPLNAM JOBNAME $EXPID oasis # function stored in run_functions.sh
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+
+	# Coupler parameters
+	# At install, we had : 
+	#  CPLNAMREF=$CPLNAMREF
+	FRCPL=${FRCPL}
+	DATA_CPL=$DATA_CPL
+	DATA_CPL_PATT=${DATA_CPL_PATT:-'rmp* grids.nc areas.nc masks.nc'}
+	CPLLISTOUT="${CPLLISTOUT}"
+	SAVE_CPL_FILES=${SAVE_CPL_FILES:-0}
+        NPROC_CPL=$NPROC_CPL
+        UPDNAMCPL=$UPDNAMCPL
+	EOF
+
+
+[ PLUGIN_COMPUTE_BEFORE ]
+  if [ "$DATA_CPL" ] ; then 
+     for CPATT in $DATA_CPL_PATT ; do 
+     ln -sf $DATA_CPL/$CPATT .
+     done
+  fi
+  # NPROC_ICE can be different from zero with the code embedded in the ocean -> not the proper information
+  # use ICEEXE instead
+  ice_ownprocs=0
+  [ "$ICEEXE" ] && ice_ownprocs=${NPROC_ICE}
+  ${UPDNAMCPL} ${CPLNAM} $YEAR $MONTH $DAY $NDAY $FRCPL "${NPROC_ARP:-0}" "${NPROC_LSM:-0}" "${NPROC_OCE:-0}" "ice_ownprocs" "${NPROC_RIV:-0}" "0" "${NPROC_IOS:-0}" "$LLSMCPL" "$IOSNAM $IOXNAM $OTHER_FILES"
+
+[ PLUGIN_COMPUTE_AFTER_LATE ]
+  if [ $RUNDATE -eq $INIDATE ] && [ $SAVE_CPL_FILES -eq 1 ] && [ -w $DATA_CPL ] ; then
+     # Copy all rmp files which are not links : they were generated by the Oasis run
+     for rmp in $(ls rmp*.nc) ; do [ ! -h $rmp ] && cp $rmp ${DATA_CPL}/  ; done
+  fi

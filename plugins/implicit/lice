@@ -1,0 +1,131 @@
+
+[ PLUGIN_PREINSTALL ]
+    LIST_NAMELIST+=" ICENAM"
+    LLIM=${LLIM:-0 }
+    icenamdef=gltpar
+    [ $LLIM -eq 1 ] && icenamdef=namelist_ice
+    ICENAM=${ICENAM:-$icenamdef}
+    [ "$ICEEXE" ] && [ -z $NPROC_ICE ] && echo "Must set NPROC_ICE" && exit 1
+    [ -z $ICEEXE ] && [ ! -x $ICEEXE ] && echo "ICEEXE variable ($ICEEXE) must be set to an executable seaice model program"  && exit 1
+    if [ "$ICEEXE" ] ; then
+       NPROCS=$(( ${NPROCS:-0} + NPROC_ICE ))
+    else
+       # in this case, the ice model is embedded in the ocean model
+       # therefore NPROC_ICE is not added to NPROCS
+       # but NPROC_ICE has to be defined for a proper treatment of tar restart files
+       NPROC_ICE=${NPROC_ICE:-${NPROC_OCE}}
+    fi
+    LICEIOS=${LICEIOS:-1}
+    [ $LICEIOS -eq 1 ] && LIOS=1
+    LICEOUT=${LICEOUT:-0}
+    [ -z $ICENAMREF ] && echo "ICENAMREF variable must be set to the sea-ice model namelist filename" && exit 1
+    [ -z $ICEARCH ] && [ "$EXPARCHDIR" ] && ICEARCH="$EXPARCHDIR"/ice
+    [ -z $ICERESARCH ] && [ "$EXPARCHDIR" ] && ICERESARCH="$EXPARCHDIR"/ice/restart
+    [ -z $ICERESARCH ] && echo "ICERESARCH variable must be set to a relative directory which will host the ice model restart files" && exit 1
+    [ -z $ICEOUTARCH ] && [ "$EXPARCHDIR" ] && ICEOUTARCH="$EXPARCHDIR"/ice/output
+    [ -z $ICEOUTARCH ] && [ $LICEOUT -eq 1 ] && \
+	echo "ICEOUTARCH variable must be set to a relative directory which will host the ice model diagnostics" && exit 1
+    # Do we have NetCDF format for Gelato outputs ?
+    [ -z $ICE_NC ] && [[ "$ICEREST" = *.nc || "$ICEREST" = *.nc.tar ]] && ICE_NC=1
+    ICE_NC=${ICE_NC:-1}
+    # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
+    if [ $LLIM -eq 1 ] ; then ICERESGEN=${ICERESGEN:-$EXPID.rst.lim.P_DDDD__NUMPROC.nc.tar}
+    elif [ $ICE_NC -eq 1 ] ; then ICERESGEN=${ICERESGEN:-$EXPID.rst.ice.P_DDDD__NUMPROC.nc.tar}
+    else ICERESGEN=${ICERESGEN:-$EXPID.rst.ice.P_DDDD__NUMPROC.tar} ; fi
+    # Names of restart inputs as expected by models
+    if [ $LLIM -eq 1 ] ; then ICERESIN=${ICERESIN:-restart_ice_NUMPROC.nc}
+    elif [ $ICE_NC -eq 1 ] ; then ICERESIN=${ICERESIN:-restart.glt_NUMPROC.nc}
+    else ICERESIN=${ICERESIN:-restart.glt_NUMPROC} ; fi
+    # Names of output restart as printed by models
+    if [ $LLIM -eq 1 ] ; then ICERESOUT=${ICERESOUT:-${EXPID}__NNNN__restart_ice_NUMPROC.nc}
+    elif [ $ICE_NC -eq 1 ] ; then ICERESOUT=${ICERESOUT:-restart.glt.out_NUMPROC.nc}
+    else ICERESOUT=${ICERESOUT:-restart.glt.out_NUMPROC} ; fi
+    [ $ICERESIN = $ICERESOUT ] && echo "Cannot have the same name for ICERESIN and ICERESOUT ($ICERESIN)" && exit 1
+    # Regexp for extracting the processor number from a restart filename
+    ICE_PROCN_REGEXP=".*_([0-9]{4}).nc"
+    # Names of output listings produced by models
+    ICELISTOUT=${ICELISTOUT:-gltout_000}
+    UPDNAMICE=${UPDNAMICE:-$TOOL/update_namice.gelato.sh}
+    [ $UPDNAMICE ] && [ ! -x $UPDNAMICE ] && echo "UPDNAMICE script $UPDNAMICE must be executable" && exit 1
+    if [ $LLIM -eq 1 ] ; then
+	LICEOUT=0      # LIM outputs are managed with oce outputs;
+	ICELISTOUT=""  # its listing is in Nemo's
+    fi
+    LISTINGS+=" $ICELISTOUT"
+    [[ $SAVE_LISTING == all || $SAVE_LISTING == *I* ]] && LISTINGS_SAVED+=" $ICELISTOUT" 
+    if [ ! -z $ICEREST ] ; then
+         LIST_RESTART_INST+=" ICE"
+    else 
+         LIST_RESTART+=" ICE"
+    fi
+
+[ PLUGIN_INSTALL ]
+
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	# Ice model parameters for Gelato
+	# At install, we had :
+	#  ICENAMREF=$ICENAMREF
+	#  ICEREST=$ICEREST
+	LICE=$LICE
+	LLIM=$LLIM
+	LICEOUT=$LICEOUT
+	LICEIOS=$LICEIOS
+	UPDNAMICE=$UPDNAMICE
+	ICEOUTARCH="${ICEOUTARCH}"
+	ICE_PROCN_REGEXP="$ICE_PROCN_REGEXP"
+	ICELISTOUT="${ICELISTOUT}"
+	NPROC_ICE=$NPROC_ICE
+	EOF
+
+[ PLUGIN_COMPUTE_BEFORE ]
+   FTICEOUT=${FTEXP}/icedir.${YYMMDATE}
+   rm -fR $FTICEOUT
+   [ "$DATA_ICE" ] && ln -sf $DATA_ICE/* .
+   ICE_RESTART=".false."
+   [ $RUNDATE -ne $INIDATE ] || echo ${LIST_RESTART_INST}|grep -qw ICE && ICE_RESTART=".true."
+   [ "$UPDNAMICE" ] && $UPDNAMICE ${ICENAM} $YEAR $MONTH $DAY $NDAY $ICE_RESTART &&\
+   [ -f ./defvars ] && . ./defvars
+
+[ PLUGIN_COMPUTE_AFTER ]
+   if [ -f "$ICELISTOUT" ] ; then
+      grep -q STOP $ICELISTOUT && FAULT+="see first Icemodel output last_$ICELISTOUT" && ERROR
+   fi
+
+[ PLUGIN_COMPUTE_AFTER_LATE ]
+   cp ${ICENAM} $DIR_LISTING/$RESDATE/NAMICE.${EXPID}.${YYMMDATE}
+   if  [ $LICEOUT -eq 1 ] ; then
+      mkdir -p $FTICEOUT
+      # Next case apply only to Gelato (w/o IOS). LIM output go with Nemo outputs (except restart)
+      for file in $($LS 2d* 0d* 2>/dev/null); do
+         TOPUT mv $file $FTICEOUT ${ICEOUTARCH} ${FTEXP}/ftputice.${RESDATE} ${file}_$RUNDATE
+      done
+      # Next case apply only to Gelato (with IOS). LIM output go with Nemo outputs (except restart)
+      for file in $($LS $EXPID*gelato*.nc 2>/dev/null); do mv $file $FTICEOUT/; done
+   fi
+   
+
+
+[ PLUGIN_PUT_LOOP ]
+   if [ $LICEOUT -eq 1 ] ; then
+      if [ -d ${FTEXP}/icedir.$YYMMDATE ] ; then
+         cd ${FTEXP}/icedir.$YYMMDATE
+         if $($LS $EXPID*gelato*.nc >/dev/null 2>&1 ); then
+            # Rebuild the outputs if necessary
+            export REBUILD
+            $TOOL/rebuild_nemo_outputs.sh
+            rm -f ICE$EXPID$YYMMDATE
+            tar -cf ICE$EXPID$YYMMDATE ${CM_TAR_OPTIONS} $EXPID*gelato*.nc
+            TOPUT noop ICE$EXPID$YYMMDATE "" ${ICEOUTARCH} $FTEXP/ftputice.${RESDATE}
+         fi
+         TO_ERASE=$TO_ERASE" "$(pwd)
+      else
+         OUT_PBS=$OUT_PBS" SeaIce"
+      fi
+   fi
+
+[ PLUGIN_PUT ]
+   cd $FTEXP
+   if [ $LICEOUT -eq 1 ] && [ -f ${FTEXP}/ftputice.${RESDATE} ]; then
+      EFPUT $FTEXP/ftputice.${RESDATE} no "" "$FTPUT"
+   fi
+

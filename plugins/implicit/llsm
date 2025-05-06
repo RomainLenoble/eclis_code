@@ -1,0 +1,237 @@
+[ PLUGIN_PREINSTALL ]
+
+    LIST_NAMELIST+=" LSMNAM"
+    [ "$LSMEXE" ] && [ -z $NPROC_LSM ] && echo "NPROC_LSM must be set" && exit 1
+    NPROCS=$(( ${NPROCS:-0} + NPROC_LSM ))
+    # For backward compatibility
+    warn_lsm () {
+     namenew=$1
+     nameold=${namenew/LSM/SFX} ; eval vnameold=\$$nameold
+    [ -n "$vnameold" ] && export $namenew=$vnameold && echo "Please consider using key $namenew instead of $nameold (old fashion)"
+    }
+    for name in LLSMIOS LSMNAM LLSMOUT LSMRESARCH LSMOUTARCH LSMOUTTAR LSMOUTPATT DATLSMRES UPDCLILSM LSMSTEPOUT \
+                LSMLISTOUT LSMRESOUT LSMRESIN LSMRESGEN LSMPGDIN DATA_LSM LSMPGD LSMRESOUT LSMRESIN LSMRESGEN LSMRESARCH \
+                LSMREST POSTLSM; do  
+       warn_lsm $name 
+    done
+
+    LLSMIOS=${LLSMIOS:-1}
+    [ $LLSMIOS -eq 1 ] && LIOS=1
+    sfxnamdef=EXSEG1.nam
+    [ $LATM -eq 0 ] && sfxnamdef=OPTIONS.nam
+    LSMNAM=${LSMNAM:-$sfxnamdef}
+    LLSMOUT=${LLSMOUT:-0}
+    [ -z $LSMREST ] && \
+	echo "LSMREST variable must be set to the radix of a Surfex restart files" && exit 1
+    [ -z $LSMARCH ] && [ "$EXPARCHDIR" ] && LSMARCH="$EXPARCHDIR"/sfx
+    [ -z $LSMRESARCH ] && [ "$EXPARCHDIR" ] && LSMRESARCH="$EXPARCHDIR"/sfx/restart
+    [ -z $LSMRESARCH ] && \
+	echo "LSMRESARCH variable must be set to a relative directory which will host the surface model restart files" && exit 1
+    [ $LLSMOUT -eq 1 ] && [ -z $LSMOUTARCH ] && [ "$EXPARCHDIR" ] && LSMOUTARCH="$EXPARCHDIR"/sfx/output
+    [ -z $LSMEXE ] && [ ! -x $LSMEXE ] && echo "LSMEXE variable ($LSMEXE) must be set to an executable LSM model program when NPROC_LSM > 0"  && exit 1
+    [ $LLSMOUT -eq 1 -a -z "$LSMOUTARCH" ] && \
+	echo "LSMOUTARCH variable must be set to a relative directory which will host the surface model diagnostics" && exit 1
+    # Pattern for Surfex diagnostics output files
+    LSMOUTTAR=${LSMOUTTAR:-1} # Should we tar together the set of Surfex outputs for one month ? (in a file named LSMPOST...)
+    [ $UPDNAMLSM ] && [ ! -x $UPDNAMLSM ] && echo "UPDNAMLSM script $UPDNAMLSM must be executable" && exit 1
+    [ $DATLSMRES ] && [ ! -x ${DATLSMRES} ] && echo "DATLSMRES must provide an executable binary for updating date in Surfex restart"&& exit 1
+    [ "$UPDCLILSM" ] && [ ! -x $UPDCLILSM ] && \
+	    echo "UPDCLILSM variable ($UPDCLILSM) must be set to a valid executable for updating forcings" && exit 1
+    if [ $LATM -eq 0 ] ; then
+	[ -z $LSMEXE ] || [ ! -x $LSMEXE ]&& echo "LSMEXE variable ($LSMEXE) must be set to an executable Surfex offline binary"  && exit 1
+	if [ -z "$LSMSTEPOUT" -a $LLSMIOS -eq 0 ] ;then
+	    if [ "$HH" ] ; then LSMSTEPOUT=$(( HH * 3600 ))
+	    else echo "Must specify SXFSTEPOUT or HH " && exit 1 ; fi
+	fi
+	LSMOUTPATT=${LSMOUTPATT:-"SURFOUT.*.fa ISBA_*.OUT.nc SURF_ATM.*OUT.nc"}
+	LSMLISTOUT=${LSMLISTOUT:-"LISTING_OFFLINE0.txt LISTING_OFFLINE.txt"}
+	# Input and output filenames for Surfex
+	LSMRESIN=${LSMRESIN:-PREP.fa} ; LSMRESOUT=${LSMRESOUT:-SURFOUT.fa} ;
+	LSMPGDIN=${LSMPGDIN:-PGD.fa}
+        # Diagnose special cases without MPI
+	NO_MPI=1
+	( $NM $LSMEXE | grep -q MPI_Send ) && NO_MPI=0
+    else
+	LSMLISTOUT=${LSMLISTOUT:-OUTPUT_LISTING}
+	LSMRESIN=${LSMRESIN:-SURFIN.fa}
+	LSMRESOUT=${LSMRESOUT:-SFX_RESTART.fa}
+	LSMPGDIN=${LSMPGDIN:-PGD.fa}
+    fi
+    LISTINGS+=" $LSMLISTOUT"
+    [[ $SAVE_LISTING == all || $SAVE_LISTING == *S* ]] && LISTINGS_SAVED+=" $LSMLISTOUT"
+    [ $LSMRESIN = $LSMRESOUT ] && echo "Cannot have the same name for LSMRESIN and LSMRESOUT ($LSMRESIN)" && exit 1 
+    LSMRESGEN=${LSMRESGEN:-$EXPID.rst.sfx.P_DDDD_.gz}
+    [ -z "$DATA_LSM" ] && \
+	    echo "When quoting a PGD, you are supposed to set DATA_LSM to smthing like" \
+	    echo "~decharme/ecoclimap_gmgec/ecoclimap*.bin" && exit 1
+    [ -z "$LSMPGD" ] && LSMPGD=$(dirname $LSMREST)/$LSMPGDIN.gz
+    [ $POSTLSM ] && [ ! -x $POSTLSM ] && \
+	echo "Issue with POSTLSM (=$POSTLSM) : not executable " && exit 1
+    # Update Arpege Namelist if XIOS is used and N1POS=AUTO
+    LIST_RESTART_INST+=" LSM LSMPGD"
+    # pass from old style PGD specifications to new generic style
+    LSMPGDRESGEN=${LSMPGDRESGEN:-${LSMPGDIN}.gz}
+    LSMPGDRESARCH=${LSMPGDRESARCH:-$LSMRESARCH}
+    LSMPGDRESIN=${LSMPGDRESIN:-$LSMPGDIN}
+    LSMPGDRESOUT=${LSMPGDRESOUT:-""}
+    LSMPGDREST=${LSMPGD:-""}
+
+
+[ PLUGIN_INSTALL ]
+
+    if [ $LLSMIOS -eq 1 ] ;
+    then
+	sed -r -i -e "s/CTIMESERIES_FILETYPE = '......'/CTIMESERIES_FILETYPE = 'XIOS  '/g" \
+  	          -e "/LALLOW_ADD_DIM/d" \
+  	          -e "/&NAM_IO_SURF_ARO/a        LALLOW_ADD_DIM=T," \
+  	          -e "/&NAM_IO_OFFLINE/a        LALLOW_ADD_DIM=T," \
+	    $RELDIR/$LSMNAM
+    else
+	FT=$(grep "^ *CTIMESERIES_FILETYPE" $RELDIR/$LSMNAM |  tail -n 1 | \
+		    sed -r -e "s/.*= *'([^']*)'.*/\1/" | sed -r -e "s/ *//g")
+	    [ "$FT" == "XIOS" ] && LLSMIOS=1
+    fi
+
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+
+	# Land surface model parameters
+	# At install, we had : 
+	#  LSMNAMREF=$LSMNAMREF
+	#  LSMREST=$LSMREST
+	#  LSMPGD=$LSMPGD
+	UPDNAMLSM=$UPDNAMLSM
+	UPDCLILSM=$UPDCLILSM
+        LIST_FORUPDLSM=${LIST_FORUPDLSM}
+	DATLSMRES=$DATLSMRES
+	LSMOUTARCH='${LSMOUTARCH}'
+	LSMOUTPATT="${LSMOUTPATT}"
+        LSMOUTFAPATT=${LSMOUTFAPATT:-SFX+IECH.fa} # specific case when surfex output are delt with in ARPEGE
+	LSMOUTTAR=${LSMOUTTAR}
+	LSMLISTOUT="${LSMLISTOUT}"
+	LLSMIOS=$LLSMIOS
+	LLSMOUT=$LLSMOUT
+	DATA_LSM=$DATA_LSM
+	LLSMCPL=${LLSMCPL:-1}
+	POSTLSM=$POSTLSM
+	LSMSTEPOUT=$LSMSTEPOUT
+        NPROC_LSM=$NPROC_LSM
+	EOF
+if [ $LATM -eq 0 ] ;  then
+    cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+	# Next lines for offline mode
+	LSMEXE=$LSMEXE
+	EOF
+fi
+
+[ PLUGIN_FETCH_LOOP]
+
+for var in ${LIST_FORUPDLSM} ; do
+  eval forcage=\$FOR${var} foryear=\$YEAR_${var}
+  RECUPFORCING "$forcage" "$FORCING_DIR/${var}" "$YEAR" "$MONTH" "$foryear" "ftfor"
+done
+
+
+[ PLUGIN_COMPUTE_INIT ]
+  if [ $RESDATE -eq $INIDATE -a -n "$DATLSMRES" ] ; then
+     Restart=${RESTART}/LSM/$( SUBS $LSMRESGEN _DDDD_ ${RESDATE})
+     Restart=${Restart/.gz/}
+     ln -s $Restart restart_sfx_tmp #make a link, to avoid a too long string for fa read 
+     ${DATLSMRES} $RESYEAR $RESMONTH $RESDAY $RESHOUR restart_sfx_tmp > stdo_datres_sfx.lst 2>&1
+     if [ $? -ne 0 ] ; then
+        echo ERROR ; cat stdo_datres_sfx.lst ; $LS -l ; ERROR
+     fi
+     rm -f restart_sfx_tmp
+     cp stdo_datres_sfx.lst $RELDIR/last_stdo_datres_sfx.lst
+  fi
+
+[ PLUGIN_COMPUTE_BEFORE ]
+  FTLSMOUT=${FTEXP}/sfxdir.${YYMMDATE}
+  rm -fR $FTLSMOUT
+  ln -sf ${DATA_LSM} .
+  [ "$LSMEXE" ] && ln -sf ${LSMEXE} surfex && echo "./surfex $NPROC_LSM ">> $RUNDIR/list_exec.txt
+  # update namelist according to actual date 
+  export LSMSTEPOUT
+  [ "$UPDNAMLSM" ] && $UPDNAMLSM ${LSMNAM} $YEAR $MONTH $DAY $NDAY
+  [ $LATM -eq 1  ] && NSTEP_LSM=${NSTEP_ATM} # useful to get last restart in ARPEGE style case 
+  #
+  # Atm monthly boundary conditions are updated with a
+  #    special executable file
+  #### AV lines to be cleaned -> no usefull for SURFEX Emissions
+  if [ -n "$UPDCLILSM" ] ; then
+       do_forcing_fields check ${INNMONTH} SST SIC SIT SSS WG || ERROR
+       for elt in ${LIST_FORUPDLSM} ; do
+          forcage=\$FOR$elt ; eval forcage=$forcage
+          filename=\$FOR${elt}_MNAME ; eval filename=$filename
+          foryear=\$YEAR_${elt} ; eval foryear=$foryear
+          PATT="${FORCING_DIR}/$elt/"$(FILE_PATT $forcage) && ln -sf $( FORCING "${PATT}" $YEAR $MONTH $foryear ) $filename
+       done
+       echo $YEAR $MONTH $DAY $HOUR > datres_sfx.txt
+       $UPDCLILSM > stdo_updclisfx.lst 2>&1 || \
+        { echo ERROR ; cp stdo_updclisfx.lst $RELDIR/last_stdo_updclisfx.lst  ; $LS -l ; ERROR ;  }
+       cp stdo_updclisfx.lst $RELDIR/last_stdo_updclisfx.lst
+       #do_forcing_fields erase ${INNMONTH} SST SIC SIT SSS WG # why do we want to erase?
+  fi
+
+
+[ PLUGIN_COMPUTE_AFTER ]
+
+[ PLUGIN_COMPUTE_AFTER_LATE ]
+  mv -f ${LSMRESIN} ${LSMRESIN}.init
+
+  #
+  # Rename and mv surfex output files and namelist
+  #
+     cp ${LSMNAM} $DIR_LISTING/$RESDATE/NAMLSM.${EXPID}.${YYMMDATE}
+     if [ $LLSMOUT -eq 1 ] ; then
+         mkdir -p $FTLSMOUT
+         cp ${LSMNAM} $FTLSMOUT/NAMLSM${EXPID}${YYMMDATE}
+           # Rename and mv SURFEX output files
+           if [ $LATM -eq 1 -a -z "$LSMOUTPATT" ] ; then
+              REDATE ${LSMOUTFAPATT}  ${FTLSMOUT}/"LSM"${EXPID}_DDDD_.fa $NFRSFXHIS ${NSTEP_LSM} \
+               $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
+           else
+              for f in $($LS $LSMOUTPATT 2>/dev/null) ; do
+                # Make sure there is a date in file names (except if $WRITE_RESTART -eq 1 or POSTLSM != '')
+                if [[ $f == *${YYMMDATE}* ]] || [ $WRITE_RESTART -eq 1 ] || [ $POSTLSM ];
+                then mv $f $FTLSMOUT/
+                else mv $f $FTLSMOUT/${f/.nc/.${YYMMDATE}.nc} ; fi
+              done
+          fi
+     else
+      if [ $LLSMIOS -eq 0 ] ; then
+        # Discard Sfx outputs if not wished (either generally or only in spinup phase)
+        if [ $LATM -eq 1 ] ; then rm ${LSMOUTFAPATT/IECH/*}
+        else for f in $($LS $LSMOUTPATT 2>/dev/null) ; do rm $f; done; fi
+      fi
+     fi
+  #
+
+
+[ PLUGIN_PUT_LOOP ]
+  if [ $LLSMOUT -eq 1 ] ; then
+    if [ -d ${FTEXP}/sfxdir.${YYMMDATE} ] ; then
+       cd ${FTEXP}/sfxdir.${YYMMDATE}
+       if [ "$POSTLSM" ] ; then
+          time outfiles=$($POSTLSM $EXPID $YEAR $MONTH "$LSMOUTPATT")
+          [ -f $(basename $POSTLSM).out ] && cat $(basename $POSTLSM).out || :
+          #[ -z $outfiles ] && echo ERROR && ERROR
+          for f in $outfiles  ; do
+             TOPUT noop $f "" ${LSMOUTARCH} ${FTPUTOUT} ;
+          done
+       else
+          if [ $LSMOUTTAR -eq 1 ] ; then
+             rm -f SFXPOST$EXPID$YYMMDATE
+             tar -cf SFXPOST$EXPID$YYMMDATE ${CM_TAR_OPTIONS_OUTPUT} *
+             TOPUT noop SFXPOST$EXPID$YYMMDATE "" ${LSMOUTARCH} ${FTPUTOUT}
+          else
+             for f in $($LS)  ; do TOPUT noop $f "" ${LSMOUTARCH} ${FTPUTOUT} ; done
+          fi
+       fi
+       TO_ERASE=$TO_ERASE" "$(pwd)
+    elif [ -f ${FTEXP}/nosfxdiagspin.${RUNDATE} ] ; then
+       TO_ERASE=$TO_ERASE" "${FTEXP}/nosfxdiagspin.${YYMMDATE}
+    else
+       OUT_PBS=$OUT_PBS" Surfex"
+    fi
+  fi
+

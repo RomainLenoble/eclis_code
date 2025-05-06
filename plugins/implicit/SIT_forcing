@@ -1,0 +1,58 @@
+# -*- mode: shell-script -*-
+# First version : S.Senesi - 04/2014
+
+"This file is the set of commands that have to be included by ECLIS
+in a Surfex or Arpege-Surfex experiment job in order to provide 
+Surfex + Gelato with sea ice cover forcing or nudging fields 
+
+Here , we assume that this forcing data is already available on the
+file system (no ferch from archive machine) 
+
+You will basically only have to add in your ECLIS param_ file :
+    - setting FORSIT to a path pattern for SIT forcing files
+    - optionnally, setting YEAR_SIT to pattern indicating the
+      SIT evolution scenario (see doc. of e.g. FORSST). Default value
+      is FORSST
+    - setting UPDCLI to a script that handles the update of SIT in
+      Surfex restart files (in april 2014, this was OK with : 
+      ~rigoudyg/SAVE/arpege/library/updcli_and_sit_5 )
+
+"
+
+#################################################################################
+[ PLUGIN_PREINSTALL ] 
+
+[ -z $FORSIT ] && echo "When using sit_forcing plugin, must provide SIT forcing filenames pattern (in FORSIT)" && exit 1 
+
+[ PLUGIN_INSTALL ] 
+YEAR_SIT=${YEAR_SIT:-$YEAR_SST}
+cat <<EOF >> $RELEXP/$EXPID.conf
+
+# Variables used by plugin sit_forcing
+FORSIT=$FORSIT
+YEAR_SIT=$YEAR_SIT
+EOF
+
+
+#################################################################################
+[ PLUGIN_FETCH ]
+#MTOOL include files=cnrm-cm.outloop_begin
+    RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$PREVYEAR" "$PREVMONTH" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
+#MTOOL include files=cnrm-cm.inloop_begin.12
+    RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$INYEAR" "$INMONTH" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
+#MTOOL include files=cnrm-cm.inloop_end
+    RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$INYEARP1" "$INMONTHP1" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
+    RECUPFORCING "$FORSIT" "${FORCING_DIR}/SIT" "$INYEARP2" "$INMONTHP2" "${YEAR_SIT:-$YEAR_SST}" "ftfor"
+#MTOOL include files=cnrm-cm.outloop_end
+
+
+[ PLUGIN_COMPUTE_BEFORE ]
+  # Prepare SIT forcing files for updsst
+  PATT="${FORCING_DIR}/SIT/"$(FILE_PATT $FORSIT)
+  i=0
+  ln -sf $( FORCING "${PATT}" $PREVYEAR $PREVMONTH $YEAR_SIT ) SIT_$( printf "%02d" $i )
+#MTOOL include files=cnrm-cm.inloop_begin.12
+  i=$(( i + 1 ))
+  ln -sf $( FORCING "${PATT}" $INYEAR $INMONTH $YEAR_SIT ) SIT_$( printf "%02d" $i )
+#MTOOL include files=cnrm-cm.inloop_end
+  ln -sf $( FORCING "${PATT}" $INYEARP1   $INMONTHP1   $YEAR_SIT ) SIT_$( printf "%02d" $(( i+1 )) )

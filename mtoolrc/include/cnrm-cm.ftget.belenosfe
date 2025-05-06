@@ -1,4 +1,6 @@
 ARCHIVE=hendrix.meteo.fr # Used by run_functions
+ARCHIVE=hendrix # Used by run_functions ".meteo.r" necessary?
+HPC_NAME=belenos
 
 #################################################################
 # Functions for emulating MF ftput and ftget on belenos login nodes

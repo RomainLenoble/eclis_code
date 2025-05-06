@@ -84,7 +84,7 @@ ATM_NUDLBC_GEN=ELSCF0123ALBC
 ATM_NUDLBC_DATA_DIR="~mrgu556/ERAI/nudge_${GEOM}/"
 ATM_NUDLBC_GRE=GRE${GEOM}ERAINNN
 ATM_NUDLBC_GRED=GRED${GEOM}ERAINNN
-ATM_NUDLBC_INDEX=${HOM_TOOL}/indice_ERAI.sh
+ATM_NUDLBC_INDEX=${TOOL}/indice_ERAI.sh
 ATM_NUDLBC_MASK=~mrgu556/param/ATLNUD/masks/masque_nudging_nud_tl127l31r_1NS_ATLO_sp3
 
 # ATM_NUDLBC_LS=          no need , because no renaming
@@ -106,22 +106,19 @@ ATM_NUDLBC_GEN=RXYYYYMMDDHH
 [ PLUGIN_INSTALL ]
 
 [ -z $ATM_NUDLBC_DATA_DIR ]   && \
-    echo "ATM_NUDLBC_DATA_DIR must be set to a nudging files directory" && err=1
+    echo "ATM_NUDLBC_DATA_DIR must be set to a nudging files directory" && exit 1
 [ -z $ATM_NUDLBC_GRE ] && \
-    echo "ATM_NUDLBC_GRE variable must be set to a filename pattern " && err=1
+    echo "ATM_NUDLBC_GRE variable must be set to a filename pattern " && exit 1
 [ ! -z $ATM_NUDLBC_INDEX ]  && [ ! -x $ATM_NUDLBC_INDEX ]  && \
-    echo "if set, ATM_NUDLBC_INDEX must be an executable script (not the case for $ATM_NUDLBC_INDEX)" && err=1
+    echo "if set, ATM_NUDLBC_INDEX must be an executable script (not the case for $ATM_NUDLBC_INDEX)" && exit 1
 [ ! -z $ATM_NUDLBC_MASK ] && [ ! -f $ATM_NUDLBC_MASK ] && \
     echo "if set, ATM_NUDLBC_MASK must be set to an existing nudging mask file (not the case for $ATM_NUDLBC_MASK)" \
-    && err=1
+    && exit 1
 [ ! -z $ATM_NUDLBC_GEN ] && [ -z $ATM_NUDLBC_LS ] && \
-    echo "If ATM_NUDLBC_GEN is set, ATM_NUDLBC_LS must be set too"  && err=1
+    echo "If ATM_NUDLBC_GEN is set, ATM_NUDLBC_LS must be set too"  && exit 1
 
-if [ $INTERNAL_LOOP -eq 0 ] ; then
-  ATM_NUDLBC_NDIGIT_DEF=5
-else
-  ATM_NUDLBC_NDIGIT_DEF=3
-fi
+ATM_NUDLBC_NDIGIT_DEF=3
+
 cat >> $RELEXP/$EXPID.conf <<-EOF
 
 	# Atmospheric nudging variables set by atm_lbc_nudging
@@ -137,46 +134,47 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
     ATM_NUDLBC_PER=${ATM_NUDLBC_PER:-6} # periode des fichiers de nudging en heures, defaut 6h
     ATM_NUDLBC_NDIGIT=${ATM_NUDLBC_NDIGIT:-${ATM_NUDLBC_NDIGIT_DEF}} # number of digits over which lbcfiles name are expected
 	ATM_NUDLBC_REF_DIR=${ATM_NUDLBC_REF_DIR}
-	ATM_NUDLBC_MACH=${ATM_NUDLBC_MACH:-"hendrix.meteo.fr"}
+	ATM_NUDLBC_MACH=${ATM_NUDLBC_MACH:-"hendrix"}
 	EOF
 
 ###################################################
 [ PLUGIN_FETCH_LOOP1 ]
-(
     # fetch nudging dataset
-    rm -rf $FTEXP/atm_nudlbc${YEAR}${MONTH}
-    mkdir -p $FTEXP/atm_nudlbc${YEAR}${MONTH}
+    rm -rf $FTEXP/atm_nudlbc${INYEAR}${INMONTH}
+    mkdir -p $FTEXP/atm_nudlbc${INYEAR}${INMONTH}
     if [ -z $ATM_NUDLBC_INDEX ] ; then 
-	GRE=${ATM_NUDLBC_GRE/_DDDD_/${YEAR}${MONTH}}
+	GRE=${ATM_NUDLBC_GRE/_DDDD_/${INYEAR}${INMONTH}}
     else
-	GRE=$( $ATM_NUDLBC_INDEX $YEAR $MONTH $ATM_NUDLBC_GRE )
+	GRE=$( $ATM_NUDLBC_INDEX $INYEAR $INMONTH $ATM_NUDLBC_GRE )
     fi
     if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then
-    RECUPALT "${GRE}" "${ATM_NUDLBC_DATA_DIR}" "${ATM_NUDLBC_REF_DIR}" "$FTEXP/atm_nudlbc${YEAR}${MONTH}" "ftres" "${ATM_NUDLBC_MACH}" "GRE" "cp -f"
+    RECUP "${ATM_NUDLBC_MACH}":"${ATM_NUDLBC_DATA_DIR}"/"${GRE}" "$FTEXP/atm_nudlbc${INYEAR}${INMONTH}" "ftres"
+    LIST_TAR+=" $FTEXP/atm_nudlbc${INYEAR}${INMONTH}/${GRE}"
     fi
     if [ ! -z "$ATM_NUDLBC_GRED" ] ; then 
        if [ -z $ATM_NUDLBC_INDEX ] ; then 
-	   GRED=${ATM_NUDLBC_GRED/_DDDN_/${YEAR}${MONTH}}
-	   GRED=${GRED/_DDDD_/${NEXTYEAR}${NEXTMONTH}}
+	   GRED=${ATM_NUDLBC_GRED/_DDDN_/${INYEAR}${INMONTH}}
+	   GRED=${GRED/_DDDD_/${INNEXTYEAR}${INNEXTMONTH}}
        else
-	   GRED=$( $ATM_NUDLBC_INDEX $YEAR $MONTH $ATM_NUDLBC_GRED )
+	   GRED=$( $ATM_NUDLBC_INDEX $INYEAR $INMONTH $ATM_NUDLBC_GRED )
        fi
-       RECUPALT "${GRED}" "${ATM_NUDLBC_DATA_DIR}" "${ATM_NUDLBC_REF_DIR}" "$FTEXP/atm_nudlbc${YEAR}${MONTH}" "ftres" "${ATM_NUDLBC_MACH}" "GRED" "cp -f"
+       RECUP "${ATM_NUDLBC_MACH}":"${ATM_NUDLBC_DATA_DIR}"/"${GRED}" "$FTEXP/atm_nudlbc${INYEAR}${INMONTH}" "ftres"
+       LIST_TAR+=" $FTEXP/atm_nudlbc${INYEAR}${INMONTH}/${GRED}"
     fi
 
-)
 ###################################################
 [ PLUGIN_FETCH ]
     stamp=0
 
 [ PLUGIN_FETCH_LOOP2 ]
 
- [ $INTERNAL_LOOP -eq 1 ] && stamp=0
+ stamp=0
  if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then 
-    cd $FTEXP/atm_nudlbc${YEAR}${MONTH}
+    cd $FTEXP/atm_nudlbc${INYEAR}${INMONTH}
+    echo "LIST_TAR="${LIST_TAR}
     # de-tar nudging dataset
-    lbcdate=$( date -d "${YEAR}${MONTH}01 00" )
-    for LBCTARFILE in GRE GRED ; do
+    lbcdate=$( date -d "${INYEAR}${INMONTH}01 00" )
+    for LBCTARFILE in ${LIST_TAR} ; do
 	if [ -f $LBCTARFILE ] ; then 
 	    if [ -z $ATM_NUDLBC_SIZE ] ; then tar xvf $LBCTARFILE 
 	    else split -b $ATM_NUDLBC_SIZE $LBCTARFILE RRa; fi
@@ -184,10 +182,9 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 	    if [ ! -z $ATM_NUDLBC_GEN ] ; then 
 #  nbre d'elements de la boucle== nbre de pas de temps de nudging du mois.
 # il n'est pas prevu que des simulations nudgees demarrent un autre jour que le 1er du mois?
-                NDAYTOT=$( NBDAY_MONTH $YEAR $MONTH 01 )
+                NDAYTOT=$( NBDAY_MONTH $INYEAR $INMONTH 01 )
                 nb_files=$(( 24 / $ATM_NUDLBC_PER * NDAYTOT ))
-                [ $INTERNAL_LOOP -eq 0 -a ${NEXTRUNDATE} -ge ${JENDDATE} ] && nb_files=$(( nb_files + 2 ))
-                [ $INTERNAL_LOOP -eq 1 ] &&  nb_files=$(( nb_files + 2 ))
+                nb_files=$(( nb_files + 2 ))
                 i=1
 		for file in $(ls $ATM_NUDLBC_LS); do
                   if [ $i -le ${nb_files} ] ; then # stop because tarfile contain more than one month
@@ -210,24 +207,16 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 [ PLUGIN_COMPUTE_BEFORE ]
 
    [ $ATM_NUDLBC_MASK != 'no' ] && ln -sf $ATM_NUDLBC_MASK masque_nudging
-   if [ $INTERNAL_LOOP -eq 1 ] ; then
-     ln -sf ${FTEXP}/atm_nudlbc${YEAR}${MONTH}/${ATM_NUDLBC_GEN/YYYYMMDDHH/*}* .
-   else
-#MTOOL include files=cnrm-cm.loop_begin
-     ln -sf ${FTEXP}/atm_nudlbc${YEAR}${MONTH}/${ATM_NUDLBC_GEN/YYYYMMDDHH/*}* .
-#MTOOL include files=cnrm-cm.loop_end
-   fi
+#MTOOL include files=cnrm-cm.inloop_begin
+     ln -sf ${FTEXP}/atm_nudlbc${INYEAR}${INMONTH}/${ATM_NUDLBC_GEN/YYYYMMDDHH/*}* .
+#MTOOL include files=cnrm-cm.inloop_end
 
 ###################################################
 [ PLUGIN_COMPUTE_AFTER ]
 # rundir cleaning
-   if [ $INTERNAL_LOOP -eq 1 ] ; then
-     rm -f ${FTEXP}/atm_nudlbc${YEAR}${MONTH}/${ATM_NUDLBC_GEN/YYYYMMDDHH/*}* .
-   else
-#MTOOL include files=cnrm-cm.loop_begin
-     rm -f ${FTEXP}/atm_nudlbc${YEAR}${MONTH}/${ATM_NUDLBC_GEN/YYYYMMDDHH/*}* .
-#MTOOL include files=cnrm-cm.loop_end
-   fi
+#MTOOL include files=cnrm-cm.inloop_begin
+     rm -f ${FTEXP}/atm_nudlbc${INYEAR}${INMONTH}/${ATM_NUDLBC_GEN/YYYYMMDDHH/*}* .
+#MTOOL include files=cnrm-cm.inloop_end
 
 
 ###################################################
@@ -235,11 +224,5 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 # rundir ftexp cleaning
 
   if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] ; then
-    if [ $INTERNAL_LOOP -eq 1 ] ; then
-      rm -fR ${FTEXP}/atm_nudlbc${YEAR}${MONTH}
-    else
-#MTOOL include files=cnrm-cm.loop_begin
-      rm -fR ${FTEXP}/atm_nudlbc${YEAR}${MONTH}
-#MTOOL include files=cnrm-cm.loop_end
-    fi
+      rm -fR ${FTEXP}/atm_nudlbc${INYEAR}${INMONTH}
   fi

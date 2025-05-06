@@ -20,7 +20,7 @@ NPROC_NIS=${9:-0}
 shift
 NPROC_IOS=${9:-0}
 shift
-LSFXCPL=${9:-0}
+LLSMCPL=${9:-0}
 shift
 OFILES=${*:-0}  # Just to guess what is the name 
 #
@@ -54,7 +54,7 @@ numprocs=0
 if [ $NPROC_ARP -ne 0 ] ; then 
     sed -e "s/_nproc_arp_.*/$NPROC_ARP $NPROC_ARP/" $namelist > tmp.nam # Useless from MCT version of Oasis 
     labelarp=arpege && arp99=99
-    [ $LSFXCPL -eq 1 ] && labelarp=surfex
+    [ $LLSMCPL -eq 1 ] && labelarp=surfex
     numprocs=$(( numprocs + 1 ))
 else sed "/_nproc_arp_/d" $namelist > tmp.nam ; fi
 mv tmp.nam $namelist
