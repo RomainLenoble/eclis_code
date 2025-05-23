@@ -5,7 +5,7 @@
 
 [ ${LDR:-0} -eq 0 ] && echo "Cannot test DR when LDR=0 " && exit
 
-TMPD=${TDR:-./tmp_dr2xml_$EXPID} ; mkdir -p $TMPD ; cd $TMPD  ; TMPD=$(pwd)
+TMPD=${TMPTDR:-./tmp_dr2xml_$EXPID} ; mkdir -p $TMPD ; cd $TMPD  ; TMPD=$(pwd)
 if [ $NISEXE ]; then
     LOCE=${NPROC_NEM:-0} ;LSFXIOS=${NPROC_ARPSFX:-0} ;LRIVIOS=${NPROC_TRIP:-0} ;LCPL=0 ;LNISIOS=1
 else
