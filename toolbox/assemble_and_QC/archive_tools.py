@@ -61,7 +61,7 @@ def call_transfer_ftserv(local_file, archive_file, action_command, protocol_user
             protocol_command_line = "ft{} -u {} -h {} '{}' '{}'".format(action_command, protocol_user, archive_server,
                                                                         archive_file, local_file)
         elif action_command in ["put", ]:
-            protocol_command_line = "ft{} -u {} -h {} '{}' '{}'".format(action_command, protocol_user, archive_server,
+            protocol_command_line = "ft{} -o mkdir -u {} -h {} '{}' '{}'".format(action_command, protocol_user, archive_server,
                                                                         local_file, archive_file)
         else:
             logger.error("Unknown action %s" % action_command)
