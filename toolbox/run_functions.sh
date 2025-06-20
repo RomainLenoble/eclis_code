@@ -471,6 +471,79 @@ EOJ_ftput_async
    }
 #
 # ===============================================================
+# EFPUT_regroup_async with a check of FTPUT output for aborted transfers, and a loop of trials
+# Regroup files in tar if are smaller than a minimum size
+#
+  EFPUT_regroup_async () {
+   (set +vx
+# =====
+   if [ -s $1 ] ; then
+     local_dir=$1
+     archive_dir=$2
+     archive_server=$3
+     archive_user=$4
+     archive_protocol=${5:-ftserv}
+     erase=${6:-False}
+     step=${7:-regroup_ioxkeep}
+     local_listing=$8
+     archive_listing=$9
+     max_tar_size=${10}
+     min_file_size=${11}
+     maxtrials=5
+     basename_dir="$(basename ${local_dir})"
+     listing_name="listing_${basename_dir}.txt"
+     local_listing="${local_listing}/${listing_name}"
+     archive_listing="${archive_listing}/${listing_name}"
+     archive_dir="${archive_dir}/${basename_dir}"
+     job_name="ftput_${step}_${basename_dir}.$$"
+     job=${DIR_LISTING}/${job_name}.sh
+     job_out=${DIR_LISTING}/${job_name}.out
+     job_err=${DIR_LISTING}/${job_name}.err
+
+     rm -f ${job} ${job_out} ${job_err}
+
+     cat >$job <<'EOJ_ftput_async'
+#!/usr/bin/env bash
+#SBATCH --time=08:00:00
+#SBATCH --mem=2Gb
+#SBATCH --partition=transfert
+
+set -e
+
+local_dir=${1}
+archive_dir=${2}
+archive_server=${3}
+archive_user=${4}
+archive_protocol=${5}
+erase=${6}
+expid=${7}
+mail=${8}
+step=${9}
+local_listing=${10}
+archive_listing=${11}
+max_tar_size=${12}
+min_file_size=${13}
+maxtrials=${14}
+
+module load python
+
+export PYTHONPATH=${PYTHONPATH}:$ECLIS
+
+export ECLIS_DEFAULT_SENDER="${USER}@meteo.fr"
+export ECLIS_SMTP="smtp.meteo.fr"
+
+python $ECLIS/toolbox/assemble_and_QC/archive_put_regroup.py --local_directory=${local_dir} --archive_directory=${archive_dir} --files_listing=${local_listing} --archive_listing=${archive_listing} --ftarchive=${archive_server} --archive_user=${archive_user} --ftuser=${archive_user} --protocol_archive_server=${archive_protocol} --expid=${expid} --step=${step} --mail=${mail} --max_trials=${maxtrials} --remove_files=${erase} --regroup_max_size=${max_tar_size} --min_file_size=${min_file_size}
+
+EOJ_ftput_async
+
+      echo "Asynchroneous put and regroup on ${archive_server}: output available in ${job_out} and error in ${job_err} (should send a mail if issues)"
+      sbatch --output=${job_out} --error=${job_err} --name=${job_name} $job ${local_dir} ${archive_dir} ${archive_server} ${archive_user} ${archive_protocol} ${erase} ${EXPID:-unknown} ${RUNMAIL} ${step} ${local_listing} ${archive_listing} ${max_tar_size} ${min_file_size} ${maxtrials}
+   fi
+   )
+   }
+
+#
+# ===============================================================
 # -- RENUMBER : To rename output arpege files 
 #
   RENUMBER () {

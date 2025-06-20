@@ -57,6 +57,13 @@
     IOSRESOUT=${IOSRESOUT:-xios_registry.bin}
     IOSRESGEN=${IOSRESGEN:-xios_registry.bin}
     IOSRESARCH=${IOSRESARCH:-"$EXPARCHDIR"/iox/restart}
+    #
+    SAVE_IOS_RAW_FILES=${SAVE_IOS_RAW_FILES:-0}
+    IOSRAWOUTARCH="${IOSRAWOUTARCH:-$EXPARCHDIR/iox/output_raw}"
+    IOSRAWMINSIZE=${IOSRAWMINSIZE:-200} # Minimum size (in Mo) of raw files not to be put in tar files
+    IOSRAWMAXTARSIZE=${IOSRAWMAXTARSIZE:-1000} # Maximum size (in Mo) or tar files containing raw files
+	IOSRAWLISTDIR=${IOSRAWLISTDIR:-$DIR_LISTING/ioslistings}
+	IOSRAWLISTARCHDIR=${IOSRAWLISTARCHDIR:-$IOSRAWOUTARCH/ioslistings}
 
 
 
@@ -127,6 +134,12 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
         IOSRESOUT=${IOSRESOUT}
         IOSRESGEN=${IOSRESGEN}
         IOSRESARCH=${IOSRESARCH}
+    SAVE_IOS_RAW_FILES=${SAVE_IOS_RAW_FILES}
+    IOSRAWOUTARCH="${IOSRAWOUTARCH}"
+    IOSRAWMINSIZE=${IOSRAWMINSIZE} # Minimum size (in Mo) of raw files not to be put in tar files
+    IOSRAWMAXTARSIZE=${IOSRAWMAXTARSIZE} # Maximum size (in Mo) or tar files containing raw files
+	IOSRAWLISTDIR=${IOSRAWLISTDIR}
+	IOSRAWLISTARCHDIR=${IOSRAWLISTARCHDIR}
 	EOF
 
 
@@ -291,6 +304,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
     for f in $IOSJOBDIR ; do
         TOPUT noop $f "" ${IOSOUTARCH} $FTEXP/ftputout.${RESDATE}
     done
+  elif [ ${LSAVE_IOS_RAW_FILES} -eq 1 -a $exec_error -eq 0 ] ; then
+    EFPUT_regroup_async "${IOSJOBDIR}" "${IOSRAWOUTARCH}" "${ARCHIVE}" "${ARCHIVE_USER}" "ftserv" "False" "regroup_ioxkeep" "${IOSRAWLISTDIR}" "${IOSRAWLISTARCHDIR}" "${IOSRAWMAXTARSIZE}" "${IOSRAWMINSIZE}"
   fi
 
 

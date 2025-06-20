@@ -69,8 +69,6 @@ logger.debug("verbose: %s" % verbose)
 
 input_dir = ${input_dir} # Input dir for data
 logger.debug("input_dir: %s" % input_dir)
-backup_input_dir = ${backup_input_dir} # Input dir for data on archive if not on input_dir
-logger.debug("backup_input_dir: %s" % backup_input_dir)
 
 from_archive = ${from_archive} # Should input data be taken from archive?
 if not os.path.isdir(input_dir):
@@ -115,6 +113,15 @@ end_date = ${end_date}  # End date of the data to post-process
 logger.debug("end_date: %s" % end_date)
 patterns = ${patterns}  # Patterns to be treated
 logger.debug("patterns: %s" % patterns)
+
+raw_input = ${raw_input} # Are raw input archived?
+logger.debug("raw_input: %s" % raw_input)
+raw_input_dir = ${raw_input_dir} # Directory in which raw input can be found on archive
+logger.debug("raw_input_dir: %s" % raw_input_dir)
+raw_list_dir = ${raw_list_dir} # Directory on local server where listings of raw files can be found
+logger.debug("raw_list_dir: %s" % raw_list_dir)
+raw_list_archdir = ${raw_list_archdir} # Directory on archive server where listings of raw files can be found
+logger.debug("raw_list_archdir: %s" % raw_list_archdir)
 
 dont_send = ${DONT_SEND}  # For the rare case one doesn't want to archive post-processed files
 logger.debug("dont_send: %s" % dont_send)
@@ -266,10 +273,12 @@ elif not must_ncrcat:
 # On transfer node, only assembling and fix fields treatment will be done
 ########################################################################################
 else:
-    # logger.info("Check that all data are on the current server, else get them from archive if they exist")
-    # check_data_on_run_server_and_archive(input_dir=input_dir, backup_input_dir=backup_input_dir,
-    #                                      archive_server=archive_server, ftuser=ftserv_user,
-    #                                      max_trials=max_trials, max_procs=maxproc_ftput)
+    if raw_input:
+        logger.info("Check that all data are on the current server, else get them from archive if they exist")
+        tmp_input_dir = os.sep.join([datadir, "raw"])
+        # check_data_on_run_server_and_archive(input_dir=input_dir, backup_input_dir=backup_input_dir,
+        #                                      archive_server=archive_server, ftuser=ftserv_user,
+        #                                      max_trials=max_trials, max_procs=maxproc_ftput)
     logger.info("Data is already on the current server and concatenation is needed...")
     if not os.path.isdir(datadir):
         os.makedirs(datadir)

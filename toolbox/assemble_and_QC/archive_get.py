@@ -20,6 +20,7 @@ from toolbox.assemble_and_QC.tools import AssembleAndQCError
 from toolbox.assemble_and_QC.multiprocessing_interface import launch_several_processes
 from toolbox.assemble_and_QC.logger import get_logger, change_log_level, change_log_file
 from toolbox.assemble_and_QC.parser_utilities import check_bool, check_none_or_other
+from toolbox.assemble_and_QC.utilities import glob_re_regexp
 
 
 def parse_args():
@@ -145,50 +146,21 @@ def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, ftuser=getpa
         os.remove(files_to_get)
 
 
-def check_data_on_run_server_and_archive(input_dir, backup_input_dir, archive_server, ftuser=getpass.getuser(),
+def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_list_dir, raw_list_archdir,
+                                         archive_server, patterns=[".*", ], ftuser=getpass.getuser(),
                                          archive_user=getpass.getuser(), max_trials=5, max_procs=1,
                                          protocol_archive_server="ftserv"):
     logger = get_logger()
-    # Check files on current server
-    os.chdir(input_dir)
-    list_input_dirs = glob.glob("*")
-    list_input_dirs_ok = list()
-    for d in list_input_dirs:
-        if len(glob.glob(os.sep.join([d, "*"]))) > 0:
-            list_input_dirs_ok.append(d)
-    # Check archive files on archive
-    file_cmd = "tmp.cmd"
-    file_result = "tmp.result"
-    with open(file_cmd, "w") as fic_cmd:
-        fic_cmd.write("ls %s\n" % backup_input_dir)
-    out = subprocess.check_output("ftp %s < %s | grep -E -v -e 'Interactive'" % (archive_server, file_cmd), shell=True)
-    out = str(out)
-    out = [l for l in out.split("\n") if len(l) > 0]
-    # Check that no input directory is empty
-    list_dirs_to_get = list()
-    for d in out:
-        if not any([d2 in d for d2 in list_input_dirs_ok]):
-            list_dirs_to_get.append((d, os.sep.join([input_dir, os.path.basename(d)])))
-    # Get files from archive
-    trial = 0
-    while len(list_dirs_to_get) > 0 and trial < max_trials:
-        trial += 1
-        logger.debug("Trial's number %d" % trial)
-        list_dirs_not_get = launch_several_processes(call_transfer, list_values=list_dirs_to_get, max_procs=max_procs,
-                                                     fixed_options=dict(protocol_user=ftuser,
-                                                                        archive_server=archive_server,
-                                                                        archive_user=archive_user,
-                                                                        action_command="get",
-                                                                        protocol_command=protocol_archive_server))
-        list_dirs_not_get = [f for f in list_dirs_not_get if f is not None]
-        list_dirs_get = [f[1] for f in list_dirs_to_get if f not in list_dirs_not_get]
-        for f in list_dirs_get:
-            os.rmdir(f.replace(".tar", ""))
-            subprocess.check_call("tar -xvf %s" % f, shell=True)
-        list_dirs_to_get = list_dirs_not_get
-    if len(list_dirs_to_get) > 0:
-        logger.error("Issue getting datafiles")
-        raise AssembleAndQCError("Issue getting datafiles")
+    # Find out input directories
+    os.makedirs(datadir, exist_ok=True)
+    os.chdir(datadir)
+    dirs = glob_re_regexp(pattern=r"\d{8}", input_dir=input_dir)
+    for d in dirs:
+        os.symlink(d, os.sep.join([datadir, os.path.basename(d)]))
+    # Get listings from either local server or archive server
+
+
+
 
 
 if __name__ == "__main__":

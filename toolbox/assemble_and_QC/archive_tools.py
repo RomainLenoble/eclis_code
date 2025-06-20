@@ -8,9 +8,12 @@ from __future__ import unicode_literals, print_function, absolute_import, divisi
 import copy
 import getpass
 import os
+import re
 import shutil
 import subprocess
 import sys
+import tempfile
+
 import six
 
 from toolbox.assemble_and_QC.logger import get_logger, change_log_level
@@ -27,16 +30,47 @@ def add_to_transfer(current_file, archive_dir):
 def add_content_to_transfer(current_dir, archive_dir, patterns):
     logger = get_logger()
     rep = list()
-    for pattern in patterns:
-        logger.debug("Deal with pattern: %s" % pattern)
-        files_list = glob_re_regexp(pattern=pattern, input_dir=current_dir)
-        logger.debug("Elements found: %s" % files_list)
-        files_list = [f for f in files_list if os.path.isfile(f)]
-        logger.debug("Files found: %s" % files_list)
-        for f in files_list:
-            logger.debug("Add file to %s to transfer list" % f)
-            rep.append(add_to_transfer(current_file=f, archive_dir=archive_dir))
+    files_list = list_files_local(current_dir, patterns)
+    for f in files_list:
+        logger.debug("Add file to %s to transfer list" % f)
+        rep.append(add_to_transfer(current_file=f, archive_dir=archive_dir))
     return rep
+
+
+def filter_files_list(files_list, patterns):
+    filtered_files_list = [f for f in files_list if any([re.compile(pattern).match(os.path.basename(f)) is not None
+                                                         for pattern in patterns])]
+    return sorted(filtered_files_list)
+
+
+def list_files_local(target_directory, patterns):
+    files_list = os.listdir(target_directory)
+    return filter_files_list(files_list, patterns)
+
+
+def list_files_ssh(target_server, target_user, target_directory, patterns):
+    files_list = subprocess.check_output("ssh {}@{} 'cd {}; ls *'".format(target_user, target_server, target_directory), shell=True)
+    files_list = files_list.decode("utf-8").strip(os.linesep).split(os.linesep)
+    return filter_files_list(files_list, patterns)
+
+
+def list_files_ftp(target_server, target_user, target_directory, patterns):
+    files_list = subprocess.check_output("echo 'cd {} \n ls *' | ftp {}@{}".format(target_directory, target_user, target_server), shell=True)
+    files_list = files_list.decode("utf-8").strip(os.linesep).split(os.linesep)
+    files_list = [elt.split(" ")[-1] for elt in files_list]
+    return filter_files_list(files_list, patterns)
+
+
+def list_files_hshell(target_directory, patterns):
+    tmp_desc, tmp_output_file = tempfile.mkstemp()
+    os.close(tmp_desc)
+    rep = subprocess.check_output("module load hpss; echo '' |cd {} \n flist {} hshell".format(target_directory,
+                                                                                               tmp_output_file))
+    with open(tmp_output_file, "r", encoding="utf-8") as f:
+        files_list = f.read()
+        files_list = files_list.strip(os.linesep).split(os.linesep)
+    os.remove(tmp_output_file)
+    return filter_files_list(files_list, patterns)
 
 
 def update_transfert_file(content, transfer_file):
@@ -91,7 +125,8 @@ def call_transfer_ssh(local_file, archive_file, action_command, protocol_user=ge
         protocol_command_line = "{} {}@{}:{} {}".format(protocol_command, protocol_user, archive_server, archive_file,
                                                         local_file)
     elif action_command in ["put", ]:
-        protocol_command_line = "{} {} {}@{}:{}".format(protocol_command, local_file, protocol_user, archive_server,
+        protocol_command_line = "ssh {}@{} 'mkdir -p {}';".format(protocol_user, archive_server, os.path.dirname(archive_file))
+        protocol_command_line += " {} {} {}@{}:{}".format(protocol_command, local_file, protocol_user, archive_server,
                                                         archive_file)
     else:
         logger.error("Unknown action %s" % action_command)
@@ -118,6 +153,8 @@ def call_transfer_copy(local_file, archive_file, action_command, protocol_comman
         logger.error("Unknown action %s" % action_command)
         raise ValueError("Unknown action %s" % action_command)
     try:
+        target_dir = os.path.dirname(files_order[1])
+        os.makedirs(target_dir, exist_ok=True)
         if protocol_command in ["copy", ]:
             shutil.copyfile(*files_order)
         elif protocol_command in ["move", ]:
@@ -198,7 +235,7 @@ def change_node(function):
 def do_transfer(files_list, action_command, mail=None, max_trials=5, protocol_user=getpass.getuser(),
                 archive_user=getpass.getuser(), archive_server="hendrix.meteo.fr", protocol_archive_server="ftserv",
                 expid="unknown", step="unknown", verbose=False, max_procs=1, testing=False, compressed=False,
-                remove_files=False):
+                remove_files=False, fails_on_error=True):
     # TODO : utiliser les listes de fichiers plutôt que des fichiers unitaires pour le transfert
     logger = get_logger()
     if verbose:
@@ -223,8 +260,11 @@ def do_transfer(files_list, action_command, mail=None, max_trials=5, protocol_us
             target_dir = os.path.dirname(to_transfer[0][1])
             source_dir = os.path.dirname(to_transfer[0][0])
             compressed_filepath = os.sep.join([source_dir, compressed])
-            command_line_tar = " ".join(["tar -cvf", compressed_filepath] + to_transfer)
+            cwd = os.getcwd()
+            os.chdir(source_dir)
+            command_line_tar = " ".join(["tar -cvf", compressed_filepath] + [os.path.basename(f[0]) for f in to_transfer])
             subprocess.check_call(command_line_tar, shell=True)
+            os.chdir(cwd)
             if remove_files:
                 for f in to_transfer:
                     os.remove(f)
@@ -258,5 +298,8 @@ def do_transfer(files_list, action_command, mail=None, max_trials=5, protocol_us
             msg_content = "Transfer successful for {} files [ after {} trial(s) ]".format(nb_files, trial)
         logger.info(msg_content)
 
+    if fails_on_error:
         if len(to_transfer) > 0:
             sys.exit("Could not %s all files..." % action_command.upper())
+    else:
+        return to_transfer
