@@ -40,12 +40,13 @@ def parse_args():
 
 def do_transfer(files_list, mail=None, max_trials=5, ftuser=getpass.getuser(), ftarchive="hendrix.meteo.fr",
                 expid="unknown", step="unknown", log=None, remove_files=True, verbose=False, max_procs=1,
-                archive_user=getpass.getuser(), compressed=False, testing=False, protocol_archive_server="ftserv"):
+                archive_user=getpass.getuser(), compressed=False, testing=False, protocol_archive_server="ftserv",
+                keep_compressed=False):
     return do_transfer_inner(files_list=files_list, action_command="put", mail=mail, max_trials=max_trials,
                              protocol_user=ftuser, archive_server=ftarchive, archive_user=archive_user, expid=expid,
                              step=step, verbose=verbose, max_procs=max_procs, testing=testing, compressed=compressed,
                              protocol_archive_server=protocol_archive_server,
-                             remove_files=remove_files or compressed is not False)
+                             remove_files=remove_files, keep_compressed=keep_compressed)
 
 
 if __name__ == "__main__":

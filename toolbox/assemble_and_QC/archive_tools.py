@@ -45,6 +45,7 @@ def filter_files_list(files_list, patterns):
 
 def list_files_local(target_directory, patterns):
     files_list = os.listdir(target_directory)
+    files_list = [os.sep.join([target_directory, f]) for f in files_list]
     return filter_files_list(files_list, patterns)
 
 
@@ -235,7 +236,7 @@ def change_node(function):
 def do_transfer(files_list, action_command, mail=None, max_trials=5, protocol_user=getpass.getuser(),
                 archive_user=getpass.getuser(), archive_server="hendrix.meteo.fr", protocol_archive_server="ftserv",
                 expid="unknown", step="unknown", verbose=False, max_procs=1, testing=False, compressed=False,
-                remove_files=False, fails_on_error=True):
+                remove_files=False, fails_on_error=True, keep_compressed=False):
     # TODO : utiliser les listes de fichiers plutôt que des fichiers unitaires pour le transfert
     logger = get_logger()
     if verbose:
@@ -279,7 +280,10 @@ def do_transfer(files_list, action_command, mail=None, max_trials=5, protocol_us
             tmp_to_transfer = launch_several_processes(call_transfer, list_values=to_transfer, max_procs=max_procs,
                                                        fixed_options=dict(protocol_user=protocol_user,
                                                                           archive_server=archive_server,
-                                                                          remove_files=remove_files,
+                                                                          remove_files=(compressed is not False and
+                                                                                        not keep_compressed) or
+                                                                                       (compressed is False and
+                                                                                        remove_files),
                                                                           archive_user=archive_user,
                                                                           action_command=action_command,
                                                                           protocol_command=protocol_archive_server))

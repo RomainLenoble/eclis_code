@@ -32,7 +32,7 @@ def parse_args():
                         help="Protocol to be used to access to archive server")
     parser.add_argument("--expid", default="unknown", help="Experiment id")
     parser.add_argument("--max_trials", type=int, default=5, help="Max number of trials")
-    parser.add_argument("--max_procs", type=int, default=10, help="Max concurrent ftput")
+    parser.add_argument("--max_procs", type=int, default=10, help="Max concurrent put")
     parser.add_argument("--regroup_max_size", type=int, default=1000, help="Maximum size of regroup directory before compression (in Mo)")
     parser.add_argument("--min_file_size", type=int, default=200, help="Minimum size of files which won't be regrouped (in Mo)")
     parser.add_argument("--mail", type=check_none_or_other, help="Mail to which the notification should be sent")
@@ -41,6 +41,8 @@ def parse_args():
     parser.add_argument("-v", "--verbose", action="store_true", help="Verbose mode")
     parser.add_argument("--patterns", nargs="+", help="Patterns to be considered")
     parser.add_argument("--remove_files", type=check_bool, default=False, help="Remove files once transfered?")
+    parser.add_argument("--keep_compressed", type=check_bool, default=False, help="Keep compressed files, if relevant, once transfered?")
+
     args = parser.parse_args()
     if args.patterns is None or (isinstance(args.patterns, list) and len(args.patterns) == 0):
         args.patterns = [".*", ]
@@ -83,7 +85,8 @@ def regroup_and_transfer(local_directory, archive_directory, files_listing, mail
                          ftuser=getpass.getuser(), ftarchive="hendrix.meteo.fr", protocol_archive_server="ftserv",
                          expid="unknown", step="unknown", log=None, verbose=False, max_procs=1,
                          archive_user=getpass.getuser(), testing=False, patterns=[".*", ],
-                         regroup_max_size=1000, min_file_size=200, remove_files=False, archive_listing=False):
+                         regroup_max_size=1000, min_file_size=200, remove_files=False, archive_listing=False,
+                         keep_compressed=False):
     if verbose:
         change_log_level("debug")
     logger = get_logger()
@@ -95,12 +98,23 @@ def regroup_and_transfer(local_directory, archive_directory, files_listing, mail
     content = list()
     for (f_local, f_target) in files_not_regrouped:
         content.append(" ".join([os.path.basename(f_local), os.path.basename(f_target)]))
-    for (name, (f_local, f_target)) in files_regrouped.items():
-        content.append(" ".join([os.path.basename(f_local), ":".join([name, os.path.basename(f_target)])]))
+    for name in files_regrouped:
+        for (f_local, f_target) in files_regrouped[name]:
+            content.append(" ".join([os.path.basename(f_local), ":".join([name, os.path.basename(f_target)])]))
     with open(files_listing, "w") as fic:
         fic.write(os.linesep.join(content))
     # Transfer files
     transfer_failure = list()
+    # If needed, transfer listing on archive
+    if archive_listing:
+        listing_content = [add_to_transfer(files_listing, archive_listing)]
+        tmp_transfer_failure = do_transfer(files_list=listing_content, mail=mail, action_command="put",
+                                           max_trials=max_trials, protocol_user=ftuser, archive_server=ftarchive,
+                                           archive_user=archive_user, expid=expid, step=step, verbose=verbose,
+                                           max_procs=max_procs, testing=testing, compressed=False,
+                                           protocol_archive_server=protocol_archive_server, remove_files=False,
+                                           fails_on_error=False)
+        transfer_failure.extend(tmp_transfer_failure)
     # Transfer files that should not be regrouped
     tmp_transfer_failure = do_transfer(files_list=files_not_regrouped, action_command="put", mail=mail,
                                        max_trials=max_trials, protocol_user=ftuser, archive_server=ftarchive,
@@ -115,16 +129,7 @@ def regroup_and_transfer(local_directory, archive_directory, files_listing, mail
                                            archive_user=archive_user, expid=expid, step=step, verbose=verbose,
                                            max_procs=max_procs, testing=testing, compressed=group_name,
                                            protocol_archive_server=protocol_archive_server, remove_files=remove_files,
-                                           fails_on_error=False)
-        transfer_failure.extend(tmp_transfer_failure)
-    # If needed, transfer listing on archive
-    if archive_listing:
-        tmp_transfer_failure = do_transfer(files_list=[add_to_transfer(files_listing, archive_listing)], mail=mail,
-                                           max_trials=max_trials, protocol_user=ftuser, archive_server=ftarchive,
-                                           archive_user=archive_user, expid=expid, step=step, verbose=verbose,
-                                           max_procs=max_procs, testing=testing, compressed=False,
-                                           protocol_archive_server=protocol_archive_server, remove_files=False,
-                                           fails_on_error=False)
+                                           fails_on_error=False, keep_compressed=keep_compressed)
         transfer_failure.extend(tmp_transfer_failure)
     # Check transfer
     transfer_ok = len(transfer_failure) == 0
