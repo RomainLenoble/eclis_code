@@ -401,8 +401,12 @@ if args.DATADIR is None:
 if args.raw_input:
     if args.raw_input_dir is None:
         args.raw_input_dir = read_expid_conf_file(os.sep.join([os.sep.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOSRAWOUTARCH")
+        if args.user != current_user:
+            args.raw_input_dir = (args.raw_input_dir, os.sep.join([args.RELDIR, "raw_input_dir"]))
     if args.raw_list_dir is None:
         args.raw_list_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOSRAWLISTDIR")
+        if args.user != current_user:
+            args.raw_list_dir = (args.raw_list_dir, os.sep.join([args.RELDIR, "raw_list_dir"]))
     if args.raw_list_archdir is None:
         args.raw_list_archdir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOSRAWLISTARCHDIR")
 

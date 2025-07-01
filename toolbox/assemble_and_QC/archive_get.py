@@ -6,6 +6,7 @@ Functions to get data from the archive server
 
 from __future__ import unicode_literals, print_function, absolute_import, division
 
+import copy
 import json
 import os
 import glob
@@ -14,8 +15,10 @@ import re
 import time
 import getpass
 import argparse
+from collections import defaultdict
 
-from toolbox.assemble_and_QC.archive_tools import do_transfer as do_transfer_inner, call_transfer
+from toolbox.assemble_and_QC.archive_tools import do_transfer as do_transfer_inner, call_transfer, list_files, \
+    add_content_to_transfer, add_to_transfer, extract_file_from_tar
 from toolbox.assemble_and_QC.tools import AssembleAndQCError
 from toolbox.assemble_and_QC.multiprocessing_interface import launch_several_processes
 from toolbox.assemble_and_QC.logger import get_logger, change_log_level, change_log_file
@@ -149,18 +152,76 @@ def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, ftuser=getpa
 def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_list_dir, raw_list_archdir,
                                          archive_server, patterns=[".*", ], ftuser=getpass.getuser(),
                                          archive_user=getpass.getuser(), max_trials=5, max_procs=1,
-                                         protocol_archive_server="ftserv"):
+                                         protocol_archive_server="ftserv", mail=None, expid="unknown",
+                                         verbose=False, step="unknown"):
+    directory_regexp = r"\d{8}"
+    listing_regexp = re.compile("listing_(?P<directory>{}).txt".format(directory_regexp))
     logger = get_logger()
     # Find out input directories
     os.makedirs(datadir, exist_ok=True)
     os.chdir(datadir)
-    dirs = glob_re_regexp(pattern=r"\d{8}", input_dir=input_dir)
+    dirs = glob_re_regexp(pattern=directory_regexp, input_dir=input_dir)
     for d in dirs:
         os.symlink(d, os.sep.join([datadir, os.path.basename(d)]))
     # Get listings from either local server or archive server
+    check_archive_listings = False
+    listings = list()
+    if raw_list_dir is not None and os.path.isdir(raw_list_dir):
+        listings = list_files(raw_list_dir, patterns=[".*.txt", ], target_server="local")
+        if len(listings) < len(dirs):
+            check_archive_listings = True
+    elif raw_list_archdir is not None:
+        check_archive_listings = True
+    if check_archive_listings:
+        # TODO: add a variable in case we deal with the experiment of someone else
+        listings = add_content_to_transfer(raw_list_archdir, raw_list_dir, patterns=".*.txt",
+                                           target_protocol=protocol_archive_server, target_server=archive_server,
+                                           target_user=ftuser)
+        do_transfer(listings, mail=mail, max_trials=max_trials, max_procs=max_procs, ftuser=ftuser,
+                    archive_user=archive_user, ftarchive=archive_server, expid=expid, step=step, verbose=verbose,
+                    protocol_archive_server=protocol_archive_server)
+        listings = list_files(raw_list_dir, patterns=[".*.txt", ], target_server="local")
+    if len(listings) > 0:
+        for file_list in listings:
+            file_match = listing_regexp.match(os.path.basename(file_list))
+            if file_match is not None:
+                directory = file_match.group("directory")
+                with open(file_list, "r") as fic_list:
+                    expected_files = fic_list.readlines()
+                    expected_files = [elt.split(" ") for elt in expected_files]
+                    expected_files = [(elt_local, elt_target.split(":")) for (elt_local, elt_target) in expected_files
+                                      if any(re.compile(patt).match(elt_local) is not None for patt in patterns)]
 
-
-
+                if len(expected_files) > 0:
+                    os.makedirs(directory, exist_ok=True)
+                    current_input_dir = os.sep.join([input_dir, directory])
+                    list_files_current = list_files(current_input_dir, patterns=patterns)
+                    missing_files = list()
+                    if not os.path.isdir(current_input_dir) or len(list_files_current) == 0:
+                        logger.info("All files from {} are missing: get them from archive.".format(current_input_dir))
+                        missing_files = copy.deepcopy(expected_files)
+                    elif len(list_files_current) == len(expected_files):
+                        logger.info("All expected files are present")
+                    else:
+                        logger.info("Some files from {} are missing: find out which one and get them from archive.".format(current_input_dir))
+                        missing_files = [elt for elt in expected_files if elt[0] not in list_files_current]
+                    if len(missing_files) > 0:
+                        tar_files = defaultdict(list)
+                        for (elt_local, (tar_file, elt_target)) in missing_files:
+                            tar_files[tar_file].append((elt_local, elt_target))
+                        tar_files_list = [add_to_transfer(tar_file, raw_input_dir) for tar_file in sorted(list(tar_files))]
+                        do_transfer(tar_files_list, mail=mail, max_trials=max_trials, max_procs=max_procs,
+                                    ftuser=ftuser, archive_user=archive_user, ftarchive=archive_server, expid=expid,
+                                    step=step, verbose=verbose, protocol_archive_server=protocol_archive_server)
+                        for tar_file in sorted(list(tar_files)):
+                            extract_file_from_tar(tar_file, tar_files[tar_file], current_input_dir, remove_if_ok=True)
+                else:
+                    logger.info("No file found to be checked or get from archive.")
+            else:
+                logger.error("Listing {} does not match listings regexp.".format(file_list))
+                raise ValueError("Listing {} does not match listings regexp.".format(file_list))
+    else:
+        logger.warning("Can not check content, content listing files are ,ot available")
 
 
 if __name__ == "__main__":

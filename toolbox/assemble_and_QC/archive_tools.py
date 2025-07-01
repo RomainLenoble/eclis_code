@@ -27,10 +27,10 @@ def add_to_transfer(current_file, archive_dir):
     return current_file, archive_file
 
 
-def add_content_to_transfer(current_dir, archive_dir, patterns):
+def add_content_to_transfer(current_dir, archive_dir, patterns, target_protocol=None, target_server=None, target_user=None):
     logger = get_logger()
     rep = list()
-    files_list = list_files_local(current_dir, patterns)
+    files_list = list_files(current_dir, patterns, target_protocol, target_server, target_user)
     for f in files_list:
         logger.debug("Add file to %s to transfer list" % f)
         rep.append(add_to_transfer(current_file=f, archive_dir=archive_dir))
@@ -72,6 +72,57 @@ def list_files_hshell(target_directory, patterns):
         files_list = files_list.strip(os.linesep).split(os.linesep)
     os.remove(tmp_output_file)
     return filter_files_list(files_list, patterns)
+
+
+def list_files(target_directory, patterns, target_protocol=None, target_server=None, target_user=None):
+    if target_protocol in ["ftp", "ftserv"]:
+        return list_files_ftp(target_server, target_user, target_directory, patterns)
+    elif target_protocol in ["ssh", "scp", "rsync"]:
+        return list_files_ssh(target_server, target_user, target_directory, patterns)
+    elif target_protocol in ["hshell", ]:
+        return list_files_hshell(target_directory, patterns)
+    elif target_protocol in ["copy", "move", "link"] or target_server in ["local", None]:
+        return list_files_local(target_directory, patterns)
+    else:
+        logger = get_logger()
+        logger.error("Unkwown protocol {}".format(target_protocol))
+        raise ValueError("Unkwown protocol {}".format(target_protocol))
+
+
+def are_files_in_tar(tar_file, files_to_check):
+    logger = get_logger()
+    if not os.path.isfile(tar_file):
+        logger.error("File {} does not exist".format(tar_file))
+        raise FileExistsError("File {} does not exist".format(tar_file))
+    elif not(tar_file.endswith(".tar")):
+        logger.error("Try to extract a file from a non archive file {}".format(tar_file))
+        raise ValueError("Try to extract a file from a non archive file {}".format(tar_file))
+    else:
+        tar_list = subprocess.check_output("tar -tvf {}".format(tar_file), shell=True)
+        tar_list = tar_list.decode("utf-8").strip(os.linesep).split(os.linesep)
+        return [file_to_check in tar_list for file_to_check in files_to_check]
+
+
+def extract_file_from_tar(tar_file, files_to_extract, target_directory, remove_if_ok=False):
+    logger = get_logger()
+    files_to_extract_dict = {tar: local for (local, tar) in files_to_extract}
+    files_in = are_files_in_tar(tar_file, list(files_to_extract))
+    if all(files_in):
+        with tempfile.TemporaryDirectory(dir=target_directory, prefix="tmp") as tmp_dir:
+            subprocess.check_call("tar -xvf {} -C {} {}".format(tar_file, tmp_dir, " ".join(files_to_extract)), shell=True)
+
+            if all(os.path.exists(os.sep.join([tmp_dir, f])) for f in list(files_to_extract_dict)):
+                logger.debug("All files have been successfully extracted.")
+                if remove_if_ok:
+                    os.remove(tar_file)
+                for f in sorted(list(files_to_extract_dict)):
+                    shutil.move(os.sep.join([tmp_dir, f]), os.sep.join([target_directory, files_to_extract_dict[f]]))
+            else:
+                logger.error("Not all files can be extracted from tar {}".format(tar_file))
+                raise OSError("Not all files can be extracted from tar {}".format(tar_file))
+    else:
+        logger.error("Not all files can be retrieved from tar: missing {}.".format(f for (f, ok) in zip(files_to_extract, files_in) if ok))
+        raise ValueError("Not all files can be retrieved from tar: missing {}.".format(f for (f, ok) in zip(files_to_extract, files_in) if ok))
 
 
 def update_transfert_file(content, transfer_file):

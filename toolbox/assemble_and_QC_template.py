@@ -46,7 +46,7 @@ sys.path.append("[this:eclis]")
 from toolbox.assemble_and_QC.archive_tools import add_to_transfer_file, add_content_to_transfer_file
 from toolbox.assemble_and_QC.mail_sender import send_mail
 from toolbox.assemble_and_QC.post_processing import perform_post_processing
-from toolbox.assemble_and_QC.archive_get import get_datafiles_from_archive
+from toolbox.assemble_and_QC.archive_get import get_datafiles_from_archive, check_data_on_run_server_and_archive
 from toolbox.assemble_and_QC.transpose import do_transpose
 from toolbox.assemble_and_QC.ncrcat import ncrcat
 from toolbox.assemble_and_QC.archive_put import do_transfer
@@ -276,9 +276,13 @@ else:
     if raw_input:
         logger.info("Check that all data are on the current server, else get them from archive if they exist")
         tmp_input_dir = os.sep.join([datadir, "raw"])
-        # check_data_on_run_server_and_archive(input_dir=input_dir, backup_input_dir=backup_input_dir,
-        #                                      archive_server=archive_server, ftuser=ftserv_user,
-        #                                      max_trials=max_trials, max_procs=maxproc_ftput)
+        check_data_on_run_server_and_archive(input_dir=input_dir, raw_input_dir=raw_input_dir, raw_list_dir=raw_list_dir,
+                                             raw_list_archdir=raw_list_archdir, datadir=tmp_input_dir, patterns=patterns,
+                                             archive_server=archive_server, ftuser=ftserv_user,
+                                             protocol_archive_server=archive_server_protocol,
+                                             max_trials=max_trials, max_procs=maxproc_ftput, mail=mail, expid=expid,
+                                             step="raw_check", verbose=verbose)
+        input_dir = tmp_input_dir
     logger.info("Data is already on the current server and concatenation is needed...")
     if not os.path.isdir(datadir):
         os.makedirs(datadir)

@@ -62,7 +62,7 @@
     IOSRAWOUTARCH="${IOSRAWOUTARCH:-$EXPARCHDIR/iox/output_raw}"
     IOSRAWMINSIZE=${IOSRAWMINSIZE:-200} # Minimum size (in Mo) of raw files not to be put in tar files
     IOSRAWMAXTARSIZE=${IOSRAWMAXTARSIZE:-1000} # Maximum size (in Mo) or tar files containing raw files
-	IOSRAWLISTDIR=${IOSRAWLISTDIR:-$DIR_LISTING/ioslistings}
+	IOSRAWLISTDIR=${IOSRAWLISTDIR:-$RELDIR/ios_listings}
 	IOSRAWLISTARCHDIR=${IOSRAWLISTARCHDIR:-$IOSRAWOUTARCH/ioslistings}
 
 
