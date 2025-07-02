@@ -1,1 +1,3 @@
-mail_env.belenos
+os.environ["ECLIS_SMTP"] = "mail.srv.taranishpc.meteo.fr"
+os.environ["ECLIS_DEFAULT_SENDER"] = os.environ["USER"] + "@meteo.fr"
+os.environ["ECLIS_SEND_MAIL"] = " "
