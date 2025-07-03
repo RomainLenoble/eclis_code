@@ -35,7 +35,7 @@ mpi_listord () {
     rm -f machinefile
     args=" -np ${NPROC_IOS} ./ionemo"
     readarray nodesi < nodeios
-    inod=0
+    inode=0
     for N in $(seq $NPROC_IOS) ; do
       echo ${nodesi[inode]}
       inode=$(( $inode + 1 ))
