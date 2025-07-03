@@ -32,6 +32,7 @@ LISTINGS+=" $CRSLISTOUT"
 
 LIST_NAMELIST+=" CRSNAM"
 NPROCS=$(( ${NPROCS:-0} + NPROC_CRS ))
+CRSARCH=$OCEARCH
 
 #
 ###################################################

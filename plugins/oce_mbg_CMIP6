@@ -116,6 +116,8 @@ fi
 LIST_NAMELIST+=" TOPNAM"
 [ $LMBG -eq 1 ] && LIST_NAMELIST+=" MBGNAM"
 [ $LCFC -eq 1 ] && LIST_NAMELIST+=" CFCNAM"
+MBGARCH="${OCEARCH}"
+CFCARCH="${OCEARCH}"
 
 #
 ###################################################
