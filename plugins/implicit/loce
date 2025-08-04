@@ -1,4 +1,5 @@
 [ PLUGIN_PREINSTALL ]
+    [ ${#EXPID} -gt 28 ] && echo "Your experimence name is too long, NEMO can not handle such a long string" && exit 1
     [ -z $NPROC_OCE ] && echo "Must set NPROC_OCE" && exit 1
     LOCEIOS=${LOCEIOS:-1}
     [ $LOCEIOS -eq 1 ] && LIOS=1
