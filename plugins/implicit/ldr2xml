@@ -123,7 +123,7 @@ EOF
       echo "Output of dr2xml lies at $out"
       DRBEGIN=$(date +%s)
       ACTUAL_END_DATE=$JENDDATE
-      [ ${LFULL_INCREMENTAL} -eq 1 ] && ACTUAL_END_DATE=$( date -d "${REAL_END_DATE:-$ENDDATE} + 1day" '+%Y%m%d' )
+      [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] && ACTUAL_END_DATE=$( date -d "${REAL_END_DATE:-$ENDDATE} + 1day" '+%Y%m%d' )
       eval $DR2XML $EXPID $RELDIR/dr_laboratory_settings.py $RELDIR/dr_experiment_settings.py $YEAR \
           $ACTUAL_END_DATE $IOSJOBDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
            { ERROR_CAUSE=" dr2xml - see $out" ; cat $out ; ERROR; }
