@@ -2,6 +2,7 @@
     for name in LSMFRC LSMFRC_KEEP ; do
       warn_lsm $name
     done
+
 [ PLUGIN_INSTALL ]
   LSMFRC=${LSMFRC:-${FORCING_DIR}/SFX}
   LSMFRC_KEEP=${LSMFRC_KEEP:-1}

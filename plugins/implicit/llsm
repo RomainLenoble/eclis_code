@@ -7,11 +7,14 @@
     warn_lsm () {
      namenew=$1
      nameold=${namenew/LSM/SFX} ; eval vnameold=\$$nameold
-    [ -n "$vnameold" ] && export $namenew=$vnameold && echo "Please consider using key $namenew instead of $nameold (old fashion)"
+    if [ -n "$vnameold" ] ; then 
+       export $namenew=$vnameold
+       echo "Please consider using key $namenew instead of $nameold (old fashion)"
+    fi
     }
     for name in LLSMIOS LSMNAM LLSMOUT LSMRESARCH LSMOUTARCH LSMOUTTAR LSMOUTPATT DATLSMRES UPDCLILSM LSMSTEPOUT \
                 LSMLISTOUT LSMRESOUT LSMRESIN LSMRESGEN LSMPGDIN DATA_LSM LSMPGD LSMRESOUT LSMRESIN LSMRESGEN LSMRESARCH \
-                LSMREST POSTLSM; do  
+                LSMREST POSTLSM ; do  
        warn_lsm $name 
     done
 
