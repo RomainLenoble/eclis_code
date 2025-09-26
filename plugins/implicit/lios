@@ -33,10 +33,10 @@
     IOSOUTARCH="${IOSOUTARCH:-$EXPARCHDIR/iox/output}"
 
     echo " ****** Cleaning output files on $ARCHIVE (IOSOUTARCH directory)"
-    python $TOOL/ftp_mkdir.py ${ARCHIVE} $IOSOUTARCH || exit 1
+    python $TOOL/ftp_mkdir.py ${ARCHIVE} $IOSOUTARCH || ( echo "Cleaning $IOSOUTARCH on $ARCHIVE has produced an error" && exit 1 )
     echo -e "prompt\ncd ${IOSOUTARCH}\nmdel *\ncd ..\nrmdir $IOSOUTARCH" | \
     ftp ${ARCHIVE} |\
-	        grep -E -v -i "(trying|Interactive|No such file)"
+	        grep -E -v -i "(trying|Interactive|No such file)" || echo ""
 
     [ -n "$IOXDIR" ] && "IOXDIR is not an ECliS key anymore, please use IOSDIR instead" 
     IOSDIR=${IOSDIR:-$WORKDIR/eclis/${GROUP%/}/$EXPID/outputs}
@@ -99,7 +99,7 @@
       i=1
       for f in $OTHER_FILES_BASENAMES ; do
         eval g=$(echo $OTHER_FILES | awk "{print \$$i}")
-        cp -f $g $RELDIR/$f || exit 1
+        cp -f $g $RELDIR/$f || ( echo "pb in copying auxiliary files" && exit 1 )
         PUTFOREIGN "$f" "$RELDIR" "$IOSARCH" "$ARCHIVE" "${putfiles}" "" "${asyncput_install_dir}"
         i=$((i + 1))
       done

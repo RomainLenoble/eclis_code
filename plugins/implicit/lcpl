@@ -86,6 +86,7 @@
 [ PLUGIN_INSTALL ]
 
     change_var_in_namelist $RELDIR/$CPLNAM JOBNAME $EXPID oasis # function stored in run_functions.sh
+    DATA_CPL_PATT=${DATA_CPL_PATT:-'rmp* grids.nc areas.nc masks.nc'}
 cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 
 	# Coupler parameters
@@ -93,7 +94,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	#  CPLNAMREF=$CPLNAMREF
 	FRCPL=${FRCPL}
 	DATA_CPL=$DATA_CPL
-	DATA_CPL_PATT=${DATA_CPL_PATT:-'rmp* grids.nc areas.nc masks.nc'}
+	DATA_CPL_PATT='${DATA_CPL_PATT}'
 	CPLLISTOUT="${CPLLISTOUT}"
 	SAVE_CPL_FILES=${SAVE_CPL_FILES:-0}
         NPROC_CPL=$NPROC_CPL
