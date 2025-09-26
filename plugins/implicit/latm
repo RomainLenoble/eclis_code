@@ -213,6 +213,7 @@ done
     cat stdo_updcliarp.${INYEAR}${INMONTH}.lst >> stdo_updcliarp.lst
     cp ${ATMRESIN} AEROZO.${INYEAR}${INMONTH}
 #MTOOL include files=cnrm-cm.inloop_end
+    cp AEROZO.${YEAR}${MONTH} ${ATMRESIN}
     cp stdo_updcliarp.lst $RELDIR/last_stdo_updcliarp.lst
 
     # link executable

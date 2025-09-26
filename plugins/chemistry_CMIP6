@@ -62,3 +62,9 @@ echo FORH2SO4_MNAME=aero_chem_h2so4 >> $RELEXP/$EXPID.conf
 echo FORNDROP_MNAME=aero_chem_ndrop >> $RELEXP/$EXPID.conf
 
 
+[ PLUGIN_COMPUTE_BEFORE ]
+#MTOOL include files=cnrm-cm.inloop_begin
+    PATT="${FORCING_DIR}/JDATA/"$(FILE_PATT $FORJDATA) 
+    ln -sf $( FORCING "${PATT}" $INYEAR $INMONTH ${YEAR_JDATA} ) ${FORJDATA_MNAME}${INYEAR}${INMONTH}
+#MTOOL include files=cnrm-cm.inloop_end
+
