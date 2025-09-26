@@ -40,7 +40,7 @@
     ln -sf $LSMRESIN Restart
     if [ ${LSMRESIN/.fa/} != "${LSMRESIN}" ] ; then # fa case
       echo $YYEFF $MONTH $DAY $HOUR | $TOOL/change_date_sfx_fa
-    else # netcdf case
+    elif [ -n "$DATLSMRES" ] ; then # netcdf case
       ${DATLSMRES} $YYEFF $MONTH $DAY $HOUR Restart >> stdo_datres_sfx.lst 2>&1
       if [ $? -ne 0 ] ; then
          echo ERROR ; cat stdo_datres_sfx.lst ; $LS -l ; ERROR
