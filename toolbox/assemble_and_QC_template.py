@@ -438,8 +438,10 @@ if not dont_send:
     logger.info("List files to be transfered...")
     add_content_to_transfer_file(directory=datadir, archive_dir=output_dir, transfert_file=files_to_save,
                                  patterns=patterns)
-    add_content_to_transfer_file(directory=os.sep.join([datadir, "fixed_fields"]), archive_dir=output_dir,
-                                 transfert_file=files_to_save, patterns=patterns)
+    fixed_fields_dir = os.sep.join([datadir, "fixed_fields"])
+    if os.path.isdir(fixed_fields_dir):
+        add_content_to_transfer_file(directory=fixed_fields_dir, archive_dir=output_dir,
+                                     transfert_file=files_to_save, patterns=patterns)
 
 ########################################################################################
 # If there are files to be stored on the archive server, do it
