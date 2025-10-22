@@ -221,7 +221,7 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
                 logger.error("Listing {} does not match listings regexp.".format(file_list))
                 raise ValueError("Listing {} does not match listings regexp.".format(file_list))
     else:
-        logger.warning("Can not check content, content listing files are ,ot available")
+        logger.warning("Can not check content, content listing files are, not available")
 
 
 if __name__ == "__main__":
