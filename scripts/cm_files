@@ -331,6 +331,11 @@ auto_mail = None
 logger.debug("Initialize 'auto_mail' to %s" % auto_mail)
 mail_pattern = re.compile(r"^RUNMAIL=(?P<mail>.*)$")
 logger.debug("'mail' pattern: %s" % mail_pattern)
+# Répertoire de listings sur le serveur courant
+listings = None
+logger.debug("Initialize 'listings' to %s" % listings)
+listings_pattern = re.compile(r"^DIR_LISTING=(?P<listings>.*)$")
+logger.debug("'listings' pattern: %s" % listings_pattern)
 # Liste des répertoires sur le serveur d'archivage
 listreparch = []
 logger.debug("Initialize 'listreparch' to %s" % listreparch)
@@ -356,6 +361,7 @@ for ln in lines:
         test_ftexp = ftexp_pattern.match(ln.strip())
         test_rundir = ftexp_pattern.match(ln.strip())
         test_arch = arch_pattern.match(ln.strip())
+        test_listings = listings_pattern.match(ln.strip())
 
         if test_mail:
             auto_mail = test_mail.groupdict()["mail"]
@@ -366,6 +372,9 @@ for ln in lines:
         elif test_rundir:
             rundir = test_rundir.groupdict()["rundir"]
             logger.debug("Change 'rundir' to %s" % rundir)
+        elif test_listings:
+            listings = test_rundir.groupdict()["listings"]
+            logger.debug("Change 'listings' to %s" % listings)
         elif test_arch:
             key = test_arch.groupdict()["key"]
             value = test_arch.groupdict()["value"]
@@ -618,11 +627,18 @@ if rep_relance_in_relanrc is True:
 # Nettoyage du repertoire de relance et du FTDIR si effacement total
 # ------------------------------------------------------------------
 logger.debug("---------------------------------------\n\n"
-             "Clean relance and ftdir directories\n\n")
+             "Clean relance, ftdir and listings directories\n\n")
 if (rep_relance not in [None, "."]) and ".exp_conf" not in rep_relance:
     shutil.rmtree(rep_relance, ignore_errors=True)
+
 if ftexp is not None:
     try:
         shutil.rmtree(ftexp)
+    except:
+        pass
+
+if listings is not None:
+    try:
+        shutil.rmtree(listings)
     except:
         pass
