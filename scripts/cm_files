@@ -334,7 +334,7 @@ logger.debug("'mail' pattern: %s" % mail_pattern)
 # Répertoire de listings sur le serveur courant
 listings = None
 logger.debug("Initialize 'listings' to %s" % listings)
-listings_pattern = re.compile(r"^DIR_LISTING=(?P<listings>.*)$")
+listings_pattern = re.compile(r"^DIR_LISTING=\"(?P<listings>.*)\"$")
 logger.debug("'listings' pattern: %s" % listings_pattern)
 # Liste des répertoires sur le serveur d'archivage
 listreparch = []
@@ -373,7 +373,7 @@ for ln in lines:
             rundir = test_rundir.groupdict()["rundir"]
             logger.debug("Change 'rundir' to %s" % rundir)
         elif test_listings:
-            listings = test_rundir.groupdict()["listings"]
+            listings = test_listings.groupdict()["listings"]
             logger.debug("Change 'listings' to %s" % listings)
         elif test_arch:
             key = test_arch.groupdict()["key"]
