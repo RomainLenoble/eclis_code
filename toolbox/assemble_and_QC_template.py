@@ -230,6 +230,10 @@ os.symlink("[this:depot]", steps_link)
 # Create the different directories
 ########################################################################################
 logger.info("Create useful directories...")
+if os.path.exists(tmp_ftput_dir):
+    shutil.rmtree(tmp_ftput_dir)
+if os.path.exists(tmp_originals_ftput_dir):
+    shutil.rmtree(tmp_originals_ftput_dir)
 os.makedirs(tmp_ftput_dir)
 os.makedirs(tmp_originals_ftput_dir)
 

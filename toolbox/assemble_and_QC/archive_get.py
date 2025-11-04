@@ -10,6 +10,7 @@ import copy
 import json
 import os
 import glob
+import shutil
 import subprocess
 import re
 import time
@@ -158,7 +159,9 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
     listing_regexp = re.compile("listing_(?P<directory>{}).txt".format(directory_regexp))
     logger = get_logger()
     # Find out input directories
-    os.makedirs(datadir, exist_ok=True)
+    if os.path.exists(datadir):
+        shutil.rmtree(datadir)
+    os.makedirs(datadir)
     os.chdir(datadir)
     dirs = glob_re_regexp(pattern=directory_regexp, input_dir=input_dir)
     for d in dirs:
