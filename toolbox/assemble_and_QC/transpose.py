@@ -14,7 +14,7 @@ from functools import partial
 import shutil
 import re
 
-from toolbox.assemble_and_QC.date_utilities import convert_string_to_date
+from toolbox.assemble_and_QC.date_utilities import Date
 from toolbox.assemble_and_QC.multiprocessing_interface import launch_several_processes
 from toolbox.assemble_and_QC.logger import change_log_level, get_logger
 from toolbox.assemble_and_QC.utilities import glob_re_regexp
@@ -199,6 +199,8 @@ def do_transpose(input_dir, output_dir, log, carry_on=False, raz=True, on_fly=Fa
         dirs = sorted(dirs)
         logger.debug("Directories matching date found in the current directory:")
         logger.debug(dirs)
+    else:
+        dirs = list()
 
     # Initialize transpose_last_date or the dates interval
     transpose_last_date_file = os.path.sep.join([output_dir, "transpose_last_date"])
@@ -209,21 +211,21 @@ def do_transpose(input_dir, output_dir, log, carry_on=False, raz=True, on_fly=Fa
             with open(transpose_last_date_file) as transpose_last_date_fic:
                 transpose_last_date = transpose_last_date_fic.read()
             transpose_last_date = transpose_last_date.strip("\n").strip("\t").strip(" ")
-            transpose_last_date = convert_string_to_date(transpose_last_date)
+            transpose_last_date = Date.from_string(transpose_last_date)
         else:
             logger.debug("If len(dirs) > 0 (%s), use the first element, else None" % len(dirs))
             if len(dirs) > 0:
                 logger.debug("Transpose last date is %s" % dirs[0])
-                transpose_last_date = convert_string_to_date(dirs[0])
+                transpose_last_date = Date.from_string(dirs[0])
             else:
                 transpose_last_date = None
     else:
         logger.debug("Case of begin_date is not None (%s) and/or end_date is not None (%s)" %
                      (begin_date, end_date))
         if begin_date is not None:
-            begin_date = convert_string_to_date(begin_date)
+            begin_date = Date.from_string(begin_date)
         if end_date is not None:
-            end_date = convert_string_to_date(end_date)
+            end_date = Date.from_string(end_date)
         transpose_last_date = None
     logger.debug("Last date transpose taken into account: %s" % transpose_last_date)
     logger.debug("Begin and end dates chosen: %s and %s" % (begin_date, end_date))
@@ -232,13 +234,13 @@ def do_transpose(input_dir, output_dir, log, carry_on=False, raz=True, on_fly=Fa
     logger.debug("Should assembling be carried on? %s" % carry_on)
     if not carry_on and len(dirs) > 0:
         if transpose_last_date is not None:
-            dirs = [d for d in dirs if convert_string_to_date(d) >= transpose_last_date]
+            dirs = [d for d in dirs if Date.from_string(d) >= transpose_last_date]
         elif begin_date is not None and end_date is not None:
-            dirs = [d for d in dirs if begin_date <= convert_string_to_date(d) <= end_date]
+            dirs = [d for d in dirs if begin_date <= Date.from_string(d) <= end_date]
         elif begin_date is not None and end_date is None:
-            dirs = [d for d in dirs if begin_date <= convert_string_to_date(d)]
+            dirs = [d for d in dirs if begin_date <= Date.from_string(d)]
         else:
-            dirs = [d for d in dirs if convert_string_to_date(d) <= end_date]
+            dirs = [d for d in dirs if Date.from_string(d) <= end_date]
         logger.debug("Directories matching date found in the current directory after filtering:")
         logger.debug("%s" % dirs)
 

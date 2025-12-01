@@ -169,15 +169,20 @@ def format_string(a_dict):
     return a_dict
 
 
-def plugins_management(plugins_dir, prefix="PLUGIN_POSTPRO_", plugins_list=list()):
+def plugins_management(plugins_dir, prefix="PLUGIN_POSTPRO_", plugins_list=list(), from_scratch=True):
     sections = ["PRE_INSTALL", "INSTALL", "POST_INSTALL", "INIT", "GET", "PUT1", "PRE_CONCATENATE", "CONCATENATE",
                 "POST_CONCATENATE", "QC", "PUT2"]
     if not os.path.exists(plugins_dir):
         os.makedirs(plugins_dir)
     mtool_default_plugins_dir = os.sep.join([os.path.dirname(__file__), "..", "..", "mtoolrc_python", "postprocessing"])
     for section in sections:
-        shutil.copy2(os.sep.join([mtool_default_plugins_dir, "POSTPRO_" + section]),
-                     os.sep.join([plugins_dir, "POSTPRO_" + section]))
+        source_plugin = os.sep.join([mtool_default_plugins_dir, "POSTPRO_" + section])
+        target_plugin = os.sep.join([plugins_dir, "POSTPRO_" + section])
+        if not os.path.exists(target_plugin):
+            shutil.copy2(source_plugin, target_plugin)
+        elif from_scratch:
+            os.remove(target_plugin)
+            shutil.copy2(source_plugin, target_plugin)
     plugins_expanded_list = list()
     for plugin in plugins_list:
         if os.path.isfile(os.sep.join([os.getcwd(), plugin])):

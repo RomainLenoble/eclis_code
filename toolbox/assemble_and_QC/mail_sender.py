@@ -45,22 +45,9 @@ def change_node(function):
 
     logger = get_logger()
     sys_name = os.uname()[1]
-    if sys_name.startswith("beaufix") and not(sys_name.startswith("beaufixtransfert")
-                                              or sys_name.startswith("beaufixlogin")):
-        target = os.environ.get("ECLIS_PING_NODE", "beaufixtransfert7")
-        python_version = "python/2.7.17"
-    elif sys_name.startswith("prolix") and not(sys_name.startswith("prolixtransfert")
-                                               or sys_name.startswith("prolixlogin")):
-        target = os.environ.get("ECLIS_PING_NODE", "prolixtransfert7")
-        python_version = "python/2.7.17"
-    if sys_name.startswith("belenos") and not(sys_name.startswith("belenostransfert")
-                                              or sys_name.startswith("belenoslogin")):
-        target = os.environ.get("ECLIS_PING_NODE", "belenostransfert2")
-        python_version = "python/3.7.6nomkl"
-    elif sys_name.startswith("taranis") and not(sys_name.startswith("taranistransfert")
-                                                or sys_name.startswith("taranislogin")):
-        target = os.environ.get("ECLIS_PING_NODE", "taranistransfert2")
-        python_version = "python/3.7.6nomkl"
+    if "transfert" not in sys_name and "login" not in sys_name:
+        target = os.environ.get("ECLIS_PING_NODE", None)
+        python_version = os.environ.get("ECLIS_PING_NODE_PYTHON", "python")
     else:
         target = None
         python_version = "python"

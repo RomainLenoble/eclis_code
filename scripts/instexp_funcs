@@ -106,7 +106,7 @@ instexp_process_plugins () {
     plugins_dir=$RELDIR/plugins ; rm -fR $plugins_dir ; mkdir -p $plugins_dir
     prefix="PLUGIN_"
     sections="PREINSTALL INSTALL INSTALL_BEFORE_GET FETCH_INIT FETCH FETCH_LOOP FETCH_LOOP1 FETCH_LOOP2 FETCH_END FETCH_ERROR COMPUTE_EARLY_INIT COMPUTE_INIT COMPUTE_BEFORE COMPUTE_AFTER COMPUTE_AFTER_LATE COMPUTE_END COMPUTE_ERROR PUT_LOOP PUT_INIT PUT PUT_ERROR"
-    postpro_sections="POSTPRO_INSTALL POSTPRO_INIT POSTPRO_POST_INSTALL POSTPRO_GET POSTPRO_POST_CONCATENATE"
+    postpro_sections="POSTPRO_PRE_INSTALL POSTPRO_INSTALL POSTPRO_INIT POSTPRO_POST_INSTALL POSTPRO_GET POSTPRO_PUT1 POSTPRO_PRE_CONCATENATE POSTPRO_CONCATENATE POSTPRO_POST_CONCATENATE POSTPRO_QC POSTPRO_PUT2"
 
     for section in $sections ; do cat /dev/null > $plugins_dir/$section ; done
 
@@ -249,7 +249,7 @@ function create_his_file () {
     add_param $hisfile HYPERTHREADING ${HYPERTHREADING:-no} "Use two threads on each proc ?"
     add_param $hisfile MASK_PARAMETER ${MASK_PARAMETER:-128x1} "Parameter used to define MPI mask"
     # add_param $hisfile TASKS_PER_NODE ${TASKS_PER_NODE:-${NNP:-24}} "Number of MPI task per node "
-    add_param EEE_his NPROCS ${NPROCS:-1} 
+    add_param EEE_his NPROCS ${NPROCS:-1}
     add_param EEE_his REAL_END_DATE $ENDDATE "Uncomment next line when re-running, and put first DATF which is > new DAFC" "#"
     add_param EEE_his RERUN 1 "When re-running, uncomment next line and change DAFC and DATC" "#"
 
@@ -386,6 +386,10 @@ backup_input_dir=${IOSTMPOUTARCH}
 output_dir=${ALTOUTARCH:-$IOSOUTARCH}
 listings_output_dir=${DIR_LISTING}
 originals_output_dir=${originals_output_dir}
+raw_input=${SAVE_IOS_RAW_FILES}
+raw_input_dir=${IOSRAWOUTARCH}
+raw_list_dir=${IOSRAWLISTDIR}
+raw_list_archdir=${IOSRAWLISTARCHDIR}
 DATADIR=${DATADIR}
 RELDIR=${RELDIR}
 SOURCE_RELDIR=${SOURCE_RELDIR}
@@ -403,6 +407,10 @@ split_freq=${ASSEMBLE_MAXSIZE}
 upostpro=${UPOSTPRO}
 pre_upostpro=${PRE_UPOSTPRO}
 QC_is_blocking=${QC_is_blocking}
+LEAP=${LEAP}
+concatenation_max_files_at_once=${concatenation_max_files_at_once:-200}
+compressed=${compressed:-False}
+archive_server_protocol=${archive_server_protocol:-"ftserv"}
 EOF
 }
 
@@ -452,7 +460,7 @@ echo $err
       mkdir -p $RESTART/$comp && rm -f $RESTART/$comp/*
       eval restname=\$${comp}REST
       eval restnamegen=\$${comp}RESGEN
-      # check if restname and restnamegen have the same suffix name, if not this is a mess 
+      # check if restname and restnamegen have the same suffix name, if not this is a mess
       # we can only afford the case where the restnamegen has a suffix and not the initial file?
       restgen=$(SUBS $restnamegen _DDDD_ ${INIDATE} _NUMPROC '')
       suffixgen="${restnamegen##*.}"

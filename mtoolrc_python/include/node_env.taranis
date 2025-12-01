@@ -1,0 +1,2 @@
+os.environ["ECLIS_PING_NODE"] = "taranistransfert2"
+os.environ["ECLIS_PING_NODE_PYTHON"] = "python/3.7.6nomkl"

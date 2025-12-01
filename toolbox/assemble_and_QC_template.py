@@ -36,11 +36,14 @@ import shutil
 import sys
 import glob
 
+import six
+
 #MTOOL include files=mail_env.[this:host]
+#MTOOL include files=node_env.[this:host]
 
 sys.path.append("[this:eclis]")
 
-from toolbox.assemble_and_QC.tools import add_to_transfer_file, add_content_to_transfer_file
+from toolbox.assemble_and_QC.archive_tools import add_to_transfer_file, add_content_to_transfer_file
 from toolbox.assemble_and_QC.mail_sender import send_mail
 from toolbox.assemble_and_QC.post_processing import perform_post_processing
 from toolbox.assemble_and_QC.archive_get import get_datafiles_from_archive, check_data_on_run_server_and_archive
@@ -48,6 +51,7 @@ from toolbox.assemble_and_QC.transpose import do_transpose
 from toolbox.assemble_and_QC.ncrcat import ncrcat
 from toolbox.assemble_and_QC.archive_put import do_transfer
 from toolbox.assemble_and_QC.logger import change_log_level, change_log_file
+from toolbox.assemble_and_QC.utilities import glob_re_regexp
 
 #MTOOL include files=prolog.step
 
@@ -65,8 +69,6 @@ logger.debug("verbose: %s" % verbose)
 
 input_dir = ${input_dir} # Input dir for data
 logger.debug("input_dir: %s" % input_dir)
-backup_input_dir = ${backup_input_dir} # Input dir for data on archive if not on input_dir
-logger.debug("backup_input_dir: %s" % backup_input_dir)
 
 from_archive = ${from_archive} # Should input data be taken from archive?
 if not os.path.isdir(input_dir):
@@ -98,6 +100,8 @@ ftserv_user = ${ftserv_user}  # User to be used on the archive server, if differ
 logger.debug("ftserv_user: %s" % ftserv_user)
 archive_server = ${archive_server}  # Archive server to be used
 logger.debug("archive_server: %s" % archive_server)
+archive_server_protocol = ${archive_server_protocol}  # Protocol to be used to access to archive server
+logger.debug("archive_server_protocol: %s" % archive_server_protocol)
 init_mail = ${RUNMAIL}  # Mail to which info on the run of assemble and QC should be sent
 logger.debug("init_mail: %s" % init_mail)
 
@@ -109,6 +113,15 @@ end_date = ${end_date}  # End date of the data to post-process
 logger.debug("end_date: %s" % end_date)
 patterns = ${patterns}  # Patterns to be treated
 logger.debug("patterns: %s" % patterns)
+
+raw_input = ${raw_input} # Are raw input archived?
+logger.debug("raw_input: %s" % raw_input)
+raw_input_dir = ${raw_input_dir} # Directory in which raw input can be found on archive
+logger.debug("raw_input_dir: %s" % raw_input_dir)
+raw_list_dir = ${raw_list_dir} # Directory on local server where listings of raw files can be found
+logger.debug("raw_list_dir: %s" % raw_list_dir)
+raw_list_archdir = ${raw_list_archdir} # Directory on archive server where listings of raw files can be found
+logger.debug("raw_list_archdir: %s" % raw_list_archdir)
 
 dont_send = ${DONT_SEND}  # For the rare case one doesn't want to archive post-processed files
 logger.debug("dont_send: %s" % dont_send)
@@ -139,10 +152,14 @@ carry_on_ncrcat = ${carry_on_ncrcat}  # Should a begun ncr-catting be carried on
 logger.debug("carry_on_ncrcat: %s" % carry_on_ncrcat)
 split_freq = ${split_freq}  # Either a file telling which split duration per (variable,table) or a MAXSIZE (Mbytes)
 logger.debug("split_freq: %s" % split_freq)
+concatenation_max_files_at_once = ${concatenation_max_files_at_once}
+logger.debug("concatenation_max_files_at_once: %d" % concatenation_max_files_at_once)
 upostpro = ${upostpro}  # Script implementing datafiles post-processing
 logger.debug("upostpro: %s" % upostpro)
 pre_upostpro = ${pre_upostpro}  # Script implementing datafiles post-processing before ncrcatting
 logger.debug("pre_upostpro: %s" % pre_upostpro)
+leap = ${LEAP} # Should the simulation take into account leap years?
+logger.debug("leap: %s" % leap)
 
 output_dir = ${output_dir} # Directory on archive where outputs will be put (if not None)
 logger.debug("output_dir: %s" % output_dir)
@@ -179,6 +196,17 @@ logger.debug("vtdirs_file: %s" % vtdirs_file)
 QC_is_blocking = ${QC_is_blocking}  # Should the quality control check be blocking or not?
 logger.debug("QC_is_blocking: %s" % QC_is_blocking)
 
+compressed = ${compressed} # Should the final outputs be compressed before being sent to archive server
+if compressed is True:
+    compressed_final = "_".join([expid, "final", "outputs.tar"])
+    compressed_original = "_".join([expid, "original", "outputs.tar"])
+elif isinstance(compressed, six.string_types) and len(compressed) > 0:
+    compressed_final = "_".join(["final", compressed])
+    compressed_original = "_".join(["original", compressed])
+else:
+    compressed_final = False
+    compressed_original = False
+
 
 __PLUGIN_POSTPRO_INIT__
 
@@ -202,6 +230,10 @@ os.symlink("[this:depot]", steps_link)
 # Create the different directories
 ########################################################################################
 logger.info("Create useful directories...")
+if os.path.exists(tmp_ftput_dir):
+    shutil.rmtree(tmp_ftput_dir)
+if os.path.exists(tmp_originals_ftput_dir):
+    shutil.rmtree(tmp_originals_ftput_dir)
 os.makedirs(tmp_ftput_dir)
 os.makedirs(tmp_originals_ftput_dir)
 
@@ -232,7 +264,7 @@ elif not must_ncrcat:
         logger.info("Copy input files from %s to %s" % (input_dir, datadir))
         list_files = list()
         for p in patterns:
-            list_files.extend(glob.glob(os.sep.join([input_dir, p])))
+            list_files.extend(glob_re_regexp(pattern=p, input_dir=input_dir))
         for f in list_files:
             shutil.copy2(f, datadir)
     if l_save_originals:
@@ -245,10 +277,16 @@ elif not must_ncrcat:
 # On transfer node, only assembling and fix fields treatment will be done
 ########################################################################################
 else:
-    # logger.info("Check that all data are on the current server, else get them from archive if they exist")
-    # check_data_on_run_server_and_archive(input_dir=input_dir, backup_input_dir=backup_input_dir,
-    #                                      archive_server=archive_server, ftuser=ftserv_user,
-    #                                      max_trials=max_trials, max_procs=maxproc_ftput)
+    if raw_input:
+        logger.info("Check that all data are on the current server, else get them from archive if they exist")
+        tmp_input_dir = os.sep.join([datadir, "raw"])
+        check_data_on_run_server_and_archive(input_dir=input_dir, raw_input_dir=raw_input_dir, raw_list_dir=raw_list_dir,
+                                             raw_list_archdir=raw_list_archdir, datadir=tmp_input_dir, patterns=patterns,
+                                             archive_server=archive_server, ftuser=ftserv_user,
+                                             protocol_archive_server=archive_server_protocol,
+                                             max_trials=max_trials, max_procs=maxproc_ftput, mail=mail, expid=expid,
+                                             step="raw_check", verbose=verbose)
+        input_dir = tmp_input_dir
     logger.info("Data is already on the current server and concatenation is needed...")
     if not os.path.isdir(datadir):
         os.makedirs(datadir)
@@ -260,8 +298,6 @@ else:
                           end_date=end_date, maxproc=maxproc, postpros=upostpro, project=project, verbose=verbose)
     change_log_file(default=True)
     add_to_transfer_file(current_file=transpose_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
-    add_content_to_transfer_file(directory=os.sep.join([datadir, "fixed_fields"]), archive_dir=output_dir,
-                                 transfert_file=files_to_save, patterns=patterns)
     if not carry_on_ncrcat and os.path.isfile(vtdirs_file):
         os.remove(vtdirs_file)
     with open(vtdirs_file, "a") as vtdirs_fic:
@@ -284,8 +320,8 @@ if os.path.exists(files_to_save):
     if anything_to_transfer:
         do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=ftserv_user,
                     ftarchive=archive_server, expid=expid, step="save originals", log=transfer_1_files_log,
-                    verbose=verbose, max_procs=maxproc_ftput,
-                    remove_files=not(not from_archive and not must_ncrcat))
+                    verbose=verbose, max_procs=maxproc_ftput, remove_files=not(not from_archive and not must_ncrcat),
+                    compressed=compressed_original, protocol_archive_server=archive_server_protocol)
         add_to_transfer_file(current_file=transfer_1_files_log, archive_dir=listings_arch_dir,
                              transfert_file=listings_to_save)
 change_log_file(default=True)
@@ -306,8 +342,8 @@ if not from_archive and must_ncrcat:
             vtdirs = [d for d in vtdirs if len(d) > 0]
         os.remove(vtdirs_file)
     else:
-        logger.error("Could not find vtdirs: %s" % vtdirs)
-        raise Exception("Could not find vtdirs: %s" % vtdirs)
+        logger.error("Could not find vtdirs: %s" % vtdirs_file)
+        raise Exception("Could not find vtdirs: %s" % vtdirs_file)
 
 ########################################################################################
 # Concatenate the originals files if needed
@@ -320,7 +356,7 @@ if not from_archive and must_ncrcat and pre_upostpro is not None and l_save_orig
     change_log_file(originals_ncrcat_log)
     ncrcat(input_dirs=vtdirs, output_dir=tmp_originals_ftput_dir, log=originals_ncrcat_log, sji=sji,
            split_freqs=split_freq, patterns=patterns, hdl=hdl, testing=testing, maxproc=maxproc, verbose=verbose,
-           mail=mail, expid=expid)
+           mail=mail, expid=expid, concatenation_max_files_at_once=concatenation_max_files_at_once)
     change_log_file(default=True)
     add_content_to_transfer_file(directory=tmp_originals_ftput_dir, archive_dir=output_originals_archive_dir,
                                  transfert_file=files_to_save, patterns=patterns)
@@ -356,7 +392,8 @@ if not from_archive and must_ncrcat:
     logger.info("See dedicated log file for more information: %s" % ncrcat_log)
     change_log_file(ncrcat_log)
     ncrcat(input_dirs=vtdirs, output_dir=datadir, log=ncrcat_log, sji=sji, split_freqs=split_freq, patterns=patterns,
-           hdl=hdl, testing=testing, maxproc=maxproc, verbose=verbose, mail=mail, expid=expid)
+           hdl=hdl, testing=testing, maxproc=maxproc, verbose=verbose, mail=mail, expid=expid,
+           concatenation_max_files_at_once=concatenation_max_files_at_once, leap=leap)
     change_log_file(default=True)
     add_to_transfer_file(current_file=ncrcat_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
 
@@ -405,6 +442,10 @@ if not dont_send:
     logger.info("List files to be transfered...")
     add_content_to_transfer_file(directory=datadir, archive_dir=output_dir, transfert_file=files_to_save,
                                  patterns=patterns)
+    fixed_fields_dir = os.sep.join([datadir, "fixed_fields"])
+    if os.path.isdir(fixed_fields_dir):
+        add_content_to_transfer_file(directory=fixed_fields_dir, archive_dir=output_dir,
+                                     transfert_file=files_to_save, patterns=patterns)
 
 ########################################################################################
 # If there are files to be stored on the archive server, do it
@@ -422,7 +463,8 @@ if os.path.isfile(files_to_save):
     if anything_to_transfer:
         do_transfer(files_list=files_to_save, mail=mail, max_trials=max_trials, ftuser=ftserv_user,
                     ftarchive=archive_server, expid=expid, step="save post-processed", log=transfer_2_files_log,
-                    verbose=verbose, max_procs=maxproc_ftput, remove_files=can_erase_datadir)
+                    verbose=verbose, max_procs=maxproc_ftput, remove_files=can_erase_datadir,
+                    compressed=compressed_final, protocol_archive_server=archive_server_protocol)
         add_to_transfer_file(current_file=transfer_2_files_log, archive_dir=listings_arch_dir,
                              transfert_file=listings_to_save)
 change_log_file(default=True)

@@ -64,7 +64,7 @@ parser = CustomedDictArgumentParser(allow_print_help=False)
 parser.add_argument("--EXPID", required=True,
                     help="Id of the experiment")
 parser.add_argument("--GROUP",
-                    help="Group of the experiment (if not specified, use .relanrc, possible only for own experiment)")
+                    help="Group of the experiment (if not specified, use .relanrc)")
 parser.add_argument("--conf_file",
                     help="Configuration file")
 parser.add_argument("--user", default=os.environ.get("user", current_user),
@@ -165,14 +165,20 @@ data_parser.add_argument(dest="from_archive", action="store_true", default=False
                          help="Should data be get from archive server")
 data_parser.add_argument(dest="input_dir", type=check_none_or_other,
                          help="Directory where input data can be found")
-data_parser.add_argument(dest="backup_input_dir", type=check_none_or_other,
-                         help="Directory where input data can be found on archive if they are not on the run server")
 data_parser.add_argument(dest="patterns", action="append", default=list(), skip_conf_value=True,
                          help="Patterns of the files to be post-processed (python-like regexp)")
 data_parser.add_argument(dest="begin_date", type=check_none_or_other,
                          help="Begin date of the data to post-process (format YYYY[MM[DD[HH[MM[SS]]]]])")
 data_parser.add_argument(dest="end_date", type=check_none_or_other,
                          help="End date of the data to post-process (format YYYY[MM[DD[HH[MM[SS]]]]])")
+data_parser.add_argument(dest="raw_input", type=check_bool, default=False,
+                         help="Are raw inputs saved?")
+data_parser.add_argument(dest="raw_input_dir", type=check_none_or_other,
+                         help="Directory in which raw inputs are saved on archive")
+data_parser.add_argument(dest="raw_list_dir", type=check_none_or_other,
+                         help="Directory in which listings of raw outputs are saved on local server")
+data_parser.add_argument(dest="raw_list_archdir", type=check_none_or_other,
+                         help="Directory in which listings of raw outputs are saved on archive server")
 
 # Add parameters for experiment settings
 experiment_parser = parser.add_argument_group(title="Experiment settings")
@@ -191,15 +197,14 @@ ncrcatting_parser.add_argument(dest="must_ncrcat", default=True, type=check_bool
                                help="Should data be assembled from subdirs before any other task?")
 ncrcatting_parser.add_argument(dest="carry_on_ncrcat", default=False, type=check_bool,
                                help="Should a begun ncr-catting be carried on?")
-if current_server.startswith("beaufix") or current_server.startswith("prolix"):
-    default_split_freq = "/scratch/CMIP6/V2/data/dr2xml/tl127/splitfreqs.dat"
-elif current_server.startswith("belenos") or current_server.startswith("taranis"):
-    default_split_freq = "/scratch/climat/CMIP6/data/dr2xml/tl127/splitfreqs.dat"
-else:
-    default_split_freq = "4000"
-ncrcatting_parser.add_argument(dest="split_freq", type=check_none_or_other, default=default_split_freq,
+ncrcatting_parser.add_argument(dest="split_freq", type=check_none_or_other, default="4000",
                                help="Either a file telling which split duration per (variable,table) "
                                     "or a MAXSIZE (Mbytes)")
+ncrcatting_parser.add_argument(dest="concatenation_max_files_at_once", default=200, type=check_int, hide=True,
+                               help="Define the maximum number of files that can be concatenate at once"
+                                    " (if more than this, concatenation will be performed in several times.")
+ncrcatting_parser.add_argument(dest="LEAP", default=True, type=check_bool,
+                               help="Is the simulation taking account leap years?")
 
 # Add parameters for post-processing settings
 postpro_parser = parser.add_argument_group(title="Post-processing settings")
@@ -224,6 +229,9 @@ archive_parser.add_argument(dest="ftserv_user", default=current_user, type=check
                             help="User for ftserv")
 archive_parser.add_argument(dest="archive_server", default="hendrix.meteo.fr",
                             help="Name of the archive server")
+archive_parser.add_argument(dest="archive_server_protocol", default="ftserv",
+                            choices=["ftserv", "scp", "rsync", "copy", "move"],
+                            help="Protocol to be used to access to archive server", hide=True)
 archive_parser.add_argument(dest="DONT_SEND", default=False, type=check_bool, hide=True,
                             help="For the rare case one doesn't want to archive post-processed files")
 archive_parser.add_argument(dest="LSAVEORIGINALS", default=True, type=check_bool, hide=True,
@@ -237,6 +245,8 @@ archive_parser.add_argument(dest="DONT_SAVE_LIST", type=check_none_or_other, hid
                             help="File containing the list of files not to save")
 archive_parser.add_argument(dest="DONT_SAVE_DIR", type=check_none_or_other, hide=True,
                             help="Directory in which files not to save will be moved")
+archive_parser.add_argument(dest="compressed", type=check_bool, hide=True, default=False,
+                            help="Should outputs be compressed before being sent to archive?")
 
 # Add parameters for job settings
 job_parser = parser.add_argument_group("Job settings")
@@ -379,9 +389,6 @@ if args.input_dir is None:
         args.input_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOSOUTARCH")
     else:
         args.input_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOSDIR")
-if args.backup_input_dir is None:
-    args.backup_input_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]),
-                                                 "IOSTMPOUTARCH")
 if args.DATADIR is None:
     if args.from_archive:
         args.DATADIR = os.sep.join([args.RELDIR, "postpro{}".format(args.output_dir.replace(os.sep, "%"))])
@@ -391,6 +398,17 @@ if args.DATADIR is None:
         args.DATADIR = os.sep.join([args.input_dir, "assembled"])
     else:
         args.DATADIR = args.input_dir
+if args.raw_input:
+    if args.raw_input_dir is None:
+        args.raw_input_dir = read_expid_conf_file(os.sep.join([os.sep.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOSRAWOUTARCH")
+        if args.user != current_user:
+            args.raw_input_dir = (args.raw_input_dir, os.sep.join([args.RELDIR, "raw_input_dir"]))
+    if args.raw_list_dir is None:
+        args.raw_list_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOSRAWLISTDIR")
+        if args.user != current_user:
+            args.raw_list_dir = (args.raw_list_dir, os.sep.join([args.RELDIR, "raw_list_dir"]))
+    if args.raw_list_archdir is None:
+        args.raw_list_archdir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOSRAWLISTARCHDIR")
 
 
 PLUGIN_POSTPRO_POST_INSTALL = os.sep.join([plugins_dir, "POSTPRO_POST_INSTALL"])

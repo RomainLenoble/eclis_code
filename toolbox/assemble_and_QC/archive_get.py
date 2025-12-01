@@ -6,28 +6,36 @@ Functions to get data from the archive server
 
 from __future__ import unicode_literals, print_function, absolute_import, division
 
+import copy
+import json
 import os
 import glob
+import shutil
 import subprocess
 import re
 import time
 import getpass
 import argparse
-import sys
+from collections import defaultdict
 
-from toolbox.assemble_and_QC.mail_sender import send_mail
+from toolbox.assemble_and_QC.archive_tools import do_transfer as do_transfer_inner, call_transfer, list_files, \
+    add_content_to_transfer, add_to_transfer, extract_file_from_tar
 from toolbox.assemble_and_QC.tools import AssembleAndQCError
 from toolbox.assemble_and_QC.multiprocessing_interface import launch_several_processes
 from toolbox.assemble_and_QC.logger import get_logger, change_log_level, change_log_file
 from toolbox.assemble_and_QC.parser_utilities import check_bool, check_none_or_other
+from toolbox.assemble_and_QC.utilities import glob_re_regexp
 
 
 def parse_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--files_list", help="File containing the list of files to be transfered")
+    parser.add_argument("--files_list", type=json.loads, help="File containing the list of files to be transfered")
     parser.add_argument("--archive_user", default=os.environ["USER"], help="Username on the archive server")
     parser.add_argument("--ftuser", default=os.environ["USER"], help="Username for ftserv")
     parser.add_argument("--ftarchive", default="hendrix.meteo.fr", help="Name of the archive server")
+    parser.add_argument("--protocol_archive_server", default="ftserv",
+                        choices=["ftserv", "scp", "rsync", "copy", "move"],
+                        help="Protocol to be used to access to archive server")
     parser.add_argument("--expid", default="unknown", help="Experiment id")
     parser.add_argument("--max_trials", type=int, default=5, help="Max number of trials")
     parser.add_argument("--max_procs", type=int, default=10, help="Max concurrent ftput")
@@ -38,49 +46,17 @@ def parse_args():
     return parser.parse_args()
 
 
-def change_node(function):
-
-    def changed_function(*args, **kwargs):
-        current_script = os.path.abspath(__file__)
-        eclis_path = os.path.dirname(os.path.dirname(os.path.dirname(current_script)))
-        command = 'ssh {} \'export ECLIS_DEFAULT_SENDER="{}" ECLIS_SMTP="{}" ECLIS_SEND_MAIL="{}" ; ' \
-                  'module load {} > /dev/null 2>&1 ; export PYTHONPATH=$PYTHONPATH:{} ;' \
-                  'python {} {} {}\''.format(target, os.environ.get("ECLIS_DEFAULT_SENDER", ""),
-                                             os.environ.get("ECLIS_SMTP", ""), os.environ.get("ECLIS_SEND_MAIL", ""),
-                                             python_version, eclis_path, current_script,
-                                             " ".join(args),
-                                             " ".join(['--{}="{}"'.format(key, value)
-                                                       for (key, value) in kwargs.items()]))
-        output=subprocess.call(command, shell=True)
-        if output == 1 : sys.exit(output)
-
-    logger = get_logger()
-    sys_name = os.uname()[1]
-    if sys_name.startswith("beaufix") and not(sys_name.startswith("beaufixtransfert")):
-        target = os.environ.get("ECLIS_PING_NODE", "beaufixtransfert7")
-        python_version = "python/2.7.17"
-    elif sys_name.startswith("prolix") and not(sys_name.startswith("prolixtransfert")):
-        target = os.environ.get("ECLIS_PING_NODE", "prolixtransfert7")
-        python_version = "python/2.7.17"
-    if sys_name.startswith("belenos") and not(sys_name.startswith("belenostransfert")):
-        target = os.environ.get("ECLIS_PING_NODE", "belenostransfert2")
-        python_version = "python/3.7.6nomkl"
-    elif sys_name.startswith("taranis") and not(sys_name.startswith("taranistransfert")):
-        target = os.environ.get("ECLIS_PING_NODE", "taranistransfert2")
-        python_version = "python/3.7.6nomkl"
-    else:
-        target = None
-        python_version = "python"
-    if target is None:
-        logger.debug("Get files on current node %s" % sys_name)
-        return function
-    else:
-        logger.debug("Get files on target node %s" % target)
-        return changed_function
+def do_transfer(files_list, mail=None, max_trials=5, ftuser=getpass.getuser(), archive_user=getpass.getuser(),
+                ftarchive="hendrix.meteo.fr", expid="unknown", step="unknown", verbose=False, max_procs=1,
+                testing=False, protocol_archive_server="ftserv"):
+    return do_transfer_inner(files_list=files_list, action_command="get", mail=mail, max_trials=max_trials,
+                             protocol_user=ftuser, archive_server=ftarchive, archive_user=archive_user, expid=expid,
+                             step=step, verbose=verbose, max_procs=max_procs, testing=testing,
+                             protocol_archive_server=protocol_archive_server)
 
 
 def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, ftuser=getpass.getuser(),
-                               archive_user=getpass.getuser(), patterns=[".*.nc", ],
+                               archive_user=getpass.getuser(), protocol_archive_server="ftserv", patterns=[".*.nc", ],
                                raz_datadir=False, verbose=False, max_trials=5, max_procs=1):
     logger = get_logger()
     if verbose:
@@ -159,8 +135,11 @@ def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, ftuser=getpa
         logger.debug("Trial's number %d" % trial)
         list_of_files_to_get = launch_several_processes(call_transfer, list_values=list_of_files_to_get,
                                                         max_procs=max_procs,
-                                                        fixed_options=dict(ftuser=ftuser, ftarchive=archive_server,
-                                                                           archive_user=archive_user))
+                                                        fixed_options=dict(protocol_user=ftuser,
+                                                                           archive_server=archive_server,
+                                                                           archive_user=archive_user,
+                                                                           action_command="get",
+                                                                           protocol_command=protocol_archive_server))
         list_of_files_to_get = [f for f in list_of_files_to_get if f is not None]
 
     logger.info("Running time (in seconds): %s" % (time.time() - time_init))
@@ -171,113 +150,81 @@ def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, ftuser=getpa
         os.remove(files_to_get)
 
 
-def call_transfer(files_transfert, ftuser=getpass.getuser(), archive_user=getpass.getuser(),
-                  ftarchive="hendrix.meteo.fr"):
+def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_list_dir, raw_list_archdir,
+                                         archive_server, patterns=[".*", ], ftuser=getpass.getuser(),
+                                         archive_user=getpass.getuser(), max_trials=5, max_procs=1,
+                                         protocol_archive_server="ftserv", mail=None, expid="unknown",
+                                         verbose=False, step="unknown"):
+    directory_regexp = r"\d{8}"
+    listing_regexp = re.compile("listing_(?P<directory>{}).txt".format(directory_regexp))
     logger = get_logger()
-    archive_file, local_file = files_transfert
-    if archive_file.startswith("~/"):
-        archive_file = archive_file.replace("~/", "~{}/".format(archive_user), 1)
-    ftput_command = "ftget -u {} -h {} '{}' '{}'".format(ftuser, ftarchive, archive_file, local_file)
-    logger.debug("FTGET command launched %s" % ftput_command)
-    try:
-        out = subprocess.check_output(ftput_command, shell=True)
-        logger.debug(out)
-        # This test should be useless (an error is raised in case of not existing file)
-        if "FT_OK" in str(out):
-            logger.debug("File transfer OK for %s" % local_file)
-        else:
-            logger.debug("File transfer nOK for %s" % local_file)
-            return (archive_file, local_file)
-    except subprocess.CalledProcessError:
-        logger.debug("File transfer nOK for %s" % local_file)
-        return (archive_file, local_file)
+    # Find out input directories
+    if os.path.exists(datadir):
+        shutil.rmtree(datadir)
+    os.makedirs(datadir)
+    os.chdir(datadir)
+    dirs = glob_re_regexp(pattern=directory_regexp, input_dir=input_dir)
+    for d in dirs:
+        os.symlink(d, os.sep.join([datadir, os.path.basename(d)]))
+    # Get listings from either local server or archive server
+    check_archive_listings = False
+    listings = list()
+    if raw_list_dir is not None and os.path.isdir(raw_list_dir):
+        listings = list_files(raw_list_dir, patterns=[".*.txt", ], target_server="local")
+        if len(listings) < len(dirs):
+            check_archive_listings = True
+    elif raw_list_archdir is not None:
+        check_archive_listings = True
+    if check_archive_listings:
+        # TODO: add a variable in case we deal with the experiment of someone else
+        listings = add_content_to_transfer(raw_list_archdir, raw_list_dir, patterns=".*.txt",
+                                           target_protocol=protocol_archive_server, target_server=archive_server,
+                                           target_user=ftuser)
+        do_transfer(listings, mail=mail, max_trials=max_trials, max_procs=max_procs, ftuser=ftuser,
+                    archive_user=archive_user, ftarchive=archive_server, expid=expid, step=step, verbose=verbose,
+                    protocol_archive_server=protocol_archive_server)
+        listings = list_files(raw_list_dir, patterns=[".*.txt", ], target_server="local")
+    if len(listings) > 0:
+        for file_list in listings:
+            file_match = listing_regexp.match(os.path.basename(file_list))
+            if file_match is not None:
+                directory = file_match.group("directory")
+                with open(file_list, "r") as fic_list:
+                    expected_files = fic_list.readlines()
+                    expected_files = [elt.split(" ") for elt in expected_files]
+                    expected_files = [(elt_local, elt_target.split(":")) for (elt_local, elt_target) in expected_files
+                                      if any(re.compile(patt).match(elt_local) is not None for patt in patterns)]
 
-
-@change_node
-def do_transfer(files_list, mail=None, max_trials=5, ftuser=getpass.getuser(), archive_user=getpass.getuser(),
-                ftarchive="hendrix.meteo.fr", expid="unknown", step="unknown", verbose=False, max_procs=1,
-                testing=False):
-    logger = get_logger()
-    if verbose:
-        change_log_level("debug")
-    if mail is not None and len(mail) == 0:
-        mail = None
-    # Read the files to be transferred
-    if os.path.isfile(files_list):
-        with open(files_list) as fic:
-            to_transfer = [line.rstrip("\n").split(" ") for line in fic.readlines()
-                           if len(line.rstrip("\n").strip()) > 0]
-        os.remove(files_list)
+                if len(expected_files) > 0:
+                    os.makedirs(directory, exist_ok=True)
+                    current_input_dir = os.sep.join([input_dir, directory])
+                    list_files_current = list_files(current_input_dir, patterns=patterns)
+                    missing_files = list()
+                    if not os.path.isdir(current_input_dir) or len(list_files_current) == 0:
+                        logger.info("All files from {} are missing: get them from archive.".format(current_input_dir))
+                        missing_files = copy.deepcopy(expected_files)
+                    elif len(list_files_current) == len(expected_files):
+                        logger.info("All expected files are present")
+                    else:
+                        logger.info("Some files from {} are missing: find out which one and get them from archive.".format(current_input_dir))
+                        missing_files = [elt for elt in expected_files if elt[0] not in list_files_current]
+                    if len(missing_files) > 0:
+                        tar_files = defaultdict(list)
+                        for (elt_local, (tar_file, elt_target)) in missing_files:
+                            tar_files[tar_file].append((elt_local, elt_target))
+                        tar_files_list = [add_to_transfer(tar_file, raw_input_dir) for tar_file in sorted(list(tar_files))]
+                        do_transfer(tar_files_list, mail=mail, max_trials=max_trials, max_procs=max_procs,
+                                    ftuser=ftuser, archive_user=archive_user, ftarchive=archive_server, expid=expid,
+                                    step=step, verbose=verbose, protocol_archive_server=protocol_archive_server)
+                        for tar_file in sorted(list(tar_files)):
+                            extract_file_from_tar(tar_file, tar_files[tar_file], current_input_dir, remove_if_ok=True)
+                else:
+                    logger.info("No file found to be checked or get from archive.")
+            else:
+                logger.error("Listing {} does not match listings regexp.".format(file_list))
+                raise ValueError("Listing {} does not match listings regexp.".format(file_list))
     else:
-        to_transfer = list()
-    nb_files = len(to_transfer)
-
-    if nb_files > 0:
-        logger.debug("Files to transfer: %s" % to_transfer)
-
-        trial = 0
-
-        while len(to_transfer) > 0 and trial < max_trials:
-            trial += 1
-            logger.debug("Trial's number %d" % trial)
-            tmp_to_transfer = launch_several_processes(call_transfer, list_values=to_transfer, max_procs=max_procs,
-                                                       fixed_options=dict(ftuser=ftuser, ftarchive=ftarchive,
-                                                                          archive_user=archive_user))
-            to_transfer = [f for f in tmp_to_transfer if f is not None]
-
-        if len(to_transfer) > 0:
-            msg_content = "After {} transfer trials, transfer failure for the following files from {}\n".format(trial, ftarchive) + \
-                          "\n".join([" ".join(files_name) for files_name in to_transfer])
-            subject = "Experiment {} - ftget fail - step {}".format(expid, step)
-            send_mail(dest=mail, subject=subject, text=msg_content)
-        else:
-            msg_content = "Transfer successful for {} files [ after {} trial(s) ]".format(nb_files, trial)
-        logger.info(msg_content)
-
-        if len(to_transfer) > 0:
-            sys.exit("Could not get all files...")
-
-
-def check_data_on_run_server_and_archive(input_dir, backup_input_dir, archive_server, ftuser=getpass.getuser(),
-                                         archive_user=getpass.getuser(), max_trials=5, max_procs=1):
-    logger = get_logger()
-    # Check files on current server
-    os.chdir(input_dir)
-    list_input_dirs = glob.glob("*")
-    list_input_dirs_ok = list()
-    for d in list_input_dirs:
-        if len(glob.glob(os.sep.join([d, "*"]))) > 0:
-            list_input_dirs_ok.append(d)
-    # Check archive files on archive
-    file_cmd = "tmp.cmd"
-    file_result = "tmp.result"
-    with open(file_cmd, "w") as fic_cmd:
-        fic_cmd.write("ls %s\n" % backup_input_dir)
-    out = subprocess.check_output("ftp %s < %s | grep -E -v -e 'Interactive'" % (archive_server, file_cmd), shell=True)
-    out = str(out)
-    out = [l for l in out.split("\n") if len(l) > 0]
-    # Check that no input directory is empty
-    list_dirs_to_get = list()
-    for d in out:
-        if not any([d2 in d for d2 in list_input_dirs_ok]):
-            list_dirs_to_get.append((d, os.sep.join([input_dir, os.path.basename(d)])))
-    # Get files from archive
-    trial = 0
-    while len(list_dirs_to_get) > 0 and trial < max_trials:
-        trial += 1
-        logger.debug("Trial's number %d" % trial)
-        list_dirs_not_get = launch_several_processes(call_transfer, list_values=list_dirs_to_get, max_procs=max_procs,
-                                                     fixed_options=dict(ftuser=ftuser, ftarchive=archive_server,
-                                                                        archive_user=archive_user))
-        list_dirs_not_get = [f for f in list_dirs_not_get if f is not None]
-        list_dirs_get = [f[1] for f in list_dirs_to_get if f not in list_dirs_not_get]
-        for f in list_dirs_get:
-            os.rmdir(f.replace(".tar", ""))
-            subprocess.check_call("tar -xvf %s" % f, shell=True)
-        list_dirs_to_get = list_dirs_not_get
-    if len(list_dirs_to_get) > 0:
-        logger.error("Issue getting datafiles")
-        raise AssembleAndQCError("Issue getting datafiles")
+        logger.warning("Can not check content, content listing files are, not available")
 
 
 if __name__ == "__main__":

@@ -38,7 +38,10 @@ else
 	else value="trip" ; fi
     fi
 fi
-sed -i -r -e "s/(.*)oasis_codes_id(.*)([\.>]) *AUTO *([\.<])(.*)/\1oasis_codes_id\2\3${value}\4\5/" $namios 
+# For XIOS2
+sed -i -r -e "s/(.*)oasis_codes_id(.*)([\.>]) *AUTO *([\.<])(.*)/\1oasis_codes_id\2\3${value}\4\5/" $namios
+# FOR XIOS3
+sed -i -r -e "s/(.*)clients_code_id(.*)([\.>]) *AUTO *([\.<])(.*)/\1clients_code_id\2\3${value}\4\5/" $namios
 #
 # When lnisios=1, NIS may play multiple roles
 # Otherwise, let us clean Xios namelist from useless entries
