@@ -5,17 +5,10 @@
 
 [ ${LDR:-0} -eq 0 ] && echo "Cannot test DR when LDR=0 " && exit
 
-TMPD=${TMPTDR:-./tmp_dr2xml_$EXPID} ; mkdir -p $TMPD ; cd $TMPD  ; TMPD=$(pwd)
-if [ $NISEXE ]; then
-    LOCE=${NPROC_NEM:-0} ;LSFXIOS=${NPROC_ARPSFX:-0} ;LRIVIOS=${NPROC_TRIP:-0} ;LCPL=0 ;LNISIOS=1
-else
-    LOCE=${NPROC_OCE:-0}; LSFXIOS=${NPROC_ARP:-0}; LRIVIOS=${NPROC_RIV:-0}; LCPL=1 ;LNISIOS=${LNISIOS:-0}
-    [ ${NPROC_LSM:-0} -ne 0 ] && LSFXIOS=1
-fi
+TMPD=${TMPTDR:-$RELDIR/tmp_dr2xml}; rm -rf $TMPD ; mkdir -p $TMPD ; cd $TMPD  ; TMPD=$(pwd)
 ln -sf $OTHER_FILES .
 eval IOSNAMREF2=$IOSNAMREF
-cp $IOSNAMREF2 iodef.xml
-$ECLIS/toolbox/update_namios.sh iodef.xml 1 $LCPL $LOCE $LSFXIOS $LRIVIOS $LNISIOS  2>/dev/null
+ln -s $IOSNAMREF2 iodef.xml
 export CMIP6=$CMIP6   # In case that dr2xml instance would need it
 #set -x
 . $TOOL/run_functions.sh

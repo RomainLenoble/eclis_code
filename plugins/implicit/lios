@@ -211,7 +211,6 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
       fi
   done
   [ $NPROC_IOS -ne 0 ] && ln -sf ${IOSEXE} ionemo && echo "./ionemo $NPROC_IOS">> $RUNDIR/list_exec.txt
-  [ "$IOSNAM" ] && $UPDNAMIOS ${IOSNAM} $NPROC_IOS $LCPL ${LOCEIOS:-0} ${LLSMIOS:-0} ${LRIVIOS:-0} ${LNISIOS:-0} ${LATMIOS:-0}
 
 [ PLUGIN_COMPUTE_AFTER ]
   cd $RUNDIR 
