@@ -73,7 +73,7 @@ check_ldr_settings () {
        echo " ******  Run DR2xml for a general testing"
        # can use arg -fyear for testing only for year of INIDATE
        . $INSTALLER_DIR/run_dr2xml
-       return 0
+       exit 0
     fi
 
 [ PLUGIN_INSTALL ]
