@@ -532,7 +532,7 @@ export PYTHONPATH=${PYTHONPATH}:$ECLIS
 export ECLIS_DEFAULT_SENDER="${USER}@meteo.fr"
 export ECLIS_SMTP="smtp.meteo.fr"
 
-python $ECLIS/toolbox/assemble_and_QC/archive_put_regroup.py --local_directory=${local_dir} --archive_directory=${archive_dir} --files_listing="'"${local_listing}"'" --archive_listing=${archive_listing} --ftarchive=${archive_server} --archive_user=${archive_user} --ftuser=${archive_user} --protocol_archive_server=${archive_protocol} --expid=${expid} --step=${step} --mail=${mail} --max_trials=${maxtrials} --remove_files=${erase} --regroup_max_size=${max_tar_size} --min_file_size=${min_file_size} --keep_compressed=False
+python $ECLIS/toolbox/assemble_and_QC/archive_put_regroup.py --local_directory=${local_dir} --archive_directory=${archive_dir} --files_listing=${local_listing} --archive_listing=${archive_listing} --ftarchive=${archive_server} --archive_user=${archive_user} --ftuser=${archive_user} --protocol_archive_server=${archive_protocol} --expid=${expid} --step=${step} --mail=${mail} --max_trials=${maxtrials} --remove_files=${erase} --regroup_max_size=${max_tar_size} --min_file_size=${min_file_size} --keep_compressed=False
 
 EOJ_ftput_async
       echo "Asynchroneous put and regroup on ${archive_server}: output available in ${job_out} and error in ${job_err} (should send a mail if issues)"

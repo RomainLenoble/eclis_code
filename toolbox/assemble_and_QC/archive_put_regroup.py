@@ -101,8 +101,9 @@ def regroup_and_transfer(local_directory, archive_directory, files_listing, mail
     for name in files_regrouped:
         for (f_local, f_target) in files_regrouped[name]:
             content.append(" ".join([os.path.basename(f_local), ":".join([name, os.path.basename(f_target)])]))
-    if not os.path.isdir(os.path.dirname(files_listing)):
-        os.mkdir(os.path.dirname(files_listing))
+    files_dir = os.path.dirname(files_listing)
+    if not os.path.isdir(files_dir):
+        os.mkdir(files_dir)
     with open(files_listing, "w") as fic:
         fic.write(os.linesep.join(content))
     # Transfer files
