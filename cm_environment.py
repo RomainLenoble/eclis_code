@@ -36,6 +36,7 @@ def set_eclis_environment():
             os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/python/2.7.5/bin/python_-u"
             # Efficient 'ls' on Lustre file system
             os.environ["LS"] = "lfs ls"
+            os.environ["ECLIS_PING_NODE"] = "beaufixtransfert7"
         elif host_name.startswith("prolix"):
             mtool_root = "/home/mf/dp/marp/verolive/public/mtool"
             mtool_host = "prolix"
@@ -44,6 +45,7 @@ def set_eclis_environment():
             os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/python/2.7.5/bin/python_-u"
             # Efficient 'ls' on Lustre file system
             os.environ["LS"] = "lfs ls"
+            os.environ["ECLIS_PING_NODE"] = "prolixtransfert7"
         elif host_name.startswith("epona"):
             mtool_root = "/home/mf/dp/marp/verolive/public/mtool"
             mtool_host = "epona"
@@ -52,6 +54,7 @@ def set_eclis_environment():
             os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/anaconda3/envs/Python27/bin/python_-u"
             # Efficient 'ls' on Lustre file system
             os.environ["LS"] = "ls"
+            os.environ["ECLIS_PING_NODE"] = "eponatransfert0"
         elif host_name.startswith("belenos"):
             mtool_root = "/home/mf/dp/marp/verolive/public/mtool"
             mtool_host = "belenos"
@@ -60,6 +63,7 @@ def set_eclis_environment():
             os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/anaconda3/envs/Py37nomkl/bin/python_-u"
             # Efficient 'ls' on Lustre file system
             os.environ["LS"] = "ls"
+            os.environ["ECLIS_PING_NODE"] = "belenostransfert2"
         elif host_name.startswith("taranis"):
             mtool_root = "/home/mf/dp/marp/verolive/public/mtool"
             mtool_host = "taranis"
@@ -68,6 +72,7 @@ def set_eclis_environment():
             os.environ["MTOOL_PYTHON_INTERPRETER"] = "/opt/softs/anaconda3/envs/Py37nomkl/bin/python_-u"
             # Efficient 'ls' on Lustre file system
             os.environ["LS"] = "ls"
+            os.environ["ECLIS_PING_NODE"] = "taranistransfert2"
         else:
             raise ValueError("Unknown host_name %s" % host_name)
         os.environ["MTOOL_ROOT"] = mtool_root

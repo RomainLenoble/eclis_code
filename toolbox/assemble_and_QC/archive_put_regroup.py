@@ -11,6 +11,7 @@ from __future__ import unicode_literals, print_function, absolute_import, divisi
 import argparse
 import os
 import getpass
+from pathlib import Path
 
 from toolbox.assemble_and_QC.archive_tools import do_transfer, add_content_to_transfer, add_to_transfer
 from toolbox.assemble_and_QC.logger import change_log_file, get_logger, change_log_level
@@ -102,8 +103,7 @@ def regroup_and_transfer(local_directory, archive_directory, files_listing, mail
         for (f_local, f_target) in files_regrouped[name]:
             content.append(" ".join([os.path.basename(f_local), ":".join([name, os.path.basename(f_target)])]))
     files_dir = os.path.dirname(files_listing)
-    if not os.path.isdir(files_dir):
-        os.mkdir(files_dir)
+    Path(files_dir).mkdir(parents=True, exist_ok=True)
     with open(files_listing, "w") as fic:
         fic.write(os.linesep.join(content))
     # Transfer files

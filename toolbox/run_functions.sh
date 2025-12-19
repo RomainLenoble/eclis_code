@@ -338,7 +338,7 @@
    export ECLIS_DEFAULT_SENDER="${USER}@meteo.fr"
    export ECLIS_SMTP="smtp.meteo.fr"
    export ECLIS_SEND_MAIL="False"
-   python3 $ECLIS/toolbox/assemble_and_QC/archive_get.py --files_list='"'${ftget_files}'"' --expid=$EXPID --ftarchive=${ARCHIVE}
+   python3 $ECLIS/toolbox/assemble_and_QC/archive_get.py '"'${ftget_files}'"' --expid=$EXPID --ftarchive=${ARCHIVE}
    err=$?
    return $err
    )
@@ -460,7 +460,7 @@ export ECLIS_DEFAULT_SENDER="${USER}@meteo.fr"
 export ECLIS_SMTP="smtp.meteo.fr"
 export ECLIS_SEND_MAIL="False"
 
-python $ECLIS/toolbox/assemble_and_QC/archive_put.py "'"${listfiles}"'" --remove_files=${remove} --max_trials=${max_trials} --expid=${expid} --step=${step} --ftarchive=${archive} --ftuser=${ftserv_user} -v
+python $ECLIS/toolbox/assemble_and_QC/archive_put.py '"'${listfiles}'"' --remove_files=${remove} --max_trials=${max_trials} --expid=${expid} --step=${step} --ftarchive=${archive} --ftuser=${ftserv_user} -v
 
 EOJ_ftput_async
 

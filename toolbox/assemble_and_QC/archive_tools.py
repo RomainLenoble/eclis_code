@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 import six
 
@@ -142,7 +143,7 @@ def add_content_to_transfer_file(directory, archive_dir, transfert_file, pattern
 def call_transfer_ftserv(local_file, archive_file, action_command, protocol_user=getpass.getuser(),
                          archive_server="hendrix.meteo.fr"):
     logger = get_logger()
-    if action_command in ["put", ] and os.path.getsize(local_file) != 0:
+    if (action_command in ["put", ] and os.path.getsize(local_file) != 0) or action_command not in ["put", ]:
         if action_command in ["get", ]:
             protocol_command_line = "ft{} -u {} -h {} '{}' '{}'".format(action_command, protocol_user, archive_server,
                                                                         archive_file, local_file)
@@ -229,6 +230,7 @@ def call_transfer(files_transfert, action_command, protocol_user=getpass.getuser
     logger = get_logger()
     if action_command in ["get", ]:
         archive_file, local_file = files_transfert
+        Path(os.path.dirname(local_file)).mkdir(parents=True, exist_ok=True)
     elif action_command in ["put", ]:
         local_file, archive_file = files_transfert
     else:
@@ -258,7 +260,11 @@ def change_node(function):
 
     def changed_function(*args, **kwargs):
         current_script = os.path.abspath(__file__)
+        current_script = current_script.replace("archive_tools.py", "archive_{}.py".format(kwargs["action_command"]))
         eclis_path = os.path.dirname(os.path.dirname(os.path.dirname(current_script)))
+        if "files_list" in kwargs:
+            list_files = kwargs.pop("files_list")
+            args = ["\\\"\"%s\"\\\"" % list_files, *args]
         command = 'ssh {} \'export ECLIS_DEFAULT_SENDER="{}" ECLIS_SMTP="{}" ECLIS_SEND_MAIL="{}" ; ' \
                   'module load {} > /dev/null 2>&1 ; export PYTHONPATH=$PYTHONPATH:{} ;' \
                   'python {} {} {}\''.format(target, os.environ.get("ECLIS_DEFAULT_SENDER", ""),
@@ -268,12 +274,12 @@ def change_node(function):
                                              " ".join(['--{}="{}"'.format(key, value)
                                                        for (key, value) in kwargs.items()]))
         output = subprocess.call(command, shell=True)
-        if output == 1:
+        if output != 0:
             sys.exit(output)
 
     logger = get_logger()
     sys_name = os.uname()[1]
-    if "transfert" not in sys_name and "login" not in sys_name:
+    if "transfert" not in sys_name:
         target = os.environ.get("ECLIS_PING_NODE", None)
         python_version = os.environ.get("ECLIS_PING_NODE_PYTHON", "python")
         logger.debug("Get files on target node %s" % target)

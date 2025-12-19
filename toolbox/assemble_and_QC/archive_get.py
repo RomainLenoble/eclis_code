@@ -29,10 +29,11 @@ from toolbox.assemble_and_QC.utilities import glob_re_regexp
 
 def parse_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--files_list", type=json.loads, help="File containing the list of files to be transfered")
+    parser.add_argument("files_list", type=json.loads, help="File containing the list of files to be transfered")
+    parser.add_argument("--action_command", default="get", choices=["get",], help="Action command to be performed")
     parser.add_argument("--archive_user", default=os.environ["USER"], help="Username on the archive server")
-    parser.add_argument("--ftuser", default=os.environ["USER"], help="Username for ftserv")
-    parser.add_argument("--ftarchive", default="hendrix.meteo.fr", help="Name of the archive server")
+    parser.add_argument("--ftuser", "--protocol_user", dest="ftuser", default=os.environ["USER"], help="Username for ftserv")
+    parser.add_argument("--ftarchive", "--archive_server", dest="ftarchive", default="hendrix.meteo.fr", help="Name of the archive server")
     parser.add_argument("--protocol_archive_server", default="ftserv",
                         choices=["ftserv", "scp", "rsync", "copy", "move"],
                         help="Protocol to be used to access to archive server")
@@ -48,8 +49,8 @@ def parse_args():
 
 def do_transfer(files_list, mail=None, max_trials=5, ftuser=getpass.getuser(), archive_user=getpass.getuser(),
                 ftarchive="hendrix.meteo.fr", expid="unknown", step="unknown", verbose=False, max_procs=1,
-                testing=False, protocol_archive_server="ftserv"):
-    return do_transfer_inner(files_list=files_list, action_command="get", mail=mail, max_trials=max_trials,
+                testing=False, protocol_archive_server="ftserv", action_command="get"):
+    return do_transfer_inner(files_list=files_list, action_command=action_command, mail=mail, max_trials=max_trials,
                              protocol_user=ftuser, archive_server=ftarchive, archive_user=archive_user, expid=expid,
                              step=step, verbose=verbose, max_procs=max_procs, testing=testing,
                              protocol_archive_server=protocol_archive_server)
