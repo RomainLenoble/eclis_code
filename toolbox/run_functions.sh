@@ -496,9 +496,9 @@ EOJ_ftput_async
      archive_listing="${archive_listing}"
      archive_dir="${archive_dir}/${basename_dir}"
      job_name="ftput_${step}_${basename_dir}.$$"
-     job=${DIR_LISTING}/${job_name}.sh
-     job_out=${DIR_LISTING}/${job_name}.out
-     job_err=${DIR_LISTING}/${job_name}.err
+     job=${DIR_LISTING}/${basename_dir}/${job_name}.sh
+     job_out=${DIR_LISTING}/${basename_dir}/${job_name}.out
+     job_err=${DIR_LISTING}/${basename_dir}/${job_name}.err
 
      rm -f ${job} ${job_out} ${job_err}
 
