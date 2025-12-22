@@ -255,12 +255,12 @@
 	   # check if all component files do exist
            missing=0
 	   while [ $i -lt $nmax -a $missing -eq 0 ] ; do
-	       [ ! -s ${local_path}/$(SUBM $(basename ${target_tarfile}) $substring "_"$(printf "%0${ndigit}d" $((10#$i))) "\.tar\$" "" ) ] && \
+	       [ ! -s ${local_path}/$(SUBM $(basename ${target_file}) $substring "_"$(printf "%0${ndigit}d" $((10#$i))) "\.tar\$" "" ) ] && \
 		   missing=1
 	       i=$(( 10#$i + 1 ))
 	   done
 	   # Check also for the case of a single file in the tar file
-	   [ -s ${local_path}/$(SUBM $(basename ${origin_tarfile}) $substring "" "\.tar\$" "" ) ] && missing_unique=0
+	   [ -s ${local_path}/$(SUBM $(basename ${origin_tarfile}) $substring "" "\.tar\$" "" ) ] && [ $missing -eq 1 ] && missing_unique=0
        fi
        if [ $missing_unique -eq 0 ] || [ $missing -eq 1 ] ; then
           RECUP ${origin_tarfile} ${local_path} ${file_cmd_ftserv} ${target_tarfile} ${action}
@@ -298,15 +298,17 @@
     typeset tarfile
 
 #    set +x
-    # check if all component files do exist - test suppressed need to know in advance the number of pieces which is difficult to generalize for the seaice if we rely on NPROC8COMP
+    # check if all component files do exist - test now done in RECUPTAR, thus here we just check for the presence of the tar
+    # if not there it means that all pieces are there as tested in RECUPTAR
     # Check also for the case of a single file in the tar file
     [ -s $(SUBM $pattern $substring "" "\.tar\$" "" ) ] && missing_unique=0
 #    set -x
     # Act if needed
     if [ $missing_unique -eq 1 ] ; then 
 	tarfile=$(SUBS $pattern $substring "")
-	[ ! -s $tarfile ] && echo "Issue in RECUPTAR_END : $tarfile missing" >&2 && exit 1
-	(cd $(dirname $tarfile) ; tar xf $(basename $tarfile))
+	if [ -s $tarfile ] ; then
+	  (cd $(dirname $tarfile) ; tar xf $(basename $tarfile))
+        fi
     fi
     return 0
     )
@@ -321,7 +323,7 @@
      set +e
      sort -u $1 | $FTGET
      rr=$?
-     [ $rr -ne 0 ] && ERROR
+     if [ $rr -ne 0 ] ; then ERROR ; fi
      #\rm -f $1
    fi ; 
 }
