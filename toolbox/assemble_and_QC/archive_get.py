@@ -177,7 +177,8 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
     elif raw_list_archdir is not None:
         check_archive_listings = True
     if check_archive_listings:
-        # TODO: add a variable in case we deal with the experiment of someone else
+        if archive_user != os.env["USER"]:
+            raw_list_dir = os.sep.join([input_dir, "ioslistings"])
         listings = add_content_to_transfer(raw_list_archdir, raw_list_dir, patterns=".*.txt",
                                            target_protocol=protocol_archive_server, target_server=archive_server,
                                            target_user=ftuser)
