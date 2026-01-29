@@ -155,7 +155,7 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
                                          archive_server, patterns=[".*", ], ftuser=getpass.getuser(),
                                          archive_user=getpass.getuser(), max_trials=5, max_procs=1,
                                          protocol_archive_server="ftserv", mail=None, expid="unknown",
-                                         verbose=False, step="unknown"):
+                                         verbose=False, step="unknown", test=False):
     directory_regexp = r"\d{8}"
     listing_regexp = re.compile("listing_(?P<directory>{}).txt".format(directory_regexp))
     logger = get_logger()
@@ -166,19 +166,25 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
     os.chdir(datadir)
     dirs = glob_re_regexp(pattern=directory_regexp, input_dir=input_dir)
     for d in dirs:
-        os.symlink(d, os.sep.join([datadir, os.path.basename(d)]))
+        print(d)
+        os.mkdir(os.sep.join([datadir, os.path.basename(d)]))
+        files = glob_re_regexp(pattern=r"*.nc", input_dir=d)
+        for f in files:
+            os.symlink(f, os.sep.join([datadir, os.path.basename(d), os.path.basename(f)]))
     # Get listings from either local server or archive server
     check_archive_listings = False
     listings = list()
     if raw_list_dir is not None and os.path.isdir(raw_list_dir):
         listings = list_files(raw_list_dir, patterns=[".*.txt", ], target_server="local")
-        if len(listings) < len(dirs):
+        listings_dirs = sorted([os.path.basename(l).replace("listing_", "").replace(".txt", "")
+                                for l in listings])
+        if listings_dirs != sorted([os.paths.basename(d) for d in dirs]):
             check_archive_listings = True
     elif raw_list_archdir is not None:
         check_archive_listings = True
     if check_archive_listings:
         if archive_user != os.env["USER"]:
-            raw_list_dir = os.sep.join([input_dir, "ioslistings"])
+            raw_list_dir = os.sep.join([datadir, "ioslistings"])
         listings = add_content_to_transfer(raw_list_archdir, raw_list_dir, patterns=".*.txt",
                                            target_protocol=protocol_archive_server, target_server=archive_server,
                                            target_user=ftuser)
@@ -199,7 +205,7 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
 
                 if len(expected_files) > 0:
                     os.makedirs(directory, exist_ok=True)
-                    current_input_dir = os.sep.join([input_dir, directory])
+                    current_input_dir = os.sep.join([datadir, directory])
                     list_files_current = list_files(current_input_dir, patterns=patterns)
                     missing_files = list()
                     if not os.path.isdir(current_input_dir) or len(list_files_current) == 0:
@@ -215,11 +221,16 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
                         for (elt_local, (tar_file, elt_target)) in missing_files:
                             tar_files[tar_file].append((elt_local, elt_target))
                         tar_files_list = [add_to_transfer(tar_file, raw_input_dir) for tar_file in sorted(list(tar_files))]
-                        do_transfer(tar_files_list, mail=mail, max_trials=max_trials, max_procs=max_procs,
-                                    ftuser=ftuser, archive_user=archive_user, ftarchive=archive_server, expid=expid,
-                                    step=step, verbose=verbose, protocol_archive_server=protocol_archive_server)
-                        for tar_file in sorted(list(tar_files)):
-                            extract_file_from_tar(tar_file, tar_files[tar_file], current_input_dir, remove_if_ok=True)
+                        if test:
+                            logger.info("Get the following tar files from archive:\n{}".format(", ".join(tar_files_list)))
+                            for tar_file in sorted(list(tar_files)):
+                                logger.info("Extract the following files from tar file {} in {}:\n{}".format(tar_file, current_input_dir, ", ".join(tar_files[tar_file])))
+                        else:
+                            do_transfer(tar_files_list, mail=mail, max_trials=max_trials, max_procs=max_procs,
+                                        ftuser=ftuser, archive_user=archive_user, ftarchive=archive_server, expid=expid,
+                                        step=step, verbose=verbose, protocol_archive_server=protocol_archive_server)
+                            for tar_file in sorted(list(tar_files)):
+                                extract_file_from_tar(tar_file, tar_files[tar_file], current_input_dir, remove_if_ok=True)
                 else:
                     logger.info("No file found to be checked or get from archive.")
             else:
