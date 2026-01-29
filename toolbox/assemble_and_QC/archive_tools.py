@@ -128,7 +128,7 @@ def extract_file_from_tar(tar_file, files_to_extract, target_directory, remove_i
 
 def update_transfert_file(content, transfer_file):
     with open(transfer_file, "a") as transfer_fic:
-        transfer_fic.write(os.linesep.join([" ".join(elt) for elt in content]))
+        transfer_fic.write(os.linesep.join([""] + [" ".join(elt) for elt in content]))
 
 
 def add_to_transfer_file(current_file, archive_dir, transfert_file):

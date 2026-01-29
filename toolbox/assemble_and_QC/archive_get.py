@@ -166,9 +166,8 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
     os.chdir(datadir)
     dirs = glob_re_regexp(pattern=directory_regexp, input_dir=input_dir)
     for d in dirs:
-        print(d)
         os.mkdir(os.sep.join([datadir, os.path.basename(d)]))
-        files = glob_re_regexp(pattern=r"*.nc", input_dir=d)
+        files = glob_re_regexp(pattern=r".*\.nc", input_dir=d)
         for f in files:
             os.symlink(f, os.sep.join([datadir, os.path.basename(d), os.path.basename(f)]))
     # Get listings from either local server or archive server
@@ -178,12 +177,12 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
         listings = list_files(raw_list_dir, patterns=[".*.txt", ], target_server="local")
         listings_dirs = sorted([os.path.basename(l).replace("listing_", "").replace(".txt", "")
                                 for l in listings])
-        if listings_dirs != sorted([os.paths.basename(d) for d in dirs]):
+        if listings_dirs != sorted([os.path.basename(d) for d in dirs]):
             check_archive_listings = True
     elif raw_list_archdir is not None:
         check_archive_listings = True
     if check_archive_listings:
-        if archive_user != os.env["USER"]:
+        if archive_user != os.environ["USER"]:
             raw_list_dir = os.sep.join([datadir, "ioslistings"])
         listings = add_content_to_transfer(raw_list_archdir, raw_list_dir, patterns=".*.txt",
                                            target_protocol=protocol_archive_server, target_server=archive_server,

@@ -278,7 +278,10 @@ elif not must_ncrcat:
 ########################################################################################
 else:
     if raw_input:
+        raw_log = os.sep.join([listings, "raw_check.out.{}".format(sji)])
         logger.info("Check that all data are on the current server, else get them from archive if they exist")
+        logger.info("See dedicated log file for more information: %s" % raw_log)
+        change_log_file(raw_log)
         tmp_input_dir = os.sep.join([datadir, "raw"])
         check_data_on_run_server_and_archive(input_dir=input_dir, raw_input_dir=raw_input_dir, raw_list_dir=raw_list_dir,
                                              raw_list_archdir=raw_list_archdir, datadir=tmp_input_dir, patterns=patterns,
@@ -286,6 +289,8 @@ else:
                                              protocol_archive_server=archive_server_protocol,
                                              max_trials=max_trials, max_procs=maxproc_ftput, mail=mail, expid=expid,
                                              step="raw_check", verbose=verbose)
+        change_log_file(default=True)
+        add_to_transfer_file(current_file=raw_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
         input_dir = tmp_input_dir
     logger.info("Data is already on the current server and concatenation is needed...")
     if not os.path.isdir(datadir):

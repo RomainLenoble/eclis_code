@@ -20,7 +20,7 @@ from toolbox.assemble_and_QC.utilities import value2string
 class CustomedArgumentGroup(argparse._ArgumentGroup):
 
     def __init__(self, container, title=None, description=None, **kwargs):
-        self.conf_dict = container.conf_dict.copy()
+        self.conf_dict = container.conf_dict
         self.container = container
         super(CustomedArgumentGroup, self).__init__(container, title=title, description=description, **kwargs)
 
@@ -33,6 +33,8 @@ class CustomedArgumentGroup(argparse._ArgumentGroup):
             dest = kwargs.get("dest")
             if dest in self.conf_dict and self.conf_dict[dest] is not None and not \
                     ("default" in kwargs and skip_conf_value):
+                if "type" in kwargs:
+                    self.conf_dict[dest] = kwargs["type"].__call__(self.conf_dict[dest])
                 kwargs["default"] = self.conf_dict[dest]
             super(CustomedArgumentGroup, self).add_argument("--{}".format(dest), *args, **kwargs)
         else:
@@ -57,6 +59,8 @@ class CustomedDictArgumentParser(argparse.ArgumentParser):
             dest = kwargs.get("dest")
             if dest in self.conf_dict and self.conf_dict[dest] is not None and not \
                     ("default" in kwargs and skip_conf_value):
+                if "type" in kwargs:
+                    self.conf_dict[dest] = kwargs["type"].__call__(self.conf_dict[dest])
                 kwargs["default"] = self.conf_dict[dest]
             super(CustomedDictArgumentParser, self).add_argument("--{}".format(dest), *args, **kwargs)
         else:
@@ -108,9 +112,7 @@ def reformat_time_limit(time_limit):
 
 
 def check_bool(value):
-    if isinstance(value, bool):
-        return value
-    elif isinstance(value, (six.string_types, int)):
+    if isinstance(value, (six.string_types, int)):
         if value in ["", "0", "no", "none", "None", "False", "false", 0]:
             return False
         elif value in ["1", "yes", "True", "true", 1]:
@@ -120,8 +122,10 @@ def check_bool(value):
                 return bool(value)
             except ValueError:
                 raise argparse.ArgumentTypeError("%s is not a boolean" % value)
+    elif isinstance(value, bool):
+        return value
     else:
-        raise TypeError("Unexpected case")
+        raise argparse.ArgumentTypeError("Unexpected case")
 
 
 def check_int(value):

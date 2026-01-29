@@ -316,6 +316,7 @@ if init_args:
     PLUGIN_POSTPRO_INSTALL = os.sep.join([plugins_dir, "POSTPRO_INSTALL"])
     if os.path.isfile(PLUGIN_POSTPRO_INSTALL):
         exec_file(PLUGIN_POSTPRO_INSTALL, globals(), locals())
+conf_dict = copy.deepcopy(parser.conf_dict)
 args = parser.parse_args()
 
 if init_args:

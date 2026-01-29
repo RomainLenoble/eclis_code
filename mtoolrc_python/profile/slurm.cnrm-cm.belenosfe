@@ -9,7 +9,6 @@
 #SBATCH --export=ALL
 #SBATCH --partition=transfert
 #SBATCH --oversubscribe
-#SBATCH --qos=[this:qos]
 
 from __future__ import unicode_literals, print_function, absolute_import, division
 import subprocess
