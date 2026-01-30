@@ -288,7 +288,7 @@ else:
                                              archive_server=archive_server, ftuser=ftserv_user,
                                              protocol_archive_server=archive_server_protocol,
                                              max_trials=max_trials, max_procs=maxproc_ftput, mail=mail, expid=expid,
-                                             step="raw_check", verbose=verbose)
+                                             step="raw_check", verbose=verbose, on_fly=on_fly)
         change_log_file(default=True)
         add_to_transfer_file(current_file=raw_log, archive_dir=listings_arch_dir, transfert_file=listings_to_save)
         input_dir = tmp_input_dir

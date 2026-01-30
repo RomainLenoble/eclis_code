@@ -155,7 +155,7 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
                                          archive_server, patterns=[".*", ], ftuser=getpass.getuser(),
                                          archive_user=getpass.getuser(), max_trials=5, max_procs=1,
                                          protocol_archive_server="ftserv", mail=None, expid="unknown",
-                                         verbose=False, step="unknown", test=False):
+                                         verbose=False, step="unknown", test=False, on_fly=False):
     directory_regexp = r"\d{8}"
     listing_regexp = re.compile("listing_(?P<directory>{}).txt".format(directory_regexp))
     logger = get_logger()
@@ -165,6 +165,9 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
     os.makedirs(datadir)
     os.chdir(datadir)
     dirs = glob_re_regexp(pattern=directory_regexp, input_dir=input_dir)
+    dirs = sorted(dirs)
+    if on_fly:
+        _ = dirs.pop()
     for d in dirs:
         os.mkdir(os.sep.join([datadir, os.path.basename(d)]))
         files = glob_re_regexp(pattern=r".*\.nc", input_dir=d)
