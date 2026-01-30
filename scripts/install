@@ -202,6 +202,10 @@ if [ -n "$UPDCLISFXARO" ] || [ -n "$DATSFXRESARO" ] || [ -n "$UPDNAMARO" ] ; the
    fi
 fi
 #
+if [ -n "$ACCOUNT" ] && [ "$ACCOUNT" == "mgie" ] ; then
+   PLUGINSIMP+=" implicit/stats_CMIP7"
+fi
+#
 #
 PLUGINS=$PLUGINSIMP" "$PLUGINS # Put user defined plugins after implicit plugins (even if implicit plugins are user defined)
 echo " ******  Activated plugins list : ******"

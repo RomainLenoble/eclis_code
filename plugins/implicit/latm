@@ -227,8 +227,8 @@ done
     # Surfex diagnostic files, if Surfex is ran and an executable (ASCEXE) is provided for that
     # Must include also the intput restart (-> arg13 to REDATE set to -1)
     if [ $WRITE_RESTART -eq 1 -a ${LTHROW_RESTARTS:-0} -eq 0 ] ; then
-      mkdir -p $FTRES
-      REDATE ICMSH0123+IECH $FTRES/$ATMRESGEN $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT -1
+      mkdir -p $FTEXP/restart/ATM
+      REDATE ICMSH0123+IECH $FTEXP/restart/ATM/$ATMRESGEN $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT -1
     fi
 
 [ PLUGIN_COMPUTE_AFTER_LATE ]

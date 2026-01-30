@@ -1,0 +1,11 @@
+#   Save EXPI_his and elapsed file to be able to make stat on computational usage
+#   implicit in the context of CMIP7, and used to provided CPMIP statistics
+#
+# Author : A. Voldoire 01/2026
+
+      
+# necessary done in PUT in but his file will not be completed -> use EXP_END_CMD
+[ PLUGIN_PREINSTALL ]
+      SAVE_CPMIP=$HOME/.relances/CMIP7/$GROUP/$EXPID
+      mkdir -p ${SAVE_CPMIP}
+      EXP_END_CMD="cp $RELDIR/${EXPID}_his $RELDIR/elapsed ${SAVE_CPMIP}/"
