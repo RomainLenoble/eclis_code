@@ -25,6 +25,7 @@ from toolbox.assemble_and_QC.multiprocessing_interface import launch_several_pro
 from toolbox.assemble_and_QC.logger import get_logger, change_log_level, change_log_file
 from toolbox.assemble_and_QC.parser_utilities import check_bool, check_none_or_other
 from toolbox.assemble_and_QC.utilities import glob_re_regexp
+from toolbox.assemble_and_QC.date_utilities import Date
 
 
 def parse_args():
@@ -155,7 +156,8 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
                                          archive_server, patterns=[".*", ], ftuser=getpass.getuser(),
                                          archive_user=getpass.getuser(), max_trials=5, max_procs=1,
                                          protocol_archive_server="ftserv", mail=None, expid="unknown",
-                                         verbose=False, step="unknown", test=False, on_fly=False):
+                                         verbose=False, step="unknown", test=False, on_fly=False, begin_date=None,
+                                         end_date=None):
     directory_regexp = r"\d{8}"
     listing_regexp = re.compile("listing_(?P<directory>{}).txt".format(directory_regexp))
     logger = get_logger()
@@ -167,7 +169,15 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
     dirs = glob_re_regexp(pattern=directory_regexp, input_dir=input_dir)
     dirs = sorted(dirs)
     if on_fly:
-        _ = dirs.pop()
+        discarded = os.path.basename(dirs.pop())
+    else:
+        discarded = None
+    if begin_date is not None:
+        begin_date = Date.from_string(begin_date)
+        dirs = [d for d in dirs if begin_date <= Date.from_string(os.path.basename(d))]
+    if end_date is not None:
+        end_date = Date.from_string(end_date)
+        dirs = [d for d in dirs if end_date >= Date.from_string(os.path.basename(d))]
     for d in dirs:
         os.mkdir(os.sep.join([datadir, os.path.basename(d)]))
         files = glob_re_regexp(pattern=r".*\.nc", input_dir=d)
@@ -180,6 +190,18 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
         listings = list_files(raw_list_dir, patterns=[".*.txt", ], target_server="local")
         listings_dirs = sorted([os.path.basename(l).replace("listing_", "").replace(".txt", "")
                                 for l in listings])
+        listings_date = [Date.from_string(d) for d in listings_dirs]
+        to_remove = list()
+        if begin_date is not None:
+            to_remove.extend([i for (i, d) in enumerate(listings_date) if d < begin_date])
+        if end_date is not None:
+            to_remove.extend([i for (i, d) in enumerate(listings_date) if d > end_date])
+        if discarded is not None and discarded in listings_dirs:
+            to_remove.append(listings_dirs.index(discarded))
+        if len(to_remove) > 0:
+            to_remove = sorted(list(set(to_remove)))
+            listings = [elt for (i, elt) in enumerate(listings) if i not in to_remove]
+            listings_dirs = [elt for (i, elt) in enumerate(listings_dirs) if i not in to_remove]
         if listings_dirs != sorted([os.path.basename(d) for d in dirs]):
             check_archive_listings = True
     elif raw_list_archdir is not None:
@@ -194,6 +216,19 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
                     archive_user=archive_user, ftarchive=archive_server, expid=expid, step=step, verbose=verbose,
                     protocol_archive_server=protocol_archive_server)
         listings = list_files(raw_list_dir, patterns=[".*.txt", ], target_server="local")
+        listings_dirs = sorted([os.path.basename(l).replace("listing_", "").replace(".txt", "")
+                                for l in listings])
+        listings_date = [Date.from_string(d) for d in listings_dirs]
+        to_remove = list()
+        if begin_date is not None:
+            to_remove.extend([i for (i, d) in enumerate(listings_date) if d < begin_date])
+        if end_date is not None:
+            to_remove.extend([i for (i, d) in enumerate(listings_date) if d > end_date])
+        if discarded is not None and discarded in listings_dirs:
+            to_remove.append(listings_dirs.index(discarded))
+        if len(to_remove) > 0:
+            to_remove = sorted(list(set(to_remove)))
+            listings = [elt for (i, elt) in enumerate(listings) if i not in to_remove]
     if len(listings) > 0:
         for file_list in listings:
             file_match = listing_regexp.match(os.path.basename(file_list))
