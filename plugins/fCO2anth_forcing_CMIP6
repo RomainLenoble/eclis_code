@@ -19,6 +19,9 @@ You will basically only have to add in your ECLIS param_ file :
 
 "
 #################################################################################
+[ PLUGIN_PREINSTALL ]
+LIST_FORUPDLSM+=" CO2ANTH"
+
 [ PLUGIN_INSTALL ]
 
 # some comestic...
@@ -29,7 +32,7 @@ echo " **************************************************"
 if [ ${YEAR_CO2ANTH} != "no" ]
 then
   [ -z $FORCO2ANTH ] && echo "When using fCO2anth_forcing plugin, must provide CO2 forcing filenames pattern (in FORCO2ANTH)" && exit 1
-  YEAR_CO2ANTH=${YEAR_CO2ANTH:-$YEAR_SST}
+  YEAR_CO2ANTH=${{YEAR_CO2ANTH}:-${YEAR_SST}}
   #check_forcing_file CO2 $FORCO2ANTH $YEAR_CO2ANTH $INIDATE ${GEOMH:-$GEOM} >> $$.diag
   #err=$(( $err + $? ))
 fi
@@ -38,25 +41,6 @@ cat <<EOF >> $RELEXP/$EXPID.conf
 
 # Variables used by plugin swe_forcing_plugin
 FORCO2ANTH=$FORCO2ANTH
-YEAR_CO2ANTH=$YEAR_CO2ANTH
+FORCO2ANTH_MNAME="CO2"
+YEAR_CO2ANTH=${YEAR_CO2ANTH}
 EOF
-
-#################################################################################
-[ PLUGIN_FETCH_LOOP]
-if [ ${YEAR_CO2ANTH} != "no" ]
-then
-   RECUPFORCING "$FORCO2ANTH" "${FORCING_DIR}/CO2" "$YEAR" "$MONTH" "${YEAR_CO2ANTH:-$YEAR_SST}" "ftfor"
-fi
-
-
-[ PLUGIN_COMPUTE_BEFORE ]
-# Prepare CO2ANTH forcing files for updwgt
-if [ ${YEAR_CO2ANTH} != "no" ]
-then
-#MTOOL include files=cnrm-cm.inloop_begin
-        ln -sf $( FORCING "${FORCING_DIR}/CO2/"$(FILE_PATT $FORCO2ANTH) $INYEAR     $INMONTH     ${YEAR_CO2ANTH:-$YEAR_SST} ) CO2
-        ! readlink -e CO2 && ERROR
-#MTOOL include files=cnrm-cm.inloop_end
-fi
-##
-##
