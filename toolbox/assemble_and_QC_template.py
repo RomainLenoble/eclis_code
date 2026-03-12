@@ -237,6 +237,10 @@ if os.path.exists(tmp_originals_ftput_dir):
 os.makedirs(tmp_ftput_dir)
 os.makedirs(tmp_originals_ftput_dir)
 
+if (from_archive or must_ncrcat) and os.path.exists(datadir):
+    shutil.move(datadir, datadir + "_0")
+    logger.info("Move %s to %s_0" % (datadir, datadir))
+
 ########################################################################################
 # Get data from the archive server
 ########################################################################################
