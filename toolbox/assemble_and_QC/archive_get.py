@@ -209,12 +209,17 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
     if check_archive_listings:
         if archive_user != os.environ["USER"]:
             raw_list_dir = os.sep.join([datadir, "ioslistings"])
-        listings = add_content_to_transfer(raw_list_archdir, raw_list_dir, patterns=".*.txt",
-                                           target_protocol=protocol_archive_server, target_server=archive_server,
-                                           target_user=ftuser)
-        do_transfer(listings, mail=mail, max_trials=max_trials, max_procs=max_procs, ftuser=ftuser,
-                    archive_user=archive_user, ftarchive=archive_server, expid=expid, step=step, verbose=verbose,
-                    protocol_archive_server=protocol_archive_server)
+        archive_listings = list_files(raw_list_archdir, patterns=[".*.txt", ], target_server=archive_server,
+                                      target_protocol=protocol_archive_server, target_user=ftuser)
+        local_listings = list_files(raw_list_dir, patterns=[".*.txt", ], target_server="local")
+        if sorted(archive_listings) != sorted(local_listings):
+            to_get_listings = sorted(list(set(archive_listings) - set(local_listings)))
+            listings = add_content_to_transfer(raw_list_archdir, raw_list_dir, patterns=to_get_listings,
+                                               target_protocol=protocol_archive_server, target_server=archive_server,
+                                               target_user=ftuser)
+            do_transfer(listings, mail=mail, max_trials=max_trials, max_procs=max_procs, ftuser=ftuser,
+                        archive_user=archive_user, ftarchive=archive_server, expid=expid, step=step, verbose=verbose,
+                        protocol_archive_server=protocol_archive_server)
         listings = list_files(raw_list_dir, patterns=[".*.txt", ], target_server="local")
         listings_dirs = sorted([os.path.basename(l).replace("listing_", "").replace(".txt", "")
                                 for l in listings])
@@ -241,8 +246,8 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
                                       if any(re.compile(patt).match(elt_local) is not None for patt in patterns)]
 
                 if len(expected_files) > 0:
-                    os.makedirs(directory, exist_ok=True)
                     current_input_dir = os.sep.join([datadir, directory])
+                    os.makedirs(current_input_dir, exist_ok=True)
                     list_files_current = list_files(current_input_dir, patterns=patterns)
                     missing_files = list()
                     if not os.path.isdir(current_input_dir) or len(list_files_current) == 0:
@@ -257,7 +262,7 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
                         tar_files = defaultdict(list)
                         for (elt_local, (tar_file, elt_target)) in missing_files:
                             tar_files[tar_file].append((elt_local, elt_target))
-                        tar_files_list = [add_to_transfer(tar_file, raw_input_dir) for tar_file in sorted(list(tar_files))]
+                        tar_files_list = [add_to_transfer(os.sep.join([raw_input_dir, tar_file]), current_input_dir) for tar_file in sorted(list(tar_files))]
                         if test:
                             logger.info("Get the following tar files from archive:\n{}".format(", ".join(tar_files_list)))
                             for tar_file in sorted(list(tar_files)):

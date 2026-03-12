@@ -57,8 +57,8 @@ def list_files_ssh(target_server, target_user, target_directory, patterns):
 
 
 def list_files_ftp(target_server, target_user, target_directory, patterns):
-    files_list = subprocess.check_output("echo 'cd {} \n ls *' | ftp {}@{}".format(target_directory, target_user, target_server), shell=True)
-    files_list = files_list.decode("utf-8").strip(os.linesep).split(os.linesep)
+    files_list = subprocess.check_output("echo 'cd {} \n ls *' | ftp {}".format(target_directory, target_server), shell=True)
+    files_list = files_list.decode("utf-8").strip(os.linesep).split(os.linesep)[1:]
     files_list = [elt.split(" ")[-1] for elt in files_list]
     return filter_files_list(files_list, patterns)
 
