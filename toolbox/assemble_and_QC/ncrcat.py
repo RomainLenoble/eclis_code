@@ -144,13 +144,13 @@ def find_info_from_input_dir(input_dir):
         logger.error("Directory name %s do not seem to be well structured..." % directory_name)
         raise ValueError("Directory name %s do not seem to be well structured..." % directory_name)
     directory_name = directory_name.split("_")
-    if len(directory_name) != 4:
+    if len(directory_name) < 4:
         logger.error("Directory's name %s does not fit the template." % "_".join(directory_name))
         raise ValueError("Directory's name %s does not fit the template." % "_".join(directory_name))
     else:
         var = directory_name[1]
         table = directory_name[2]
-        grid = directory_name[3]
+        grid = "_".join(directory_name[3:])
         return var, table, grid
 
 

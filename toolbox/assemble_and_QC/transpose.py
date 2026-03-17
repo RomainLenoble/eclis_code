@@ -41,7 +41,7 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
         elif project in ["AR7-FT", ]:
             index_var = 0
             index_freq = 2
-            index_grid = 1
+            index_grid = [1, 3, 4]
         else:
             index_var = 0
             index_freq = 1
@@ -50,7 +50,7 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
         index_var = 7
         index_freq = 6
         index_grid = None
-    logger.debug("%s: Indexes found for var, freq and grid: %d %d %d" % (prefix_log, index_var, index_freq, index_grid))
+    logger.debug("%s: Indexes found for var, freq and grid: %d %d %s" % (prefix_log, index_var, index_freq, index_grid))
 
     # Move to the input directory
     os.chdir(input_dir)
@@ -87,10 +87,15 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
         split_file = a_file.split("_")
         var = split_file[index_var]
         freq = split_file[index_freq]
-        if index_grid:
-            grid = split_file[index_grid]
-        else:
+        if index_grid is None:
             grid = ""
+        elif isinstance(index_grid, int):
+            grid = split_file[index_grid]
+        elif isinstance(index_grid, list):
+            grid = "_".join([split_file[i] for i in index_grid])
+        else:
+            logger.error("Unexpected value for index_grid: %s" % index_grid)
+            raise ValueError("Unexpected value for index_grid: %s" % index_grid)
         if a_file.endswith("_fx.nc") or a_file.endswith("_fix.nc") or "fx" in freq or "fix" in freq:
             fix_files_dict[var][freq][grid].append(a_file)
         else:
