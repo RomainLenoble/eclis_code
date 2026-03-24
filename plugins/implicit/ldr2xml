@@ -66,6 +66,8 @@ check_ldr_settings () {
        elif [ ${LDR_EXPID} -eq 2 ] ; then EXPID=${CMIP6_EXPID}_${EXPID} ;
        fi
     fi
+    
+    DR2XML_SELECT=${DR2XML_SELECT:-"on_expt"}
 
     check_ldr_settings $DR_EXP_SET $eif
 
@@ -112,6 +114,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
         PATH_EXTRA_TABLES=$PATH_EXTRA_TABLES
         NCTIME=$NCTIME
         NCTIME_EXCLUDED_FILES=${NCTIME_EXCLUDED_FILES}
+        DR2XML_SELECT=${DR2XML_SELECT}
 EOF
 
 
@@ -125,7 +128,7 @@ EOF
       ACTUAL_END_DATE=$JENDDATE
       [ ${LIOS_FULL_INCREMENTAL} -eq 1 ] && ACTUAL_END_DATE=$( date -d "${REAL_END_DATE:-$ENDDATE} + 1day" '+%Y%m%d' )
       eval $DR2XML $EXPID $RELDIR/dr_laboratory_settings.py $RELDIR/dr_experiment_settings.py $YEAR \
-          $ACTUAL_END_DATE $IOSJOBDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES >  $out 2>&1 || \
+          $ACTUAL_END_DATE $IOSJOBDIR/ 1 \"$HDR\" $PATH_EXTRA_TABLES \"\" ${DR2XML_SELECT} >  $out 2>&1 || \
            { ERROR_CAUSE=" dr2xml - see $out" ; cat $out ; ERROR; }
       NCTIME_EXCLUDED_FILES="$PWD/dr2xml_list_perso_and_dev_file_names"
       [[ -f $NCTIME_EXCLUDED_FILES ]] || NCTIME_EXCLUDED_FILES=""
