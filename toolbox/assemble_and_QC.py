@@ -261,7 +261,7 @@ job_parser.add_argument(dest="MEMFRONT_AQC", default=default_memfront,
 job_parser.add_argument(dest="ELAPS_AQC", default=1440, type=reformat_time_limit,
                         help="Compute job time limit")
 if current_server.startswith("belenos") or current_server.startswith("taranis"):
-    default_mem = "240Gb"
+    default_mem = "152Gb"
 else:
     default_mem = "60Gb"
 job_parser.add_argument(dest="MEM_AQC", default=default_mem,
@@ -269,7 +269,7 @@ job_parser.add_argument(dest="MEM_AQC", default=default_mem,
 job_parser.add_argument(dest="QOS_AQC", default="normal", hide=True,
                         help="Compute job Quality Of Service")
 if current_server.startswith("belenos") or current_server.startswith("taranis"):
-    default_queue = "normal256"
+    default_queue = "shared"
 else:
     default_queue = "normal64"
 job_parser.add_argument(dest="QUEUE_AQC", default=default_queue, hide=True,

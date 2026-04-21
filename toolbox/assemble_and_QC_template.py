@@ -19,7 +19,8 @@ Perform assemble and QC.
 #MTOOL set nn=${NN_AQC}
 #MTOOL set nprocs=${NPROC_AQC}
 #MTOOL set nprocs_per_node=${NNP_AQC}
-#MTOOL set ntasks_per_core=${TASKSPN_AQC}
+#MTOOL set ntasks_per_node=${TASKSPN_AQC}
+#MTOOL set cpus_per_task=${maxproc}
 #MTOOL set elaps=${ELAPS_AQC}
 #MTOOL set mem=${MEM_AQC}
 #MTOOL set queue=${QUEUE_AQC}
@@ -218,7 +219,7 @@ add_to_transfer_file(current_file=conf_file, archive_dir=listings_arch_dir, tran
 #---------------------------------------------------------------------------------------
 # From this part, the script is launched on a transfer node
 #---------------------------------------------------------------------------------------
-#MTOOL step id=ftget target=[this:frontend] proftag=cnrm-cm
+#MTOOL step id=ftget target=[this:frontend] proftag=assemble-qc
 
 # Link the depot in the reldir
 steps_link = os.sep.join([reldir, "steps_postpro"])
@@ -342,7 +343,7 @@ change_log_file(default=True)
 #---------------------------------------------------------------------------------------
 # From this part, the script is launched on a compute node
 #---------------------------------------------------------------------------------------
-#MTOOL step id=compute target=[this:cpunodes] proftag=cnrm-cm
+#MTOOL step id=compute target=[this:cpunodes] proftag=assemble-qc
 
 #MTOOL include files=POSTPRO_PRE_CONCATENATE
 
@@ -434,7 +435,7 @@ logger.info("Perform Quality Control check...")
 #---------------------------------------------------------------------------------------
 # From this part, the script is launched on a transfer node
 #---------------------------------------------------------------------------------------
-#MTOOL step id=ftput   target=[this:frontend] proftag=cnrm-cm
+#MTOOL step id=ftput   target=[this:frontend] proftag=assemble-qc
 
 ########################################################################################
 # Discard erroneous files from transfer
