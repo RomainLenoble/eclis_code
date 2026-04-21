@@ -258,7 +258,7 @@ else:
     default_memfront = "100Mb"
 job_parser.add_argument(dest="MEMFRONT_AQC", default=default_memfront,
                         help="Transfer job memory limit")
-job_parser.add_argument(dest="ELAPS_AQC", default=1440, type=reformat_time_limit,
+job_parser.add_argument(dest="ELAPS_AQC", default=720, type=reformat_time_limit,
                         help="Compute job time limit")
 if current_server.startswith("belenos") or current_server.startswith("taranis"):
     default_mem = "152Gb"
