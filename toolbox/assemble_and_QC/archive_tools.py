@@ -325,7 +325,7 @@ def do_transfer(files_list, action_command, mail=None, max_trials=5, protocol_us
             os.chdir(cwd)
             if remove_files:
                 for f in to_transfer:
-                    os.remove(f)
+                    os.remove(f[0])
             to_transfer = [(compressed_filepath, os.sep.join([target_dir, compressed])), ]
             logger.debug("Compressed files to transfer: %s" % to_transfer)
 
