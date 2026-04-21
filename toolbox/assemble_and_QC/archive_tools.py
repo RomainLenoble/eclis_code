@@ -31,7 +31,8 @@ def add_to_transfer(current_file, archive_dir):
 def add_content_to_transfer(current_dir, archive_dir, patterns, target_protocol=None, target_server=None, target_user=None):
     logger = get_logger()
     rep = list()
-    files_list = list_files(current_dir, patterns, target_protocol, target_server, target_user)
+    files_list = list_files(current_dir, patterns, target_protocol=target_protocol, target_server=target_server,
+                            target_user=target_user)
     for f in files_list:
         logger.debug("Add file to %s to transfer list" % f)
         rep.append(add_to_transfer(current_file=f, archive_dir=archive_dir))
@@ -46,7 +47,6 @@ def filter_files_list(files_list, patterns):
 
 def list_files_local(target_directory, patterns):
     files_list = os.listdir(target_directory)
-    files_list = [os.sep.join([target_directory, f]) for f in files_list]
     return filter_files_list(files_list, patterns)
 
 
@@ -77,17 +77,19 @@ def list_files_hshell(target_directory, patterns):
 
 def list_files(target_directory, patterns, target_protocol=None, target_server=None, target_user=None):
     if target_protocol in ["ftp", "ftserv"]:
-        return list_files_ftp(target_server, target_user, target_directory, patterns)
+        files_list = list_files_ftp(target_server, target_user, target_directory, patterns)
     elif target_protocol in ["ssh", "scp", "rsync"]:
-        return list_files_ssh(target_server, target_user, target_directory, patterns)
+        files_list = list_files_ssh(target_server, target_user, target_directory, patterns)
     elif target_protocol in ["hshell", ]:
-        return list_files_hshell(target_directory, patterns)
+        files_list = list_files_hshell(target_directory, patterns)
     elif target_protocol in ["copy", "move", "link"] or target_server in ["local", None]:
-        return list_files_local(target_directory, patterns)
+        files_list = list_files_local(target_directory, patterns)
     else:
         logger = get_logger()
         logger.error("Unkwown protocol {}".format(target_protocol))
         raise ValueError("Unkwown protocol {}".format(target_protocol))
+    return [os.sep.join([target_directory, f]) for f in files_list]
+
 
 
 def are_files_in_tar(tar_file, files_to_check):
@@ -105,9 +107,10 @@ def are_files_in_tar(tar_file, files_to_check):
 
 
 def extract_file_from_tar(tar_file, files_to_extract, target_directory, remove_if_ok=False):
+    print(tar_file, files_to_extract, target_directory, remove_if_ok)
     logger = get_logger()
     files_to_extract_dict = {tar: local for (local, tar) in files_to_extract}
-    files_in = are_files_in_tar(tar_file, list(files_to_extract))
+    files_in = are_files_in_tar(tar_file, list(files_to_extract_dict))
     if all(files_in):
         with tempfile.TemporaryDirectory(dir=target_directory, prefix="tmp") as tmp_dir:
             subprocess.check_call("tar -xvf {} -C {} {}".format(tar_file, tmp_dir, " ".join(files_to_extract)), shell=True)
@@ -142,6 +145,7 @@ def add_content_to_transfer_file(directory, archive_dir, transfert_file, pattern
 
 def call_transfer_ftserv(local_file, archive_file, action_command, protocol_user=getpass.getuser(),
                          archive_server="hendrix.meteo.fr"):
+    print(local_file, archive_file, action_command, protocol_user, archive_server)
     logger = get_logger()
     if (action_command in ["put", ] and os.path.getsize(local_file) != 0) or action_command not in ["put", ]:
         if action_command in ["get", ]:
@@ -153,18 +157,18 @@ def call_transfer_ftserv(local_file, archive_file, action_command, protocol_user
         else:
             logger.error("Unknown action %s" % action_command)
             raise ValueError("Unknown action %s" % action_command)
-        logger.debug("{} command launched {}".format(action_command.upper(), protocol_command_line))
+        print("{} command launched {}".format(action_command.upper(), protocol_command_line))
         try:
             out = subprocess.check_output(protocol_command_line, shell=True)
-            logger.debug(out)
+            print(out)
             # This test should be useless (an error is raised in case of not existing file)
-            if "FT_OK" in str(out):
-                logger.debug("File transfer OK for %s" % local_file)
+            if "FT_OK" in str(out) or "Transfer complete" in str(out):
+                print("File transfer OK for %s" % local_file)
             else:
-                logger.debug("File transfer nOK for %s" % local_file)
+                print("File transfer nOK for %s" % local_file)
                 return archive_file, local_file
         except subprocess.CalledProcessError:
-            logger.debug("File transfer nOK for %s" % local_file)
+            print("File transfer nOK for %s" % local_file)
             return archive_file, local_file
     else:
         logger.warning("File %s is empty, %s transfer skipped" % (action_command.upper(), local_file))
@@ -279,7 +283,7 @@ def change_node(function):
 
     logger = get_logger()
     sys_name = os.uname()[1]
-    if "transfert" not in sys_name:
+    if "transfert" not in sys_name and not sys_name.startswith("px") and not sys_name.startswith("sx"):
         target = os.environ.get("ECLIS_PING_NODE", None)
         python_version = os.environ.get("ECLIS_PING_NODE_PYTHON", "python")
         logger.debug("Get files on target node %s" % target)
@@ -361,6 +365,7 @@ def do_transfer(files_list, action_command, mail=None, max_trials=5, protocol_us
 
     if fails_on_error:
         if len(to_transfer) > 0:
-            sys.exit("Could not %s all files..." % action_command.upper())
+            raise ValueError("Could not %s all files..." % action_command.upper())
+            sys.exit(1)
     else:
         return to_transfer

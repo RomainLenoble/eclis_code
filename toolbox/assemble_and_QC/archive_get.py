@@ -152,6 +152,24 @@ def get_datafiles_from_archive(datadir, ioxoutarch, archive_server, ftuser=getpa
         os.remove(files_to_get)
 
 
+def filter_listings_dir_by_date(listings, begin_date=None, end_date=None, discarded=None):
+    listings_dirs = sorted([os.path.basename(l).replace("listing_", "").replace(".txt", "")
+                            for l in listings])
+    listings_date = [Date.from_string(d) for d in listings_dirs]
+    to_remove = list()
+    if begin_date is not None:
+        to_remove.extend([i for (i, d) in enumerate(listings_date) if d < begin_date])
+    if end_date is not None:
+        to_remove.extend([i for (i, d) in enumerate(listings_date) if d > end_date])
+    if discarded is not None and discarded in listings_dirs:
+        to_remove.append(listings_dirs.index(discarded))
+    if len(to_remove) > 0:
+        to_remove = sorted(list(set(to_remove)))
+        listings = [elt for (i, elt) in enumerate(listings) if i not in to_remove]
+        listings_dirs = [elt for (i, elt) in enumerate(listings_dirs) if i not in to_remove]
+    return listings, listings_dirs
+
+
 def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_list_dir, raw_list_archdir,
                                          archive_server, patterns=[".*", ], ftuser=getpass.getuser(),
                                          archive_user=getpass.getuser(), max_trials=5, max_procs=1,
@@ -188,32 +206,25 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
     listings = list()
     if raw_list_dir is not None and os.path.isdir(raw_list_dir):
         listings = list_files(raw_list_dir, patterns=[".*.txt", ], target_server="local")
-        listings_dirs = sorted([os.path.basename(l).replace("listing_", "").replace(".txt", "")
-                                for l in listings])
-        listings_date = [Date.from_string(d) for d in listings_dirs]
-        to_remove = list()
-        if begin_date is not None:
-            to_remove.extend([i for (i, d) in enumerate(listings_date) if d < begin_date])
-        if end_date is not None:
-            to_remove.extend([i for (i, d) in enumerate(listings_date) if d > end_date])
-        if discarded is not None and discarded in listings_dirs:
-            to_remove.append(listings_dirs.index(discarded))
-        if len(to_remove) > 0:
-            to_remove = sorted(list(set(to_remove)))
-            listings = [elt for (i, elt) in enumerate(listings) if i not in to_remove]
-            listings_dirs = [elt for (i, elt) in enumerate(listings_dirs) if i not in to_remove]
-        if listings_dirs != sorted([os.path.basename(d) for d in dirs]):
+        if len(listings) == 0:
             check_archive_listings = True
+        else:
+            listings, listings_dirs = filter_listings_dir_by_date(listings, begin_date, end_date, discarded)
+            if listings_dirs != sorted([os.path.basename(d) for d in dirs]):
+                check_archive_listings = True
     elif raw_list_archdir is not None:
         check_archive_listings = True
+    if not os.path.isdir(raw_list_dir):
+        os.makedirs(raw_list_dir)
     if check_archive_listings:
         if archive_user != os.environ["USER"]:
             raw_list_dir = os.sep.join([datadir, "ioslistings"])
         archive_listings = list_files(raw_list_archdir, patterns=[".*.txt", ], target_server=archive_server,
                                       target_protocol=protocol_archive_server, target_user=ftuser)
-        local_listings = list_files(raw_list_dir, patterns=[".*.txt", ], target_server="local")
-        if sorted(archive_listings) != sorted(local_listings):
-            to_get_listings = sorted(list(set(archive_listings) - set(local_listings)))
+        archive_listings, _ = filter_listings_dir_by_date(archive_listings, begin_date, end_date, discarded)
+        if sorted(archive_listings) != sorted(listings):
+            to_get_listings = sorted(list(set(archive_listings) - set(listings)))
+            to_get_listings = [os.path.basename(elt) for elt in to_get_listings]
             listings = add_content_to_transfer(raw_list_archdir, raw_list_dir, patterns=to_get_listings,
                                                target_protocol=protocol_archive_server, target_server=archive_server,
                                                target_user=ftuser)
@@ -221,19 +232,7 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
                         archive_user=archive_user, ftarchive=archive_server, expid=expid, step=step, verbose=verbose,
                         protocol_archive_server=protocol_archive_server)
         listings = list_files(raw_list_dir, patterns=[".*.txt", ], target_server="local")
-        listings_dirs = sorted([os.path.basename(l).replace("listing_", "").replace(".txt", "")
-                                for l in listings])
-        listings_date = [Date.from_string(d) for d in listings_dirs]
-        to_remove = list()
-        if begin_date is not None:
-            to_remove.extend([i for (i, d) in enumerate(listings_date) if d < begin_date])
-        if end_date is not None:
-            to_remove.extend([i for (i, d) in enumerate(listings_date) if d > end_date])
-        if discarded is not None and discarded in listings_dirs:
-            to_remove.append(listings_dirs.index(discarded))
-        if len(to_remove) > 0:
-            to_remove = sorted(list(set(to_remove)))
-            listings = [elt for (i, elt) in enumerate(listings) if i not in to_remove]
+        listings, listings_dir = filter_listings_dir_by_date(listings, begin_date, end_date, discarded)
     if len(listings) > 0:
         for file_list in listings:
             file_match = listing_regexp.match(os.path.basename(file_list))
@@ -259,20 +258,29 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
                         logger.info("Some files from {} are missing: find out which one and get them from archive.".format(current_input_dir))
                         missing_files = [elt for elt in expected_files if elt[0] not in list_files_current]
                     if len(missing_files) > 0:
+                        untar_files = list()
                         tar_files = defaultdict(list)
-                        for (elt_local, (tar_file, elt_target)) in missing_files:
-                            tar_files[tar_file].append((elt_local, elt_target))
-                        tar_files_list = [add_to_transfer(os.sep.join([raw_input_dir, tar_file]), current_input_dir) for tar_file in sorted(list(tar_files))]
+                        for (elt_local, elt_target) in missing_files:
+                            if len(elt_target) == 1:
+                                untar_files.append(elt_local)
+                            else:
+                                (tar_file, elt_target) = elt_target
+                                tar_files[tar_file].append((elt_local, elt_target))
+                        tar_files_list = [add_to_transfer(os.sep.join([raw_input_dir, directory, tar_file]), current_input_dir) for tar_file in sorted(list(tar_files))]
+                        untar_files_list = [add_to_transfer(os.sep.join([raw_input_dir, directory, elt]), current_input_dir) for elt in untar_files]
                         if test:
                             logger.info("Get the following tar files from archive:\n{}".format(", ".join(tar_files_list)))
                             for tar_file in sorted(list(tar_files)):
                                 logger.info("Extract the following files from tar file {} in {}:\n{}".format(tar_file, current_input_dir, ", ".join(tar_files[tar_file])))
                         else:
+                            do_transfer(untar_files_list, mail=mail, max_trials=max_trials, max_procs=max_procs,
+                                        ftuser=ftuser, archive_user=archive_user, ftarchive=archive_server, expid=expid,
+                                        step=step, verbose=verbose, protocol_archive_server=protocol_archive_server)
                             do_transfer(tar_files_list, mail=mail, max_trials=max_trials, max_procs=max_procs,
                                         ftuser=ftuser, archive_user=archive_user, ftarchive=archive_server, expid=expid,
                                         step=step, verbose=verbose, protocol_archive_server=protocol_archive_server)
                             for tar_file in sorted(list(tar_files)):
-                                extract_file_from_tar(tar_file, tar_files[tar_file], current_input_dir, remove_if_ok=True)
+                                extract_file_from_tar(os.sep.join([current_input_dir, tar_file]), tar_files[tar_file], current_input_dir, remove_if_ok=True)
                 else:
                     logger.info("No file found to be checked or get from archive.")
             else:

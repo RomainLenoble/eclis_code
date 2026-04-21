@@ -62,16 +62,16 @@ def change_node(function):
 @change_node
 def send_mail(sender=None, dest=None, subject=None, text=None, eclis_smtp=None, perform=None):
     logger = get_logger()
-    if sender is None:
-        sender = os.environ["ECLIS_DEFAULT_SENDER"]
-    logger.debug("eclis sender: %s" % sender)
-    if eclis_smtp is None:
-        eclis_smtp = os.environ["ECLIS_SMTP"]
-    logger.debug("eclis smtp: %s" % eclis_smtp)
     if perform is None:
         perform = bool(os.environ.get("ECLIS_SEND_MAIL", True))
     logger.debug("eclis send mail: %s" % perform)
     if dest is not None and perform:
+        if sender is None:
+            sender = os.environ["ECLIS_DEFAULT_SENDER"]
+        logger.debug("eclis sender: %s" % sender)
+        if eclis_smtp is None:
+            eclis_smtp = os.environ["ECLIS_SMTP"]
+        logger.debug("eclis smtp: %s" % eclis_smtp)
         msg = "From: {}\nSubject: {}\n\n{}".format(sender, subject, text)
         logger.debug("Initialize smtp")
         smtp = smtplib.SMTP(eclis_smtp)
@@ -81,6 +81,10 @@ def send_mail(sender=None, dest=None, subject=None, text=None, eclis_smtp=None, 
         smtp.sendmail(sender, dest, msg)
         logger.debug("Close smtp connection")
         smtp.close()
+    else:
+        print("The following mail has not been sent...")
+        print("Subject: %s" % subject)
+        print(text)
 
 
 if __name__ == "__main__":
