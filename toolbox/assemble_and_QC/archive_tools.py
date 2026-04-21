@@ -107,7 +107,6 @@ def are_files_in_tar(tar_file, files_to_check):
 
 
 def extract_file_from_tar(tar_file, files_to_extract, target_directory, remove_if_ok=False):
-    print(tar_file, files_to_extract, target_directory, remove_if_ok)
     logger = get_logger()
     files_to_extract_dict = {tar: local for (local, tar) in files_to_extract}
     files_in = are_files_in_tar(tar_file, list(files_to_extract_dict))
@@ -145,7 +144,6 @@ def add_content_to_transfer_file(directory, archive_dir, transfert_file, pattern
 
 def call_transfer_ftserv(local_file, archive_file, action_command, protocol_user=getpass.getuser(),
                          archive_server="hendrix.meteo.fr"):
-    print(local_file, archive_file, action_command, protocol_user, archive_server)
     logger = get_logger()
     if (action_command in ["put", ] and os.path.getsize(local_file) != 0) or action_command not in ["put", ]:
         if action_command in ["get", ]:
@@ -157,18 +155,18 @@ def call_transfer_ftserv(local_file, archive_file, action_command, protocol_user
         else:
             logger.error("Unknown action %s" % action_command)
             raise ValueError("Unknown action %s" % action_command)
-        print("{} command launched {}".format(action_command.upper(), protocol_command_line))
+        logger.debug("{} command launched {}".format(action_command.upper(), protocol_command_line))
         try:
             out = subprocess.check_output(protocol_command_line, shell=True)
-            print(out)
+            logger.debug(out)
             # This test should be useless (an error is raised in case of not existing file)
             if "FT_OK" in str(out) or "Transfer complete" in str(out):
-                print("File transfer OK for %s" % local_file)
+                logger.debug("File transfer OK for %s" % local_file)
             else:
-                print("File transfer nOK for %s" % local_file)
+                logger.debug("File transfer nOK for %s" % local_file)
                 return archive_file, local_file
         except subprocess.CalledProcessError:
-            print("File transfer nOK for %s" % local_file)
+            logger.debug("File transfer nOK for %s" % local_file)
             return archive_file, local_file
     else:
         logger.warning("File %s is empty, %s transfer skipped" % (action_command.upper(), local_file))
