@@ -455,6 +455,8 @@ DRSUM=0
           nstep=${nstep##*(0)} # remove leading zeros
           IECH_FORMAT=$( find_IECH_FORMAT $comp $resoutname )
           resoutname=$( SUBS ${resoutname}  _NNNN_ $(printf "${IECH_FORMAT}" $nstep) )
+          # store IECH_FORMAT in a variable name related to the component IECH_FORMAT_$comp  for further use un components related plugins
+          eval "IECH_FORMAT_"$comp="$IECH_FORMAT"
         fi
         eval res=\$${comp}RES
         res=${res:-${resoutname}}
@@ -465,11 +467,11 @@ DRSUM=0
         if [ "${resgen##*.}" == "tar" ] ; then # loop on restarts
           eval regexp=\$${comp}_PROCN_REGEXP resnametmp=$(SUBM $resgen _DDDD_ ${NEXTRUNDATE} "\.tar\$" '')
           for f in $($LS $(SUBM $res _NUMPROC '_[0-9]*' )) ; do
-             mv $f $(restart_name $RESTART/$comp/$resnametmp NUMPROC $f $regexp)
+             cp $f $(restart_name $RESTART/$comp/$resnametmp NUMPROC $f $regexp)
           done
           TOPUT noop $RESTART/$comp/${resname} "" $resarch ftputres.${RUNDATE}
         else
-          TOPUT mv ${res} $RESTART/$comp $resarch ftputres.${RUNDATE} $resname
+          TOPUT cp ${res} $RESTART/$comp $resarch ftputres.${RUNDATE} $resname
         fi
     fi
     #)
