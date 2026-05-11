@@ -27,6 +27,7 @@ TOOL=${TOOL:-$ECLIS/toolbox}
 [ -z $PROJECT ] && PROJECT="default"
 export PROJECT
 #set -v
+ERROR () { echo ${ERROR_TEXT}; exit ; }
 
 
 # Non noncompatible keys tested to avoid misunderstanding

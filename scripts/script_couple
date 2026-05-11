@@ -72,7 +72,6 @@ cat >>$JOB <<'EOJ_common'
 # Job profiles for scalar and vector jobs are now set in mtool files, which depends on computing centre
 #MTOOL common
 #============
-set -evx
 # Name of the experiment:
 EXPID=[MNEMO]
 #
@@ -107,7 +106,6 @@ if [ ${LSKIP_STEP1:-0} -ne 1 ] ; then
 ###########################################################################################################
 # function ERROR and trap command allows to report execution errors
 function ERROR {
- set +e
  set -x
  if [ -z "$ERROR_SUBJECT" ] ; then
    ERROR_TEXT="
@@ -122,10 +120,9 @@ function ERROR {
  echo ERROR
  [ $RUNMAIL ] && echo -e "$ERROR_TEXT" | mail -s "$ERROR_SUBJECT" $RUNMAIL
 #MTOOL include files=epilog.clean.step,epilog.emergency.[this:autolog]
- exit 0
+ exit
 }
 trap ERROR SIGUSR1 1 2 3 4 5 6 7 8 10 12 13 15 30
-set -e
 
 #MTOOL include files=cnrm-cm.ftget.[this:frontend]
 (cd  [DIRREL] ; rm -f steps ; ln -sf $MTOOL_STEP_DEPOT steps )
@@ -149,6 +146,7 @@ for comp in ${LIST_RESTART} ; do
       eval resarch=\$${comp}RESARCH resgen=\$${comp}RESGEN nproc=\${NPROC_${comp}}
       set -x
       RECUPRESTART "${ARCHIVE}:${resarch}/$( SUBS ${resgen} _DDDD_ ${RESDATE} )" "${RESTART}/$comp" "$( SUBS ${resgen} _DDDD_ ${RESDATE} )" "$FTEXP/ftres" "_NUMPROC" "$nproc"
+      [ $? -ne 0 ] && ERROR && exit && exit
       set +x
     else
       mkdir -p ${RESTART}/$comp # necessary to store output restarts
@@ -245,7 +243,6 @@ function collect {
 }
 
 function ERROR {
- set +e
  set -x
  echo ERROR
  exec_error=1
@@ -387,7 +384,6 @@ DRSUM=0
   #  Actually running the models using a (machine specific) MPI wrapper
   #--------------------------------------------------------------------
   #
-  set +e
   set -vx
   MODELBEGIN=$(date +%s)
   #
@@ -408,7 +404,6 @@ DRSUM=0
   collect $YYMMDATE
 #MTOOL include files=COMPUTE_AFTER
   cd $RUNDIR #in case the plugin made a 'cd'
-  set -e
   #
   #
   #--------------------------------------------------------------
@@ -517,7 +512,6 @@ exec_error=${exec_error:-0}
 JENDDATEFF_RUN=${JENDDATEFF_RUN:-${JENDDATE}} # in case of manual launch make the hypothesis that the previous step was fully done
 #
 function ERROR {
- set +e
  set -x
 if [ -z "$ERROR_TEXT" ] ; then
  ERROR_TEXT="
@@ -540,7 +534,6 @@ fi
  exit 0
 }
 trap ERROR SIGUSR1 1 2 3 4 5 6 7 8 10 12 13 15 30
-set -e
 
 #
 #    Saving the results on machine $ARCHIV
@@ -742,7 +735,7 @@ fi
 rm -f $FTEXP/a_postpro_is_pending [DIRREL]/steps_previous
 
 if [ $exec_error -ne 0  -a ${launch:-1} -eq 1 ] ; then # error occurred during model(s) run
-   (set -e ; cd $RUNDIR"_errors" ; cd $(ls -rt | tail -n 1) ; \
+   (cd $RUNDIR"_errors" ; cd $(ls -rt | tail -n 1) ; \
     $ECLIS/scripts/desosse [DIRREL]/rundir/run_stderr > [DIRREL]/rundir/stack
     cat [DIRREL]/rundir/stack > [DIRREL]/stack.${RESDATE} )&
 fi
@@ -789,7 +782,6 @@ fi
 trap 0
 # cleaning RELANCES
 #
-set +e
 cd [DIRREL]
 # want to keep last 2
 outs=$(ls -t [MNEMO]_*.o* | tail -n +2 )
