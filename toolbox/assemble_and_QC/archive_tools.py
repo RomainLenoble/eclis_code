@@ -103,13 +103,15 @@ def are_files_in_tar(tar_file, files_to_check):
     else:
         tar_list = subprocess.check_output("tar -tvf {}".format(tar_file), shell=True)
         tar_list = tar_list.decode("utf-8").strip(os.linesep).split(os.linesep)
+        tar_list = [elt.split(" ")[-1] for elt in tar_list]
         return [file_to_check in tar_list for file_to_check in files_to_check]
 
 
 def extract_file_from_tar(tar_file, files_to_extract, target_directory, remove_if_ok=False):
     logger = get_logger()
     files_to_extract_dict = {tar: local for (local, tar) in files_to_extract}
-    files_in = are_files_in_tar(tar_file, list(files_to_extract_dict))
+    files_to_extract_tar = list(files_to_extract_dict)
+    files_in = are_files_in_tar(tar_file, files_to_extract_tar)
     if all(files_in):
         with tempfile.TemporaryDirectory(dir=target_directory, prefix="tmp") as tmp_dir:
             subprocess.check_call("tar -xvf {} -C {} {}".format(tar_file, tmp_dir, " ".join(files_to_extract)), shell=True)
@@ -124,8 +126,8 @@ def extract_file_from_tar(tar_file, files_to_extract, target_directory, remove_i
                 logger.error("Not all files can be extracted from tar {}".format(tar_file))
                 raise OSError("Not all files can be extracted from tar {}".format(tar_file))
     else:
-        logger.error("Not all files can be retrieved from tar: missing {}.".format(f for (f, ok) in zip(files_to_extract, files_in) if ok))
-        raise ValueError("Not all files can be retrieved from tar: missing {}.".format(f for (f, ok) in zip(files_to_extract, files_in) if ok))
+        logger.error("Not all files can be retrieved from tar: missing \n{}.".format(os.linesep.join([f for (f, ok) in zip(files_to_extract_tar, files_in) if not ok])))
+        raise ValueError("Not all files can be retrieved from tar: missing \n{}.".format(os.linesep.join([f for (f, ok) in zip(files_to_extract_tar, files_in) if not ok])))
 
 
 def update_transfert_file(content, transfer_file):
