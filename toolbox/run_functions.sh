@@ -104,12 +104,14 @@
          # teste s'il est présent avec le nom entier ou sans compression sur le répertoire "d'archive" (qui est local)
          if [ ! -s "${path_origin_local}" -a ! -s "${path_origin_local/.gz/}" ] ; then
             # il n y est pas on renvoie donc un message clair et une erreur
+            ERROR_SUBJECT="Error in getting files"
             if [[  "${path_origin_local}" == ${path_origin_local/.gz/} ]] ; then
-               echo "Could not find ${path_origin_local} on "${archive_server}  && return 1
+               ERROR_TEXT="Could not find ${path_origin_local} on "${archive_server}
             else
-               echo "Could not find ${path_origin_local} nor "${path_origin_local/.gz/}" on "${archive_server} && return 1
+               ERROR_TEXT="Could not find ${path_origin_local} nor "${path_origin_local/.gz/}" on "${archive_server}
             fi
-            exit 0  # error code to be adapted
+            ERROR
+            return 1
          else  # it is on the local machine, make a link or a copy
             # if not present in compressed form then take the uncompressed form 
             [ ! -s "${path_origin_local}" ] &&  path_origin_local=${path_origin_local/.gz/}
@@ -155,7 +157,8 @@
        TARGETFILE=$( FORCING "${FNAME_PATT}" "${ACTUAL_YEAR}" "${ACTUAL_MONTH}" "${FYEAR}" )
        mkdir -p ${FORFTEXP} || echo "Warning can not write on $FORFTEXP"
        RECUP "$TARGETFILE" "$FORFTEXP" "${file_get}" 
-       return $?
+       err=$? 
+       return $err
    fi
    )
    }
@@ -188,7 +191,7 @@
 #          RCACHE can be a directory or a full filename
 #     
 # ======
-  ( set +vx
+   set +vx
 
    RNAME=$1
    RFTDIR=$2
@@ -209,7 +212,7 @@
        fi
        return $err
    fi
-  )
+  
   }
 # ===============================================================
 # -- To retrieve tar files from $ARCHIVE, that could already exist locally
@@ -223,7 +226,7 @@
 # - Does not un-tar by itself (see RECUPTAR_END)
 #
   RECUPTAR () {
-   (set +vx 
+   set +vx 
 # ===== RECUPTAR basename target_dir source_dir command_file pattern nmax [ ndigits ]
    filename=$1
    local_path=$2
@@ -238,6 +241,7 @@
 
    if [ "${filename##*.}" != "tar" ] ; then # Non-tar file, standard case
        RECUP ${filename} ${local_path} ${file_cmd_ftserv} ${target_file} ${action}
+       err=$?
    else
        # repetition du debut de RECUP
        if [[ "${target_file}"  == _unchanged_ ]] ; then
@@ -264,10 +268,11 @@
        fi
        if [ $missing_unique -eq 0 ] || [ $missing -eq 1 ] ; then
           RECUP ${origin_tarfile} ${local_path} ${file_cmd_ftserv} ${target_tarfile} ${action}
+          err=$?
        fi
    fi
-   return 0
-   )
+   return $err
+   
   }
 #
 # ===============================================================
@@ -320,7 +325,6 @@
   EFGET () {
 # =====
    if [ -s $1 ] ; then
-     set +e
      sort -u $1 | $FTGET
      rr=$?
      if [ $rr -ne 0 ] ; then ERROR ; fi
@@ -377,7 +381,6 @@
 # =====
    (set +vx 
    if [ -s $1 ] ; then
-     set +e
      set -x
      $FTPUT<$1
      rr=$?
@@ -407,7 +410,6 @@
      typeset rest=ftputin.$trials.$$
      typeset errs=ftputerrs.$trials.$$
 
-     set +e
      # echo "Trying to transfer:" && cat $filelist
      ${ftput_func}<$filelist | tee $log 2>&1
      cat $log | grep $FTABORT | grep -v "vide" | awk "{print \$$FTFIELDNUMBER}" | sort > $errs
@@ -444,7 +446,6 @@
 #SBATCH --time=08:00:00
 #SBATCH --partition=transfert
 
-set -e
 
 listfiles=${1}
 remove=${2}
@@ -681,7 +682,6 @@ EOJ_ftput_async
   DEL_OLDER () {
    (set +vx 
 # ===========
-set -eu
 REP=$1
 NN=${2:-10000}
 if [ ${REP} != "" ] ; then

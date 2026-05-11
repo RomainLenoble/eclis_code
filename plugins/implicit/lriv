@@ -84,7 +84,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
    # mv trip diagnostics files after monthly average
    if [ $LRIV -eq 1 ] ; then
       LRIVSPINSAVE=1
-      [ $LLSMOUT -eq 0 ] && [ $RUNDATE -lt $INIDATESFX ] && LRIVSPINSAVE=0
+      [ $LLSMOUT -eq 0 ] && LRIVSPINSAVE=0
       if [ $LRIVOUT -eq 1 ] && [ $LRIVIOS -eq 0 ] ; then
          if [ $LRIVSPINSAVE -eq 1 ] ; then
             mkdir -p $FTRIVOUT

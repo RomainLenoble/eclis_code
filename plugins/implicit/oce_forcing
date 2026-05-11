@@ -141,9 +141,13 @@ for forname in $OCEFORCINGS ; do
   [ "$fortar" ] && forgen=$fortar  # Use pattern for tar files if it exists
   if [ "$forgen" ] ; then 
     RECUPFORCING $forgen $FTFORCING $INYEAR $INMONTH $foryear $FTEXP/ftfor
+    err=$?
+    [ $err -ne 0 ] && ERROR && exit
     if [ $LINTERP_FORCING -eq 1  ] ; then 
         RECUPFORCING $forgen $FTFORCING $INPREVYEAR $INPREVMONTH $foryear $FTEXP/ftfor
+        [ $? -ne 0 ] && ERROR && exit
         RECUPFORCING $forgen $FTFORCING $INYEARP1   $INMONTHP1   $foryear $FTEXP/ftfor
+        [ $? -ne 0 ] && ERROR && exit
     fi 
   fi
 done

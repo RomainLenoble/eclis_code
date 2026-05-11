@@ -222,22 +222,21 @@ done
     echo " ./arpege $NPROC_ARP" >> $RUNDIR/list_exec.txt
 
 
-[ PLUGIN_COMPUTE_AFTER ]
+[ PLUGIN_COMPUTE_AFTER_LATE ]
     # If all Arpege restart need to be saved, rename and save. Must copy in it some fields from
     # Surfex diagnostic files, if Surfex is ran and an executable (ASCEXE) is provided for that
     # Must include also the intput restart (-> arg13 to REDATE set to -1)
     if [ $WRITE_RESTART -eq 1 -a ${LTHROW_RESTARTS:-0} -eq 0 ] ; then
-      mkdir -p $FTEXP/restart/ATM
-      REDATE ICMSH0123+IECH $FTEXP/restart/ATM/$ATMRESGEN $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT -1
+      mkdir -p $FTEXP/restart/ATM/resdir.$YYMMDATE
+      REDATE ICMSH0123+IECH $FTEXP/restart/ATM/resdir.$YYMMDATE/$ATMRESGEN $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" ${IECH_FORMAT_ATM} -1
     fi
 
-[ PLUGIN_COMPUTE_AFTER_LATE ]
     if [ $LATMOUT -eq 1 ] ; then
        mkdir -p $FTATMOUT
        cp ${ATMNAM} $FTATMOUT/NAM${EXPID}${YYMMDATE}
        cp ${ATMNAM} $DIR_LISTING/$RESDATE/NAMATM.${EXPID}.${YYMMDATE}
-       REDATE "PF0123*+IECH" ${FTATMOUT}/"PL"${EXPID}_DDDD_ $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" $IECH_FORMAT
-       rm -f PF0123*+$(printf "${IECH_FORMAT:-'%04d'}" 0)
+       REDATE "PF0123*+IECH" ${FTATMOUT}/"PL"${EXPID}_DDDD_ $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" ${IECH_FORMAT_ATM}
+       rm -f PF0123*+$(printf "${IECH_FORMAT_ATM}" 0)
     else
        rm -f PF0123*+*
     fi
@@ -245,13 +244,14 @@ done
 
 [ PLUGIN_PUT_LOOP ]
 
+  IECH_FORMAT_ATM=${IECH_FORMAT_ATM:-'%04d'}
   if [ $SAVE_RESTART_PER = "m15" ] ; then
-    cd ${FTEXP}/resdir.$YYMMDATE
-      TOPUT noop $(SUBS $ATMRESGEN _DDDD_ $(printf "${IECH_FORMAT}" ${YEAR}${MONTH}15${HOUR}00 ) ) ""  \
-        $ATMRESARCH ${FTPUTOUT} $(SUBS $ATMRESGEN _DDDD_ $(printf "${IECH_FORMAT}" ${YEAR}${MONTH}15 ) )
+    cd ${FTEXP}/restart/ATM/resdir.$YYMMDATE
+      TOPUT noop $(SUBS $ATMRESGEN _DDDD_ $(printf "${IECH_FORMAT_ATM}" ${YEAR}${MONTH}15${HOUR}00 ) ) ""  \
+        $ATMRESARCH ${FTPUTOUT} $(SUBS $ATMRESGEN _DDDD_ $(printf "${IECH_FORMAT_ATM}" ${YEAR}${MONTH}15 ) )
    fi
   if [ $SAVE_RESTART_PER = "all" -a ${LTHROW_RESTARTS:-0} -eq 0 ] ; then
-    cd ${FTEXP}/resdir.$YYMMDATE
+    cd $FTEXP/restart/ATM/resdir.$YYMMDATE
     tar -cf ../RE${EXPID}${YEAR}${MONTH}.tar ${CM_TAR_OPTIONS} *
     TO_ERASE=$TO_ERASE" "$(pwd)
     cd ..

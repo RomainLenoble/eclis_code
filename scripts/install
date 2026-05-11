@@ -27,6 +27,7 @@ TOOL=${TOOL:-$ECLIS/toolbox}
 [ -z $PROJECT ] && PROJECT="default"
 export PROJECT
 #set -v
+ERROR () { echo ${ERROR_TEXT}; exit ; }
 
 
 # Non noncompatible keys tested to avoid misunderstanding
@@ -230,8 +231,12 @@ instexp_process_plugins
     && exit 1
 
 SAVE_RESTART_PER=${SAVE_RESTART_PER:-12}
-[ ${SAVE_RESTART_PER} -lt ${NMONTH_MODEL} ] && echo "SAVE_RESTART_PER can not be lower than NMONTH_MODEL="${NMONTH_MODEL} && exit 1
-[ ${SAVE_RESTART_PER} -gt ${NMONTH_JOB} ] && echo "SAVE_RESTART_PER should not be greater than NMONTH_JOB="${NMONTH_JOB} && exit 1
+# test if SAVE_RESTART_PER is an integer
+[ ${SAVE_RESTART_PER} -eq 0 ]  2>/dev/null
+if [ $?  -eq 0 -o $? -eq 1 ] ; then
+  [ ${SAVE_RESTART_PER} -lt ${NMONTH_MODEL} ] && echo "SAVE_RESTART_PER can not be lower than NMONTH_MODEL="${NMONTH_MODEL} && exit 1
+  [ ${SAVE_RESTART_PER} -gt ${NMONTH_JOB} ] && echo "SAVE_RESTART_PER should not be greater than NMONTH_JOB="${NMONTH_JOB} && exit 1
+fi
 ARCHIVING=${ARCHIVING:-BEFORE}
 # ARCHIVING must be in DURING or BEFORE otherwize relan is not done
 [ ! $ARCHIVING = BEFORE -a ! $ARCHIVING = DURING ] && echo "ARCHIVING must be set to BEFORE or DURING (in capitals)"&& exit 1
