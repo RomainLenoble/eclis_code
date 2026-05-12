@@ -419,7 +419,11 @@ if os.path.isfile(PLUGIN_POSTPRO_POST_INSTALL):
 
 # Temporary job and output files
 job_template = os.sep.join([ECLIS, "toolbox", "assemble_and_QC_template.py"])
-job = os.path.abspath("assemble_and_QC.{tmp}.job".format(tmp=tmp_file_name))
+tmpdir = os.environ.get("TMPDIR", os.sep.join([os.environ["HOME"], "tmp"]))
+tmpdir = os.path.abspath(tmpdir)
+if not os.path.exists(tmpdir):
+    os.makedirs(tmpdir)
+job = os.sep.join([tmpdir, "assemble_and_QC.{tmp}.job".format(tmp=tmp_file_name)])
 if args.OUTPUTLOG is None:
     args.OUTPUTLOG = os.sep.join([args.listings_dir, "assemble_and_QC.{tmp}.out".format(tmp=tmp_file_name)])
 elif not args.OUTPUTLOG.startswith(os.sep):
