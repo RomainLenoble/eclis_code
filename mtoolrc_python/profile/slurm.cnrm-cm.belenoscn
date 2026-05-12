@@ -5,7 +5,6 @@
 #SBATCH --ntasks-per-core=[this:ntasks_per_core]
 #SBATCH --time=[this:elaps]
 #SBATCH --mem=[this:mem]
-#SBATCH --exclusive
 #SBATCH --export=ALL
 #SBATCH --partition=[this:queue]
 #SBATCH --qos=[this:qos]
