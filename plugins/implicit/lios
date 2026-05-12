@@ -324,6 +324,7 @@ if [ $JENDDATEFF_RUN -gt ${ENDDATE} ] && [ $exec_error -eq 0 ] ; then
                                                --OUTPUTLOG="$RELDIR/listings/assemble_and_QC.out.$$" \
                                                ${verbose} --RELDIR="$RELDIR" \
                                                --conf_file="$RELDIR/${EXPID}.postpro" \
+                                               --end_date="${ENDDATE}" \
                                                > $RELDIR/listings/assemble_and_QC.out.%A 2>&1
          echo -e "\nFinal assembly and QC has been launched, you will get a mail." >> filemssg.txt
          echo -e "If you don't, see $RELDIR/listings/assemble_and_QC.out.$$ and *.out\n" >> filemssg.txt
