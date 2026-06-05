@@ -1,0 +1,33 @@
+[ PLUGIN_PREINSTALL ]
+
+	YEAR_CHANGE_XML=${YEAR_CHANGE_XML}
+	INIT_XML=${INIT_XML}
+	INIT_XML_SUFFIX=${INIT_XML_SUFFIX:-".init"}
+	CHANGED_XML=${CHANGED_XML}
+	CHANGED_XML_SUFFIX=${CHANGED_XML_SUFFIX:-".changed"}
+	OTHER_FILES+=" ${INIT_XML}"
+
+[ PLUGIN_INSTALL ]
+	for f in ${CHANGED_XML}; do
+	   cp "$f" "$RELDIR/$(basename $f)${CHANGED_XML_SUFFIX}"
+	done
+	for f in ${INIT_XML}; do
+	   cp "$f" "$RELDIR/$(basename $f)${INIT_XML_SUFFIX}"
+	done
+
+cat <<-EOF >> ${RELDIR}/${EXPID}.conf
+        YEAR_CHANGE_XML=${YEAR_CHANGE_XML}
+        INIT_XML=${INIT_XML}
+        INIT_XML_SUFFIX=${INIT_XML_SUFFIX}
+        CHANGED_XML=${CHANGED_XML}
+        CHANGED_XML_SUFFIX=${CHANGED_XML_SUFFIX}
+EOF
+
+[ PLUGIN_COMPUTE_INIT ]
+    if [ ${RESYEAR} -eq ${YEAR_CHANGE_XML} ]; then
+        for f in ${CHANGED_XML}; do
+            name_f=$(basename $f)
+            rm -f [DIRREL]/${name_f}
+            cp [DIRREL]/${name_f}${CHANGED_XML_SUFFIX} [DIRREL]/${name_f}
+        done
+    fi
