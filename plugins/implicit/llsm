@@ -203,7 +203,7 @@ done
      else
       if [ $LLSMIOS -eq 0 ] ; then
         # Discard Sfx outputs if not wished (either generally or only in spinup phase)
-        if [ $LATM -eq 1 ] ; then rm ${LSMOUTFAPATT/IECH/*}
+        if [ $LATM -eq 1 ] ; then rm -f ${LSMOUTFAPATT/IECH/*}
         else for f in $($LS $LSMOUTPATT 2>/dev/null) ; do rm $f; done; fi
       fi
      fi
