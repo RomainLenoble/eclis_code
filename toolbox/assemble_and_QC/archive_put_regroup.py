@@ -9,6 +9,7 @@ Functions to put data on the archive server
 from __future__ import unicode_literals, print_function, absolute_import, division
 
 import argparse
+import copy
 import os
 import getpass
 from pathlib import Path
@@ -55,7 +56,7 @@ def regroup_files(files_list, regroup_max_size=1000, min_file_size=200):
     regroup_max_size = regroup_max_size * 1000 * 1000
     min_file_size = min_file_size * 1000 * 1000
     # Find out file size and files to be regrouped
-    files_list = [((f_local, f_archive), os.path.getsize(f_local)) for (f_local, f_archive) in files_list]
+    files_list = [((f_local, f_archive), os.path.getsize(f_local)) for (f_local, f_archive) in copy.deepcopy(files_list)]
     files_to_regroup = [((f_local, f_archive), f_size) for ((f_local, f_archive), f_size) in files_list if f_size < min_file_size]
     files_to_regroup = sorted(files_to_regroup, key=lambda f: f[1])
     files_list = set(files_list) - set(files_to_regroup)
@@ -108,43 +109,54 @@ def regroup_and_transfer(local_directory, archive_directory, files_listing, mail
         fic.write(os.linesep.join(content))
     # Transfer files
     transfer_failure = list()
-    # If needed, transfer listing on archive
-    if archive_listing:
-        listing_content = [add_to_transfer(files_listing, archive_listing)]
-        tmp_transfer_failure = do_transfer(files_list=listing_content, mail=mail, action_command="put",
+    try:
+        # If needed, transfer listing on archive
+        if archive_listing:
+            listing_content = [add_to_transfer(files_listing, archive_listing)]
+            tmp_transfer_failure = do_transfer(files_list=listing_content, mail=mail, action_command="put",
+                                               max_trials=max_trials, protocol_user=ftuser, archive_server=ftarchive,
+                                               archive_user=archive_user, expid=expid, step=step, verbose=verbose,
+                                               max_procs=max_procs, testing=testing, compressed=False,
+                                               protocol_archive_server=protocol_archive_server, remove_files=False,
+                                               fails_on_error=False)
+            transfer_failure.extend(tmp_transfer_failure)
+        # Transfer files that should not be regrouped
+        tmp_transfer_failure = do_transfer(files_list=files_not_regrouped, action_command="put", mail=mail,
                                            max_trials=max_trials, protocol_user=ftuser, archive_server=ftarchive,
                                            archive_user=archive_user, expid=expid, step=step, verbose=verbose,
-                                           max_procs=max_procs, testing=testing, compressed=False,
-                                           protocol_archive_server=protocol_archive_server, remove_files=False,
-                                           fails_on_error=False)
+                                           max_procs=max_procs, testing=testing, compressed=False, fails_on_error=False,
+                                           protocol_archive_server=protocol_archive_server, remove_files=False)
         transfer_failure.extend(tmp_transfer_failure)
-    # Transfer files that should not be regrouped
-    tmp_transfer_failure = do_transfer(files_list=files_not_regrouped, action_command="put", mail=mail,
-                                       max_trials=max_trials, protocol_user=ftuser, archive_server=ftarchive,
-                                       archive_user=archive_user, expid=expid, step=step, verbose=verbose,
-                                       max_procs=max_procs, testing=testing, compressed=False, fails_on_error=False,
-                                       protocol_archive_server=protocol_archive_server, remove_files=remove_files)
-    transfer_failure.extend(tmp_transfer_failure)
-    # Transfer files that should be regrouped
-    for (group_name, group_content) in files_regrouped.items():
-        tmp_transfer_failure = do_transfer(files_list=group_content, action_command="put", mail=mail,
-                                           max_trials=max_trials, protocol_user=ftuser, archive_server=ftarchive,
-                                           archive_user=archive_user, expid=expid, step=step, verbose=verbose,
-                                           max_procs=max_procs, testing=testing, compressed=group_name,
-                                           protocol_archive_server=protocol_archive_server, remove_files=remove_files,
-                                           fails_on_error=False, keep_compressed=keep_compressed)
-        transfer_failure.extend(tmp_transfer_failure)
-    # Check transfer
-    transfer_ok = len(transfer_failure) == 0
-    if transfer_ok:
-        msg_content = "All files have been transfered sucessfully."
-        logger.info(msg_content)
-    else:
-        msg_content = "The following files from {} have not been transfered:".format(local_directory)
-        msg_content = os.linesep.join([msg_content, ] + transfer_failure)
-        subject = "Experiment {} - fail saving content of {}".format(expid, os.path.filename(local_directory))
-        send_mail(dest=mail, subject=subject, text=msg_content)
-        raise ValueError(msg_content)
+        # Transfer files that should be regrouped
+        for (group_name, group_content) in files_regrouped.items():
+            tmp_transfer_failure = do_transfer(files_list=group_content, action_command="put", mail=mail,
+                                               max_trials=max_trials, protocol_user=ftuser, archive_server=ftarchive,
+                                               archive_user=archive_user, expid=expid, step=step, verbose=verbose,
+                                               max_procs=max_procs, testing=testing, compressed=group_name,
+                                               protocol_archive_server=protocol_archive_server, remove_files=False,
+                                               fails_on_error=False, keep_compressed=keep_compressed)
+            transfer_failure.extend(tmp_transfer_failure)
+    except BaseException as e:
+        transfer_failure = files_list
+        logger.error(e)
+    finally:
+        # Check transfer
+        transfer_ok = len(transfer_failure) == 0
+        if transfer_ok:
+            if remove_files:
+                for (f, _) in files_list:
+                    os.remove(f)
+            msg_content = "All files have been transfered sucessfully."
+            logger.info(msg_content)
+        else:
+            for f in list(files_regrouped):
+                if os.path.exists(f):
+                    os.remove(f)
+            msg_content = "The content of {} has not been transfered:".format(local_directory)
+            msg_content = os.linesep.join([msg_content, ] + transfer_failure)
+            subject = "Experiment {} - fail saving content of {}".format(expid, os.path.basename(local_directory))
+            send_mail(dest=mail, subject=subject, text=msg_content)
+            raise ValueError(msg_content)
 
 
 if __name__ == "__main__":

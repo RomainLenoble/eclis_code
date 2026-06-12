@@ -240,7 +240,7 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
                 directory = file_match.group("directory")
                 with open(file_list, "r") as fic_list:
                     expected_files = fic_list.read()
-                    expected_files = [elt.strip(os.linesep) for elt in expected_files]
+                    expected_files = expected_files.split(os.linesep)
                     expected_files = [elt.split(" ") for elt in expected_files]
                     expected_files = [(elt_local, elt_target.split(":")) for (elt_local, elt_target) in expected_files
                                       if any(re.compile(patt).match(elt_local) is not None for patt in patterns)]

@@ -39,9 +39,9 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
             index_freq = -2
             index_grid = 1
         elif project in ["AR7-FT", ]:
-            index_var = 0
+            index_var = [0, 1]
             index_freq = 2
-            index_grid = [1, 3, 4]
+            index_grid = [3, 4]
         else:
             index_var = 0
             index_freq = 1
@@ -50,7 +50,7 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
         index_var = 7
         index_freq = 6
         index_grid = None
-    logger.debug("%s: Indexes found for var, freq and grid: %d %d %s" % (prefix_log, index_var, index_freq, index_grid))
+    logger.debug("%s: Indexes found for var, freq and grid: %s %d %s" % (prefix_log, index_var, index_freq, index_grid))
 
     # Move to the input directory
     os.chdir(input_dir)
@@ -85,14 +85,20 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
     for a_file in files_list:
         logger.debug("%s: Treat file %s" % (prefix_log, a_file))
         split_file = a_file.split("_")
-        var = split_file[index_var]
+        if isinstance(index_var, int):
+            var = split_file[index_var]
+        elif isinstance(index_var, list):
+            var = "-".join([split_file[i] for i in index_var])
+        else:
+            logger.error("Unexpected value for index_var: %s" % index_var)
+            raise ValueError("Unexpected value for index_var: %s" % index_var)
         freq = split_file[index_freq]
         if index_grid is None:
             grid = ""
         elif isinstance(index_grid, int):
             grid = split_file[index_grid]
         elif isinstance(index_grid, list):
-            grid = "_".join([split_file[i] for i in index_grid])
+            grid = "-".join([split_file[i] for i in index_grid])
         else:
             logger.error("Unexpected value for index_grid: %s" % index_grid)
             raise ValueError("Unexpected value for index_grid: %s" % index_grid)

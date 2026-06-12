@@ -51,7 +51,7 @@ def list_files_local(target_directory, patterns):
 
 
 def list_files_ssh(target_server, target_user, target_directory, patterns):
-    files_list = subprocess.check_output("ssh {}@{} 'cd {}; ls *'".format(target_user, target_server, target_directory), shell=True)
+    files_list = subprocess.check_output("ssh {}@{} 'cd {}; ls'".format(target_user, target_server, target_directory), shell=True)
     files_list = files_list.decode("utf-8").strip(os.linesep).split(os.linesep)
     return filter_files_list(files_list, patterns)
 
@@ -114,7 +114,7 @@ def extract_file_from_tar(tar_file, files_to_extract, target_directory, remove_i
     files_in = are_files_in_tar(tar_file, files_to_extract_tar)
     if all(files_in):
         with tempfile.TemporaryDirectory(dir=target_directory, prefix="tmp") as tmp_dir:
-            subprocess.check_call("tar -xvf {} -C {} {}".format(tar_file, tmp_dir, " ".join(files_to_extract)), shell=True)
+            subprocess.check_call("tar -xvf {} -C {} {}".format(tar_file, tmp_dir, " ".join(files_to_extract_tar)), shell=True)
 
             if all(os.path.exists(os.sep.join([tmp_dir, f])) for f in list(files_to_extract_dict)):
                 logger.debug("All files have been successfully extracted.")
@@ -245,7 +245,9 @@ def call_transfer(files_transfert, action_command, protocol_user=getpass.getuser
     if protocol_command in ["ftserv", ]:
         rep = call_transfer_ftserv(local_file=local_file, archive_file=archive_file, action_command=action_command,
                                    protocol_user=protocol_user, archive_server=archive_server)
-    elif protocol_command.startswith("ssh") or protocol_command.startswith("rsync"):
+    elif protocol_command.startswith("ssh") or protocol_command.startswith("rsync") or protocol_command in ["scp", ]:
+        if protocol_command.startswith("ssh"):
+            protocol_command = "scp"
         rep = call_transfer_ssh(local_file=local_file, archive_file=archive_file, action_command=action_command,
                                 protocol_user=protocol_user, archive_server=archive_server,
                                 protocol_command=protocol_command)
