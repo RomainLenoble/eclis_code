@@ -308,7 +308,12 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
         TOPUT noop $f "" ${IOSOUTARCH} $FTEXP/ftputout.${RESDATE}
     done
   elif [ ${SAVE_IOS_RAW_FILES} -eq 1 -a $exec_error -eq 0 ] ; then
-    EFPUT_regroup_async "${IOSJOBDIR}" "${IOSRAWOUTARCH}" "${ARCHIVE}" "${ARCHIVE_USER}" "ftserv" "${IOSRAWERASELOCAL}" "regroup_ioxkeep" "${IOSRAWLISTDIR}" "${IOSRAWLISTARCHDIR}" "${IOSRAWMAXTARSIZE}" "${IOSRAWMINSIZE}"
+    if [ $JENDDATEFF_RUN -gt ${ENDDATE} ] ; then
+        erase=False
+    else
+        erase=${IOSRAWERASELOCAL}
+    fi
+    EFPUT_regroup_async "${IOSJOBDIR}" "${IOSRAWOUTARCH}" "${ARCHIVE}" "${ARCHIVE_USER}" "ftserv" "${erase}" "regroup_ioxkeep" "${IOSRAWLISTDIR}" "${IOSRAWLISTARCHDIR}" "${IOSRAWMAXTARSIZE}" "${IOSRAWMINSIZE}"
   fi
 
 
