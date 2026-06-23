@@ -238,7 +238,7 @@ if os.path.exists(tmp_originals_ftput_dir):
 os.makedirs(tmp_ftput_dir)
 os.makedirs(tmp_originals_ftput_dir)
 
-if (from_archive or must_ncrcat) and os.path.exists(datadir):
+if (from_archive or (must_ncrcat and not carry_on_ncrcat)) and os.path.exists(datadir):
     shutil.move(datadir, datadir + "_0")
     logger.info("Move %s to %s_0" % (datadir, datadir))
 
@@ -282,7 +282,7 @@ elif not must_ncrcat:
 # On transfer node, only assembling and fix fields treatment will be done
 ########################################################################################
 else:
-    if raw_input:
+    if raw_input and not carry_on_ncrcat:
         raw_log = os.sep.join([listings, "raw_check.out.{}".format(sji)])
         logger.info("Check that all data are on the current server, else get them from archive if they exist")
         logger.info("See dedicated log file for more information: %s" % raw_log)
