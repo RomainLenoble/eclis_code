@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import six
@@ -73,6 +74,15 @@ def list_files_hshell(target_directory, patterns):
         files_list = files_list.strip(os.linesep).split(os.linesep)
     os.remove(tmp_output_file)
     return filter_files_list(files_list, patterns)
+
+
+def prestage_file_hshell(filename):
+    sys_name = os.uname()[1]
+    command = "module load hpss; hstage {}".format(filename)
+    if "belenos" not in sys_name and "taranis" not in sys_name:
+        command = 'ssh belenos \'{}\''.format(command)
+    rep = subprocess.check_call(command)
+    return rep
 
 
 def list_files(target_directory, patterns, target_protocol=None, target_server=None, target_user=None):
@@ -230,7 +240,7 @@ def call_transfer_copy(local_file, archive_file, action_command, protocol_comman
 
 def call_transfer(files_transfert, action_command, protocol_user=getpass.getuser(),
                   archive_user=getpass.getuser(), archive_server="dummy", protocol_command="scp",
-                  remove_files=False):
+                  remove_files=False, transfer_time=False, call_prestaging=False):
     logger = get_logger()
     if action_command in ["get", ]:
         archive_file, local_file = files_transfert
@@ -242,6 +252,10 @@ def call_transfer(files_transfert, action_command, protocol_user=getpass.getuser
         raise ValueError("Unknown action %s" % action_command)
     if archive_file.startswith("~/"):
         archive_file = archive_file.replace("~/", "~{}/".format(archive_user), 1)
+    if call_prestaging and action_command in ["get", ] and protocol_command in ["ftserv, "]:
+        rep = prestage_file_hshell(archive_file)
+    if transfer_time:
+        time_start = time.time()
     if protocol_command in ["ftserv", ]:
         rep = call_transfer_ftserv(local_file=local_file, archive_file=archive_file, action_command=action_command,
                                    protocol_user=protocol_user, archive_server=archive_server)
@@ -257,6 +271,12 @@ def call_transfer(files_transfert, action_command, protocol_user=getpass.getuser
     else:
         logger.error("Unknown protocol %s" % protocol_command)
         raise ValueError("Unknown protocol %s" % protocol_command)
+    if transfer_time:
+        time_end = time.time()
+        if action_command in ["get", ]:
+            logger.debug("Transfer of %s to %s in %s" % (archive_file, local_file, time_end - time_start))
+        elif action_command in ["put", ]:
+            logger.debug("Transfer of %s to %s in %s" % (local_file, archive_file, time_end - time_start))
     if rep is None and remove_files:
         os.remove(local_file)
     return rep
@@ -299,7 +319,8 @@ def change_node(function):
 def do_transfer(files_list, action_command, mail=None, max_trials=5, protocol_user=getpass.getuser(),
                 archive_user=getpass.getuser(), archive_server="hendrix.meteo.fr", protocol_archive_server="ftserv",
                 expid="unknown", step="unknown", verbose=False, max_procs=1, testing=False, compressed=False,
-                remove_files=False, fails_on_error=True, keep_compressed=False):
+                remove_files=False, fails_on_error=True, keep_compressed=False, transfer_time=False,
+                call_prestaging=False):
     # TODO : utiliser les listes de fichiers plutôt que des fichiers unitaires pour le transfert
     logger = get_logger()
     if verbose:
@@ -349,7 +370,9 @@ def do_transfer(files_list, action_command, mail=None, max_trials=5, protocol_us
                                                                                         remove_files),
                                                                           archive_user=archive_user,
                                                                           action_command=action_command,
-                                                                          protocol_command=protocol_archive_server))
+                                                                          protocol_command=protocol_archive_server,
+                                                                          transfer_time=transfer_time,
+                                                                          call_prestaging=call_prestaging))
             to_transfer = [f for f in tmp_to_transfer if f is not None]
 
         if len(to_transfer) > 0:
