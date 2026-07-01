@@ -198,7 +198,8 @@ def check_data_on_run_server_and_archive(input_dir, datadir, raw_input_dir, raw_
         dirs = [d for d in dirs if end_date >= Date.from_string(os.path.basename(d))]
     for d in dirs:
         os.mkdir(os.sep.join([datadir, os.path.basename(d)]))
-        files = glob_re_regexp(pattern=r".*\.nc", input_dir=d)
+        files = [set(glob_re_regexp(pattern, input_dir=d)) for pattern in patterns]
+        files = sorted(list(files[0].union(*files)))
         for f in files:
             os.symlink(f, os.sep.join([datadir, os.path.basename(d), os.path.basename(f)]))
     # Get listings from either local server or archive server
