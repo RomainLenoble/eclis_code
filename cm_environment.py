@@ -252,7 +252,7 @@ def set_eclis_environment():
     os.environ["MTOOL_RC"] = mtoolrc
     # Mtool config files for CNRM-CM in python
     eclis_mtool = os.sep.join([eclis, "mtoolrc_python"])
-    os.environ["ECLIS_MTOOL"] = eclis_mtool
+    os.environ["ECLIS_MTOOL"] = os.environ.get("ECLIS_MTOOL", eclis_mtool)
     os.environ["MTOOL_LANGUAGE"] = "python"
     os.environ["MTOOL_SHELL"] = "python"
     # Mtool seeks ECLIS-relevant definitions there :

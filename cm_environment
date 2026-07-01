@@ -147,7 +147,7 @@ export MTOOLDIR=${MTOOLDIR:-$FTDIR/mtool}           # Mtool stores jobs steps th
 # Mtool writes its counters in $MTOOL_RC. Do not put it on Lustre (may cause troubles re. flushing delays)
 export MTOOL_RC=~/.mtoolrc ; mkdir -p ${MTOOL_RC}/sto 
 
-export ECLIS_MTOOL=$ECLIS/mtoolrc                   # Mtool config files for CNRM-CM
+export ECLIS_MTOOL=${ECLIS_MTOOL:-$ECLIS/mtoolrc}                   # Mtool config files for CNRM-CM
 # Mtool seeks ECLIS-relevant definitions there :
 export MTOOL_INCPATH=$ECLIS/scripts:$ECLIS_MTOOL:$ECLIS_MTOOL/include:$ECLIS_MTOOL/include/ksh:$ECLIS_MTOOL/profile:.:$MTOOL_ALT_ROOT:$MTOOL_INCPATH 
 
