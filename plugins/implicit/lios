@@ -47,9 +47,8 @@
        IOSSAVEPER=${IOSSAVEPER:-${NMONTH_JOB}}
        echo -e "saved_name xios_name\n---------- ---------"> $RELDIR/iox_index  # for filename alias scheme
     else
-       if [ -n "IOSSAVEPER" ] ; then
-           [ ${IOSSAVEPER:-0} -ne 0 ] && echo "IOSSAVEPER is not used if LIOS_FULL_INCREMENTAL is set to zero, please correct the inconsistency" && exit 1
-       fi
+       IOSSAVEPER=${IOSSAVEPER:-0}
+       [ ${IOSSAVEPER} -ne 0 ] && echo "IOSSAVEPER is not used if LIOS_FULL_INCREMENTAL is set to zero, please correct the inconsistency" && exit 1
     fi
     #
     LIST_RESTART+=" IOS"
