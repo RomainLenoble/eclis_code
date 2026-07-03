@@ -443,7 +443,7 @@ DRSUM=0
         resname=${resgen}
         # test if _DDDD_ is present in resoutdef 
         [ ! "${resoutname/_DDDD_/}" == "${resoutname}" ] && resoutname=$( SUBS ${resoutname}  _DDDD_ ${NEXTRUNDATE} )
-        [ ! "${resname/_DDDD_/}" == "${resname}" ] &&  resname=$( SUBS ${resname} _DDDD_ ${NEXTRUNDATE})
+        [ ! "${resgen/_DDDD_/}" == "${resgen}" ] &&  resname=$( SUBS ${resname} _DDDD_ ${NEXTRUNDATE})
         # test if _NNNN_ is present in resoutdef 
         if [ ! "${resoutname/_NNNN_/}" == "${resoutname}" ]; then
           eval nstep=\${NSTEP_${comp}}
@@ -465,8 +465,11 @@ DRSUM=0
              cp $f $(restart_name $RESTART/$comp/$resnametmp NUMPROC $f $regexp)
           done
           TOPUT noop $RESTART/$comp/${resname} "" $resarch ftputres.${RUNDATE}
+          # test if the restart name changes from one date to the former otherwise only save the last loop date
+          [ ! "${resgen/_DDDD_/}" == "${resgen}" ] || [ $NEXTRUNDATE -eq $ENDDATE_1 ] && sed -i /${resname}/d ftputres.${RUNDATE}
         else
           TOPUT cp ${res} $RESTART/$comp $resarch ftputres.${RUNDATE} $resname
+          [ ! "${resgen/_DDDD_/}" == "${resgen}" ] || [ $NEXTRUNDATE -eq $ENDDATE_1 ] && sed -i /${resname}/d ftputres.${RUNDATE}
         fi
     fi
     #)
@@ -784,7 +787,7 @@ trap 0
 #
 cd [DIRREL]
 # want to keep last 2
-outs=$(ls -t [MNEMO]_*.o* | tail -n +2 )
+outs=$(ls -t [MNEMO]_*.o* 2>/dev/null | tail -n +2 )
 for out in $outs ; do
      rdate=$(echo $out | awk -F "_" '{print $NF}' | cut -d "." -f 1)
      mv -f $out $DIR_LISTING/$rdate*/
