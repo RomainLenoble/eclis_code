@@ -1,0 +1,28 @@
+# Plugins to check that a rerun produces the same pathway as the original simulation
+[ PLUGIN_PREINSTALL ]
+  # REFRUN  is the simulation directory on hendrix to check with
+  # By default only compares Atmospheric restarts (in FA), since easier to compare 
+  LIST_RERUN_TEST="ATM"
+
+[ PLUGIN_INSTALL ]
+cat <<EOF >> $RELDIR/$EXPID.conf
+REFRUN=$REFRUN
+LIST_RERUN_TEST="$LIST_RERUN_TEST"
+EOF
+
+[ PLUGIN_PUT ]
+  REFID=$(basename $REFRUN) 
+  for comp in ${LIST_RERUN_TEST} ; do
+    cd $RESTART/$comp
+    eval resname=\$${comp}RESGEN
+    resname=$( SUBS ${resname} _DDDD_ ${JENDDATEFF})
+    resnameref=$( SUBS ${resname} $EXPID $REFID)
+    compm=$(echo $comp | tr '[:upper:]' '[:lower:]') # convert to lower case
+    ftget $REFRUN/$compm/restart/$resnameref $resnameref
+    nblines_diff=$(cmp -l $resnameref $resname |wc -l)
+    if [ ${nblines_diff} -gt 50 ] ; then
+      ERROR_SUBJECT="Rerun non reproducible" 
+      ERROR_TEXT="$EXPID is a rerun but does not reproduce its original run $REFID for restart $comp of date $RUNDATE"
+      ERROR
+    fi
+  done
