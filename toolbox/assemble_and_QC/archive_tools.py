@@ -67,7 +67,7 @@ def list_files_ftp(target_server, target_user, target_directory, patterns):
 def list_files_hshell(target_directory, patterns):
     tmp_desc, tmp_output_file = tempfile.mkstemp()
     os.close(tmp_desc)
-    rep = subprocess.check_output("module load hpss; echo '' |cd {} \n flist {} hshell".format(target_directory,
+    rep = subprocess.check_output("module load hpss; echo 'cd {} \n flist {}' | hshell".format(target_directory,
                                                                                                tmp_output_file))
     with open(tmp_output_file, "r", encoding="utf-8") as f:
         files_list = f.read()

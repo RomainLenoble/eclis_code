@@ -51,12 +51,13 @@ def parse_args():
     return args
 
 
-def regroup_files(files_list, regroup_max_size=1000, min_file_size=200):
+def regroup_files(list_files, regroup_max_size=1000, min_file_size=200):
     logger = get_logger()
     regroup_max_size = regroup_max_size * 1000 * 1000
     min_file_size = min_file_size * 1000 * 1000
     # Find out file size and files to be regrouped
-    files_list = [((f_local, f_archive), os.path.getsize(f_local)) for (f_local, f_archive) in copy.deepcopy(files_list)]
+    files_list = copy.deepcopy(list_files)
+    files_list = [((f_local, f_archive), os.path.getsize(f_local)) for (f_local, f_archive) in files_list]
     files_to_regroup = [((f_local, f_archive), f_size) for ((f_local, f_archive), f_size) in files_list if f_size < min_file_size]
     files_to_regroup = sorted(files_to_regroup, key=lambda f: f[1])
     files_list = set(files_list) - set(files_to_regroup)
