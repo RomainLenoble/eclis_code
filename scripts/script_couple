@@ -466,7 +466,7 @@ DRSUM=0
           done
           TOPUT noop $RESTART/$comp/${resname} "" $resarch ftputres.${RUNDATE}
           # test if the restart name changes from one date to the former otherwise only save the last loop date
-          [ ! "${resgen/_DDDD_/}" == "${resgen}" ] || [ $NEXTRUNDATE -eq $ENDDATE_1 ] && sed -i /${resname}/d ftputres.${RUNDATE}
+          [! "${resgen/_DDDD_/}" == "${resgen}" ] || [ $NEXTRUNDATE -eq $ENDDATE_1 ] && sed -i /${resname}/d ftputres.${RUNDATE}
         else
           TOPUT cp ${res} $RESTART/$comp $resarch ftputres.${RUNDATE} $resname
           [ ! "${resgen/_DDDD_/}" == "${resgen}" ] || [ $NEXTRUNDATE -eq $ENDDATE_1 ] && sed -i /${resname}/d ftputres.${RUNDATE}
