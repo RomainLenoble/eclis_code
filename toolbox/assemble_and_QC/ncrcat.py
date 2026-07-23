@@ -456,16 +456,21 @@ def concatenate_files(list_files, list_begins, output_dir, hdl, uuidgen, log, to
         raise ValueError("Void list of files")
     elif len(list_files) == 1:
         logger.debug("Deal with the concatenation of a single file %s" % list_files[0])
+        real_path = os.path.realpath(list_files[0])
         if testing:
             name = os.path.basename(list_files[0])
             name.replace(".nc", "_{}.nc".format(str(total_size)))
             open(os.path.sep.join([output_dir, name]), "a").close()
             logger.debug("Create %s" % name)
         elif no_delete:
-            shutil.copy(list_files[0], output_dir)
+            shutil.copy(real_path, output_dir)
             logger.debug("Copy the file to %s" % output_dir)
         else:
-            shutil.move(list_files[0], output_dir)
+            if os.path.islink(list_files[0]):
+                shutil.copy(real_path, output_dir)
+                os.remove(list_files[0])
+            else:
+                shutil.move(list_files[0], output_dir)
             logger.debug("Move the file to %s" % output_dir)
     else:
         actual_begin = list_begins[0]
