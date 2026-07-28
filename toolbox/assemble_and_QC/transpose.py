@@ -39,9 +39,9 @@ def do_transpose_a_dir(input_dir, prefix, output_dir, outliers, pattern, max_nb_
             index_freq = -2
             index_grid = 1
         elif project in ["AR7-FT", ]:
-            index_var = [0, 1]
+            index_var = 0
             index_freq = 2
-            index_grid = [3, 4]
+            index_grid = [1, 3, 4]
         else:
             index_var = 0
             index_freq = 1
