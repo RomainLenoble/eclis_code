@@ -3,7 +3,7 @@
 	YEAR_CHANGE_XML=${YEAR_CHANGE_XML}
 	INIT_XML=${INIT_XML}
 	INIT_XML_SUFFIX=${INIT_XML_SUFFIX:-".init"}
-	CHANGED_XML=${CHANGED_XML}
+	CHANGED_XML="${CHANGED_XML}"
 	CHANGED_XML_SUFFIX=${CHANGED_XML_SUFFIX:-".changed"}
 	OTHER_FILES+=" ${INIT_XML}"
 
@@ -27,7 +27,7 @@ EOF
     if [ ${RESYEAR} -eq ${YEAR_CHANGE_XML} ]; then
         for f in ${CHANGED_XML}; do
             name_f=$(basename $f)
-            rm -f [DIRREL]/${name_f}
-            cp [DIRREL]/${name_f}${CHANGED_XML_SUFFIX} [DIRREL]/${name_f}
+            rm -f ${RELDIR}/${name_f}
+            cp ${RELDIR}/${name_f}${CHANGED_XML_SUFFIX} ${RELDIR}/${name_f}
         done
     fi
