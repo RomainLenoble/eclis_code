@@ -103,7 +103,7 @@ if init_args:
         if current_user == init_args.user:
             init_args.RELDIR = init_args.SOURCE_RELDIR
         else:
-            init_args.RELDIR = os.sep.join([init_args.WORKDIR, init_args.GROUP, init_args.EXPID, "postpros"])
+            init_args.RELDIR = os.sep.join([init_args.WORKDIR, "eclis", init_args.GROUP, init_args.EXPID, "postpros"])
 
     if init_args.conf_file is None:
         init_args.conf_file, next_conf_file = find_conf_file(os.sep.join([init_args.RELDIR,
@@ -121,7 +121,8 @@ if init_args:
             init_args.keys_from_source_conf_file.pop(elt)
             init_args.keys_from_source_conf_file.extend(tmp_elt)
     init_args.keys_from_source_conf_file.extend(["PLUGINS_POSTPRO", "begin_date", "end_date", "PROJECT", "GEOM", "HDL",
-                                                 "split_freq", "upostpro", "pre_upostpro", "GROUP"])
+                                                 "split_freq", "upostpro", "pre_upostpro", "GROUP", "raw_input",
+                                                 "raw_input_dir", "raw_list_dir", "raw_list_archdir"])
 
     conf_dict, comments = find_default_conf_values(init_args.conf_file, init_args.source_conf_file,
                                                    init_args.keys_from_source_conf_file)
@@ -402,8 +403,8 @@ if args.DATADIR is None:
 if args.raw_input:
     if args.raw_input_dir is None:
         args.raw_input_dir = read_expid_conf_file(os.sep.join([os.sep.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOSRAWOUTARCH")
-        if args.user != current_user:
-            args.raw_input_dir = (args.raw_input_dir, os.sep.join([args.RELDIR, "raw_input_dir"]))
+    if args.user != current_user and not args.raw_input_dir.startswith(os.sep):
+            args.raw_input_dir = os.sep.join(["", "home", args.user, args.raw_input_dir])
     if args.raw_list_dir is None:
         args.raw_list_dir = read_expid_conf_file(os.sep.join([args.SOURCE_RELDIR, args.EXPID + ".conf"]), "IOSRAWLISTDIR")
         if args.user != current_user:
