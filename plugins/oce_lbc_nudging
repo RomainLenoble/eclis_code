@@ -160,12 +160,12 @@ EOF
   YEARS=$INYEAR ; SUFFIX=$INYEAR
   if [ $OCE_NUDLBC_ANNUAL -eq 0 ] ; then
       # Get only one combined datafile, with nearby month
-      [ $INMONTH -eq 01 ] && SUFFIX=dec$PREVINYEAR
-      [ $INMONTH -eq 12 ] && SUFFIX=jan$NEXTINYEAR
+      [ $INMONTH -eq 01 ] && SUFFIX=dec$INPREVYEAR
+      [ $INMONTH -eq 12 ] && SUFFIX=jan$INNEXTYEAR
   else
       # Need yearly datafiles, possibly for two years
-      [ $INMONTH -eq 01 ] && YEARS=$YEARS" "$PREVINYEAR
-      [ $INMONTH -eq 12 ] && YEARS=$YEARS" "$NEXTINYEAR
+      [ $INMONTH -eq 01 ] && YEARS=$YEARS" "$INPREVYEAR
+      [ $INMONTH -eq 12 ] && YEARS=$YEARS" "$INNEXTYEAR
   fi
   # Request fetch of oce nudging data for the current YEAR_MONTH, and nearby 
   # one if needed, but only once per file (based on Suffix)
