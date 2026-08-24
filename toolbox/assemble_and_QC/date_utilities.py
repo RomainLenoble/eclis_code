@@ -76,14 +76,15 @@ class Date(object):
     @staticmethod
     def find_correct_date(year=0, month=1, day=1, hour=0, minute=0, second=0, leap=True):
         test = False
+        change = copy.deepcopy({"year": year, "month": month, "day": day, "hour": hour, "minute": minute, "second": second})
         while not test:
-            if second > 60 or second < 0:
+            if second > 59 or second < 0:
                 minute += second // 60
                 second = second % 60
-            elif minute > 60 or minute < 0:
+            elif minute > 59 or minute < 0:
                 hour += minute // 60
                 minute = minute % 60
-            elif hour > 24 or hour < 0:
+            elif hour > 23 or hour < 0:
                 day += hour // 24
                 hour = hour % 24
             elif month > 12 or month < 1:
@@ -118,6 +119,10 @@ class Date(object):
                 month -= 1
             else:
                 test = True
+            if not test and year == change["year"] and month == change["month"] and day == change["day"] and \
+                    hour == change["hour"] and minute == change["minute"] and second == change["second"]:
+                raise ValueError("Unable to find change to do for year=%s, month=%s, day=%s, hour=%s, minute=%s, second=%s"
+                                 % (year, month, day, hour, minute, second))
         return dict(year=year, month=month, day=day, hour=hour, minute=minute, second=second)
 
     def add_interval(self, **kwargs):
@@ -227,6 +232,77 @@ class Date(object):
                 regexp_match[elt] = int(regexp_match[elt])
             return cls(leap=leap, **regexp_match)
 
+    @staticmethod
+    def compute_interval(date_1, date_2, reverse=False):
+        rep = dict(year=0, month=0, day=0, hour=0, minute=0, second=0)
+        tmp = date_2.add_interval(**rep)
+
+        check_months = False
+        if date_1.date["year"] != tmp.date["year"]:
+            rep["year"] = date_1.date["year"] - tmp.date["year"]
+            tmp = date_2.add_interval(**rep)
+            if tmp > date_1:
+                rep["year"] -= 1
+                check_months = True
+
+        check_days = False
+        if date_1.date["month"] != tmp.date["month"] or check_months:
+            rep["month"] = date_1.date["month"] - tmp.date["month"]
+            if check_months:
+                rep["month"] += 12
+            tmp = date_2.add_interval(**rep)
+            if tmp > date_1:
+                rep["month"] -= 1
+                check_days = True
+
+        check_hours = False
+        if date_1.date["day"] != tmp.date["day"] or check_days:
+            rep["day"] = date_1.date["day"] - tmp.date["day"]
+            if check_days:
+                if tmp.date["month"] in [1, 3, 5, 7, 8, 10, 12]:
+                    rep["day"] += 31
+                elif tmp.date["month"] in [4, 6, 9, 11]:
+                    rep["day"] += 30
+                elif tmp.date["month"] == 2 and tmp.leap and calendar.isleap(tmp.date["year"]):
+                    rep["day"] += 29
+                else:
+                    rep["day"] += 28
+            tmp = date_2.add_interval(**rep)
+            if tmp > date_1:
+                rep["day"] -= 1
+                check_hours = True
+
+        check_minutes = False
+        if date_1.date["hour"] != tmp.date["hour"] or check_hours:
+            rep["hour"] = date_1.date["hour"] - tmp.date["hour"]
+            if check_hours:
+                rep["hour"] += 24
+            tmp = date_2.add_interval(**rep)
+            if tmp > date_1:
+                rep["hour"] -= 1
+                check_minutes = True
+
+        check_seconds = False
+        if date_1.date["minute"] != tmp.date["minute"] or check_minutes:
+            rep["minute"] = date_1.date["minute"] - tmp.date["minute"]
+            if check_minutes:
+                rep["minute"] += 60
+            tmp = date_2.add_interval(**rep)
+            if tmp > date_1:
+                rep["minute"] -= 1
+                check_seconds = True
+
+        if date_1.date["second"] != tmp.date["second"] or check_seconds:
+            rep["second"] = date_1.date["second"] - tmp.date["second"]
+            if check_seconds:
+                rep["second"] += 60
+            tmp = date_2.add_interval(**rep)
+            if tmp != date_1:
+                raise ValueError("Could not obtain target date")
+        if reverse:
+            rep = {key: -val for (key, val) in rep.items()}
+        return rep
+
     def __sub__(self, other):
         logger = get_logger()
         if other.leap != self.leap:
@@ -234,23 +310,13 @@ class Date(object):
                          (self.leap, other.leap))
             raise ValueError("Could not compare dates with different leap management: self %s, other %s" %
                              (self.leap, other.leap))
-        rep = dict()
-        tmp = other.add_interval(**rep)
-        while not self == tmp:
-            if self.date["second"] != other.date["second"]:
-                rep["second"] = self.date["second"] - other.date["second"]
-            elif self.date["minute"] != other.date["minute"]:
-                rep["minute"] = self.date["minute"] - other.date["minute"]
-            elif self.date["hour"] != other.date["hour"]:
-                rep["hour"] = self.date["hour"] - other.date["hour"]
-            elif self.date["day"] != other.date["day"]:
-                rep["day"] = self.date["day"] - other.date["day"]
-            elif self.date["month"] != other.date["month"]:
-                rep["month"] = self.date["month"] - other.date["month"]
-            elif self.date["year"] != other.date["year"]:
-                rep["year"] = self.date["year"] - other.date["year"]
-            tmp = other.add_interval(**rep)
-        return rep
+        if self == other:
+            return dict()
+        elif self > other:
+            return self.compute_interval(self, other)
+        else:
+            return self.compute_interval(other, self, reverse=True)
+
 
 
 def find_max_duration(max_size, var, table):
@@ -312,7 +378,7 @@ def is_interval_between_dates_ok(first_date, last_date, interval_type, interval_
     return (computed_last_date == last_date) or (computed_last_date > last_date and allow_less)
 
 
-def check_time_continuity(begins, ends, interval_type):
+def check_time_continuity(begins, ends, interval_type, interval_duration):
     """
     Check if time is continued among a list of files.
     :param list of Date begins: list of the begin date of the files
@@ -323,12 +389,12 @@ def check_time_continuity(begins, ends, interval_type):
     i = 0
     while i < len(begins) - 1 and test:
         test = test and is_time_continue_between_files(first_date=ends[i], last_date=begins[i + 1],
-                                                       interval_type=interval_type)
+                                                       interval_type=interval_type, interval_duration=interval_duration)
         i += 1
     return test
 
 
-def is_time_continue_between_files(first_date, last_date, interval_type):
+def is_time_continue_between_files(first_date, last_date, interval_type, interval_duration):
     """
     Check that two files represent time continuity
     :param Date first_date: first date of the second file
@@ -340,4 +406,4 @@ def is_time_continue_between_files(first_date, last_date, interval_type):
         logger.error("The last date %s is before the first date %s"% (last_date, first_date))
         raise ValueError("The last date %s is before the first date %s" % (last_date, first_date))
     return is_interval_between_dates_ok(first_date=first_date, last_date=last_date, interval_type=interval_type,
-                                        interval_duration=1, allow_less=True)
+                                        interval_duration=interval_duration, allow_less=True)
