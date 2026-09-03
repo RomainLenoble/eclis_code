@@ -603,13 +603,13 @@ EOJ_ftput_async
 #    Will not process output number 0 (which actually is an input), except if arg[13] == -1
 #    01/2009 : modified to use SUBS
 #    02/2011 : modified to use ON2DATE
-  REDATE() {
+ REDATE() {
 # ========
-   (set +vx 
+   (set +vx
     PATTERN=$1
     PATTERNOUT=$2
-    STEP_DUR=$3 # length of the time interval between to ouptputs, in the unit
-                # used for numbering the files 
+    STEP_DUR=$3 # length of the time interval between 2 ouptputs, in the unit
+                # used for numbering the files
     DUR=$4      # total duration for the run, in the same unit
     NBJOUR=$5   # number of days of the run
     ANNEE=$6
@@ -617,17 +617,23 @@ EOJ_ftput_async
     JOUR=$8
     HEURE=$9
     MIN=${10}
-    NUMBERPATTERN=${11:-"+IECH"}
+    NUMBERPATTERN=${11:-"+IECH"} # no more used, found automatically from $PATTERN afetr the "+"
     IECH_FORMAT=${12:-"%04d"}
     IFL=${13:-0}
     NBFILE=$(( 10#$DUR / 10#$STEP_DUR ))
     STEP_DUR_MIN=$(( 10#$NBJOUR * 24 * 60 / 10#$NBFILE ))
     #IFL=0
-    until [ $IFL -ge ${NBFILE} ] ; do
+    NUMBERPATTERN=${PATTERN#*+} # get the suffix after + in PATTERN
+    if [ "${NUMBERPATTERN}" == "_HHHH_" ] ; then
+       # in this case DUR and STEP_DUR are not expressed in nb time-step
+       # need to convert to hours
+       STEP_DUR=$(( 10#${STEP_DUR_MIN}  / 60 )) # to convert it in hours
+    fi
+    until [ $IFL -ge $(( NBFILE - 1 )) ] ; do
       IFL=$(( 10#$IFL + 1 ))
       IECH=$( printf "$IECH_FORMAT" $(( 10#$STEP_DUR * 10#$IFL )) )
       DATE=$(ON2DATE $IFL $STEP_DUR_MIN $ANNEE $MOIS $JOUR $HEURE $MIN )
-      mv $( SUBS $PATTERN $NUMBERPATTERN +${IECH} ) $( SUBS ${PATTERNOUT} _DDDD_ $DATE)
+      mv $( SUBS $PATTERN $NUMBERPATTERN ${IECH} ) $( SUBS ${PATTERNOUT} _DDDD_ $DATE)
     done ; )
     }
 #

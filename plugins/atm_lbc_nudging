@@ -215,7 +215,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 [ PLUGIN_COMPUTE_AFTER ]
 # rundir cleaning
 #MTOOL include files=cnrm-cm.inloop_begin
-     rm -f ${FTEXP}/atm_nudlbc${INYEAR}${INMONTH}/${ATM_NUDLBC_GEN/YYYYMMDDHH/*}* .
+     rm -f ${FTEXP}/atm_nudlbc${INYEAR}${INMONTH}/${ATM_NUDLBC_GEN/YYYYMMDDHH/*}*
 #MTOOL include files=cnrm-cm.inloop_end
 
 

@@ -50,6 +50,7 @@
  
    LIST_NAMELIST+=" ATMNAM" 
    LIST_RESTART_INST+=" ATM"
+   ATMOUT="PF0123000+_HHHH_"
     
 [ PLUGIN_INSTALL ]
 
@@ -137,6 +138,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	ATMRESOUT=${ATMRESOUT}
 	ATMLISTOUT="${ATMLISTOUT}"
 	LATMOUT=$LATMOUT
+        ATMOUT=${ATMOUT}
 	NHH=${NHH:-6}
 	LTHROW_RESTARTS=${LTHROW_RESTARTS:-0}
         LIST_FORUPDARP="${LIST_FORUPDARP}"
@@ -226,19 +228,18 @@ done
     # If all Arpege restart need to be saved, rename and save. Must copy in it some fields from
     # Surfex diagnostic files, if Surfex is ran and an executable (ASCEXE) is provided for that
     # Must include also the intput restart (-> arg13 to REDATE set to -1)
+    IECH_FORMAT_ATM=$( find_IECH_FORMAT ATM $ATMRESOUT ) 
     if [ $WRITE_RESTART -eq 1 -a ${LTHROW_RESTARTS:-0} -eq 0 ] ; then
       mkdir -p $FTEXP/restart/ATM/resdir.$YYMMDATE
       REDATE ICMSH0123+IECH $FTEXP/restart/ATM/resdir.$YYMMDATE/$ATMRESGEN $NFRHIS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" ${IECH_FORMAT_ATM} -1
-    fi
+    fi 
 
     if [ $LATMOUT -eq 1 ] ; then
        mkdir -p $FTATMOUT
        cp ${ATMNAM} $FTATMOUT/NAM${EXPID}${YYMMDATE}
        cp ${ATMNAM} $DIR_LISTING/$RESDATE/NAMATM.${EXPID}.${YYMMDATE}
-       REDATE "PF0123*+IECH" ${FTATMOUT}/"PL"${EXPID}_DDDD_ $NFRPOS $NSTOP $NDAY $YEAR $MONTH $DAY $HOUR 00 "" ${IECH_FORMAT_ATM}
-       rm -f PF0123*+$(printf "${IECH_FORMAT_ATM}" 0)
-    else
-       rm -f PF0123*+*
+       IECH_FORMAT_ATM=$( find_IECH_FORMAT ATM $ATMOUT )
+       REDATE $ATMOUT ${FTATMOUT}/"PL"${EXPID}_DDDD_ $NFRPOS $NSTOP  $NDAY $YEAR $MONTH $DAY $HOUR 00 "" ${IECH_FORMAT_ATM}
     fi
 
 
