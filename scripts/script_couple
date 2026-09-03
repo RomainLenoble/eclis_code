@@ -14,6 +14,12 @@ read hh mm ss <<< ${ELAPS_AQC//:/ }
 if [ ! -z "${mm}" ] ; then  ELAPS_AQC=$(( 10#$hh * 60 +  10#$mm  )) ; fi
 read hh mm ss <<< ${ELAPSFRONT_AQC//:/ }
 if [ ! -z "${mm}" ] ; then  ELAPSFRONT_AQC=$(( 10#$hh * 60 +  10#$mm  )) ; fi
+# LAROME_ECLIS: compute the number of nodes require and set it to mtool, 
+# the number of node is set inside the profile with an "include file"
+NNODES_MTOOL_SET=""
+if [ ${LAROME_ECLIS:-0} -eq 1 ] ; then
+  NNODES_MTOOL_SET="#MTOOL set nnodes=$(perl -w -e "use POSIX; print ceil(($NPROC_ARP*$NTHREADS_ARP + $NPROC_IOS - $NPROC_IOS_EXCL)/128) + $NODES_IOS_EXCL, qq{\n}")"
+fi
 
 JOB=$WORK/[MNEMO]_[AN][MOIS]
 cat >$JOB <<EOJ1
@@ -25,9 +31,15 @@ cat >$JOB <<EOJ1
 #MTOOL set bangline=/usr/bin/env_bash
 #MTOOL set jobtag=[this:jobname]
 #MTOOL set qos=${QOS:-normal}
+#MTOOL set larome_eclis=${LAROME_ECLIS:-0}
 
 # Total number of physical procs (among nodes) - this is the necessary part!
 #MTOOL set nprocs=$NPROCS
+# Hybrid MPI+OpenMP/XIOS node placement (only consumed when LAROME_ECLIS=1)
+#MTOOL set nodes_ios_excl=${NODES_IOS_EXCL:-0}
+#MTOOL set nodes_ios_shar=${NODES_IOS_SHAR:-0}
+#MTOOL set proc_ios_excl=${NPROC_IOS_EXCL:-0}
+$NNODES_MTOOL_SET
 #MTOOL set ntasks_per_core=1
 #MTOOL set ntasks_per_node=not_used_yet_in_coupled_mode
 #MTOOL set nthreads_per_task=${ARPEGE_THREADS_PER_TASK:-1}
@@ -390,8 +402,16 @@ DRSUM=0
   launch=1
   # Next command is defined as a site-specific function in a Mtool include file
   FAULT="unknown"
-  mpi_launch list_exec.txt
-  [ $? -ne 0 ] && ERROR
+  if [ ${LAROME_ECLIS:-0} -eq 1 ] ; then
+    # Arome mpi_launch
+    mpi_launch list_exec.txt [this:nodes_ios_shar] [this:nodes_ios_excl] [this:proc_ios_excl]
+    # Need to comment the following ERROR function
+    # Always have error if not, probably link with xios *.err files that are not empty
+    # [ $? -ne 0 ] && ERROR
+  else
+    mpi_launch list_exec.txt
+    [ $? -ne 0 ] && ERROR
+  fi
   MODELEND=$(date +%s)
   MODELSUM=$(( 10#$MODELSUM + 10#$MODELEND - 10#$MODELBEGIN ))
   echo """

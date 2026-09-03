@@ -1,7 +1,8 @@
 #SBATCH --verbose
 #SBATCH --job-name=[this:jobname]
 #MTOOL include files=slurm.cnrm-cm.account.[this:use_other_account]
-#SBATCH --ntasks=[this:nprocs] 
+#SBATCH --ntasks=[this:nprocs]
+#MTOOL include files=slurm.cnrm-cm.nnodes.[this:larome_eclis]
 #SBATCH --ntasks-per-core=[this:ntasks_per_core]
 #SBATCH --time=[this:elaps]
 #SBATCH --mem=[this:mem]
