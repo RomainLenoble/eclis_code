@@ -248,8 +248,20 @@ function create_his_file () {
     add_param $hisfile QUEUE     ${QUEUE:-normal256} "Partition / job queue (if applicable)"
     add_param $hisfile HYPERTHREADING ${HYPERTHREADING:-no} "Use two threads on each proc ?"
     add_param $hisfile MASK_PARAMETER ${MASK_PARAMETER:-128x1} "Parameter used to define MPI mask"
+    add_param $hisfile NTHREADS_ARP ${NTHREADS_ARP:-1} "Number of OpenMP threads by ARPEGE MPI task"
+    add_param $hisfile NODES_IOS_EXCL ${NODES_IOS_EXCL:-0} "Number of nodes exclusively used by XIOS MPI tasks"
+    add_param $hisfile NODES_IOS_SHAR ${NODES_IOS_SHAR:-0} "Number of nodes used by XIOS MPI task and by arpege"
+    add_param $hisfile NPROC_IOS_EXCL ${NPROC_IOS_EXCL:-0} "Number of XIOS MPI tasks to be used in exclusive nodes (<= NPROC_IOS)"
     # add_param $hisfile TASKS_PER_NODE ${TASKS_PER_NODE:-${NNP:-24}} "Number of MPI task per node "
     add_param EEE_his NPROCS ${NPROCS:-1}
+    add_param EEE_his NPROC_DUMMY ${NPROC_DUMMY:-0} "Unused procs (for de-populating nodes)"
+    if [ $LATM -eq 1 ] ; then
+	  add_param EEE_his NPROC_ARP $NPROC_ARP "Number of ARPEGE MPI tasks"
+    fi
+    [ $LIOS -eq 1 ] && add_param EEE_his NPROC_IOS $NPROC_IOS
+    if [ -n "${NNODES}" ]; then
+        add_param EEE_his NNODES ${NNODES} "Number of nodes, if explicitly set"
+    fi
     add_param EEE_his REAL_END_DATE $ENDDATE "Uncomment next line when re-running, and put first DATF which is > new DAFC" "#"
     add_param EEE_his RERUN 1 "When re-running, uncomment next line and change DAFC and DATC" "#"
 
