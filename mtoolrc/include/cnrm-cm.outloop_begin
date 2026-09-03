@@ -26,7 +26,9 @@ while [ $RUNDATE -lt $JENDDATE -a $CRASHED -eq 0 ] ; do
   MONTHP2=$( date -d "${YEAR}${MONTH}01 + 2month" '+%m' )
   YEARP2=$(  date -d "${YEAR}${MONTH}01 + 2month" '+%Y' )
   NDAY=$(( ($(date -d "$NEXTRUNDATE" +%s) - $(date -d "$RUNDATE" +%s)) / 86400 ))
+  NHOUR=$(( ($(date -d "$NEXTRUNDATE" +%s) - $(date -d "$RUNDATE" +%s)) / 3600 ))
   if [ $LEAP -eq 0 ] ; then
     NLEAP=$(nb_leap $RUNDATE $NEXTRUNDATE )
     NDAY=$(( NDAY - NLEAP ))
+    NHOUR=$(( NHOUR - NLEAP*24 ))
   fi

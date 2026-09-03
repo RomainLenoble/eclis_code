@@ -416,17 +416,22 @@ DRSUM=0
      # to find the number of digit to be replaced -> fct could be moved to run_function
      comp=$1
      resoutname=$2
+     if [ ! "${resoutname/_NNNN_/}" == "${resoutname}" ]; then
+          tstamp="_NNNN_"
+     elif [ ! "${resoutname/_HHHH_/}" == "${resoutname}" ]; then
+          tstamp="_HHHH_"
+     fi
      resoutnametest=$resoutname
      if [ ! "${resoutname/NUMPROC/}" == "${resoutname}" ]  ; then
-       # Complex case, when both NNNN and NUMPROC are present in the restart file name
+       # Complex case, when both NNNN or HHHH and NUMPROC are present in the restart file name
        # First test if any restart exists
-       ls $(SUBM $resoutnametest _NUMPROC '_[0-9]*' _NNNN_ '[0-9]*') > /dev/null || { echo "There is no restart file named as expected, check ECliS key "$comp"RESOUT" ; exit 1; }
-       f0=$(ls $(SUBM $resoutnametest _NUMPROC '_[0-9]*' _NNNN_ '[0-9]*') |head -1)
+       ls $(SUBM $resoutnametest _NUMPROC '_[0-9]*' $tstamp '[0-9]*') > /dev/null || { echo "There is no restart file named as expected, check ECliS key "$comp"RESOUT" ; exit 1; }
+       f0=$(ls $(SUBM $resoutnametest _NUMPROC '_[0-9]*' $tstamp '[0-9]*') |head -1)
        eval regexp=\$${comp}_PROCN_REGEXP
        resoutnametest=$(restart_name $resoutname NUMPROC $f0 $regexp)
      fi
-     NB_CHAR_WITHOUT_ECH=$(echo ${resoutnametest/_NNNN_/} | wc -m )
-     NB_CHAR_REAL=$(ls ${resoutnametest/_NNNN_/*[0-9]} |tail -1 | wc -m )
+     NB_CHAR_WITHOUT_ECH=$(echo ${resoutnametest/$tstamp/} | wc -m )
+     NB_CHAR_REAL=$(ls ${resoutnametest/$tstamp/*[0-9]} |tail -1 | wc -m )
      NB_DIGIT_RESTART=$(( $NB_CHAR_REAL - $NB_CHAR_WITHOUT_ECH ))
      echo "%0${NB_DIGIT_RESTART}d"
   }
@@ -451,6 +456,10 @@ DRSUM=0
           IECH_FORMAT=$( find_IECH_FORMAT $comp $resoutname )
           resoutname=$( SUBS ${resoutname}  _NNNN_ $(printf "${IECH_FORMAT}" $nstep) )
           # store IECH_FORMAT in a variable name related to the component IECH_FORMAT_$comp  for further use un components related plugins
+          eval "IECH_FORMAT_"$comp="$IECH_FORMAT"
+        elif [ ! "${resoutname/_HHHH_/}" == "${resoutname}" ]; then
+          IECH_FORMAT=$( find_IECH_FORMAT $comp $resoutname )
+          resoutname=$( SUBS ${resoutname}  _HHHH_ $(printf "${IECH_FORMAT}" $NHOUR) )
           eval "IECH_FORMAT_"$comp="$IECH_FORMAT"
         fi
         eval res=\$${comp}RES
