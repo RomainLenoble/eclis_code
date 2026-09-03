@@ -26,7 +26,8 @@ if [ $LATM -eq 1 -a $LCPL -eq 0 ] ; then
    [ -z $FORSST ] && echo "In forced mode, must provide SST forcing filenames pattern using FORSST" && exit 1 
    [ -z $YEAR_SST ] && echo "In forced mode, must provide SST evolution scenario using YEAR_SST" && exit 1 
 fi
-[ -z $FORSST ] && echo "When using sst_forcing plugin, must provide SST forcing filenames pattern (in FORSST)" && exit 1 
+[ -z $FORSST ] && echo "When using sst_forcing plugin, must provide SST forcing filenames pattern (in FORSST)" && exit 1
+LAROME_ECLIS=${LAROME_ECLIS:-0}
 
 [ PLUGIN_INSTALL ]
 cat <<EOF >> $RELEXP/$EXPID.conf
@@ -34,6 +35,7 @@ cat <<EOF >> $RELEXP/$EXPID.conf
 # Variables used by plugin sst_forcing_plugin
 FORSST=$FORSST
 YEAR_SST=$YEAR_SST
+LAROME_ECLIS=$LAROME_ECLIS
 EOF
 [ -z $FORSST ] && echo "dans plugin SST FORSST should be set"
 
@@ -50,7 +52,8 @@ EOF
 #MTOOL include files=cnrm-cm.outloop_begin
     RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$PREVYEAR" "$PREVMONTH" "${YEAR_SST}" "ftfor"
 # specific treatement due to UPDCLISFX specificities not in UPDCLISFXARO
-if [ -n "$UPDCLISFXARO" ]; then
+# LAROME_ECLIS gives the same narrow (3-month) fetch window as UPDCLISFXARO,
+if [ -n "$UPDCLISFXARO" ] || [ ${LAROME_ECLIS:-0} -eq 1 ]; then
     RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$YEAR" "$MONTH" "${YEAR_SST}" "ftfor"
     RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$YEARP1" "$MONTHP1" "${YEAR_SST}" "ftfor"
     RECUPFORCING "$FORSST" "${FORCING_DIR}/SST/" "$YEARP2" "$MONTHP2" "${YEAR_SST}" "ftfor"
