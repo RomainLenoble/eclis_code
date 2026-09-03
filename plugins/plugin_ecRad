@@ -11,4 +11,5 @@ echo "DATA_ECRAD=$val" >> $RELEXP/$EXPID.conf
 
 [ PLUGIN_COMPUTE_BEFORE ]
 
-[ -d ${DATA_ECRAD} ] && cp ${DATA_ECRAD}/* .
+
+[ -d ${DATA_ECRAD} ] && ln -s ${DATA_ECRAD}/* .
