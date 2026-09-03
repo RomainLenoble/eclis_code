@@ -2,7 +2,43 @@
 [ PLUGIN_PREINSTALL ]
     # Consistency checks
     [ $IOSEXE ] && [ ! -x "$IOSEXE" ] && echo "IOSEXE ($IOSEXE) must be set and executable" && exit 1
-    
+
+    # Generate gfl_fields.xml from the NAMGFL block of the namelist (one field
+    # per GFL tracer, e.g. YAERO_NL/YLIMA_NL/YCHEM_NL), instead of relying on
+    # the historic, hand-maintained aero_fields.xml. Opt-in via GFL_XML_GEN=1.
+    GFL_XML_GEN=${GFL_XML_GEN:-0}
+    if [ ${GFL_XML_GEN} -eq 1 ] ; then
+        GFL_XML_SCRIPT=${GFL_XML_SCRIPT:-$TOOL/gen_gfl_fields.py}
+        GFL_XML_NAMELIST=${GFL_XML_NAMELIST:-$ATMNAMREF}
+        # Default GFL_XML_OUT to whichever OTHER_FILES entry is a gfl_fields.xml,
+        # so the file we (re)generate naturally lands where the caller already
+        # expects it (and thus gets copied into RELDIR) ; fall back to a plain
+        # ./gfl_fields.xml when OTHER_FILES carries none.
+        if [ -z "$GFL_XML_OUT" ] ; then
+            for f in $OTHER_FILES ; do
+                [[ "$f" == *gfl_fields.xml ]] && GFL_XML_OUT="$f" && break
+            done
+        fi
+        GFL_XML_OUT=${GFL_XML_OUT:-./gfl_fields.xml}
+        GFL_XML_FAMILIES=${GFL_XML_FAMILIES:-AERO,LIMA,CHEM}
+        if [ -z "$GFL_XML_NAMELIST" ] ; then
+            # No namelist available (e.g. a relaunch/reinstall where ATMNAMREF
+            # isn't passed again) : reuse whatever gfl_fields.xml was already
+            # installed for this experiment instead of failing outright.
+            installed_gfl="$RELDIR/$(basename $GFL_XML_OUT)"
+            if [ -f "$installed_gfl" ] ; then
+                echo " ****** GFL_XML_GEN=1 but no ATMNAMREF (or GFL_XML_NAMELIST) is set : reusing already-installed $installed_gfl"
+            else
+                echo "GFL_XML_GEN=1 requires ATMNAMREF (or GFL_XML_NAMELIST) to be set" && exit 1
+            fi
+        else
+            mkdir -p $(dirname $GFL_XML_OUT)
+            echo " ****** Generating $GFL_XML_OUT from NAMGFL in $GFL_XML_NAMELIST"
+            python $GFL_XML_SCRIPT --namelist $GFL_XML_NAMELIST --output $GFL_XML_OUT --families $GFL_XML_FAMILIES || \
+                { echo "gen_gfl_fields.py has produced an error" ; exit 1 ; }
+        fi
+    fi
+
     # Definitions
     NPROC_IOS=${NPROC_IOS:-1}
     NPROCS=$(( ${NPROCS:-0} + NPROC_IOS ))
