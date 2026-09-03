@@ -22,7 +22,9 @@
     fi
     [ -z $ATMREST ] && echo "ATMREST variable must be set to an atmospheric restart filename" && exit 1
     [ ! -x ${DATRES:-none} ] && echo "DATRES must provide an executable binary for updating date in Arpege restart" && exit 1
-    ATMNAM=${ATMNAM:-fort.4}    
+    LSKIP_DATE_MUTATION=${LSKIP_DATE_MUTATION:-0}
+    LAROME_ECLIS=${LAROME_ECLIS:-0}
+    ATMNAM=${ATMNAM:-fort.4}
     UPDNAMARP=${UPDNAMARP:-${TOOL}/update_namarp.sh}    
     [ "$UPDNAMARP" ] && [ ! -x "$UPDNAMARP" ] && echo "UPDNAMARP script $UPDNAMARP must be executable" && exit 1
     # Pattern for output restart files names ; _DDDD_ is a pattern for the date (either YYYYMMDD or day number)
@@ -126,6 +128,8 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	DATRES=$DATRES
 	ATMNAM=$ATMNAM
 	UPDNAMARP=$UPDNAMARP
+	LSKIP_DATE_MUTATION=$LSKIP_DATE_MUTATION
+	LAROME_ECLIS=$LAROME_ECLIS
 	ATMRESGEN=$ATMRESGEN
 	YEAR_BCD=${YEAR_BCD:-no}
 	YEAR_GHG=${YEAR_GHG:-no}
@@ -143,6 +147,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	LTHROW_RESTARTS=${LTHROW_RESTARTS:-0}
         LIST_FORUPDARP="${LIST_FORUPDARP}"
         NPROC_ARP=$NPROC_ARP
+        NTHREADS_ARP=$NTHREADS_ARP
 	EOF
 
 for elt in ${LIST_FORUPDARP} ; do # for the others, we do not know at this stage how they are defined 
@@ -174,10 +179,14 @@ done
     # Only for the first launch. Done on $RESTART
     Restart=${RESTART}/ATM/$( SUBS $ATMRESGEN _DDDD_ ${RESDATE})
     if [ $RESDATE -eq $INIDATE ] ; then
-      ln -s $Restart restart_atm_tmp #make a link, to avoid a too long string for fa read
-      ${DATRES} $RESYEAR $RESMONTH $RESDAY $RESHOUR restart_atm_tmp > stdo_datres.lst 2>&1 \
-      || { echo ERROR ; cat stdo_datres.lst ; $LS -l ; ERROR;  }
-      rm -f restart_atm_tmp
+      if [ ${LSKIP_DATE_MUTATION:-0} -eq 1 ] ; then
+        echo "LSKIP_DATE_MUTATION=1 : skipping DATRES date mutation on $Restart"
+      else
+        ln -s $Restart restart_atm_tmp #make a link, to avoid a too long string for fa read
+        ${DATRES} $RESYEAR $RESMONTH $RESDAY $RESHOUR restart_atm_tmp > stdo_datres.lst 2>&1 \
+        || { echo ERROR ; cat stdo_datres.lst ; $LS -l ; ERROR;  }
+        rm -f restart_atm_tmp
+      fi
     fi
 
 
@@ -206,7 +215,7 @@ done
        done
    }
 
-    PATT="${FORCING_DIR}/BCOND/"$(FILE_PATT $BCOND) && cp $( FORCING "${PATT}" $YEAR $MONTH $YEAR_BCD ) Const.Clim
+    PATT="${FORCING_DIR}/BCOND/"$(FILE_PATT $BCOND) && ln -s $( FORCING "${PATT}" $YEAR $MONTH $YEAR_BCD ) Const.Clim
 #MTOOL include files=cnrm-cm.inloop_begin
     link_aerosols_ozone $INYEAR $INMONTH
     $UPDCLIARP > stdo_updcliarp.${INYEAR}${INMONTH}.lst 2>&1 || \
@@ -221,7 +230,11 @@ done
     # link executable
     ln -sf ${ATMEXE} arpege
     
-    echo " ./arpege $NPROC_ARP" >> $RUNDIR/list_exec.txt
+    if [ ${LAROME_ECLIS:-0} -eq 1 ] ; then
+      echo " ./arpege $NPROC_ARP $NTHREADS_ARP" >> $RUNDIR/list_exec.txt
+    else
+      echo " ./arpege $NPROC_ARP" >> $RUNDIR/list_exec.txt
+    fi
 
 
 [ PLUGIN_COMPUTE_AFTER_LATE ]

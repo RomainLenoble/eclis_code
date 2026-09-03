@@ -38,6 +38,7 @@
     LSMOUTTAR=${LSMOUTTAR:-1} # Should we tar together the set of Surfex outputs for one month ? (in a file named LSMPOST...)
     [ $UPDNAMLSM ] && [ ! -x $UPDNAMLSM ] && echo "UPDNAMLSM script $UPDNAMLSM must be executable" && exit 1
     [ $DATLSMRES ] && [ ! -x ${DATLSMRES} ] && echo "DATLSMRES must provide an executable binary for updating date in Surfex restart"&& exit 1
+    LSKIP_DATE_MUTATION=${LSKIP_DATE_MUTATION:-0}
     [ "$UPDCLILSM" ] && [ ! -x $UPDCLILSM ] && \
 	    echo "UPDCLILSM variable ($UPDCLILSM) must be set to a valid executable for updating forcings" && exit 1
     if [ $LATM -eq 0 ] ; then
@@ -106,6 +107,7 @@ cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 	UPDCLILSM=$UPDCLILSM
         LIST_FORUPDLSM="${LIST_FORUPDLSM}"
 	DATLSMRES=$DATLSMRES
+	LSKIP_DATE_MUTATION=$LSKIP_DATE_MUTATION
 	LSMOUTARCH='${LSMOUTARCH}'
 	LSMOUTPATT="${LSMOUTPATT}"
         LSMOUTFAPATT=${LSMOUTFAPATT:-SFX+IECH.fa} # specific case when surfex output are delt with in ARPEGE
@@ -138,13 +140,17 @@ done
   if [ $RESDATE -eq $INIDATE -a -n "$DATLSMRES" ] ; then
      Restart=${RESTART}/LSM/$( SUBS $LSMRESGEN _DDDD_ ${RESDATE})
      Restart=${Restart/.gz/}
-     ln -s $Restart restart_sfx_tmp #make a link, to avoid a too long string for fa read 
-     ${DATLSMRES} $RESYEAR $RESMONTH $RESDAY $RESHOUR restart_sfx_tmp > stdo_datres_sfx.lst 2>&1
-     if [ $? -ne 0 ] ; then
-        echo ERROR ; cat stdo_datres_sfx.lst ; $LS -l ; ERROR
+     if [ ${LSKIP_DATE_MUTATION:-0} -eq 1 ] ; then
+        echo "LSKIP_DATE_MUTATION=1 : skipping DATLSMRES date mutation on $Restart"
+     else
+        ln -s $Restart restart_sfx_tmp #make a link, to avoid a too long string for fa read
+        ${DATLSMRES} $RESYEAR $RESMONTH $RESDAY $RESHOUR restart_sfx_tmp > stdo_datres_sfx.lst 2>&1
+        if [ $? -ne 0 ] ; then
+           echo ERROR ; cat stdo_datres_sfx.lst ; $LS -l ; ERROR
+        fi
+        rm -f restart_sfx_tmp
+        cp stdo_datres_sfx.lst $RELDIR/last_stdo_datres_sfx.lst
      fi
-     rm -f restart_sfx_tmp
-     cp stdo_datres_sfx.lst $RELDIR/last_stdo_datres_sfx.lst
   fi
 
 [ PLUGIN_COMPUTE_BEFORE ]
