@@ -129,7 +129,7 @@ mpi_launch () {
 ulimit -S -s unlimited  # stack
 ulimit -S -d unlimited  # data area
 ulimit -S -m unlimited  # memory
-ulimit -S -c 2000
+# ulimit -S -c 2000
 ulimit -S -n unlimited  # memory
 ulimit -S -q unlimited  # memory
 
