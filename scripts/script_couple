@@ -421,6 +421,18 @@ DRSUM=0
   \n\n"""
   launch=2
   $LS -l
+  if [ ${LAROME_ECLIS:-0} -eq 1 ] ; then
+    # Keep the ARPEGE listing (NODE.001_01) and the namelist (fort.4) next to
+    # this run's XIOS output files, so they get archived / can be inspected
+    # together with the outputs.
+    if [ -n "${IOSJOBDIR:-}" ] && [ -d "${IOSJOBDIR}" ] ; then
+      for f in NODE.001_01 fort.4 ; do
+        [ -f "$RUNDIR/$f" ] && cp -p "$RUNDIR/$f" "${IOSJOBDIR}/"
+      done
+    else
+      echo "LAROME_ECLIS: IOSJOBDIR ('${IOSJOBDIR:-}') not set or missing, cannot save NODE.001_01 / fort.4 alongside the XIOS outputs"
+    fi
+  fi
   collect $YYMMDATE
 #MTOOL include files=COMPUTE_AFTER
   cd $RUNDIR #in case the plugin made a 'cd'
