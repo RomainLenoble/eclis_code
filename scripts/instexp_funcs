@@ -249,6 +249,7 @@ function create_his_file () {
     add_param $hisfile HYPERTHREADING ${HYPERTHREADING:-no} "Use two threads on each proc ?"
     add_param $hisfile MASK_PARAMETER ${MASK_PARAMETER:-128x1} "Parameter used to define MPI mask"
     add_param $hisfile NTHREADS_ARP ${NTHREADS_ARP:-1} "Number of OpenMP threads by ARPEGE MPI task"
+    add_param $hisfile LAROME_ECLIS ${LAROME_ECLIS:-0} "Use the LAROME_ECLIS hybrid MPI+OpenMP/XIOS node placement"
     add_param $hisfile NODES_IOS_EXCL ${NODES_IOS_EXCL:-0} "Number of nodes exclusively used by XIOS MPI tasks"
     add_param $hisfile NODES_IOS_SHAR ${NODES_IOS_SHAR:-0} "Number of nodes used by XIOS MPI task and by arpege"
     add_param $hisfile NPROC_IOS_EXCL ${NPROC_IOS_EXCL:-0} "Number of XIOS MPI tasks to be used in exclusive nodes (<= NPROC_IOS)"
