@@ -83,7 +83,7 @@ sed -e "s/;.*//"  -e "/^ *$/d" \
     -e "s/NSSSSS=.*/NSSSSS=$NSSSSS,/" \
     -e "s/CSTOP=.*/CSTOP=t$NSTOP,/" \
     -e "s/NFRHIS=.*AUTO.*/NFRHIS=$NFRHIS,/" \
-    -e "s/NFRSFXHIS=.*/NFRSFXHIS=$NFRSFXHIS,/" \
+    -e "s/NFRSFXHIS=.*AUTO.*/NFRSFXHIS=$NFRSFXHIS,/" \
     -e "s/NFRPOS=.*AUTO.*/NFRPOS=$NFRPOS,/" \
     -e "s/N1POS=.*AUTO.*/N1POS=$N1POS,/" \
     -e "s/NFRRAZ=.*AUTO.*/NFRRAZ=$NFRPOS,/" \
