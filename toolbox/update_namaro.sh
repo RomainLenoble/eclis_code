@@ -46,8 +46,12 @@ fi
 #    if [ "$SFXSTEPOUT" ] ; then NFRSFXHIS=$(( SFXSTEPOUT / ISTEP ))
 #    else NFRSFXHIS=$NFRPOS ; fi
 #fi
-if [ ${CSTOP:-AUTO} == AUTO ] ; then 
+if [ ${CSTOP:-AUTO} == AUTO ] ; then
     NSTOP=$(( NDAY * 86400 / ISTEP ))
+else
+    # CSTOP already holds the wanted value (format "t<nstop>"): reuse it
+    # so NFRHIS/NSTEP_ATM/$namvars stay consistent and line 84 is a no-op
+    NSTOP=${CSTOP#t}
 fi
 #
 if [ -z "$N1POS" -o "$N1POS" == AUTO ] ; then
