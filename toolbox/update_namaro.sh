@@ -49,8 +49,7 @@ fi
 if [ ${CSTOP:-AUTO} == AUTO ] ; then
     NSTOP=$(( NDAY * 86400 / ISTEP ))
 else
-    # CSTOP already holds the wanted value (format "t<nstop>"): reuse it
-    # so NFRHIS/NSTEP_ATM/$namvars stay consistent and line 84 is a no-op
+    # CSTOP already holds the wanted value
     NSTOP=${CSTOP#t}
 fi
 #
