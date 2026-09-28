@@ -24,6 +24,16 @@ if ls *.xml 1> /dev/null 2>&1; then
     mkdir $MTOOL_STEP_DEPOT/xios
     cp *.xml $MTOOL_STEP_DEPOT/xios/
 fi
+
+# also save fort.4 and EXSEG.nam into the actual xios output dir
+# (parsed from the ts_prefix attribute in arpsfx_files.xml)
+if [ -f arpsfx_files.xml ]; then
+    XIOS_OUTDIR=$(grep -o 'ts_prefix="[^"]*"' arpsfx_files.xml | head -1 | sed -e 's/ts_prefix="//' -e 's/"$//')
+    XIOS_OUTDIR=$(dirname "$XIOS_OUTDIR")
+    mkdir -p $XIOS_OUTDIR
+    cp fort.4 EXSEG.nam $XIOS_OUTDIR/
+fi
+
 ATMBIN=${ATMEXE%/*}
 rsync -av --include="*.F90" --include="*.fypp" --include="*.nam.h" --include="*/" --exclude="*" ${ATMBIN%/*}/src/local/ $MTOOL_STEP_DEPOT/local
 
@@ -34,3 +44,10 @@ cp NODE.001_01 $MTOOL_STEP_DEPOT/
 cp run_stdout $MTOOL_STEP_DEPOT/
 cp run_stderr $MTOOL_STEP_DEPOT/
 cp env.txt $MTOOL_STEP_DEPOT/
+
+# also save NODE.001_01 into the actual xios output dir
+if [ -f arpsfx_files.xml ]; then
+    XIOS_OUTDIR=$(grep -o 'ts_prefix="[^"]*"' arpsfx_files.xml | head -1 | sed -e 's/ts_prefix="//' -e 's/"$//')
+    XIOS_OUTDIR=$(dirname "$XIOS_OUTDIR")
+    cp NODE.001_01 $XIOS_OUTDIR/
+fi
