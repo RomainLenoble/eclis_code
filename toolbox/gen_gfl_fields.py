@@ -21,24 +21,32 @@ Namelist syntax handled (one entry per tracer, in a NAMGFL block) :
       YCHEM_NL(1)%CNAME='...',
     /
 
-For each requested family (YAERO_NL, YLIMA_NL, YCHEM_NL, ...), one
-<field_group id="<FAMILY>_mmr_3D_instant"> is emitted, holding one <field>
-per tracer, ordered by its namelist index. The field id is the lowercased
-CNAME (e.g. CNAME='SEASALT1_MMR' -> id="seasalt1_mmr"), so it stays directly
-traceable to the namelist. A family with no entries in the namelist is simply
-skipped (with a note on stderr) : YLIMA_NL/YCHEM_NL will be picked up
-automatically, with no script change needed, once they appear in the
-namelist.
+For each requested family (YAERO_NL, YLIMA_NL, YCHEM_NL, ...), every tracer
+found in the namelist (ordered by its namelist index, id = lowercased CNAME,
+e.g. CNAME='SEASALT1_MMR' -> id="seasalt1_mmr") is declared the same way "ta"
+is declared in atmo_fields.xml, on three grids :
+
+    <field_group id="<FAMILY>_mmr_3D_instant">       on FULL_klev (model levels)
+    <field_group id="<FAMILY>_mmr_3D_instant_plev">  on FULL_pstd (pressure levels)
+    <field_group id="<FAMILY>_mmr_3D_instant_zlev">  on FULL_zstd (height levels)
+
+The model-levels field carries id/long_name/unit and an output name of
+"<id>_m" ; the pressure- and height-levels fields are field_ref's to it
+(id="<id>_p"/"<id>_z", output name "<id>"), so XIOS does the vertical
+interpolation. A family with no entries in the namelist is simply skipped
+(with a note on stderr) : YLIMA_NL/YCHEM_NL will be picked up automatically,
+with no script change needed, once they appear in the namelist.
 
 Fields are declared in kg kg-1 (mass mixing ratio), except LIMA tracers which
 are number concentrations and are declared in kg-1.
 
 For the AERO family only, an extra 2D field_group
-<field_group id="AERO_od_2D_instant"> is emitted alongside the 3D mmr one,
+<field_group id="AERO_od_2D_instant"> is emitted alongside the 3D mmr ones,
 with one column-integrated optical-depth <field> per AERO tracer and per
 wavelength listed in OD_WAVELENGTHS_NM (default: 550 nm only), e.g.
-id="<cname>_od550", unit "1". Edit OD_WAVELENGTHS_NM in the script to emit
-extra wavelengths.
+id="<cname>_od550", unit "1". This diagnostic stays a single 2D group (no
+plev/zlev variants). Edit OD_WAVELENGTHS_NM in the script to emit extra
+wavelengths.
 
 Usage:
     gen_gfl_fields.py --namelist nam_atm_cy49_cas.nml --output gfl_fields.xml
@@ -71,6 +79,15 @@ FAMILY_UNITS = {
 OD_FAMILIES = ["AERO"]
 OD_WAVELENGTHS_NM = [550]
 OD_UNIT = "1"
+
+# The two extra vertical-level variants emitted for every family's tracers,
+# alongside the base model-levels group: (id_suffix, grid_ref, field_id_suffix,
+# label). Each variant field is a field_ref to the model-levels field ; XIOS
+# handles the vertical interpolation.
+LEVEL_VARIANTS = [
+    ("_plev", "FULL_pstd", "p", "pressure levels"),
+    ("_zlev", "FULL_zstd", "z", "height levels"),
+]
 
 # Matches e.g.  YAERO_NL(3)%CNAME = 'SEASALT3_MMR'
 CNAME_RE = re.compile(
@@ -150,11 +167,17 @@ def build_xml(families, requested, source_namelists):
     lines.append("     DO NOT EDIT BY HAND : re-run gen_gfl_fields.py against the namelist instead,")
     lines.append("     it will be regenerated identically from the same namelist.")
     lines.append("")
-    lines.append("     One <field_group> per GFL family, one <field> per tracer (id = lowercased CNAME).")
+    lines.append('     Each tracer is declared the same way as "ta" in atmo_fields.xml :')
+    lines.append("       - on model levels    (grid FULL_klev), id = lowercased CNAME, output name = <id>_m")
+    lines.append("       - on pressure levels (grid FULL_pstd), id = <id>_p, field_ref = <id>, output name = <id>")
+    lines.append("       - on height levels   (grid FULL_zstd), id = <id>_z, field_ref = <id>, output name = <id>")
+    lines.append('')
     lines.append("     Enable what you need from the caller (e.g. arpsfx_files.xml) with, for instance :")
     for family in requested:
         if family in families:
-            lines.append('       <field_group group_ref="%s_mmr_3D_instant" enabled="false" />' % family)
+            lines.append('       <field_group group_ref="%s_mmr_3D_instant"      enabled="false" />' % family)
+            lines.append('       <field_group group_ref="%s_mmr_3D_instant_plev" enabled="false" />' % family)
+            lines.append('       <field_group group_ref="%s_mmr_3D_instant_zlev" enabled="false" />' % family)
             if family in OD_FAMILIES:
                 lines.append('       <field_group group_ref="%s_od_2D_instant" enabled="false" />' % family)
         else:
@@ -163,6 +186,8 @@ def build_xml(families, requested, source_namelists):
     lines.append("<field_definition>")
     lines.append('')
     lines.append('  <field_group prec="8" detect_missing_value="true" default_value="1.e+20" >')
+    lines.append('')
+    lines.append('    <field_group operation="instant" freq_op="1ts" >')
 
     for family in requested:
         tracers = families.get(family)
@@ -174,38 +199,56 @@ def build_xml(families, requested, source_namelists):
                 file=sys.stderr,
             )
             continue
-        lines.append('')
-        lines.append('    <!-- GFL family: %s (%d tracer(s)) -->' % (family, len(tracers)))
-        lines.append('    <field_group id="%s_mmr_3D_instant" grid_ref="FULL_klev" operation="instant" freq_op="1ts" >' % family)
+
         unit = FAMILY_UNITS.get(family, DEFAULT_UNIT)
+
+        lines.append('')
+        lines.append('      <!-- GFL family: %s (%d tracer(s)) : model levels -->' % (family, len(tracers)))
+        lines.append('      <field_group id="%s_mmr_3D_instant" grid_ref="FULL_klev" >' % family)
         for idx in sorted(tracers):
             cname = tracers[idx]
+            fid = field_id(cname)
             lines.append(
-                '      <field id=%s long_name=%s unit=%s />'
-                % (quoteattr(field_id(cname)), quoteattr(field_long_name(cname)), quoteattr(unit))
+                '        <field id=%s name=%s long_name=%s unit=%s />'
+                % (quoteattr(fid), quoteattr(fid + "_m"), quoteattr(field_long_name(cname)), quoteattr(unit))
             )
-        lines.append('    </field_group>')
+        lines.append('      </field_group>')
+
+        for suffix, grid_ref, id_suffix, label in LEVEL_VARIANTS:
+            lines.append('')
+            lines.append('      <!-- GFL family: %s (%d tracer(s)) : %s -->' % (family, len(tracers), label))
+            lines.append('      <field_group id="%s_mmr_3D_instant%s" grid_ref="%s" >' % (family, suffix, grid_ref))
+            for idx in sorted(tracers):
+                cname = tracers[idx]
+                fid = field_id(cname)
+                lines.append(
+                    '        <field id=%s field_ref=%s name=%s />'
+                    % (quoteattr("%s_%s" % (fid, id_suffix)), quoteattr(fid), quoteattr(fid))
+                )
+            lines.append('      </field_group>')
 
         if family in OD_FAMILIES:
             lines.append('')
             lines.append(
-                '    <!-- GFL family: %s, optical depth diagnostics at %s nm (%d tracer(s)) -->'
+                '      <!-- GFL family: %s, optical depth diagnostics at %s nm (%d tracer(s)) -->'
                 % (family, ", ".join(str(w) for w in OD_WAVELENGTHS_NM), len(tracers))
             )
-            lines.append('    <field_group id="%s_od_2D_instant" grid_ref="FULL_grid" operation="instant" freq_op="1ts" >' % family)
+            lines.append('      <field_group id="%s_od_2D_instant" grid_ref="FULL_grid" operation="instant" freq_op="1ts" >' % family)
             for idx in sorted(tracers):
                 cname = tracers[idx]
                 for wavelength in OD_WAVELENGTHS_NM:
                     lines.append(
-                        '      <field id=%s long_name=%s unit=%s />'
+                        '        <field id=%s long_name=%s unit=%s />'
                         % (
                             quoteattr(field_od_id(cname, wavelength)),
                             quoteattr(field_od_long_name(cname, wavelength)),
                             quoteattr(OD_UNIT),
                         )
                     )
-            lines.append('    </field_group>')
+            lines.append('      </field_group>')
 
+    lines.append('')
+    lines.append('    </field_group>')
     lines.append('')
     lines.append('  </field_group>')
     lines.append('')
