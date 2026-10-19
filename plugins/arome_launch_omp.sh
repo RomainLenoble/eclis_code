@@ -25,13 +25,13 @@ if ls *.xml 1> /dev/null 2>&1; then
     cp *.xml $MTOOL_STEP_DEPOT/xios/
 fi
 
-# also save fort.4 and EXSEG.nam into the actual xios output dir
+# also save fort.4 and EXSEG1.nam into the actual xios output dir
 # (parsed from the ts_prefix attribute in arpsfx_files.xml)
 if [ -f arpsfx_files.xml ]; then
     XIOS_OUTDIR=$(grep -o 'ts_prefix="[^"]*"' arpsfx_files.xml | head -1 | sed -e 's/ts_prefix="//' -e 's/"$//')
     XIOS_OUTDIR=$(dirname "$XIOS_OUTDIR")
     mkdir -p $XIOS_OUTDIR
-    cp fort.4 EXSEG.nam $XIOS_OUTDIR/
+    cp fort.4 EXSEG1.nam $XIOS_OUTDIR/
 fi
 
 ATMBIN=${ATMEXE%/*}
