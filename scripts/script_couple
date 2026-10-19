@@ -154,7 +154,8 @@ mkdir -p $RESTART ;
 ( 
 for comp in ${LIST_RESTART} ; do
     # check if this restart is known at install stage for the start date
-    if [ $RESDATE -ne $INIDATE ] || echo "${LIST_RESTART_INST}" |grep -qw  $comp ; then
+    # (with -nrst, the initial restarts are not archived: do not look for them on the archive)
+    if [ $RESDATE -ne $INIDATE ] || { [ $do_install_restarts -eq 1 ] && echo "${LIST_RESTART_INST}" |grep -qw  $comp ; } ; then
       eval resarch=\$${comp}RESARCH resgen=\$${comp}RESGEN nproc=\${NPROC_${comp}}
       set -x
       RECUPRESTART "${ARCHIVE}:${resarch}/$( SUBS ${resgen} _DDDD_ ${RESDATE} )" "${RESTART}/$comp" "$( SUBS ${resgen} _DDDD_ ${RESDATE} )" "$FTEXP/ftres" "_NUMPROC" "$nproc"
