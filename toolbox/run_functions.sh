@@ -39,6 +39,8 @@
 #
   PUTFOREIGN () {
    (set +vx 
+   # install with -noarch : no transfer to the archive
+   [ "${install_no_archive:-0}" -eq 1 ] && return 0
 # ===== PUTFOREIGN basename source_dir altsource_dir target_dir command_file [new_basename]
    file_local_basename=$1
    file_local_path=${2}
@@ -340,6 +342,17 @@
    (set +vx 
 # =====
    ftget_files=$1
+
+   # install with -noarch : do not start the transfer.
+   if [ "${install_no_archive:-0}" -eq 1 ] ; then
+      if [ -s "${ftget_files}" ] ; then
+         echo "ERROR: -noarch is set but some files are not on the cluster (archive $ARCHIVE):"
+         sort -u ${ftget_files} | sed 's/^/        /'
+         echo "       Remove -noarch, or give a path available on the cluster for these files."
+         return 1
+      fi
+      return 0
+   fi
 
    export PYTHONPATH=${PYTHONPATH}:${ECLIS}
    export ECLIS_DEFAULT_SENDER="${USER}@meteo.fr"

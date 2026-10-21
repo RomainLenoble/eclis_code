@@ -366,8 +366,12 @@ write_postpro_conf_file
 #
 [ -f $plugins_dir/INSTALL ] && . $plugins_dir/INSTALL
 #
-echo " ****** Copy files on archive $ARCHIVE (USER:$ARCHIVE_USER, and renamed with $EXPID and $INIDATE)"
-EFPUT_async "${putfiles}" "$ARCHIVE" "$ARCHIVE_USER" "False"
+if [ ${install_no_archive:-0} -eq 1 ] ; then
+    echo " ****** -noarch : no transfer to the archive"
+else
+    echo " ****** Copy files on archive $ARCHIVE (USER:$ARCHIVE_USER, and renamed with $EXPID and $INIDATE)"
+    EFPUT_async "${putfiles}" "$ARCHIVE" "$ARCHIVE_USER" "False"
+fi
 
 instexp_epilog $*
 #return $ret

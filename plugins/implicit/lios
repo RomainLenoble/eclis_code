@@ -65,11 +65,13 @@
     [ -n "$IOXOUTARCH" ] && "IOXOUTARCH is not an ECliS key anymore, please use IOSOUTARCH instead" 
     IOSOUTARCH="${IOSOUTARCH:-$EXPARCHDIR/iox/output}"
 
+    if [ ${install_no_archive:-0} -eq 0 ] ; then
     echo " ****** Cleaning output files on $ARCHIVE (IOSOUTARCH directory)"
     python $TOOL/ftp_mkdir.py ${ARCHIVE} $IOSOUTARCH || ( echo "Cleaning $IOSOUTARCH on $ARCHIVE has produced an error" && exit 1 )
     echo -e "prompt\ncd ${IOSOUTARCH}\nmdel *\ncd ..\nrmdir $IOSOUTARCH" | \
     ftp ${ARCHIVE} |\
 	        grep -E -v -i "(trying|Interactive|No such file)" || echo ""
+    fi
 
     [ -n "$IOXDIR" ] && "IOXDIR is not an ECliS key anymore, please use IOSDIR instead" 
     IOSDIR=${IOSDIR:-$WORKDIR/eclis/${GROUP%/}/$EXPID/outputs}

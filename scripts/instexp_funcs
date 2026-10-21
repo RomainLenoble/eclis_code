@@ -53,6 +53,10 @@ defscript=$1 # value used for run script if none provided by the user
 param_file=$0
 [[ $0 != /* ]] && param_file=$(pwd)/$param_file
 [[ "$*" == *no_restarts* || "$*" == *-nrst* ]] && do_install_restarts=0
+# -noarch : install without any contact with the archive (everything must already be on the cluster).
+# Nothing is archived, hence no restart archiving either. 
+install_no_archive=0
+[[ "$*" == *-noarch* ]] && install_no_archive=1 && do_install_restarts=0
 # Setting up CM general environment
 . $ECLIS_MTOOL/include/cnrm-cm.ftget.${MTOOL_HOST}fe
 ARCHIVE=${ARCHIVE_FOR_TESTING:-$ARCHIVE}
