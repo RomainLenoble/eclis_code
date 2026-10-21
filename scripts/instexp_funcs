@@ -483,12 +483,15 @@ echo $err
       [ "$suffix" != "$suffixgen" ] &&  [ "$suffixgen" == "gz" -o "$suffixgen" == "tar" ] && \
          [ "$suffix" != "gz" -a  "$suffix" != "tar" ] && restgen=${restgen%.*}
       # with -nrst, link instead of copy when the restart is not modified in place by the job
+      # (a gz RESGEN with an uncompressed source gives an uncompressed local name, which can be linked)
       local action=cp
-      if [ ${do_install_restarts:-1} -eq 0 ] && [ "$suffixgen" != "gz" ] && [ "$suffixgen" != "tar" ] ; then
+      local localsuffix="${restgen##*.}"
+      if [ ${do_install_restarts:-1} -eq 0 ] && [ "$localsuffix" != "gz" ] && [ "$localsuffix" != "tar" ] ; then
         case $comp in
           ATM) [ ${LSKIP_DATE_MUTATION:-0} -eq 1 ] && action="ln -sf" ;;
           LSM) { [ ${LSKIP_DATE_MUTATION:-0} -eq 1 ] || [ -z "$DATLSMRES" ] ; } && action="ln -sf" ;;
           SFX) [ -z "$DATSFXRESARO" ] && action="ln -sf" ;;
+          LSMPGD) action="ln -sf" ;; # only read: updclisfx works on the run directory copy
         esac
       fi
       RECUPRESTART "$restname" "$RESTART/$comp" "$restgen" "getrest" "_NUMPROC" "1" 4 "$action"
@@ -563,7 +566,8 @@ echo $err
           manage_tar_restart "$restnamegen" "$restname" "$patt" "$rebuild" "$RESTART/$comp"
       elif [ "$suffixgen" == "gz" ] ; then
         # only make a zip if the original file is not zipped and restnamegen is a .gz
-        if [ ! "${restname##*.}" == "gz" ] ; then
+        # (with -nrst nothing is archived: keep the uncompressed file, the job only gunzips if it is missing)
+        if [ ! "${restname##*.}" == "gz" ] && [ ${do_install_restarts:-1} -eq 1 ] ; then
            restlocname=$(SUBM $restnamegen _DDDD_ ${INIDATE} .gz '')
            gzip $RESTART/$comp/$restlocname
         fi
