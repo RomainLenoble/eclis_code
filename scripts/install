@@ -302,7 +302,9 @@ LIST_RESTART+=${LIST_RESTART_INST}
 #echo LIST_RESTART_INST=${LIST_RESTART_INST}
 
 [ -z "$LIST_RESTART_INST" ]  && do_install_restarts=0
-if [ ${do_install_restarts} -eq 1 ] ; then
+# with -nrst the initial restarts are still retrieved and renamed locally in $RESTART (as expected by the job),
+# but they are not archived (and the job will not look for them on the archive)
+if [ -n "$LIST_RESTART_INST" ] ; then
     echo -e " ****** Creating restart directories needed on "
     echo -e " ****** \t$RESTART"
 #
@@ -313,8 +315,14 @@ if [ ${do_install_restarts} -eq 1 ] ; then
     echo " ****** Retrieving restarts "
 
 # list restart to retrieve
+# components are independent: retrieve them in parallel
+    restpids=""
     for comp in ${LIST_RESTART_INST} ; do
-       install_restart $comp
+       install_restart $comp &
+       restpids="$restpids $!"
+    done
+    for pid in $restpids ; do
+       wait $pid || exit 1
     done
 #
 #
@@ -324,7 +332,7 @@ if [ ${do_install_restarts} -eq 1 ] ; then
     [ $? -ne 0 ] && exit 1
 
 #
-    echo " ****** Preparing the copy of restarts to $ARCHIVE (renamed with $EXPID and $INIDATE) "
+    [ ${do_install_restarts} -eq 1 ] && echo " ****** Preparing the copy of restarts to $ARCHIVE (renamed with $EXPID and $INIDATE) "
 #
 # restart processing and archiving
     for comp in ${LIST_RESTART_INST} ; do

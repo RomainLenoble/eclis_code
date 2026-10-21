@@ -200,6 +200,7 @@
    substring=${5:-"_NUMPROC"}
    nmax=${6:-"1"}
    ndigit=${7:-4}
+   action=${8:-cp}
    if [[ ! -z "$RNAME" ]] ; then
        RFILENAME=${RNAME#*"?"}
        mkdir -p ${RFTDIR}
@@ -207,7 +208,7 @@
           RECUPTAR "${RFILENAME}" "${RFTDIR}" "${file_get}" "${substring}" "${nmax}" "$RESTART_MODEL_NAME" "cp" "${ndigit}"
           err=$?
        else
-          RECUP "${RFILENAME}" "${RFTDIR}" "${file_get}" "$RESTART_MODEL_NAME" "cp"
+          RECUP "${RFILENAME}" "${RFTDIR}" "${file_get}" "$RESTART_MODEL_NAME" "${action}"
           err=$?
        fi
        return $err
