@@ -498,8 +498,8 @@ echo $err
           LSMPGD) action="ln -sf" ;; # only read: updclisfx works on the run directory copy
         esac
       fi
-      RECUPRESTART "$restname" "$RESTART/$comp" "$restgen" "getrest" "_NUMPROC" "1" 4 "$action"
-      [ $? -ne 0 ] && exit 1
+      RECUPRESTART "$restname" "$RESTART/$comp" "$restgen" "getrest" "_NUMPROC" "1" 4 "$action" || exit 1
+      return 0
     }
 
     manage_tar_restart () {

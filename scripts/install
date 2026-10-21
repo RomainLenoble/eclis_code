@@ -322,7 +322,7 @@ if [ -n "$LIST_RESTART_INST" ] ; then
        restpids="$restpids $!"
     done
     for pid in $restpids ; do
-       wait $pid || exit 1
+       wait $pid || { echo " ****** ERROR : retrieving one of the restarts failed (see messages above)" ; exit 1 ; }
     done
 #
 #
