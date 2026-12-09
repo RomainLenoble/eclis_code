@@ -1,0 +1,64 @@
+# -*- mode:shell-script -*-
+
+#################################################################################
+# Add daily SST records (SFX.SST_YYYYMMDD) to the SURFEX restart before the run,
+# for SURFEX with CINTERPOL_SST='READAY' (see IAL worktree dev-sst).
+# Calls toolbox/add_daily_sst.py (epygram) on the restart file
+# of the rundir, only at the first run segment (RESDATE == INIDATE).
+# The script aborts if the restart date differs from INIDATE or if an ERA5 file does not
+# contain the 24 hours of its day.
+#
+# In the param file, set for example:
+#   PLUGINS+=" ${eclis}/plugins/sst_restart"
+#   SST_RESTART_SCRIPT=${eclis}/toolbox/add_daily_sst.py   # required
+#   SST_RESTART_DIR=/path/to/era5_sst            # dir with era5_sst_YYYYMMDD.grib (required)
+#   SST_RESTART_NDAYS=8                          # = NSST_NDAYS of the namelist (run days + 1)
+#   SST_RESTART_PYTHON=/path/to/python3          # python with epygram (default: python3)
+#   SST_RESTART_INTERP=linear                    # nearest | linear (ERA5 -> SURFEX grid)
+#   SST_RESTART_SMOOTH_KM=15                     # Gaussian smoothing sigma in km after regridding (0 = none)
+# The window starts at INIDATE.
+#################################################################################
+
+[ PLUGIN_PREINSTALL ]
+
+[ -z "$SST_RESTART_SCRIPT" ] && echo "sst_restart: SST_RESTART_SCRIPT must be set" && exit 1
+[ -z "$SST_RESTART_DIR" ] && echo "sst_restart: SST_RESTART_DIR must be set" && exit 1
+[ -z "$SST_RESTART_NDAYS" ] && echo "sst_restart: SST_RESTART_NDAYS must be set" && exit 1
+SST_RESTART_PYTHON=${SST_RESTART_PYTHON:-python3}
+SST_RESTART_INTERP=${SST_RESTART_INTERP:-linear}
+SST_RESTART_SMOOTH_KM=${SST_RESTART_SMOOTH_KM:-0}
+
+[ PLUGIN_INSTALL ]
+
+cat <<EOF >> $RELEXP/$EXPID.conf
+
+# Variables used by plugin sst_restart
+SST_RESTART_SCRIPT=$SST_RESTART_SCRIPT
+SST_RESTART_DIR=$SST_RESTART_DIR
+SST_RESTART_NDAYS=$SST_RESTART_NDAYS
+SST_RESTART_PYTHON=$SST_RESTART_PYTHON
+SST_RESTART_INTERP=$SST_RESTART_INTERP
+SST_RESTART_SMOOTH_KM=$SST_RESTART_SMOOTH_KM
+EOF
+
+[ PLUGIN_COMPUTE_BEFORE ]
+
+if [ $RESDATE -eq $INIDATE ] ; then
+  # the restart may be a link to a shared file: work on a private copy
+  if [ -L "${LSMRESIN}" ] ; then
+    cp --remove-destination -L "${LSMRESIN}" "${LSMRESIN}"
+  fi
+  echo "sst_restart: adding ${SST_RESTART_NDAYS} daily SST records from ${INIDATE} to ${LSMRESIN}"
+  # The model environment (ifort/MPI libs, ECCODES_* of the pack) breaks the conda python
+  # (ecCodes/falfilfa4py mismatch -> segfault): run it with a clean library environment.
+  # PYTHONPATH is kept: it provides footprints/epygram dependencies.
+  env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LIBRARY_PATH -u ECCODES_SAMPLES_PATH \
+      -u ECCODES_DEFINITION_PATH -u GRIB_SAMPLES_PATH -u GRIB_DEFINITION_PATH \
+      -u PYTHONHOME -u OMP_NUM_THREADS -u KMP_AFFINITY \
+      PATH=$(dirname ${SST_RESTART_PYTHON}):/usr/bin:/bin \
+      ${SST_RESTART_PYTHON} -u ${SST_RESTART_SCRIPT} "${LSMRESIN}" --start ${INIDATE} \
+      --ndays ${SST_RESTART_NDAYS} --sst-dir ${SST_RESTART_DIR} \
+      --interp ${SST_RESTART_INTERP} --smooth-km ${SST_RESTART_SMOOTH_KM} > stdo_sst_restart.lst 2>&1 || \
+    { echo ERROR ; cat stdo_sst_restart.lst ; ERROR ; }
+  cp stdo_sst_restart.lst $RELDIR/last_stdo_sst_restart.lst
+fi
