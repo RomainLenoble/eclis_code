@@ -4,12 +4,14 @@
     NPROC_IOS_EXCL=${NPROC_IOS_EXCL:-0}
     NTHREADS_ARP=${NTHREADS_ARP:-1}
     LAROME_ECLIS=${LAROME_ECLIS:-1}
+    SAVE_PACK_SRC=${SAVE_PACK_SRC:-1}  # 0 : do not copy the pack sources (*.F90...) to the depot
 
 [ PLUGIN_INSTALL ]
    cat <<-EOF >> ${RELDIR}/${EXPID}.conf
 NODES_IOS_EXCL=${NODES_IOS_EXCL}
 NODES_IOS_SHAR=${NODES_IOS_SHAR}
 NPROC_IOS_EXCL=${NPROC_IOS_EXCL:-0}
+SAVE_PACK_SRC=${SAVE_PACK_SRC:-1}
 EOF
 
 [ PLUGIN_COMPUTE_BEFORE ]
@@ -35,7 +37,13 @@ if [ -f arpsfx_files.xml ]; then
 fi
 
 ATMBIN=${ATMEXE%/*}
+PACKDIR=${ATMBIN%/*}
+PACKDIR=${PACKDIR%/}
+# skip the rsync for packs whose folder name starts with _upon
+case "${PACKDIR##*/}" in _upon*) SAVE_PACK_SRC=0 ;; esac
+if [ "${SAVE_PACK_SRC:-1}" -eq 1 ] ; then
 rsync -av --include="*.F90" --include="*.fypp" --include="*.nam.h" --include="*/" --exclude="*" ${ATMBIN%/*}/src/local/ $MTOOL_STEP_DEPOT/local
+fi
 
 
 [ PLUGIN_COMPUTE_AFTER ]
