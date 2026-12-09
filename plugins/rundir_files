@@ -1,0 +1,31 @@
+# -*- mode:shell-script -*-
+
+#################################################################################
+# Copy (or link) a user-defined list of files into the rundir before each run.
+#
+# In the param file, set for example:
+#   RUNDIR_FILES="/path/a.nc /path/b.txt /path/c.nml"
+# Default is to copy; set RUNDIR_FILES_LINK=1 to symlink instead.
+#################################################################################
+
+[ PLUGIN_INSTALL ]
+
+RUNDIR_FILES=${RUNDIR_FILES:-}
+RUNDIR_FILES_LINK=${RUNDIR_FILES_LINK:-0}
+
+echo "RUNDIR_FILES=\"$RUNDIR_FILES\"" >> $RELEXP/$EXPID.conf
+echo "RUNDIR_FILES_LINK=$RUNDIR_FILES_LINK" >> $RELEXP/$EXPID.conf
+
+[ PLUGIN_COMPUTE_BEFORE ]
+
+for f in ${RUNDIR_FILES} ; do
+  if [ ! -e "$f" ] ; then
+    echo "rundir_files: $f not found" >&2
+    exit 1
+  fi
+  if [ "${RUNDIR_FILES_LINK}" -eq 1 ] ; then
+    ln -sf "$f" .
+  else
+    cp -p "$f" .
+  fi
+done
