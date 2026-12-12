@@ -1,0 +1,159 @@
+# -*- mode:shell-script -*-
+
+#################################################################################
+# Transfer XIOS outputs + namelists to sxmosca (rsync, slurm job on 'transfert').
+# Destination: ${XFER_DEST_ROOT}/${GROUP}/${EXPID}
+#   e.g. /cnrm/mosca/USERS/lenobler/Data/AROME/HYMEX/<EXPID>   (with GROUP=HYMEX)
+#
+# - namelists are copied in the compute step (rundir still there) ;
+# - the transfer job is submitted from the ftput step (PUT_LOOP, frontend).
+# Based on script/postpro/postpro_py/rsync_sbatch.sh
+#
+# Source: XIOS output dir of the lios plugin, i.e. ${IOSDIR}/<date> where <date> is
+# INIDATE if LIOS_FULL_INCREMENTAL=1 (files are then appended run after run, so each
+# transfer only sends the new part, thanks to the rsync delta algorithm), else RESDATE.
+#
+# Transfer design (files are ~3 GB each, 75-110 files, up to 1.5 TB per simulation):
+#  - XFER_JOBS parallel rsync streams (one file per rsync) : a single stream does not
+#    fill the link ;
+#  - no compression by default (1 core per stream, little gain on float data) ;
+#  - each file is retried (XFER_RETRIES), with --partial and ssh/rsync timeouts so a
+#    hung sxmosca connection fails instead of blocking the job until the time limit ;
+#  - the job exits 1 and lists the failed files in the log if something is left over.
+#    Re-running the job script ($FTEXP/transfer_sxmosca_<date>.sh) is safe (rsync resumes).
+#
+# In the param file, set for example (all optional except GROUP):
+#   GROUP=HYMEX
+#   XFER_SRCDIR=...               # default: see above
+#   XFER_PATTERN="*.nc"           # files to send (default *.nc)
+#   XFER_NAMELISTS="fort.4 EXSEG1.nam"   # default; sent to <dest>/namelists/<RUNDATE>/
+#   XFER_JOBS=4                   # parallel streams (= cpus of the job), default 4
+#   XFER_TIME=12:00:00            # slurm time limit of the job, default 12:00:00
+#   XFER_RETRIES=3                # attempts per file, default 3
+#   XFER_COMPRESS=0               # 1 to add rsync -z (only if files are uncompressed)
+#   XFER_WHOLE=0                  # 1 to add rsync -W (no delta: only for files never sent before)
+#   XFER_SSH_OPTS=""              # e.g. "-c aes128-gcm@openssh.com" (check it is accepted)
+#   XFER_DEST_ROOT=/cnrm/mosca/USERS/lenobler/Data/AROME   # default
+#   XFER_HOST=lenobler@sxmosca.cnrm.meteo.fr               # default
+#################################################################################
+
+[ PLUGIN_INSTALL ]
+
+XFER_DEST_ROOT=${XFER_DEST_ROOT:-/cnrm/mosca/USERS/lenobler/Data/AROME}
+XFER_HOST=${XFER_HOST:-lenobler@sxmosca.cnrm.meteo.fr}
+XFER_PATTERN=${XFER_PATTERN:-*.nc}
+XFER_SRCDIR=${XFER_SRCDIR:-}
+XFER_NAMELISTS=${XFER_NAMELISTS:-"fort.4 EXSEG1.nam"}   # taken from the rundir
+XFER_JOBS=${XFER_JOBS:-4}
+XFER_TIME=${XFER_TIME:-12:00:00}
+XFER_RETRIES=${XFER_RETRIES:-3}
+XFER_COMPRESS=${XFER_COMPRESS:-0}
+XFER_WHOLE=${XFER_WHOLE:-0}
+XFER_SSH_OPTS=${XFER_SSH_OPTS:-}
+
+cat <<-EOF >> $RELEXP/$EXPID.conf
+
+	# transfer_sxmosca
+	XFER_DEST_ROOT="$XFER_DEST_ROOT"
+	XFER_HOST="$XFER_HOST"
+	XFER_PATTERN="$XFER_PATTERN"
+	XFER_SRCDIR="$XFER_SRCDIR"
+	XFER_NAMELISTS="$XFER_NAMELISTS"
+	XFER_JOBS=$XFER_JOBS
+	XFER_TIME=$XFER_TIME
+	XFER_RETRIES=$XFER_RETRIES
+	XFER_COMPRESS=$XFER_COMPRESS
+	XFER_WHOLE=$XFER_WHOLE
+	XFER_SSH_OPTS="$XFER_SSH_OPTS"
+	EOF
+
+[ PLUGIN_COMPUTE_AFTER ]
+
+# Namelists (fort.4 = Arpege/Surfex, EXSEG1.nam = Meso-NH/LIMA): keep a copy outside the rundir
+# so the ftput step / transfer job still finds them. One subdir per run date.
+XFER_NAMDIR=${FTEXP}/namelists_${RUNDATE}
+mkdir -p ${XFER_NAMDIR}
+for f in ${XFER_NAMELISTS} ; do
+  if [ -e "$f" ] ; then cp -pL "$f" ${XFER_NAMDIR}/ ; else echo "transfer_sxmosca: $f not found" >&2 ; fi
+done
+
+[ PLUGIN_PUT_LOOP ]
+
+(
+XFER_DEST=${XFER_DEST_ROOT}/${GROUP}/${EXPID}
+XFER_IOSDATE=${RESDATE}
+[ "${LIOS_FULL_INCREMENTAL:-0}" -eq 1 ] && XFER_IOSDATE=${INIDATE}
+XFER_SRC=${XFER_SRCDIR:-${IOSDIR:-$WORKDIR/eclis/${GROUP%/}/$EXPID/outputs}/${XFER_IOSDATE}}
+XFER_NAMDIR=${FTEXP}/namelists_${RUNDATE}
+XFER_JOB=${FTEXP}/transfer_sxmosca_${RUNDATE}.sh
+
+if [ ! -d "${XFER_SRC}" ] ; then
+  echo "transfer_sxmosca: source dir ${XFER_SRC} not found, nothing submitted" >&2
+  exit 0
+fi
+
+XFER_RSYNC_OPTS="-at --partial --timeout=300"
+[ "${XFER_COMPRESS}" -eq 1 ] && XFER_RSYNC_OPTS="${XFER_RSYNC_OPTS} -z"
+[ "${XFER_WHOLE}" -eq 1 ] && XFER_RSYNC_OPTS="${XFER_RSYNC_OPTS} -W"
+
+# Part 1: variables (expanded now)
+cat > ${XFER_JOB} <<XFER_EOF
+#!/bin/bash
+#SBATCH --job-name=xfer_${EXPID}
+#SBATCH --partition=transfert
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=${XFER_JOBS}
+#SBATCH --time=${XFER_TIME}
+#SBATCH --mem=3000Mb
+#SBATCH --output=${FTEXP}/transfer_sxmosca_${RUNDATE}.log
+
+export XSRC="${XFER_SRC}" XDEST="${XFER_DEST}" XHOST="${XFER_HOST}"
+export XPATTERN="${XFER_PATTERN}" XNAMDIR="${XFER_NAMDIR}" XRUNDATE="${RUNDATE}"
+export XJOBS=${XFER_JOBS} XRETRIES=${XFER_RETRIES}
+export XRSYNC_OPTS="${XFER_RSYNC_OPTS}"
+export XSSH="ssh -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=30 -o ServerAliveCountMax=6 ${XFER_SSH_OPTS}"
+export XFAILED="${FTEXP}/transfer_sxmosca_${RUNDATE}.failed"
+XFER_EOF
+
+# Part 2: logic (quoted: nothing expanded now)
+cat >> ${XFER_JOB} <<'XFER_EOF'
+
+# rsync one file or directory ($1) to \$XDEST/\$2 with retries
+send() {
+  src=$1 ; sub=${2:-}
+  for try in $(seq 1 ${XRETRIES}) ; do
+    rsync ${XRSYNC_OPTS} -e "${XSSH}" "${src}" "${XHOST}:${XDEST}/${sub}" && return 0
+    echo "$(date '+%F %T') retry ${try}/${XRETRIES} failed for ${src}" >&2
+    sleep $(( 30 * try ))
+  done
+  echo "${src}" >> "${XFAILED}"
+  return 1
+}
+export -f send
+
+rm -f "${XFAILED}"
+echo "$(date '+%F %T') start: ${XSRC} -> ${XHOST}:${XDEST} (${XJOBS} streams)"
+
+for try in $(seq 1 ${XRETRIES}) ; do
+  ${XSSH} ${XHOST} "mkdir -p ${XDEST}/namelists/${XRUNDATE}" && break
+  echo "$(date '+%F %T') ssh mkdir failed (${try}/${XRETRIES})" >&2 ; sleep $(( 30 * try ))
+  [ ${try} -eq ${XRETRIES} ] && { echo "sxmosca unreachable, giving up" >&2 ; exit 1 ; }
+done
+
+cd "${XSRC}" || exit 1
+# shellcheck disable=SC2086
+printf '%s\n' ${XPATTERN} | xargs -r -P ${XJOBS} -n 1 bash -c 'send "$0"'
+
+send "${XNAMDIR}/" "namelists/${XRUNDATE}/"
+
+if [ -s "${XFAILED}" ] ; then
+  echo "$(date '+%F %T') FAILED files (re-run this script to resume):" >&2
+  cat "${XFAILED}" >&2
+  exit 1
+fi
+echo "$(date '+%F %T') done"
+XFER_EOF
+
+sbatch ${XFER_JOB} || echo "transfer_sxmosca: sbatch failed (files not transferred)" >&2
+)
