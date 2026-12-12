@@ -50,7 +50,9 @@ ATM_NUDLBC_GET_CDS : Optional (default 0). =1 : month-by-month mode for a multi-
                 for ALPX3: the script default is NFR25) and LBC_TOOL_DIR=$ATM_NUDLBC_INTERP_TOOL_DIR (default: dir of the script)), checks the file count and writes YYYY/MM/.lbc_ready.
                 Per job only [RESDATE,JENDDATE] is linked, numbered from 000. Tar/RECUP and SKIP_RECUP are unused.
                 ATM_NUDLBC_SST_SCRIPT/_DIR/_NDAYS/_PYTHON/_AREA N/W/S/E/_ROTATION (empty = defaults of get_era5_sst_days.py, same grid as the LBC download) : optional daily ERA5 SST download
-                (script START NDAYS DIR) for the SURFEX window of the job, used by plugin sst_restart.
+                for the SURFEX window of the job (ATM_NUDLBC_SST_DIR/YYYY/MM/era5_sst_YYYYMMDD.grib, used by plugin
+                sst_restart). The job waits for the files (download them ahead from the login node, the only node with
+                internet access), or downloads them if ATM_NUDLBC_SST_SCRIPT is set (script START NDAYS DIR).
 ATM_NUDLBC_SKIP_RECUP : Optional - for repetitive debug  : will skip getting LBC 
                 from archive machine if set to 1 (OK provided a previous trial  
                 already got them)
@@ -188,23 +190,31 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
       [ $nfound -ne $nexp ] && echo "ERROR atm_lbc_nudging: $nfound LBC files in $mdir/lbc, $nexp expected" && exit 1
       touch $mdir/.lbc_ready
     fi
-    if [ -n "$ATM_NUDLBC_SST_SCRIPT" ] ; then
+    if [ -n "$ATM_NUDLBC_SST_DIR" ] ; then
+      # daily SST (SURFEX window of this job). The CDS is only reachable from the login node: the files
+      # are downloaded ahead (toolbox/get_era5_ahead.sh) and the job waits for them (no timeout), unless
+      # ATM_NUDLBC_SST_SCRIPT is set (download from here, only if the node has internet access).
       if [ "${INYEAR}${INMONTH}" = "${RESDATE:0:6}" ] ; then sstday=$RESDATE ; else sstday=${INYEAR}${INMONTH}01 ; fi
       mkdir -p $ATM_NUDLBC_SST_DIR
-      # do not look for (download) the days already present
-      sstmiss=0
-      for ((i=0; i<ATM_NUDLBC_SST_NDAYS; i++)) ; do
-        [ -s $ATM_NUDLBC_SST_DIR/$(date -d "$sstday + $i day" '+%Y/%m')/era5_sst_$(date -d "$sstday + $i day" '+%Y%m%d').grib ] || sstmiss=$((sstmiss+1))
+      while true ; do
+        sstmiss=0
+        for ((i=0; i<ATM_NUDLBC_SST_NDAYS; i++)) ; do
+          [ -s $ATM_NUDLBC_SST_DIR/$(date -d "$sstday + $i day" '+%Y/%m')/era5_sst_$(date -d "$sstday + $i day" '+%Y%m%d').grib ] || sstmiss=$((sstmiss+1))
+        done
+        [ $sstmiss -eq 0 ] && break
+        if [ -n "$ATM_NUDLBC_SST_SCRIPT" ] ; then
+          echo "atm_lbc_nudging: $sstmiss of ${ATM_NUDLBC_SST_NDAYS} daily SST missing from $sstday in $ATM_NUDLBC_SST_DIR, fetching"
+          # CA bundle of the MF proxy (needed for TLS to the CDS); kept if already exported by the login shell
+          CABUNDLE=${REQUESTS_CA_BUNDLE:-/etc/pki/ca-trust/extracted/openssl/ca-bundle.trust.crt}
+          REQUESTS_CA_BUNDLE=$CABUNDLE SSL_CERT_FILE=${SSL_CERT_FILE:-$CABUNDLE} CURL_CA_BUNDLE=${CURL_CA_BUNDLE:-$CABUNDLE} \
+          SSL_CERT_DIR=${SSL_CERT_DIR:-/etc/pki/ca-trust/extracted/pem/} \
+          PATH=$(dirname $(command -v $ATM_NUDLBC_SST_PYTHON)):$PATH ERA5_SST_AREA=$ATM_NUDLBC_SST_AREA ERA5_SST_ROTATION=$ATM_NUDLBC_SST_ROTATION $ATM_NUDLBC_SST_PYTHON $ATM_NUDLBC_SST_SCRIPT $sstday $ATM_NUDLBC_SST_NDAYS $ATM_NUDLBC_SST_DIR || \
+            { echo "ERROR atm_lbc_nudging: daily SST download failed" ; exit 1 ; }
+        else
+          echo "atm_lbc_nudging: waiting for $sstmiss daily SST files from $sstday in $ATM_NUDLBC_SST_DIR ($(date))"
+          sleep 300
+        fi
       done
-    fi
-    if [ -n "$ATM_NUDLBC_SST_SCRIPT" ] && [ ${sstmiss:-0} -gt 0 ] ; then
-      echo "atm_lbc_nudging: $sstmiss of ${ATM_NUDLBC_SST_NDAYS} daily SST missing from $sstday in $ATM_NUDLBC_SST_DIR, fetching"
-      # CA bundle of the MF proxy (needed for TLS to the CDS); kept if already exported by the login shell
-      CABUNDLE=${REQUESTS_CA_BUNDLE:-/etc/pki/ca-trust/extracted/openssl/ca-bundle.trust.crt}
-      REQUESTS_CA_BUNDLE=$CABUNDLE SSL_CERT_FILE=${SSL_CERT_FILE:-$CABUNDLE} CURL_CA_BUNDLE=${CURL_CA_BUNDLE:-$CABUNDLE} \
-      SSL_CERT_DIR=${SSL_CERT_DIR:-/etc/pki/ca-trust/extracted/pem/} \
-      PATH=$(dirname $(command -v $ATM_NUDLBC_SST_PYTHON)):$PATH ERA5_SST_AREA=$ATM_NUDLBC_SST_AREA ERA5_SST_ROTATION=$ATM_NUDLBC_SST_ROTATION $ATM_NUDLBC_SST_PYTHON $ATM_NUDLBC_SST_SCRIPT $sstday $ATM_NUDLBC_SST_NDAYS $ATM_NUDLBC_SST_DIR || \
-        { echo "ERROR atm_lbc_nudging: daily SST download failed" ; exit 1 ; }
     fi
     fi
     if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] && [ ${ATM_NUDLBC_GET_CDS:-0} -ne 1 ] ; then

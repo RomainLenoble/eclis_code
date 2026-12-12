@@ -76,7 +76,7 @@ def main():
     tmpdir = tempfile.mkdtemp(prefix='era5sst_', dir=args.outdir)
     try:
         big = os.path.join(tmpdir, 'sst.grib')
-        cdsapi.Client().retrieve('reanalysis-era5-single-levels', request, big)
+        cdsapi.Client(retry_max=int(os.environ.get('ERA5_CDS_RETRY_MAX', 10))).retrieve('reanalysis-era5-single-levels', request, big)
         for d in todo:
             tmp = os.path.join(tmpdir, d.strftime('%Y%m%d'))
             subprocess.run(['grib_copy', '-w', 'dataDate=%s' % d.strftime('%Y%m%d'), big, tmp], check=True)
