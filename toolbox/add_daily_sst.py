@@ -19,7 +19,7 @@ Convention (from dev-sst)
     - every new record is also registered in the SURFEX field index (_FBUF_*), which the AROME
       I/O layer needs (same mechanism as surfex_emission_records.py, copied next to this script).
 
-Input ERA5 files: <sst_dir>/era5_sst_YYYYMMDD.grib (24 hourly 'sst' messages, rotated_ll).
+Input ERA5 files: <sst_dir>/[YYYY/MM/]era5_sst_YYYYMMDD.grib (24 hourly 'sst' messages, rotated_ll).
 
 Usage
     add_daily_sst.py PREP.fa --start 20200928 --ndays 8 [--sst-dir DIR] [--out OUT.fa]
@@ -42,6 +42,15 @@ import surfex_emission_records as ser  # noqa: E402  (index helpers, LFI access;
 
 DEFAULT_SST_DIR = '/home/lenobler/Data/05_alex_sst'
 FILE_PATTERN = 'era5_sst_{date:%Y%m%d}.grib'
+
+
+def sst_path(sst_dir, d):
+    """<sst_dir>/YYYY/MM/era5_sst_YYYYMMDD.grib if it exists, else flat <sst_dir>/era5_sst_YYYYMMDD.grib."""
+    name = FILE_PATTERN.format(date=d)
+    p = os.path.join(sst_dir, '%04d' % d.year, '%02d' % d.month, name)
+    return p if os.path.exists(p) else os.path.join(sst_dir, name)
+
+
 SST_MIN, SST_MAX = 250., 340.  # K, sanity range for a valid sea-surface temperature
 
 
@@ -172,7 +181,7 @@ def main():
     start = dt.datetime.strptime(args.start, '%Y%m%d')
     days = [start + dt.timedelta(days=i) for i in range(args.ndays)]
     for d in days:
-        p = os.path.join(args.sst_dir, FILE_PATTERN.format(date=d))
+        p = sst_path(args.sst_dir, d)
         if not os.path.exists(p):
             sys.exit('missing ERA5 file: %s' % p)
 
@@ -207,7 +216,7 @@ def main():
     # --- compute the daily fields and write each record as soon as it is named
     w = epygram.open(path, 'a')
     for d in days:
-        p = os.path.join(args.sst_dir, FILE_PATTERN.format(date=d))
+        p = sst_path(args.sst_dir, d)
         src, mean = daily_mean(p, d)
         src.setdata(mean)
         f_new = f_sst.copy()

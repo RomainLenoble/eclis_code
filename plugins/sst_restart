@@ -17,6 +17,9 @@
 #   SST_RESTART_INTERP=linear                    # nearest | linear (ERA5 -> SURFEX grid)
 #   SST_RESTART_SMOOTH_KM=15                     # Gaussian smoothing sigma in km after regridding (0 = none)
 # The window starts at INIDATE.
+#   SST_RESTART_EVERY_JOB=1   (default 0) run at every job instead of the first one only, with the window
+#                             starting at RESDATE (needed to chain monthly jobs: SURFEX reads the window from the
+#                             init date of each segment). Use with a constant NSST_NDAYS (e.g. 32) in the namelist.
 #################################################################################
 
 [ PLUGIN_PREINSTALL ]
@@ -27,6 +30,7 @@
 SST_RESTART_PYTHON=${SST_RESTART_PYTHON:-python3}
 SST_RESTART_INTERP=${SST_RESTART_INTERP:-linear}
 SST_RESTART_SMOOTH_KM=${SST_RESTART_SMOOTH_KM:-0}
+SST_RESTART_EVERY_JOB=${SST_RESTART_EVERY_JOB:-0}
 
 [ PLUGIN_INSTALL ]
 
@@ -39,11 +43,12 @@ SST_RESTART_NDAYS=$SST_RESTART_NDAYS
 SST_RESTART_PYTHON=$SST_RESTART_PYTHON
 SST_RESTART_INTERP=$SST_RESTART_INTERP
 SST_RESTART_SMOOTH_KM=$SST_RESTART_SMOOTH_KM
+SST_RESTART_EVERY_JOB=$SST_RESTART_EVERY_JOB
 EOF
 
 [ PLUGIN_COMPUTE_BEFORE ]
 
-if [ $RESDATE -eq $INIDATE ] ; then
+if [ $RESDATE -eq $INIDATE ] || [ "${SST_RESTART_EVERY_JOB:-0}" = "1" ] ; then
   # the restart may be a link to a shared file: work on a private copy
   if [ -L "${LSMRESIN}" ] ; then
     cp --remove-destination -L "${LSMRESIN}" "${LSMRESIN}"
@@ -54,7 +59,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
     [ -e "${LSMPGDIN}" ] || { echo "sst_restart: PGD ${LSMPGDIN} not found (needed for smoothing)" ; ERROR ; }
     SST_RESTART_PGDOPT="--pgd ${LSMPGDIN}"
   fi
-  echo "sst_restart: adding ${SST_RESTART_NDAYS} daily SST records from ${INIDATE} to ${LSMRESIN}"
+  echo "sst_restart: adding ${SST_RESTART_NDAYS} daily SST records from ${RESDATE} to ${LSMRESIN}"
   # The model environment (ifort/MPI libs, ECCODES_* of the pack) breaks the conda python
   # (ecCodes/falfilfa4py mismatch -> segfault): run it with a clean library environment.
   # PYTHONPATH is kept: it provides footprints/epygram dependencies.
@@ -62,7 +67,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
       -u ECCODES_DEFINITION_PATH -u GRIB_SAMPLES_PATH -u GRIB_DEFINITION_PATH \
       -u PYTHONHOME -u OMP_NUM_THREADS -u KMP_AFFINITY \
       PATH=$(dirname ${SST_RESTART_PYTHON}):/usr/bin:/bin \
-      ${SST_RESTART_PYTHON} -u ${SST_RESTART_SCRIPT} "${LSMRESIN}" --start ${INIDATE} \
+      ${SST_RESTART_PYTHON} -u ${SST_RESTART_SCRIPT} "${LSMRESIN}" --start ${RESDATE} \
       --ndays ${SST_RESTART_NDAYS} --sst-dir ${SST_RESTART_DIR} \
       --interp ${SST_RESTART_INTERP} --smooth-km ${SST_RESTART_SMOOTH_KM} ${SST_RESTART_PGDOPT} > stdo_sst_restart.lst 2>&1 || \
     { echo ERROR ; cat stdo_sst_restart.lst ; ERROR ; }
