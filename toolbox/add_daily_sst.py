@@ -103,12 +103,33 @@ def restart_date(path):
     return None
 
 
-def smooth(data, sigma_pts):
-    """Gaussian smoothing (sigma in grid points) of a 2D field, edges extended."""
+def sea_weight(pgd_path, shape):
+    """Sea fraction (0-1) of the SURFEX grid, from SFX.FRAC_SEA of the PGD file (fill values -> 0)."""
+    pgd = epygram.open(pgd_path, 'r')
+    frac = np.ma.filled(pgd.readfield('SFX.FRAC_SEA').getdata(), 0.)
+    pgd.close()
+    if frac.shape != tuple(shape):
+        sys.exit('FRAC_SEA shape %s != SST shape %s (wrong PGD file?)' % (frac.shape, tuple(shape)))
+    frac = np.where(np.isfinite(frac) & (frac >= 0) & (frac <= 1), frac, 0.)
+    if not (frac > 0).any():
+        sys.exit('no sea point in SFX.FRAC_SEA of %s' % pgd_path)
+    return frac
+
+
+def smooth(data, sigma_pts, weight=None):
+    """Gaussian smoothing (sigma in grid points) of a 2D field, edges extended.
+
+    With a weight field (sea fraction) the smoothing is normalised: only sea points contribute,
+    gaussian(w*data) / gaussian(w), so land values never leak into the coastal sea points."""
     if sigma_pts <= 0:
         return data
     from scipy import ndimage
-    return ndimage.gaussian_filter(data, sigma=sigma_pts, mode='nearest')
+    if weight is None:
+        return ndimage.gaussian_filter(data, sigma=sigma_pts, mode='nearest')
+    num = ndimage.gaussian_filter(weight * data, sigma=sigma_pts, mode='nearest')
+    den = ndimage.gaussian_filter(weight, sigma=sigma_pts, mode='nearest')
+    ok = den > 1e-6
+    return np.where(ok, num / np.where(ok, den, 1.), data)
 
 
 def sst_record_name(day):
@@ -120,6 +141,8 @@ def main():
     ap.add_argument('prep', help='SURFEX PREP restart file (FA/LFI)')
     ap.add_argument('--start', required=True, help='first day, YYYYMMDD (date of the run start)')
     ap.add_argument('--ndays', type=int, required=True, help='NSST_NDAYS (run days + 1)')
+    ap.add_argument('--pgd', help='SURFEX PGD file holding SFX.FRAC_SEA: makes --smooth-km mask-aware '
+                    '(required with --smooth-km > 0)')
     ap.add_argument('--sst-dir', default=DEFAULT_SST_DIR)
     ap.add_argument('--out', help='output file (copy of PREP); default: modify PREP in place')
     ap.add_argument('--interp', default='linear', choices=['nearest', 'linear'],
@@ -170,11 +193,15 @@ def main():
 
     # --- smoothing length in target grid points
     sigma_pts = 0.
+    wsea = None
     if args.smooth_km > 0:
         dx = f_sst.geometry.grid.get('X_resolution')
         if not dx:
             sys.exit('cannot get the grid resolution of the SURFEX geometry for --smooth-km')
         sigma_pts = args.smooth_km * 1000. / dx
+        if not args.pgd:
+            sys.exit('--smooth-km needs --pgd (PGD file with SFX.FRAC_SEA) for a sea-only smoothing')
+        wsea = sea_weight(args.pgd, sst_ref.shape)
         print('smoothing: sigma = %.1f km = %.1f grid points (dx = %.0f m)' % (args.smooth_km, sigma_pts, dx))
 
     # --- compute the daily fields and write each record as soon as it is named
@@ -189,7 +216,7 @@ def main():
         bad = ~np.isfinite(data) | (data < SST_MIN) | (data > SST_MAX)
         # last resort: keep the restart's own SST there
         data = np.where(bad, sst_ref, data)
-        data = smooth(data, sigma_pts)
+        data = smooth(data, sigma_pts, wsea)
         if not np.all(np.isfinite(data)):
             raise RuntimeError('%s: invalid SST remains after filling' % d.date())
         f_new.setdata(data)

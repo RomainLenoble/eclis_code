@@ -48,6 +48,12 @@ if [ $RESDATE -eq $INIDATE ] ; then
   if [ -L "${LSMRESIN}" ] ; then
     cp --remove-destination -L "${LSMRESIN}" "${LSMRESIN}"
   fi
+  # smoothing is sea-only (SFX.FRAC_SEA of the PGD, linked in the rundir by the llsm plugin)
+  SST_RESTART_PGDOPT=""
+  if [ "${SST_RESTART_SMOOTH_KM}" != "0" ] ; then
+    [ -e "${LSMPGDIN}" ] || { echo "sst_restart: PGD ${LSMPGDIN} not found (needed for smoothing)" ; ERROR ; }
+    SST_RESTART_PGDOPT="--pgd ${LSMPGDIN}"
+  fi
   echo "sst_restart: adding ${SST_RESTART_NDAYS} daily SST records from ${INIDATE} to ${LSMRESIN}"
   # The model environment (ifort/MPI libs, ECCODES_* of the pack) breaks the conda python
   # (ecCodes/falfilfa4py mismatch -> segfault): run it with a clean library environment.
@@ -58,7 +64,7 @@ if [ $RESDATE -eq $INIDATE ] ; then
       PATH=$(dirname ${SST_RESTART_PYTHON}):/usr/bin:/bin \
       ${SST_RESTART_PYTHON} -u ${SST_RESTART_SCRIPT} "${LSMRESIN}" --start ${INIDATE} \
       --ndays ${SST_RESTART_NDAYS} --sst-dir ${SST_RESTART_DIR} \
-      --interp ${SST_RESTART_INTERP} --smooth-km ${SST_RESTART_SMOOTH_KM} > stdo_sst_restart.lst 2>&1 || \
+      --interp ${SST_RESTART_INTERP} --smooth-km ${SST_RESTART_SMOOTH_KM} ${SST_RESTART_PGDOPT} > stdo_sst_restart.lst 2>&1 || \
     { echo ERROR ; cat stdo_sst_restart.lst ; ERROR ; }
   cp stdo_sst_restart.lst $RELDIR/last_stdo_sst_restart.lst
 fi
