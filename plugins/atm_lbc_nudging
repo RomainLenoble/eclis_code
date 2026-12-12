@@ -41,18 +41,24 @@ ATM_NUDLBC_SIZE : if tar files are not tar files but 'cat files', this parameter
                 is mandatory and gives the chunk size. Leave empty for tar files
 ATM_NUDLBC_MASK : mask for the nudging file (on GFS), if applicable (not 
                 mandatory, even in nudging case - but depends on your namelist)
-ATM_NUDLBC_GET_CDS : Optional (default 0). =1 : month-by-month mode for a multi-month experiment, LBC are
-                produced ahead of the model by an independent chain (toolbox/get_era5). Layout
-                ${ATM_NUDLBC_DATA_DIR}/YYYY/MM/{raw,lbc,logs}; lbc/ holds ${ATM_NUDLBC_LS}YYYYMMDD.HHMM for the
-                month + 00:00 of the next month. In the fetch step the plugin waits (no timeout; set ELAPSFRONT
-                accordingly) for raw/.raw_ready, runs ATM_NUDLBC_INTERP_SCRIPT if set (sbatch script reading
-                $LBC_INPUT_DIR, writing $LBC_OUTPUT_DIR; also gets LBC_CONFIG=$ATM_NUDLBC_INTERP_CONFIG (yaml, mandatory
-                for ALPX3: the script default is NFR25) and LBC_TOOL_DIR=$ATM_NUDLBC_INTERP_TOOL_DIR (default: dir of the script)), checks the file count and writes YYYY/MM/.lbc_ready.
-                Per job only [RESDATE,JENDDATE] is linked, numbered from 000. Tar/RECUP and SKIP_RECUP are unused.
-                ATM_NUDLBC_SST_SCRIPT/_DIR/_NDAYS/_PYTHON/_AREA N/W/S/E/_ROTATION (empty = defaults of get_era5_sst_days.py, same grid as the LBC download) : optional daily ERA5 SST download
-                for the SURFEX window of the job (ATM_NUDLBC_SST_DIR/YYYY/MM/era5_sst_YYYYMMDD.grib, used by plugin
-                sst_restart). The job waits for the files (download them ahead from the login node, the only node with
-                internet access), or downloads them if ATM_NUDLBC_SST_SCRIPT is set (script START NDAYS DIR).
+ATM_NUDLBC_MONTHLY : Optional (default 0). =1 : month-by-month LBC for a multi-month experiment
+                (INIDATE..ENDDATE = whole experiment, chained jobs). Hourly interpolated files are expected in
+                ${ATM_NUDLBC_DATA_DIR}/YYYY/MM/lbc/${ATM_NUDLBC_LS}YYYYMMDD.HHMM, each month folder holding its
+                own hours + 00:00 of the next month. For each model run only [RUNDATE,NEXTRUNDATE] is linked,
+                numbered from 000, and the file count is checked. Nothing is fetched (tar/RECUP and SKIP_RECUP
+                are not used): the files must exist before the job starts.
+ATM_INTERPOL_GL : Optional (default 0, needs ATM_NUDLBC_MONTHLY=1). =1 : the raw ERA5 files are interpolated to the
+                model grid inside the fetch step of each month, before the model runs: raw files
+                ${ATM_NUDLBC_DATA_DIR}/YYYY/MM/raw/era5_YYYYMMDD_HH.grib (month + 00:00 of the next month, nothing
+                else named era5_2*) -> YYYY/MM/lbc/. Skipped if lbc/ already holds the expected number of files.
+                The raw files must be there before the job (nothing is downloaded: the CDS is only reachable
+                from the login node); the job stops with an error if they are missing.
+                  ATM_INTERPOL_GL_SCRIPT   sbatch script run with `sbatch --wait`, e.g.
+                                           .../ERA5_interpole_to_arome/sbatch_interpole_multiproc.sh; it gets
+                                           LBC_INPUT_DIR (raw), LBC_OUTPUT_DIR (lbc), LBC_CONFIG, LBC_TOOL_DIR
+                  ATM_INTERPOL_GL_CONFIG   yaml of the target domain (config/ALPX3.yaml), mandatory
+                  ATM_INTERPOL_GL_TOOL_DIR dir of the interpolation tool (default: dir of the script)
+                Logs in YYYY/MM/logs. About 2h10 and 32 cpus per month: set ELAPSFRONT accordingly.
 ATM_NUDLBC_SKIP_RECUP : Optional - for repetitive debug  : will skip getting LBC 
                 from archive machine if set to 1 (OK provided a previous trial  
                 already got them)
@@ -126,6 +132,10 @@ ATM_NUDLBC_GEN=RXYYYYMMDDHH
 [ ! -z $ATM_NUDLBC_MASK ] && [ ! -f $ATM_NUDLBC_MASK ] && \
     echo "if set, ATM_NUDLBC_MASK must be set to an existing nudging mask file (not the case for $ATM_NUDLBC_MASK)" \
     && exit 1
+[ "${ATM_INTERPOL_GL:-0}" = "1" ] && [ "${ATM_NUDLBC_MONTHLY:-0}" != "1" ] && \
+    echo "ATM_INTERPOL_GL=1 needs ATM_NUDLBC_MONTHLY=1" && exit 1
+[ "${ATM_INTERPOL_GL:-0}" = "1" ] && { [ -z "$ATM_INTERPOL_GL_SCRIPT" ] || [ -z "$ATM_INTERPOL_GL_CONFIG" ] ; } && \
+    echo "ATM_INTERPOL_GL=1 needs ATM_INTERPOL_GL_SCRIPT and ATM_INTERPOL_GL_CONFIG" && exit 1
 [ ! -z $ATM_NUDLBC_GEN ] && [ -z $ATM_NUDLBC_LS ] && \
     echo "If ATM_NUDLBC_GEN is set, ATM_NUDLBC_LS must be set too"  && exit 1
 
@@ -147,16 +157,11 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
     ATM_NUDLBC_NDIGIT=${ATM_NUDLBC_NDIGIT:-${ATM_NUDLBC_NDIGIT_DEF}} # number of digits over which lbcfiles name are expected
 	ATM_NUDLBC_REF_DIR=${ATM_NUDLBC_REF_DIR}
 	ATM_NUDLBC_MACH=${ATM_NUDLBC_MACH:-"hendrix"}
-	ATM_NUDLBC_GET_CDS=${ATM_NUDLBC_GET_CDS:-0}
-	ATM_NUDLBC_INTERP_SCRIPT=${ATM_NUDLBC_INTERP_SCRIPT}
-	ATM_NUDLBC_INTERP_CONFIG=${ATM_NUDLBC_INTERP_CONFIG}
-	ATM_NUDLBC_INTERP_TOOL_DIR=${ATM_NUDLBC_INTERP_TOOL_DIR:-$(dirname ${ATM_NUDLBC_INTERP_SCRIPT:-/})}
-	ATM_NUDLBC_SST_SCRIPT=${ATM_NUDLBC_SST_SCRIPT}
-	ATM_NUDLBC_SST_DIR=${ATM_NUDLBC_SST_DIR}
-	ATM_NUDLBC_SST_NDAYS=${ATM_NUDLBC_SST_NDAYS:-32}
-	ATM_NUDLBC_SST_PYTHON=${ATM_NUDLBC_SST_PYTHON:-python3}
-	ATM_NUDLBC_SST_AREA=${ATM_NUDLBC_SST_AREA}
-	ATM_NUDLBC_SST_ROTATION=${ATM_NUDLBC_SST_ROTATION}
+	ATM_NUDLBC_MONTHLY=${ATM_NUDLBC_MONTHLY:-0}
+	ATM_INTERPOL_GL=${ATM_INTERPOL_GL:-0}
+	ATM_INTERPOL_GL_SCRIPT=${ATM_INTERPOL_GL_SCRIPT}
+	ATM_INTERPOL_GL_CONFIG=${ATM_INTERPOL_GL_CONFIG}
+	ATM_INTERPOL_GL_TOOL_DIR=${ATM_INTERPOL_GL_TOOL_DIR:-$(dirname ${ATM_INTERPOL_GL_SCRIPT:-/})}
 	EOF
 
 ###################################################
@@ -169,59 +174,36 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
     else
 	GRE=$( $ATM_NUDLBC_INDEX $INYEAR $INMONTH $ATM_NUDLBC_GRE )
     fi
-    if [ ${ATM_NUDLBC_GET_CDS:-0} -eq 1 ] ; then
+    if [ ${ATM_INTERPOL_GL:-0} -eq 1 ] ; then
+    # raw ERA5 -> model grid, month INYEAR/INMONTH, before the model runs
     mdir=${ATM_NUDLBC_DATA_DIR}/${INYEAR}/${INMONTH}
-    if [ ! -f $mdir/.lbc_ready ] ; then
-      # wait (no timeout) for the download chain; the front step ELAPSFRONT must be long enough
-      while [ ! -f $mdir/raw/.raw_ready ] ; do
-        echo "atm_lbc_nudging: waiting for $mdir/raw/.raw_ready ($(date))"
-        sleep 300
-      done
-      if [ -n "$ATM_NUDLBC_INTERP_SCRIPT" ] ; then
-        mkdir -p $mdir/lbc $mdir/logs
-        echo "atm_lbc_nudging: interpolating $mdir/raw -> $mdir/lbc"
-        sbatch --wait --export=ALL,LBC_INPUT_DIR=$mdir/raw,LBC_OUTPUT_DIR=$mdir/lbc,LBC_CONFIG=$ATM_NUDLBC_INTERP_CONFIG,LBC_TOOL_DIR=$ATM_NUDLBC_INTERP_TOOL_DIR \
-               --output=$mdir/logs/interp_%j.out $ATM_NUDLBC_INTERP_SCRIPT || \
-          { echo "ERROR atm_lbc_nudging: interpolation failed for ${INYEAR}${INMONTH}" ; exit 1 ; }
+    nexp=$(( $(NBDAY_MONTH $INYEAR $INMONTH 01) * 24 / ATM_NUDLBC_PER + 1 ))   # month hours + 00:00 of the next month
+    nlbc=$(ls $mdir/lbc/${ATM_NUDLBC_LS}* 2>/dev/null | wc -l)
+    if [ $nlbc -eq $nexp ] ; then
+      echo "atm_lbc_nudging: $mdir/lbc already holds the $nexp LBC files, no interpolation"
+    else
+      nraw=$(ls $mdir/raw/era5_2*.grib 2>/dev/null | wc -l)
+      if [ $nraw -ne $nexp ] ; then
+        echo "ERROR atm_lbc_nudging: $nraw raw files in $mdir/raw, $nexp expected (month + 00:00 of the next month)"
+        exit 1
       fi
-      # month hours + 00:00 of the next month
-      nexp=$(( $(NBDAY_MONTH $INYEAR $INMONTH 01) * 24 / ATM_NUDLBC_PER + 1 ))
-      nfound=$(ls $mdir/lbc/${ATM_NUDLBC_LS}* 2>/dev/null | wc -l)
-      [ $nfound -ne $nexp ] && echo "ERROR atm_lbc_nudging: $nfound LBC files in $mdir/lbc, $nexp expected" && exit 1
-      touch $mdir/.lbc_ready
-    fi
-    if [ -n "$ATM_NUDLBC_SST_DIR" ] ; then
-      # daily SST (SURFEX window of this job). The CDS is only reachable from the login node: the files
-      # are downloaded ahead (toolbox/get_era5_ahead.sh) and the job waits for them (no timeout), unless
-      # ATM_NUDLBC_SST_SCRIPT is set (download from here, only if the node has internet access).
-      if [ "${INYEAR}${INMONTH}" = "${RESDATE:0:6}" ] ; then sstday=$RESDATE ; else sstday=${INYEAR}${INMONTH}01 ; fi
-      mkdir -p $ATM_NUDLBC_SST_DIR
-      while true ; do
-        sstmiss=0
-        for ((i=0; i<ATM_NUDLBC_SST_NDAYS; i++)) ; do
-          [ -s $ATM_NUDLBC_SST_DIR/$(date -d "$sstday + $i day" '+%Y/%m')/era5_sst_$(date -d "$sstday + $i day" '+%Y%m%d').grib ] || sstmiss=$((sstmiss+1))
-        done
-        [ $sstmiss -eq 0 ] && break
-        if [ -n "$ATM_NUDLBC_SST_SCRIPT" ] ; then
-          echo "atm_lbc_nudging: $sstmiss of ${ATM_NUDLBC_SST_NDAYS} daily SST missing from $sstday in $ATM_NUDLBC_SST_DIR, fetching"
-          # CA bundle of the MF proxy (needed for TLS to the CDS); kept if already exported by the login shell
-          CABUNDLE=${REQUESTS_CA_BUNDLE:-/etc/pki/ca-trust/extracted/openssl/ca-bundle.trust.crt}
-          REQUESTS_CA_BUNDLE=$CABUNDLE SSL_CERT_FILE=${SSL_CERT_FILE:-$CABUNDLE} CURL_CA_BUNDLE=${CURL_CA_BUNDLE:-$CABUNDLE} \
-          SSL_CERT_DIR=${SSL_CERT_DIR:-/etc/pki/ca-trust/extracted/pem/} \
-          PATH=$(dirname $(command -v $ATM_NUDLBC_SST_PYTHON)):$PATH ERA5_SST_AREA=$ATM_NUDLBC_SST_AREA ERA5_SST_ROTATION=$ATM_NUDLBC_SST_ROTATION $ATM_NUDLBC_SST_PYTHON $ATM_NUDLBC_SST_SCRIPT $sstday $ATM_NUDLBC_SST_NDAYS $ATM_NUDLBC_SST_DIR || \
-            { echo "ERROR atm_lbc_nudging: daily SST download failed" ; exit 1 ; }
-        else
-          echo "atm_lbc_nudging: waiting for $sstmiss daily SST files from $sstday in $ATM_NUDLBC_SST_DIR ($(date))"
-          sleep 300
-        fi
-      done
+      mkdir -p $mdir/lbc $mdir/logs
+      echo "atm_lbc_nudging: interpolating $mdir/raw -> $mdir/lbc"
+      sbatch --wait --export=ALL,LBC_INPUT_DIR=$mdir/raw,LBC_OUTPUT_DIR=$mdir/lbc,LBC_CONFIG=$ATM_INTERPOL_GL_CONFIG,LBC_TOOL_DIR=$ATM_INTERPOL_GL_TOOL_DIR \
+             --output=$mdir/logs/interp_%j.out $ATM_INTERPOL_GL_SCRIPT || \
+        { echo "ERROR atm_lbc_nudging: interpolation failed for ${INYEAR}${INMONTH} (see $mdir/logs)" ; exit 1 ; }
+      nlbc=$(ls $mdir/lbc/${ATM_NUDLBC_LS}* 2>/dev/null | wc -l)
+      if [ $nlbc -ne $nexp ] ; then
+        echo "ERROR atm_lbc_nudging: $nlbc LBC files in $mdir/lbc after interpolation, $nexp expected"
+        exit 1
+      fi
     fi
     fi
-    if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] && [ ${ATM_NUDLBC_GET_CDS:-0} -ne 1 ] ; then
+    if [ $ATM_NUDLBC_SKIP_RECUP -eq 0 ] && [ ${ATM_NUDLBC_MONTHLY:-0} -ne 1 ] ; then
     RECUP "${ATM_NUDLBC_MACH}":"${ATM_NUDLBC_DATA_DIR}"/"${GRE}" "$FTEXP/atm_nudlbc${INYEAR}${INMONTH}" "ftres"
     LIST_TAR+=" $FTEXP/atm_nudlbc${INYEAR}${INMONTH}/${GRE}"
     fi
-    if [ ! -z "$ATM_NUDLBC_GRED" ] && [ ${ATM_NUDLBC_GET_CDS:-0} -ne 1 ] ; then 
+    if [ ! -z "$ATM_NUDLBC_GRED" ] && [ ${ATM_NUDLBC_MONTHLY:-0} -ne 1 ] ; then 
        if [ -z $ATM_NUDLBC_INDEX ] ; then 
 	   GRED=${ATM_NUDLBC_GRED/_DDDN_/${INYEAR}${INMONTH}}
 	   GRED=${GRED/_DDDD_/${INNEXTYEAR}${INNEXTMONTH}}
@@ -277,15 +259,15 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 [ PLUGIN_COMPUTE_BEFORE ]
 
 # link directly to local file if ATM_NUDLBC_SKIP_RECUP=2
- if [ ${ATM_NUDLBC_GET_CDS:-0} -eq 1 ] ; then
-    # Link only the window of this job [RESDATE, JENDDATE], numbered from 000
+ if [ ${ATM_NUDLBC_MONTHLY:-0} -eq 1 ] ; then
+    # Link only the window of this model run [RUNDATE, NEXTRUNDATE], numbered from 000
     xfic=0 ; lastdate=""
-    m=$( date -d "${RESDATE:0:6}01" '+%Y%m%d' )
-    while [ "${m:0:6}" -le "${JENDDATE:0:6}" ] ; do
+    m=$( date -d "${RUNDATE:0:6}01" '+%Y%m%d' )
+    while [ "${m:0:6}" -le "${NEXTRUNDATE:0:6}" ] ; do
       for f in $ATM_NUDLBC_DATA_DIR/${m:0:4}/${m:4:2}/lbc/${ATM_NUDLBC_LS}* ; do
         [ -e "$f" ] || continue
         DATE_PART=$(echo "$f" | grep -oP '\d{8}\.\d{4}' | tail -1 | tr -d '.')
-        if [[ "$DATE_PART" -ge "${RESDATE}0000" && "$DATE_PART" -le "${JENDDATE}0000" \
+        if [[ "$DATE_PART" -ge "${RUNDATE}0000" && "$DATE_PART" -le "${NEXTRUNDATE}0000" \
               && "$DATE_PART" != "$lastdate" ]] ; then
             ln -s "$f" "${ATM_NUDLBC_GEN}$(printf "%.3d" $xfic)"
             xfic=$((xfic+1)) ; lastdate=$DATE_PART
@@ -293,9 +275,9 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
       done
       m=$( date -d "$m + 1month" '+%Y%m%d' )
     done
-    nexp=$(( ( $(date -d "$JENDDATE" +%s) - $(date -d "$RESDATE" +%s) ) / 3600 / ATM_NUDLBC_PER + 1 ))
+    nexp=$(( ( $(TZ=UTC date -d "$NEXTRUNDATE" +%s) - $(TZ=UTC date -d "$RUNDATE" +%s) ) / 3600 / ATM_NUDLBC_PER + 1 ))
     if [ $xfic -ne $nexp ] ; then
-      echo "ERROR atm_lbc_nudging: $xfic LBC files linked, $nexp expected for $RESDATE -> $JENDDATE"
+      echo "ERROR atm_lbc_nudging: $xfic LBC files linked, $nexp expected for $RUNDATE -> $NEXTRUNDATE"
       exit 1
     fi
  elif [ $ATM_NUDLBC_SKIP_RECUP -eq 2 ] ; then
@@ -317,7 +299,7 @@ fi
 #MTOOL include files=cnrm-cm.inloop_begin
      # not with SKIP_RECUP=2 (files already linked above, nothing fetched in $FTEXP): an unmatched
      # glob would otherwise create a dangling link literally named ${ATM_NUDLBC_GEN}*
-     if [ $ATM_NUDLBC_SKIP_RECUP -ne 2 ] && [ ${ATM_NUDLBC_GET_CDS:-0} -ne 1 ] ; then
+     if [ $ATM_NUDLBC_SKIP_RECUP -ne 2 ] && [ ${ATM_NUDLBC_MONTHLY:-0} -ne 1 ] ; then
        ln -sf ${FTEXP}/atm_nudlbc${INYEAR}${INMONTH}/${ATM_NUDLBC_GEN/YYYYMMDDHH/*}* .
      fi
 #MTOOL include files=cnrm-cm.inloop_end
