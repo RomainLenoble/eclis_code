@@ -199,7 +199,11 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
     fi
     if [ -n "$ATM_NUDLBC_SST_SCRIPT" ] && [ ${sstmiss:-0} -gt 0 ] ; then
       echo "atm_lbc_nudging: $sstmiss of ${ATM_NUDLBC_SST_NDAYS} daily SST missing from $sstday in $ATM_NUDLBC_SST_DIR, fetching"
-      ERA5_SST_AREA=$ATM_NUDLBC_SST_AREA ERA5_SST_ROTATION=$ATM_NUDLBC_SST_ROTATION $ATM_NUDLBC_SST_PYTHON $ATM_NUDLBC_SST_SCRIPT $sstday $ATM_NUDLBC_SST_NDAYS $ATM_NUDLBC_SST_DIR || \
+      # CA bundle of the MF proxy (needed for TLS to the CDS); kept if already exported by the login shell
+      CABUNDLE=${REQUESTS_CA_BUNDLE:-/etc/pki/ca-trust/extracted/openssl/ca-bundle.trust.crt}
+      REQUESTS_CA_BUNDLE=$CABUNDLE SSL_CERT_FILE=${SSL_CERT_FILE:-$CABUNDLE} CURL_CA_BUNDLE=${CURL_CA_BUNDLE:-$CABUNDLE} \
+      SSL_CERT_DIR=${SSL_CERT_DIR:-/etc/pki/ca-trust/extracted/pem/} \
+      PATH=$(dirname $(command -v $ATM_NUDLBC_SST_PYTHON)):$PATH ERA5_SST_AREA=$ATM_NUDLBC_SST_AREA ERA5_SST_ROTATION=$ATM_NUDLBC_SST_ROTATION $ATM_NUDLBC_SST_PYTHON $ATM_NUDLBC_SST_SCRIPT $sstday $ATM_NUDLBC_SST_NDAYS $ATM_NUDLBC_SST_DIR || \
         { echo "ERROR atm_lbc_nudging: daily SST download failed" ; exit 1 ; }
     fi
     fi
