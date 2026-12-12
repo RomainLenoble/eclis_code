@@ -197,7 +197,10 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 [ PLUGIN_COMPUTE_BEFORE ]
 
    [ $ATM_NUDLBC_MASK != 'no' ] && ln -sf $ATM_NUDLBC_MASK masque_nudging
-   ln -sf ${FTEXP}/atm_nudlbc${YEAR}${MONTH}/${ATM_NUDLBC_GEN/YYYYMMDDHH/*}* .
+   # only if something matches: an unmatched glob would create a dangling link named ${ATM_NUDLBC_GEN}*
+   if compgen -G "${FTEXP}/atm_nudlbc${YEAR}${MONTH}/${ATM_NUDLBC_GEN/YYYYMMDDHH/*}*" > /dev/null ; then
+     ln -sf ${FTEXP}/atm_nudlbc${YEAR}${MONTH}/${ATM_NUDLBC_GEN/YYYYMMDDHH/*}* .
+   fi
 
 ###################################################
 [ PLUGIN_COMPUTE_AFTER ]
