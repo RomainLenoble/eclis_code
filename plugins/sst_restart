@@ -56,8 +56,10 @@ if [ $RESDATE -eq $INIDATE ] || [ "${SST_RESTART_EVERY_JOB:-0}" = "1" ] ; then
   # smoothing is sea-only (SFX.FRAC_SEA of the PGD, linked in the rundir by the llsm plugin)
   SST_RESTART_PGDOPT=""
   if [ "${SST_RESTART_SMOOTH_KM}" != "0" ] ; then
-    [ -e "${LSMPGDIN}" ] || { echo "sst_restart: PGD ${LSMPGDIN} not found (needed for smoothing)" ; ERROR ; }
-    SST_RESTART_PGDOPT="--pgd ${LSMPGDIN}"
+    # LSMPGDIN is only known at install time; the job conf holds the rundir name as LSMPGDRESIN
+    SST_RESTART_PGDFILE=${LSMPGDRESIN:-${LSMPGDIN:-}}
+    [ -n "${SST_RESTART_PGDFILE}" ] && [ -e "${SST_RESTART_PGDFILE}" ] || { echo "sst_restart: PGD '${SST_RESTART_PGDFILE}' not found (needed for smoothing)" ; $LS -l ; ERROR ; }
+    SST_RESTART_PGDOPT="--pgd ${SST_RESTART_PGDFILE}"
   fi
   echo "sst_restart: adding ${SST_RESTART_NDAYS} daily SST records from ${RESDATE} to ${LSMRESIN}"
   # The model environment (ifort/MPI libs, ECCODES_* of the pack) breaks the conda python
