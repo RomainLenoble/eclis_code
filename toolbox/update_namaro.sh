@@ -28,6 +28,7 @@ grep "NFRPOS="  $Namelist >>cc1
 grep "NFRHIS="  $Namelist >>cc1
 grep "N1POS="  $Namelist >>cc1
 grep "CSTOP="  $Namelist >>cc1
+grep "LINC="  $Namelist >>cc1
 sed -e "s/,/ #/" -e "s/= */=/" cc1 >cc2
 . ./cc2
 
@@ -67,6 +68,8 @@ else
     NFRHIS=$NSTOP; NFRSFXHIS=$NSTOP ;
 fi
 NSTEP_ATM=$( printf "%04d" $NSTOP )
+# with LINC=.TRUE. AROME output files are named in hours and not in timesteps (as update_namaro_cy46.sh)
+[ "${LINC:-.FALSE.}" == ".TRUE." -o "${LINC:-.FALSE.}" == ".T." ] && NSTEP_ATM=$((NSTOP * ISTEP / 3600))
 NSSSSS=$((HOUR*3600))
 
 #set +x
