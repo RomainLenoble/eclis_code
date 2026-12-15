@@ -68,6 +68,8 @@ ATM_CAMS_MERGE : Optional (default 0, needs ATM_INTERPOL_GL=1). =1 : after the E
                                      .../toolbox/CAMS/sbatch_create_LBC_month.sh (mandatory)
                   ATM_CAMS_CONFIG    yaml of the CAMS pipeline (CAMS/config/ALPX3_getcams.yaml), mandatory
                   ATM_CAMS_TOOL_DIR  dir of the CAMS tools (default: dir of the script)
+                  ATM_CAMS_SBATCH_OPTS extra sbatch options for the merge job, override the script header
+                                     (e.g. "--mem=230G --time=04:00:00")
                   ATM_CAMS_MODE      create_LBC --mode (default: none = mass mixing ratios)
 ATM_NUDLBC_SUBDIR : Optional (default lbc). Sub-folder of YYYY/MM read by the model in MONTHLY mode.
 ATM_NUDLBC_SKIP_RECUP : Optional - for repetitive debug  : will skip getting LBC 
@@ -184,6 +186,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 	ATM_CAMS_CONFIG=${ATM_CAMS_CONFIG}
 	ATM_CAMS_TOOL_DIR=${ATM_CAMS_TOOL_DIR:-$(dirname ${ATM_CAMS_SCRIPT:-/})}
 	ATM_CAMS_MODE=${ATM_CAMS_MODE}
+	ATM_CAMS_SBATCH_OPTS="${ATM_CAMS_SBATCH_OPTS}"
 	EOF
 
 ###################################################
@@ -232,7 +235,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
         fi
         mkdir -p $mdir/logs
         echo "atm_lbc_nudging: merging CAMS $mdir/raw_CAMS + $mdir/lbc -> $mdir/lbc_cams"
-        sbatch --wait --export=ALL,LBC_CONFIG=$ATM_CAMS_CONFIG,LBC_TOOL_DIR=$ATM_CAMS_TOOL_DIR${ATM_CAMS_MODE:+,LBC_MODE=$ATM_CAMS_MODE} \
+        sbatch --wait ${ATM_CAMS_SBATCH_OPTS} --export=ALL,LBC_CONFIG=$ATM_CAMS_CONFIG,LBC_TOOL_DIR=$ATM_CAMS_TOOL_DIR${ATM_CAMS_MODE:+,LBC_MODE=$ATM_CAMS_MODE} \
                --output=$mdir/logs/cams_%j.out $ATM_CAMS_SCRIPT $mdir || \
           { echo "ERROR atm_lbc_nudging: CAMS merge failed for ${INYEAR}${INMONTH} (see $mdir/logs)" ; exit 1 ; }
         ncams=$(ls $mdir/lbc_cams/${ATM_NUDLBC_LS}* 2>/dev/null | wc -l)
