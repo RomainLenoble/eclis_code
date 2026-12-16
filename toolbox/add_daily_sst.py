@@ -19,7 +19,7 @@ Convention (from dev-sst)
     - every new record is also registered in the SURFEX field index (_FBUF_*), which the AROME
       I/O layer needs (same mechanism as surfex_emission_records.py, copied next to this script).
 
-Input ERA5 files: <sst_dir>/[YYYY/MM/]era5_sst_YYYYMMDD.grib (24 hourly 'sst' messages, rotated_ll).
+Input ERA5 files: <sst_dir>/[YYYY/MM/[raw_sst/]]era5_sst_YYYYMMDD.grib (24 hourly 'sst' messages, rotated_ll).
 
 Usage
     add_daily_sst.py PREP.fa --start 20200928 --ndays 8 [--sst-dir DIR] [--out OUT.fa]
@@ -45,10 +45,14 @@ FILE_PATTERN = 'era5_sst_{date:%Y%m%d}.grib'
 
 
 def sst_path(sst_dir, d):
-    """<sst_dir>/YYYY/MM/era5_sst_YYYYMMDD.grib if it exists, else flat <sst_dir>/era5_sst_YYYYMMDD.grib."""
+    """First existing of <sst_dir>/YYYY/MM/raw_sst/, <sst_dir>/YYYY/MM/, <sst_dir>/ + era5_sst_YYYYMMDD.grib
+    (shared forcing layout, month layout, flat layout). If none exists, the flat path is returned."""
     name = FILE_PATTERN.format(date=d)
-    p = os.path.join(sst_dir, '%04d' % d.year, '%02d' % d.month, name)
-    return p if os.path.exists(p) else os.path.join(sst_dir, name)
+    ym = os.path.join(sst_dir, '%04d' % d.year, '%02d' % d.month)
+    for p in (os.path.join(ym, 'raw_sst', name), os.path.join(ym, name)):
+        if os.path.exists(p):
+            return p
+    return os.path.join(sst_dir, name)
 
 
 SST_MIN, SST_MAX = 250., 340.  # K, sanity range for a valid sea-surface temperature

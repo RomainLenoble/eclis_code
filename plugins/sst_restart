@@ -11,7 +11,7 @@
 # In the param file, set for example:
 #   PLUGINS+=" ${eclis}/plugins/sst_restart"
 #   SST_RESTART_SCRIPT=${eclis}/toolbox/add_daily_sst.py   # required
-#   SST_RESTART_DIR=/path/to/era5_sst            # dir with era5_sst_YYYYMMDD.grib (required)
+#   SST_RESTART_DIR=/path/to/era5_sst            # dir with era5_sst_YYYYMMDD.grib, also looked up in YYYY/MM/raw_sst/ and YYYY/MM/ (required)
 #   SST_RESTART_NDAYS=8                          # = NSST_NDAYS of the namelist (run days + 1)
 #   SST_RESTART_PYTHON=/path/to/python3          # python with epygram (default: python3)
 #   SST_RESTART_INTERP=linear                    # nearest | linear (ERA5 -> SURFEX grid)

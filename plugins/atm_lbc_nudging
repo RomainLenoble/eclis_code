@@ -71,7 +71,10 @@ ATM_CAMS_MERGE : Optional (default 0, needs ATM_INTERPOL_GL=1). =1 : after the E
                   ATM_CAMS_SBATCH_OPTS extra sbatch options for the merge job, override the script header
                                      (e.g. "--mem=230G --time=04:00:00")
                   ATM_CAMS_MODE      create_LBC --mode (default: none = mass mixing ratios)
-ATM_NUDLBC_SUBDIR : Optional (default lbc). Sub-folder of YYYY/MM read by the model in MONTHLY mode.
+ATM_NUDLBC_DOMAIN : Optional (default empty). Shared forcing layout for several domains: ${ATM_NUDLBC_DATA_DIR}/YYYY/MM/ holds the
+                domain-independent inputs (raw/ ERA5, raw_CAMS/, raw_sst/) and ${ATM_NUDLBC_DOMAIN}/{lbc,lbc_cams,logs}
+                for this domain, e.g. FORCING/2012/09/ALPX3/lbc. Empty: lbc, lbc_cams and logs sit directly in YYYY/MM.
+ATM_NUDLBC_SUBDIR : Optional (default lbc). Sub-folder of YYYY/MM[/DOMAIN] read by the model in MONTHLY mode.
 ATM_NUDLBC_SKIP_RECUP : Optional - for repetitive debug  : will skip getting LBC 
                 from archive machine if set to 1 (OK provided a previous trial  
                 already got them)
@@ -181,6 +184,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
 	ATM_INTERPOL_GL_CONFIG=${ATM_INTERPOL_GL_CONFIG}
 	ATM_INTERPOL_GL_TOOL_DIR=${ATM_INTERPOL_GL_TOOL_DIR:-$(dirname ${ATM_INTERPOL_GL_SCRIPT:-/})}
 	ATM_NUDLBC_SUBDIR=${ATM_NUDLBC_SUBDIR:-lbc}
+	ATM_NUDLBC_DOMAIN=${ATM_NUDLBC_DOMAIN}
 	ATM_CAMS_MERGE=${ATM_CAMS_MERGE:-0}
 	ATM_CAMS_SCRIPT=${ATM_CAMS_SCRIPT}
 	ATM_CAMS_CONFIG=${ATM_CAMS_CONFIG}
@@ -201,46 +205,49 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
     fi
     if [ ${ATM_INTERPOL_GL:-0} -eq 1 ] ; then
     # raw ERA5 -> model grid, month INYEAR/INMONTH, before the model runs
-    mdir=${ATM_NUDLBC_DATA_DIR}/${INYEAR}/${INMONTH}
+    mdir=${ATM_NUDLBC_DATA_DIR}/${INYEAR}/${INMONTH}          # month folder: raw, raw_CAMS (shared)
+    ddir=${mdir}${ATM_NUDLBC_DOMAIN:+/${ATM_NUDLBC_DOMAIN}}   # domain folder: lbc, lbc_cams, logs
     nexp=$(( $(NBDAY_MONTH $INYEAR $INMONTH 01) * 24 / ATM_NUDLBC_PER + 1 ))   # month hours + 00:00 of the next month
-    nlbc=$(ls $mdir/lbc/${ATM_NUDLBC_LS}* 2>/dev/null | wc -l)
+    nlbc=$(ls $ddir/lbc/${ATM_NUDLBC_LS}* 2>/dev/null | wc -l)
     if [ $nlbc -eq $nexp ] ; then
-      echo "atm_lbc_nudging: $mdir/lbc already holds the $nexp LBC files, no interpolation"
+      echo "atm_lbc_nudging: $ddir/lbc already holds the $nexp LBC files, no interpolation"
     else
       nraw=$(ls $mdir/raw/era5_2*.grib 2>/dev/null | wc -l)
       if [ $nraw -ne $nexp ] ; then
         echo "ERROR atm_lbc_nudging: $nraw raw files in $mdir/raw, $nexp expected (month + 00:00 of the next month)"
         exit 1
       fi
-      mkdir -p $mdir/lbc $mdir/logs
+      mkdir -p $ddir/lbc $ddir/logs
       echo "atm_lbc_nudging: interpolating $mdir/raw -> $mdir/lbc"
-      sbatch --wait --export=ALL,LBC_INPUT_DIR=$mdir/raw,LBC_OUTPUT_DIR=$mdir/lbc,LBC_CONFIG=$ATM_INTERPOL_GL_CONFIG,LBC_TOOL_DIR=$ATM_INTERPOL_GL_TOOL_DIR \
-             --output=$mdir/logs/interp_%j.out $ATM_INTERPOL_GL_SCRIPT || \
-        { echo "ERROR atm_lbc_nudging: interpolation failed for ${INYEAR}${INMONTH} (see $mdir/logs)" ; exit 1 ; }
-      nlbc=$(ls $mdir/lbc/${ATM_NUDLBC_LS}* 2>/dev/null | wc -l)
+      sbatch --wait --export=ALL,LBC_INPUT_DIR=$mdir/raw,LBC_OUTPUT_DIR=$ddir/lbc,LBC_CONFIG=$ATM_INTERPOL_GL_CONFIG,LBC_TOOL_DIR=$ATM_INTERPOL_GL_TOOL_DIR \
+             --output=$ddir/logs/interp_%j.out $ATM_INTERPOL_GL_SCRIPT || \
+        { echo "ERROR atm_lbc_nudging: interpolation failed for ${INYEAR}${INMONTH} (see $ddir/logs)" ; exit 1 ; }
+      nlbc=$(ls $ddir/lbc/${ATM_NUDLBC_LS}* 2>/dev/null | wc -l)
       if [ $nlbc -ne $nexp ] ; then
-        echo "ERROR atm_lbc_nudging: $nlbc LBC files in $mdir/lbc after interpolation, $nexp expected"
+        echo "ERROR atm_lbc_nudging: $nlbc LBC files in $ddir/lbc after interpolation, $nexp expected"
         exit 1
       fi
     fi
     if [ ${ATM_CAMS_MERGE:-0} -eq 1 ] ; then
       # CAMS aerosols interpolated and merged into the ERA5 LBC: lbc + raw_CAMS -> lbc_cams
-      ncams=$(ls $mdir/lbc_cams/${ATM_NUDLBC_LS}* 2>/dev/null | wc -l)
-      if [ $ncams -eq $nexp ] && [ -e $mdir/.lbc_cams_ready ] ; then
-        echo "atm_lbc_nudging: $mdir/lbc_cams already holds the $nexp merged files, no CAMS merge"
+      ncams=$(ls $ddir/lbc_cams/${ATM_NUDLBC_LS}* 2>/dev/null | wc -l)
+      if [ $ncams -eq $nexp ] && [ -e $ddir/.lbc_cams_ready ] ; then
+        echo "atm_lbc_nudging: $ddir/lbc_cams already holds the $nexp merged files, no CAMS merge"
       else
         if [ ! -e $mdir/raw_CAMS/.raw_ready ] ; then
           echo "ERROR atm_lbc_nudging: $mdir/raw_CAMS/.raw_ready missing (CAMS raw files of the month not complete)"
           exit 1
         fi
-        mkdir -p $mdir/logs
-        echo "atm_lbc_nudging: merging CAMS $mdir/raw_CAMS + $mdir/lbc -> $mdir/lbc_cams"
+        mkdir -p $ddir/logs
+        # the wrapper works on one folder holding raw_CAMS, lbc, lbc_cams: link the shared raw_CAMS into the domain folder
+        if [ "$ddir" != "$mdir" ] ; then ln -sfn $mdir/raw_CAMS $ddir/raw_CAMS ; fi
+        echo "atm_lbc_nudging: merging CAMS $mdir/raw_CAMS + $ddir/lbc -> $ddir/lbc_cams"
         sbatch --wait ${ATM_CAMS_SBATCH_OPTS} --export=ALL,LBC_CONFIG=$ATM_CAMS_CONFIG,LBC_TOOL_DIR=$ATM_CAMS_TOOL_DIR${ATM_CAMS_MODE:+,LBC_MODE=$ATM_CAMS_MODE} \
-               --output=$mdir/logs/cams_%j.out $ATM_CAMS_SCRIPT $mdir || \
-          { echo "ERROR atm_lbc_nudging: CAMS merge failed for ${INYEAR}${INMONTH} (see $mdir/logs)" ; exit 1 ; }
-        ncams=$(ls $mdir/lbc_cams/${ATM_NUDLBC_LS}* 2>/dev/null | wc -l)
+               --output=$ddir/logs/cams_%j.out $ATM_CAMS_SCRIPT $ddir || \
+          { echo "ERROR atm_lbc_nudging: CAMS merge failed for ${INYEAR}${INMONTH} (see $ddir/logs)" ; exit 1 ; }
+        ncams=$(ls $ddir/lbc_cams/${ATM_NUDLBC_LS}* 2>/dev/null | wc -l)
         if [ $ncams -ne $nexp ] ; then
-          echo "ERROR atm_lbc_nudging: $ncams files in $mdir/lbc_cams after CAMS merge, $nexp expected"
+          echo "ERROR atm_lbc_nudging: $ncams files in $ddir/lbc_cams after CAMS merge, $nexp expected"
           exit 1
         fi
       fi
@@ -311,7 +318,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
     xfic=0 ; lastdate=""
     m=$( date -d "${RUNDATE:0:6}01" '+%Y%m%d' )
     while [ "${m:0:6}" -le "${NEXTRUNDATE:0:6}" ] ; do
-      for f in $ATM_NUDLBC_DATA_DIR/${m:0:4}/${m:4:2}/${ATM_NUDLBC_SUBDIR:-lbc}/${ATM_NUDLBC_LS}* ; do
+      for f in $ATM_NUDLBC_DATA_DIR/${m:0:4}/${m:4:2}${ATM_NUDLBC_DOMAIN:+/${ATM_NUDLBC_DOMAIN}}/${ATM_NUDLBC_SUBDIR:-lbc}/${ATM_NUDLBC_LS}* ; do
         [ -e "$f" ] || continue
         DATE_PART=$(echo "$f" | grep -oP '\d{8}\.\d{4}' | tail -1 | tr -d '.')
         if [[ "$DATE_PART" -ge "${RUNDATE}0000" && "$DATE_PART" -le "${NEXTRUNDATE}0000" \
