@@ -211,6 +211,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
     nlbc=$(ls $ddir/lbc/${ATM_NUDLBC_LS}* 2>/dev/null | wc -l)
     if [ $nlbc -eq $nexp ] ; then
       echo "atm_lbc_nudging: $ddir/lbc already holds the $nexp LBC files, no interpolation"
+      touch $ddir/.lbc_ready
     else
       nraw=$(ls $mdir/raw/era5_2*.grib 2>/dev/null | wc -l)
       if [ $nraw -ne $nexp ] ; then
@@ -218,7 +219,7 @@ cat >> $RELEXP/$EXPID.conf <<-EOF
         exit 1
       fi
       mkdir -p $ddir/lbc $ddir/logs
-      echo "atm_lbc_nudging: interpolating $mdir/raw -> $mdir/lbc"
+      echo "atm_lbc_nudging: interpolating $mdir/raw -> $ddir/lbc"
       sbatch --wait --export=ALL,LBC_INPUT_DIR=$mdir/raw,LBC_OUTPUT_DIR=$ddir/lbc,LBC_CONFIG=$ATM_INTERPOL_GL_CONFIG,LBC_TOOL_DIR=$ATM_INTERPOL_GL_TOOL_DIR \
              --output=$ddir/logs/interp_%j.out $ATM_INTERPOL_GL_SCRIPT || \
         { echo "ERROR atm_lbc_nudging: interpolation failed for ${INYEAR}${INMONTH} (see $ddir/logs)" ; exit 1 ; }
