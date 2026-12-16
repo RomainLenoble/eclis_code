@@ -26,6 +26,11 @@
 #   GROUP=HYMEX
 #   XFER_SRCDIR=...               # default: see above
 #   XFER_PATTERN="*.nc"           # files to send (default *.nc)
+#   XFER_VARS_hour="tas pr"       # optional, one XFER_VARS_<key> per XIOS file: in the files named
+#                                 # *_<key>_<digits>*, only these variables are sent (extracted into a
+#                                 # temporary copy by toolbox/extract_nc_vars.py). Files with no
+#                                 # XFER_VARS_<key> are sent whole. XFER_PATTERN still selects the files.
+#   XFER_PYTHON=python3           # python with netCDF4, only used with XFER_VARS_<key>
 #   XFER_NAMELISTS="fort.4 EXSEG1.nam"   # default; sent to <dest>/namelists/<RUNDATE>/
 #   XFER_JOBS=4                   # parallel streams (= cpus of the job), default 4
 #   XFER_TIME=12:00:00            # slurm time limit of the job, default 12:00:00
@@ -50,6 +55,8 @@ XFER_RETRIES=${XFER_RETRIES:-3}
 XFER_COMPRESS=${XFER_COMPRESS:-0}
 XFER_WHOLE=${XFER_WHOLE:-0}
 XFER_SSH_OPTS=${XFER_SSH_OPTS:-}
+XFER_PYTHON=${XFER_PYTHON:-python3}
+XFER_EXTRACT=${XFER_EXTRACT:-${eclis%/}/toolbox/extract_nc_vars.py}
 
 cat <<-EOF >> $RELEXP/$EXPID.conf
 
@@ -65,7 +72,13 @@ cat <<-EOF >> $RELEXP/$EXPID.conf
 	XFER_COMPRESS=$XFER_COMPRESS
 	XFER_WHOLE=$XFER_WHOLE
 	XFER_SSH_OPTS="$XFER_SSH_OPTS"
+	XFER_PYTHON="$XFER_PYTHON"
+	XFER_EXTRACT="$XFER_EXTRACT"
 	EOF
+
+for v in ${!XFER_VARS_@} ; do
+  echo "$v=\"$(echo ${!v})\"" >> $RELEXP/$EXPID.conf
+done
 
 [ PLUGIN_COMPUTE_AFTER ]
 
@@ -114,6 +127,9 @@ export XJOBS=${XFER_JOBS} XRETRIES=${XFER_RETRIES}
 export XRSYNC_OPTS="${XFER_RSYNC_OPTS}"
 export XSSH="ssh -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=30 -o ServerAliveCountMax=6 ${XFER_SSH_OPTS}"
 export XFAILED="${FTEXP}/transfer_sxmosca_${RUNDATE}.failed"
+export XPY="${XFER_PYTHON}" XEXTRACT="${XFER_EXTRACT}"
+export XSTAGE="${FTEXP}/xfer_stage_${RUNDATE}"
+$(for v in ${!XFER_VARS_@} ; do echo "export $v=\"${!v}\"" ; done)
 XFER_EOF
 
 # Part 2: logic (quoted: nothing expanded now)
@@ -132,6 +148,23 @@ send() {
 }
 export -f send
 
+# send one file, reduced first to the variables of XFER_VARS_<key> if its name matches *_<key>_<digits>*
+process() {
+  file=$1 ; vars=""
+  for v in ${!XFER_VARS_@} ; do
+    [[ "${file}" == *_"${v#XFER_VARS_}"_[0-9]* ]] && vars=${!v}
+  done
+  [ -z "${vars}" ] && { send "${file}" ; return ; }
+  out="${XSTAGE}/$(basename "${file}")"
+  mkdir -p "${XSTAGE}"
+  # shellcheck disable=SC2086
+  if ! env -u PYTHONPATH -u PYTHONHOME -u LD_LIBRARY_PATH "${XPY}" "${XEXTRACT}" "${file}" "${out}" ${vars} ; then
+    echo "${file} (extraction)" >> "${XFAILED}" ; return 1
+  fi
+  send "${out}" && rm -f "${out}"
+}
+export -f process
+
 rm -f "${XFAILED}"
 echo "$(date '+%F %T') start: ${XSRC} -> ${XHOST}:${XDEST} (${XJOBS} streams)"
 
@@ -143,7 +176,7 @@ done
 
 cd "${XSRC}" || exit 1
 # shellcheck disable=SC2086
-printf '%s\n' ${XPATTERN} | xargs -r -P ${XJOBS} -n 1 bash -c 'send "$0"'
+printf '%s\n' ${XPATTERN} | xargs -r -P ${XJOBS} -n 1 bash -c 'process "$0"'
 
 send "${XNAMDIR}/" "namelists/${XRUNDATE}/"
 
