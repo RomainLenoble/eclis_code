@@ -1,0 +1,52 @@
+# -*- mode:shell-script -*-
+
+#################################################################################
+# Set to zero the negative values of selected fields (by default the aerosol mixing ratios
+# S001DUST1 ... S060BC2) of the atmospheric restart ${ATMRESIN} (ICMSH0123INIT) before the run.
+# Calls toolbox/clip_negative_fa.py (epygram). The number of modified points per field and the
+# minimum before clipping are written in stdo_clip_neg.lst (copied to $RELDIR/last_stdo_clip_neg.lst).
+#
+# In the param file, set for example:
+#   PLUGINS+=" ${eclis}/plugins/clip_neg_restart"
+#   CLIP_NEG_PYTHON=/path/to/python3     # python with epygram (default: python3)
+#   CLIP_NEG_FIELDS='S\d{3}(DUST|SEASALT|SULF|OM|BC)\d?'   # regex on the whole FA name (default: this one)
+#   CLIP_NEG_EVERY_JOB=1   (default 0) run at every job instead of the first one only (RESDATE == INIDATE)
+#   CLIP_NEG_SCRIPT=...    (default ${eclis}/toolbox/clip_negative_fa.py)
+#################################################################################
+
+[ PLUGIN_PREINSTALL ]
+
+CLIP_NEG_PYTHON=${CLIP_NEG_PYTHON:-python3}
+CLIP_NEG_SCRIPT=${CLIP_NEG_SCRIPT:-${eclis}/toolbox/clip_negative_fa.py}
+CLIP_NEG_EVERY_JOB=${CLIP_NEG_EVERY_JOB:-0}
+CLIP_NEG_FIELDS=${CLIP_NEG_FIELDS:-}      # empty: default of the script
+
+[ PLUGIN_INSTALL ]
+
+cat <<EOF >> $RELEXP/$EXPID.conf
+
+# Variables used by plugin clip_neg_restart
+CLIP_NEG_PYTHON=$CLIP_NEG_PYTHON
+CLIP_NEG_SCRIPT=$CLIP_NEG_SCRIPT
+CLIP_NEG_EVERY_JOB=$CLIP_NEG_EVERY_JOB
+CLIP_NEG_FIELDS='$CLIP_NEG_FIELDS'
+EOF
+
+[ PLUGIN_COMPUTE_BEFORE ]
+
+if [ $RESDATE -eq $INIDATE ] || [ "${CLIP_NEG_EVERY_JOB:-0}" = "1" ] ; then
+  # the restart may be a link to a shared file: work on a private copy
+  if [ -L "${ATMRESIN}" ] ; then
+    cp --remove-destination -L "${ATMRESIN}" "${ATMRESIN}"
+  fi
+  echo "clip_neg_restart: setting negative values to 0 in ${ATMRESIN}"
+  # clean library environment (the model one breaks the conda python), as in sst_restart
+  env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LIBRARY_PATH -u ECCODES_SAMPLES_PATH \
+      -u ECCODES_DEFINITION_PATH -u GRIB_SAMPLES_PATH -u GRIB_DEFINITION_PATH \
+      -u PYTHONHOME -u OMP_NUM_THREADS -u KMP_AFFINITY \
+      PATH=$(dirname ${CLIP_NEG_PYTHON}):/usr/bin:/bin \
+      ${CLIP_NEG_PYTHON} -u ${CLIP_NEG_SCRIPT} "${ATMRESIN}" ${CLIP_NEG_FIELDS:+--fields "${CLIP_NEG_FIELDS}"} > stdo_clip_neg.lst 2>&1 || \
+    { echo ERROR ; cat stdo_clip_neg.lst ; ERROR ; }
+  tail -3 stdo_clip_neg.lst
+  cp stdo_clip_neg.lst $RELDIR/last_stdo_clip_neg.lst
+fi
